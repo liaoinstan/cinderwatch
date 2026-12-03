@@ -3,7 +3,7 @@ const UI = (() => {
   const U = {
     ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, idle: 99, mx: -1, my: -1, inside: false,
     btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: false, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,
-    touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, langRect: null, langOpen: false, wake: null, panning: false,
+    touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, langRect: null, fpsRect: null, langOpen: false, showFps: true, wake: null, panning: false,
     hud: [], tips: [], tip: null, keys: new Set(), sndArmed: false, vvT: 0, vvN: 0,
   };
   const COLR = { bg: 'rgba(9,11,17,0.86)', bg2: 'rgba(24,27,38,0.94)', bd: '#5d4c35', bdHi: '#e8b04a', tx: '#efe4cd', dim: '#a79e8a', amber: '#e8b04a', ember: '#ff8a3c', cold: '#8fc7ff', red: '#e5553c', dark: '#0b0d14', ok: '#9fd08a' };
@@ -89,7 +89,12 @@ const UI = (() => {
     }, { passive: false });
     document.addEventListener('touchend', e => { audioGesture(); stop(e); if (!e.touches.length && U.ptrs.size) setTimeout(() => { if (U.ptrs.size) U.dropTouches(); }, 80); }, { passive: false });
     if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, fixPageZoom);
-    try { if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true; G.best = +localStorage.getItem('cinderwatch.best') || 0; } catch (e) {}
+    try {
+      if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true;
+      if (localStorage.getItem('cinderwatch.fps') === '0') U.showFps = false;
+      if (HASH.fps !== undefined) U.showFps = HASH.fps !== '0';
+      G.best = +localStorage.getItem('cinderwatch.best') || 0;
+    } catch (e) {}
     window.addEventListener('keyup', e => { U.keys.delete(e.code); });
     window.addEventListener('blur', () => U.keys.clear());
     window.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
@@ -111,6 +116,7 @@ const UI = (() => {
       else if (k === 'c' || k === 'C') { toggleCommand(); }
       else if (k === 'f' || k === 'F' || k === 'Home') { camReset(); }
       else if (k === 'l' || k === 'L') { toggleLang(); }
+      else if (e.code === 'F3' || e.code === 'Backquote') { toggleFps(); e.preventDefault(); }
     });
   }
   const PAN = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [1, 0], KeyD: [-1, 0], KeyW: [0, 1], KeyS: [0, -1] };
@@ -119,6 +125,9 @@ const UI = (() => {
   function cycleSpeed() { G.speed = G.speed % 3 + 1; if (G.paused) G.paused = false; sfx('uiClick', CAM.x, CAM.z, .6); }
   function soundTap() { if (AU.ready && U.sndArmed) setMute(!AU.muted); }
   function toggleLang() { U.langOpen = !U.langOpen; if (U.langOpen) { U.menu = null; U.armed = null; } sfx('uiClick', CAM.x, CAM.z, .7); buzz(10); }
+  function toggleFps() { U.showFps = !U.showFps; try { localStorage.setItem('cinderwatch.fps', U.showFps ? '1' : '0'); } catch (e) {} sfx('uiClick', CAM.x, CAM.z, .6); buzz(8); }
+  U.toggleFps = toggleFps;
+  U.setFps = on => { U.showFps = !!on; try { localStorage.setItem('cinderwatch.fps', U.showFps ? '1' : '0'); } catch (e) {} };
   U.sawMonster = type => { if (G.seen[type]) return; G.seen[type] = 1; if (I18N.mon(type).tip && U.tips.length < 4) U.tips.push(type); };
   U.keepAwake = () => { try { if (navigator.wakeLock && !document.hidden && (!U.wake || U.wake.released)) navigator.wakeLock.request('screen').then(w => { U.wake = w; }, () => {}); } catch (e) {} };
   U.dropTouches = () => { U.ptrs.clear(); U.gest = null; U.press = null; if (U.touch) U.inside = false; };
@@ -278,19 +287,32 @@ const UI = (() => {
       PX.icon(c, st[0], x, iy, s, st[0] === 'flame' ? .55 + .45 * (G.lives / G.maxLives) : 1); if (st[0] === 'coin') { goldPos.x = x + iw * s / 2; goldPos.y = iy + ih * s / 2; }
       x += iw * s + 2 * s; text(st[1], x, y0 + Math.round((hS - LH) / 2), st[2]); x += Math.max(tw(st[1]), tw('000')) + 6 * s;
     }
+    const g3 = 3 * s, fpsVal = R.fps !== undefined ? R.fps : 60;
+    const fpsCol = fpsVal >= 50 ? COLR.ok : (fpsVal >= 34 ? COLR.amber : COLR.red);
+    const fpsTxt = U.showFps ? (fpsVal + ' FPS') : 'FPS';
+    const wF = (U.showFps ? Math.max(tw(fpsTxt), tw('60 FPS')) + pad * 2 : tw('FPS') + 6 * s);
+    const xf = x0 + wS + g3, yf = y0;
+    const leftEnd = xf + wF;
     const wn = T('wave', { n: Math.max(1, waveNumber()) }), callable = G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4;
     let sub, frac = -1;
     if (G.phase === 'play') { if (!G.spawning && !G.bossWave && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? T(tch ? 'tapToCall' : 'callNow', { gold: Math.round(G.nextIn * 3) }) : T('nextWaveIn', { sec: Math.ceil(G.nextIn) }); frac = 1 - G.nextIn / 6.5; } else { const n = G.mons.length + G.queue.length; sub = T('onTheRoad', { n }); } }
     else sub = G.phase === 'defeat' ? T('fireDied') : G.phase === 'clear' ? T('bossDefeated') : T('newPassAwaits');
     const [biw, bih] = PX.iconSize('banner'), bw = biw * s, wW = Math.max(bw + 3 * s + tw(wn), tw(sub), tw(T('nextWaveIn', { sec: 0 })), tw(T('tapToCall', { gold: '00' }))) + pad * 2 + 4 * s, hW = LH * 2 + pad * 2 + s;
     const you = U.playerActive(), ct = you ? T('youCommand') : T('aiCommander'), cs = tch ? (you ? T('tapForAi') : T('tapPadToPlay')) : (you ? T('clickForAi') : T('clickPadToPlay'));
-    const ic = you ? 'hand' : 'helm', [icw0, ich0] = PX.iconSize(ic), icw = icw0 * s, cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s, xc = Wr - cW - 5 * s, g3 = 3 * s;
+    const ic = you ? 'hand' : 'helm', [icw0, ich0] = PX.iconSize(ic), icw = icw0 * s, cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s, xc = Wr - cW - 5 * s;
     const xw = Math.round(W / 2 - wW / 2);
     let yc = y0, yw = y0;
-    if (xc < x0 + wS + g3) yc = y0 + hS + g3;
-    if (xw < x0 + wS + g3 || (yc === y0 && xw + wW > xc - g3) || yc !== y0) yw = Math.max(y0 + hS, yc + (yc === y0 || xw + wW > xc - g3 ? hW : 0)) + g3;
+    if (xc < leftEnd + g3) yc = y0 + hS + g3;
+    if (xw < leftEnd + g3 || (yc === y0 && xw + wW > xc - g3) || yc !== y0) yw = Math.max(y0 + hS, yc + (yc === y0 || xw + wW > xc - g3 ? hW : 0)) + g3;
     const topH = Math.max(y0 + hS, yc + hW, yw + hW) - y0; R.hudTop = y0 + topH;
     U.hud.length = 0; U.hudHot = false;
+    const hotFps = over(xf, yf, wF, hS), downFps = U.press === 'fps', dyFps = downFps ? s : 0;
+    U.fpsRect = { id: 'fps', x: xf, y: yf, w: wF, h: hS, hot: hotFps, fn: toggleFps, hud: true };
+    U.hud.push(U.fpsRect); if (hotFps) U.hudHot = true;
+    if (!U.showFps && !hotFps) c.globalAlpha = .52;
+    plate(xf, yf + dyFps, wF, hS, hotFps || downFps ? { bd: COLR.bdHi, bg: COLR.bg2 } : {});
+    text(fpsTxt, xf + Math.round(wF / 2), yf + dyFps + Math.round((hS - LH) / 2), U.showFps ? fpsCol : (hotFps ? COLR.tx : COLR.dim), { align: 'c' });
+    c.globalAlpha = 1;
     const hotW = callable && over(xw, yw, wW, hW); U.waveRect = callable ? { id: 'wave', x: xw, y: yw, w: wW, h: hW, hot: hotW, fn: callWave, hud: true } : null; if (callable) U.hud.push(U.waveRect); if (hotW) U.hudHot = true;
     plate(xw, yw, wW, hW, hotW ? { bd: COLR.bdHi, bg: COLR.bg2 } : callable && tch ? { bd: '#8a6a3a' } : {});
     const tx0 = Math.round(W / 2 - (bw + 3 * s + tw(wn)) / 2);
@@ -362,6 +384,12 @@ const UI = (() => {
       }
     }
     if (tipB && !tch && !U.langOpen) { const w = tw(tipB.tip) + pad * 2, x = clamp(Math.round(tipB.x - w / 2), 4 * s + iL, Wr - w - 4 * s); plate(x, yB - g3 - hB, w, hB, { bd: COLR.bdHi }); text(tipB.tip, x + pad, yB - g3 - hB + Math.round((hB - LH) / 2), COLR.tx); }
+    if (hotFps && !tch && !U.langOpen) {
+      const det = U.showFps ? ((R.frameMs || 16.7) + 'ms' + (R.fpsDetail ? ' · ' + R.fpsDetail : '') + ' · 点击/F3 收起') : '点击或按 F3 / ` 展开帧率';
+      const dw2 = tw(det) + pad * 2, dx2 = clamp(xf, 4 * s + iL, Wr - dw2 - 4 * s), dy2 = yf + hS + 2 * s;
+      plate(dx2, dy2, dw2, LH + pad * 2, { bd: COLR.bdHi, bg: COLR.bg2 });
+      text(det, dx2 + pad, dy2 + pad, COLR.dim);
+    }
     if (U.langOpen && U.langBtnRect) {
       const langs = I18N.list(), rh = Math.max(LH + 4 * s, tch ? 16 * s : 13 * s), mp2 = 4 * s;
       let mw = 0; for (const it of langs) mw = Math.max(mw, tw('· ' + it.name)); mw += pad * 2 + mp2 * 2;
@@ -465,7 +493,6 @@ const UI = (() => {
       lines.forEach((l, k) => text(l, dx0 + pad * 1.5, ty2 + k * LH, COLR.tx));
       c.globalAlpha = 1;
     }
-    if (HASH.fps) { text(R.fpsText || '', 6 * s + iL, Hb - 30 * s, COLR.ok, { outline: COLR.dark }); }
   }
   U.init = initUI; U.update = update; U.draw = draw;
   return U;

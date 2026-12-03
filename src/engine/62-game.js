@@ -7,7 +7,7 @@ Object.assign(G, {
   queue: [], waveT: 0, nextIn: 0, spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, seen: {},
 });
 
-function waveNumber() { return G.level * 5 + (G.phase === 'rise' ? 1 : Math.max(1, G.k)); }
+function waveNumber() { return G.level * 5 + (G.phase === 'fogIn' ? 1 : Math.max(1, G.k)); }
 
 function waveMenu(k, level) {
   const w = level * 5 + k, bio = G.B.bio, menu = [];
@@ -159,11 +159,13 @@ function aiThink(dt) {
 }
 
 function setPhase(p) {
+  if (p === 'crumble') p = 'fogOut';
+  if (p === 'rise') p = 'fogIn';
   G.phase = p; G.phaseT = 0;
   if (p === 'clear') { G.advance = true; UI.banner(T('passHolds'), 3.2, false); UI.closeMenu(); DIRECTOR.emit('onVictory'); }
   if (p === 'defeat') { UI.banner(T('beaconOut'), 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 }); DIRECTOR.emit('onDefeat'); }
-  if (p === 'crumble') startCrumble();
-  if (p === 'rise') startRise();
+  if (p === 'fogOut') startFogOut();
+  if (p === 'fogIn') startFogIn();
 }
 
 function mapForLevel(level) {
@@ -172,32 +174,34 @@ function mapForLevel(level) {
   return level === 0 && CUSTOM_MAPS.length ? CUSTOM_MAPS[0] : null;
 }
 
-function startCrumble() {
-  const B = G.B, span = (B.bh || 18) * 2;
-  for (const m of G.mons) if (!m.dead) { shatter(e => rigMonster(e), m, [0, 1, 0], { spread: 1.2, life: 1 }); removeMonster(m); }
-  for (const f of G.men) if (!f.dead) { f.weapon = KIT.item.blade; shatter(e => rigHuman(KIT.foot, SPEC.foot, e), f, [0, 1, 0], { spread: 1, life: 1 }); f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
+function _clearBattleEntities() {
+  for (const m of G.mons) if (!m.dead) removeMonster(m);
+  for (const f of G.men) if (!f.dead) { f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
   G.mons.length = 0; G.men.length = 0; G.arrows.length = 0; G.shells.length = 0; G.stuck.length = 0;
   for (const t of G.towers) {
     t.em.alive = false; LT.emitters[t.idx] = null; removeFlame(t.flame); removeFlame(t.flame2); t.flame = t.flame2 = null; t.archers.length = 0; t.alive = false; t.state = 'gone';
-    let best = null, bd = 1e9; for (const p of B.pieces) if (p.kind === 'chunk') { const d = dist2(p.cx, p.cz, t.x, t.z); if (d < bd) { bd = d; best = p; } }
-    if (best) best.mesh.attach(t.group);
+    t.clearModel(false);
   }
-  for (const f of B.flames) removeFlame(f); B.flames.length = 0;
-  for (const p of B.pieces) { p.t = 0; p.delay = .25 + rnd() * .9 + sat((span - (p.cx + p.cz)) / (span * 2)) * 1.3 + (p.kind !== 'chunk' ? .2 : 0); p.vy = 0; }
-  FX.groundAt = () => -500; clearFX(); setBoardCasting(B, true);
-  sfx('crumble', 0, 0, 1.3); FX.shake = 1.2;
+  G.towers.length = 0;
 }
-function startRise() {
-  if (G.B) { for (const t of G.towers) { t.clearModel(false); } G.towers.length = 0; clearDebris(); disposeBoard(G.B); }
+
+// 浓雾合拢转场（替代原有的沙盘碎裂动画，浓雾从四面漫卷遮蔽屏幕后无缝切图）
+function startFogOut() {
+  UI.closeMenu();
+  R.fogCover = Math.max(R.fogCover || 0, 0.01);
+}
+function startFogIn() {
+  _clearBattleEntities();
+  if (G.B) { for (const f of G.B.flames) removeFlame(f); G.B.flames.length = 0; clearDebris(); clearFX(); disposeBoard(G.B); }
   for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null;
   const custom = mapForLevel(G.level);
   const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, custom);
   DIRECTOR.bindStage(custom);
-  const span = (B.bh || 18) * 2;
   R.scene.add(B.group); activateBoard(B, false);
-  setBoardCasting(B, true);
-  for (const p of B.pieces) { p.t = 0; p.delay = sat((p.cx + p.cz + span) / (span * 2)) * 1.7 + rnd() * .25 + (p.kind === 'chunk' ? 0 : 2.0 + rnd() * .3); p.mesh.visible = false; }
-  sfx('rise', 0, 0, 1.2); UI.banner(I18N.biome(B.bio), 3.6, false);
+  R.fogCover = 1.0;
+  B.lit = false;
+  const stageTitle = (custom && custom.name) ? (custom.name[I18N.lang] || custom.name.zh || custom.name.en || I18N.biome(B.bio)) : I18N.biome(B.bio);
+  UI.banner(stageTitle, 3.6, false);
 }
 function activateBoard(B, lit) {
   B.flames = [];
@@ -224,39 +228,30 @@ function beginBattle(first) {
 }
 function updatePhase(dt) {
   G.phaseT += dt; const B = G.B, t = G.phaseT;
-  updateBiomeLook(dt); LT.envK = damp(LT.envK, G.phase === 'crumble' ? 0 : (G.phase === 'rise' && t < 2.4 ? 0 : 1), 2, dt); LT.beaconMul = damp(LT.beaconMul, B.bio.beacon || 1, 2, dt);
-  const want = G.phase === 'defeat' ? 0 : (G.phase === 'rise' ? (t > B.igniteAt ? 1 : 0) : 1);
-  LT.beaconOn = damp(LT.beaconOn, want, want ? 3 : 1.6, dt);
+  updateBiomeLook(dt); LT.envK = damp(LT.envK, G.phase === 'fogOut' ? 0 : (G.phase === 'fogIn' && t < .4 ? 0 : 1), 2.2, dt); LT.beaconMul = damp(LT.beaconMul, B.bio.beacon || 1, 2, dt);
+  const want = G.phase === 'defeat' ? 0 : (G.phase === 'fogIn' ? (t > .45 ? 1 : 0) : 1);
+  LT.beaconOn = damp(LT.beaconOn, want, want ? 3.5 : 1.6, dt);
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt);
   if (B.beaconFlame) { const f = B.beaconFlame, lv = LT.beaconLevel; f.on = LT.beaconOn; f.size = 2.35 * (.42 + .58 * lv) * (1 - .32 * LT.beaconGutter); f.embers = 1 + 2 * lv + 6 * LT.beaconGutter; }
   for (let i = 1; i < B.flames.length; i++) B.flames[i].on = LT.beaconOn;
-  if (G.phase === 'clear') { if (t > 2.6) setPhase('crumble'); }
+  if (G.phase === 'clear') { if (t > 2.4) setPhase('fogOut'); }
   else if (G.phase === 'defeat') {
     for (const tw of G.towers) { tw.em.on = damp(tw.em.on, 0, 1.5 + tw.idx * .15, dt); if (tw.flame) tw.flame.on = tw.em.on; if (tw.flame2) tw.flame2.on = tw.em.on; }
-    if (t > 4.4) { G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('crumble'); }
-  } else if (G.phase === 'crumble') {
-    let done = true;
-    for (const p of B.pieces) {
-      const u = t - p.delay;
-      if (u < 0) { p.mesh.position.set(p.cx + rr(-.03, .03) * sat(t * 2), p.cy, p.cz + rr(-.03, .03) * sat(t * 2)); done = false; continue; }
-      const y = p.cy - 9 * u * u - u * 1.2; p.mesh.position.set(p.cx, y, p.cz); p.mesh.rotation.set(p.spin.x * u * .5, p.spin.y * u * .25, p.spin.z * u * .5);
-      if (!p.dusted) { p.dusted = true; fxDust(p.cx, 0, p.cz, 5, 2.2, { speed: 2.5, life: 1.4 }); FX.shake = Math.min(1, FX.shake + .12); }
-      if (y > -60) done = false; else p.mesh.visible = false;
+    if (t > 4.2) { G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('fogOut'); }
+  } else if (G.phase === 'fogOut') {
+    const u = sat(t / 1.2);
+    R.fogCover = u * u * (3 - 2 * u);
+    if (t >= 1.25) { if (G.advance) { G.level++; G.advance = false; } setPhase('fogIn'); }
+  } else if (G.phase === 'fogIn') {
+    const u = sat(t / 1.45);
+    R.fogCover = 1 - easeOut(u);
+    if (t >= .45 && !B.lit) {
+      B.lit = true; sfx('ignite', B.beacon.x, B.beacon.z, 1.3, 1);
+      lightFlash(B.beacon.x, B.beacon.y + 1, B.beacon.z, 0xffa050, 2600, .7, 60);
+      fxEmbers(B.beacon.x, B.beacon.y, B.beacon.z, 50, .6); FX.shake = .35;
     }
-    if (done || t > 5.2) { if (G.advance) { G.level++; G.advance = false; } setPhase('rise'); }
-  } else if (G.phase === 'rise') {
-    let done = true;
-    for (const p of B.pieces) {
-      const u = (t - p.delay) / (p.kind === 'chunk' ? 1.15 : .8);
-      if (u < 0) { done = false; continue; }
-      p.mesh.visible = true;
-      if (u >= 1) { p.mesh.position.set(p.cx, p.cy, p.cz); p.mesh.rotation.set(0, 0, 0); if (!p.set) { p.set = true; if (p.kind !== 'chunk') { fxDust(p.cx, p.cy + .2, p.cz, 12, 2.2, { speed: 3 }); FX.shake = Math.min(1, FX.shake + .3); sfx('hammer', p.cx, p.cz, 1, .1); } } continue; }
-      done = false; const e = easeOut(u), k = 1 - e;
-      if (p.kind === 'chunk') { p.mesh.position.set(p.cx, p.cy - 30 * k, p.cz); p.mesh.rotation.set(p.spin.x * k * .7, p.spin.y * k * .5, p.spin.z * k * .7); }
-      else { const d = 1 - u * u; p.mesh.position.set(p.cx, p.cy + 16 * d, p.cz); p.mesh.rotation.set(0, 0, 0); }
-    }
-    if (done && !B.igniteAt) { B.igniteAt = t + .25; }
-    if (B.igniteAt && t > B.igniteAt && !B.lit) { B.lit = true; sfx('ignite', B.beacon.x, B.beacon.z, 1.3, 1); lightFlash(B.beacon.x, B.beacon.y + 1, B.beacon.z, 0xffa050, 2600, .7, 60); fxEmbers(B.beacon.x, B.beacon.y, B.beacon.z, 50, .6); FX.shake = .5; }
-    if (B.lit && t > B.igniteAt + .7) { setBoardCasting(B, false); beginBattle(false); }
+    if (t >= 1.48) { R.fogCover = 0; beginBattle(false); }
+  } else if (R.fogCover > 0) {
+    R.fogCover = Math.max(0, R.fogCover - dt * 1.8);
   }
 }

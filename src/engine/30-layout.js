@@ -67,6 +67,17 @@ function polyMinDist(poly, x, z, i0 = 0, i1 = poly.length - 1) {
   for (let i = i0; i < i1; i++) { const d = segDist(x, z, poly[i][0], poly[i][1], poly[i + 1][0], poly[i + 1][1]); if (d < best) { best = d; bi = i; } }
   return [best, bi];
 }
+function polySdf(x, z, poly) {
+  const n = poly.length;
+  let inside = false, best = 1e9;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1];
+    if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi + 1e-12) + xi)) inside = !inside;
+    const d = segDist(x, z, xj, zj, xi, zi);
+    if (d < best) best = d;
+  }
+  return inside ? -best : best;
+}
 
 function tryRoad(rng) {
   const zc = rng.range(-6.5, 9), kx = rng.range(0.5, 10.5);
@@ -239,13 +250,15 @@ function compileCustomMap(def) {
   setBoardScale(def.bh || 18, def.chunk || 6);
   const sp = resample(catmull(def.stream, 0.5), 0.5);
 
-  // 兼容单道路配置与多出入口/分叉/交叉路网配置
-  const caves = (def.caves ? def.caves : [{
+  // 兼容单道路配置与多出入口/分叉/交叉路网配置（支持 kind: 'cave' 洞穴与 kind: 'fog' 迷雾古道）
+  const rawEnts = def.entrances || def.caves;
+  const caves = (rawEnts ? rawEnts : [{
     id: 'main',
+    kind: 'cave',
     x: def.caveX !== undefined ? def.caveX : -BH + 3.4,
     z: def.caveZ !== undefined ? def.caveZ : def.road[0][1],
     ry: 0,
-  }]).map((c, idx) => ({ id: c.id || ('cave' + idx), x: c.x, z: c.z, ry: c.ry || 0, crag: !!c.crag }));
+  }]).map((c, idx) => ({ id: c.id || ('cave' + idx), kind: c.kind || 'cave', x: c.x, z: c.z, ry: c.ry || 0, crag: !!c.crag }));
 
   const gates = (def.gates ? def.gates : [{
     id: 'main',

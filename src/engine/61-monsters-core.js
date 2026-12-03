@@ -21,7 +21,7 @@ function spawnMonster(type, o = {}) {
   for (const fn of def._hooks.onSpawn) fn(m, o, CTX);
   if (m.fly) {
     m.x = cv.x + rr(-.5, .5); m.z = cv.z + rr(-1, 1); m.y = cv.y + 2.2; m.s = cv.s + rr(0, .6);
-    m.alt = rr(def.alt[0], def.alt[1]); m.side = rr(-1.1, 1.1) * (def.glow ? 1.4 : 1); m.vis = true;
+    m.alt = rr(def.alt[0], def.alt[1]); m.side = rr(-1.1, 1.1) * (def.glow ? 1.4 : 1); m.vis = cv.kind !== 'fog';
   } else { const p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y; }
   if (m.vis) UI.sawMonster(type);
   G.mons.push(m); return m;
@@ -121,7 +121,7 @@ function drawMonster(m, t) {
   for (const fn of m.def._hooks.onDraw) fn(m, t, tw, M, CTX);
   if (m.torch && m.flame) { const p = RIGOUT.torch; m.flame.x = p.x; m.flame.y = p.y; m.flame.z = p.z; m.lx = p.x; m.ly = p.y + .2; m.lz = p.z; }
   if (m.slowT > 0 && rnd() < .2) { const a = rnd() * TAU; fxBolt([m.x, m.y + m.hitH, m.z], [m.x + Math.cos(a) * m.rad * 1.4, m.y + m.hitH + rr(-.3, .4), m.z + Math.sin(a) * m.rad * 1.4], .08, [.4, .65, 1.3], .028); }
-  if (m.vis || m.fly) pushHbar(m.x, m.y + m.def.top * sc / m.def.scale + .22, m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
+  if (m.vis) pushHbar(m.x, m.y + m.def.top * sc / m.def.scale + .22, m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
 }
 
 function spawnFootman(tower) {
@@ -354,7 +354,11 @@ function updateUnits(dt) {
     const p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat;
     let yaw = Math.atan2(p.tx, p.tz); if (m.foe) yaw = Math.atan2(m.foe.x - m.x, m.foe.z - m.z);
     m.yaw = angDamp(m.yaw, yaw, m.def.boss ? 4 : 9, dt);
-    m.prog = m.s / rt.L; if (!m.vis && m.s > cv.s + 1.7) { m.vis = true; UI.sawMonster(m.type); }
+    m.prog = m.s / rt.L;
+    if (!m.vis) {
+      const emerge = cv.kind === 'fog' ? (B.playSdfAt(m.x, m.z) <= 1.6 || m.s > (cv.visS || 12)) : (m.s > cv.s + 1.7);
+      if (emerge) { m.vis = true; UI.sawMonster(m.type); }
+    }
     if (m.pop > 0) m.pop = Math.max(0, m.pop - dt * 3);
   }
 }
@@ -375,6 +379,7 @@ function updateBat(m, dt) {
   wantY = lerp(wantY, goal.y - .2, e2 * e2);
   m.y = damp(m.y, wantY, wantY > m.y ? 5 : 2.2, dt); if (sp > .05) m.yaw = angDamp(m.yaw, Math.atan2(m.vx, m.vz), 8, dt); m.ph += dt * def.flap;
   m.prog = m.s / rt.L * .98;
+  if (!m.vis && (B.playSdfAt(m.x, m.z) <= 2.2 || m.s > (cv.visS || cv.s + 1.7))) { m.vis = true; UI.sawMonster(m.type); }
   if (e >= 1 && (dist2(goal.x, goal.z, m.x, m.z) < .8 || (m.endT = (m.endT || 0) + dt) > 3)) leak(m);
 }
 function leak(m) {

@@ -134,13 +134,14 @@ function scatterProps(B) {
   let _pSynced = 0, _maxPRad = 3.5;
   const keepOZ = B.keepOZ !== undefined ? B.keepOZ : -BH + 5.65;
   const free = (x, z, r, roadMin = .6) => {
-    if (Math.abs(x) > BH - .7 - r || Math.abs(z) > BH - .7 - r) return false;
+    if (B.playSdfAt(x, z) > -.6 - r) return false;
+    if (B.seaSdfAt(x, z) < .85 + r) return false;
     if (B.dRoadAt(x, z) < ROAD_HALF + roadMin + r) return false;
     if (B.dStrAt(x, z) < 1.5 + r) return false;
     for (const p of B.pads) if (dist2(x, z, p.x, p.z) < (2.15 + r) * (2.15 + r)) return false;
     if (Math.abs(x - B.kx) < 5.7 + r && z < keepOZ + 1.15 + r) return false;
     for (let gi = 1; gi < B.gates.length; gi++) { const g = B.gates[gi]; if (Math.abs(x - g.x) < 4.5 + r && Math.abs(z - (g.z - 1.6)) < 3.4 + r) return false; }
-    for (const cv of B.caves) if (Math.hypot(x - cv.x, z - cv.z) < 4.6 + r) return false;
+    for (const cv of B.caves) if (cv.kind !== 'fog' && Math.hypot(x - cv.x, z - cv.z) < 4.6 + r) return false;
     for (const q of B.ponds) if (dist2(x, z, q.x, q.z) < (q.r * 1.25 + .9 + r) * (q.r * 1.25 + .9 + r)) return false;
     while (_pSynced < placed.length) {
       const idx = _pSynced++, q = placed[idx];
@@ -159,7 +160,7 @@ function scatterProps(B) {
     }
     return true;
   };
-  const waterD = (x, z) => { let d = B.dStrAt(x, z); for (const q of B.ponds) d = Math.min(d, Math.hypot(x - q.x, z - q.z) - q.r); return d; };
+  const waterD = (x, z) => { let d = Math.min(B.dStrAt(x, z), B.seaSdfAt(x, z)); for (const q of B.ponds) d = Math.min(d, Math.hypot(x - q.x, z - q.z) - q.r); return d; };
   const slope = (x, z) => Math.abs(H(x + .5, z) - H(x - .5, z)) + Math.abs(H(x, z + .5) - H(x, z - .5));
   const find = (r, o = {}) => {
     for (let t = 0; t < 90; t++) {
@@ -184,7 +185,7 @@ function scatterProps(B) {
   };
   const bio = B.bio;
   const areaMul = B.custom && B.custom.foliageMul ? B.custom.foliageMul : (BH / 18) * (BH / 18);
-  const at = (x, z, build, r, T0) => { if (Math.abs(x) > BH - .8 || Math.abs(z) > BH - .8) return; const T = T0 || _T.clear(); if (!T0) build(T); B.put(T, x, z, { ry: rng() * TAU }); if (r) placed.push([x, z, r]); };
+  const at = (x, z, build, r, T0) => { if (B.playSdfAt(x, z) > -.5 || B.seaSdfAt(x, z) < .4) return; const T = T0 || _T.clear(); if (!T0) build(T); B.put(T, x, z, { ry: rng() * TAU }); if (r) placed.push([x, z, r]); };
   const putGraveyard = (gx, gz, ry0) => {
     const ry = ry0 === undefined ? rng() * TAU : ry0, cs = Math.cos(ry), sn = Math.sin(ry);
     for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { if (rng() < .2) continue; const lx = (c - 1.5) * 1.15 + rng.range(-.15, .15), lz = (r - 1) * 1.5 + rng.range(-.15, .15); _T.clear(); PROP.grave(_T, rng); B.put(_T, gx + lx * cs + lz * sn, gz - lx * sn + lz * cs, { ry: ry + rng.range(-.2, .2) }); }
@@ -238,6 +239,7 @@ function scatterProps(B) {
       B.put(_T, x, z, { ry: rng() * TAU }); placed.push([x, z, .8]);
     }
     for (const cv of B.caves) {
+      if (cv.kind === 'fog') continue;
       const cs = Math.cos(cv.ry || 0), sn = Math.sin(cv.ry || 0);
       for (let k = 0; k < 5; k++) {
         const fwd = rng.range(1.8, 6.5), lat = rng.sign() * rng.range(1.9, 4.8);
@@ -263,7 +265,7 @@ function scatterProps(B) {
     for (let k = 0, cnt = Math.round(bio.rocks * areaMul); k < cnt; k++) { const r = rng() < .2 ? rng.range(.6, 1.25) : rng.range(.16, .5); drop(T => T.rock(r, 0, r * .28, 0, mixC(COL.stoneD, COL.stone, rng())), r * .8, { steep: true, roadMin: .25, ao: [0, r * .6, .6] }); }
     for (let k = 0, cnt = Math.round(bio.tufts * areaMul); k < cnt; k++) {
       const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
-      if (B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
+      if (B.playSdfAt(x, z) > -.4 || B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
       if (Math.abs(x - B.kx) < 5.4 && z < keepOZ + .75) continue;
       _T.clear(); PROP.tuft(_T, rng); B.put(_T, x, z, { ao: null, s: rng.range(.8, 1.5) });
     }
@@ -271,8 +273,66 @@ function scatterProps(B) {
       const rd = B.roadSegs[rng.int(0, B.roadSegs.length - 1)];
       if (rd.n < 30) continue;
       const i = rng.int(14, rd.n - 12), side = rng.sign(), d = ROAD_HALF + rng.range(.1, .45), x = rd.px[i] - rd.tz[i] * side * d, z = rd.pz[i] + rd.tx[i] * side * d;
-      if (B.dStrAt(x, z) < 2.4 || B.dRoadAt(x, z) < ROAD_HALF + .05) continue;
+      if (B.dStrAt(x, z) < 2.4 || B.seaSdfAt(x, z) < 1.2 || B.dRoadAt(x, z) < ROAD_HALF + .05) continue;
       const r = rng.range(.08, .17); _T.clear(); _T.rock(r, 0, r * .3, 0, mixC(COL.roadD, COL.stone, rng())); B.put(_T, x, z, { ao: null });
+    }
+  }
+
+  // ── 海岸浅滩芦苇与礁石点缀（当关卡配有 seas 大水域时自动沿着浅岸布置） ──
+  if (B.hasSea) {
+    const wbh = B.wbh || BH;
+    for (let k = 0, n = Math.round(52 * Math.sqrt(areaMul)); k < n; k++) {
+      const x = rng.range(-wbh + 4, wbh - 4), z = rng.range(-wbh + 4, wbh - 4);
+      if (B.playSdfAt(x, z) > 12 || B.dRoadAt(x, z) < ROAD_HALF + 1.2) continue;
+      const sd = B.seaSdfAt(x, z);
+      if (sd > -.15 && sd < 1.6) {
+        _T.clear();
+        if (rng() < .58 && PROP.reeds) PROP.reeds(_T, rng);
+        else { const rr2 = rng.range(.22, .75); _T.rock(rr2, 0, rr2 * .22, 0, mixC(COL.stoneD, COL.stone, rng()), { sq: .65 }); }
+        B.put(_T, x, z, { ry: rng() * TAU, ao: null });
+      }
+    }
+  }
+
+  // ── 不可游玩外围区（Outskirts）：雾中叙事远景地标 + 稀疏低模剪影林木与山石（不投射阴影） ──
+  {
+    const outCfg = (B.custom && B.custom.outskirts) || {}, wbh = B.wbh || BH, fogLim = (B.fogEnd || 15) - .5;
+    if (outCfg.landmarks) {
+      for (const it of outCfg.landmarks) {
+        _T.clear();
+        if (it.kind === 'house') PROP.house(_T, rng, !!it.tall);
+        else if (it.kind === 'watchtower') PROP.watchtower(_T, rng);
+        else if (it.kind === 'towerRuin') PROP.towerRuin(_T, rng);
+        else if (it.kind === 'obelisk') PROP.obelisk(_T, rng);
+        else if (it.kind === 'wallRun') PROP.wallRun(_T, rng, it.len || 6, it.h || 2.8);
+        else if (PROP[it.kind]) PROP[it.kind](_T, rng);
+        if (_T.verts) B.putOutskirt(_T, it.x, it.z, { ry: it.ry || 0, s: it.s });
+      }
+    }
+    const dens = outCfg.density === undefined ? 1.0 : outCfg.density;
+    if (dens > 0 && bio.trees && bio.trees.length) {
+      const nOutTrees = Math.round(48 * Math.sqrt(areaMul) * dens);
+      for (let t = 0, made = 0; t < nOutTrees * 5 && made < nOutTrees; t++) {
+        const x = rng.range(-wbh + 3, wbh - 3), z = rng.range(-wbh + 3, wbh - 3);
+        const ps = B.playSdfAt(x, z);
+        if (ps < 1.4 || ps > fogLim) continue;
+        if (B.seaSdfAt(x, z) < 1.6 || B.dRoadAt(x, z) < ROAD_HALF + 2.4 || B.dStrAt(x, z) < 2.2) continue;
+        const tk = bio.trees[rng.int(0, bio.trees.length - 1)];
+        const h = rng.range(tk[2], tk[3]) * rng.range(1.05, 1.32);
+        _T.clear(); PROP[tk[0]](_T, rng, h);
+        B.putOutskirt(_T, x, z, { ry: rng() * TAU, ao: null });
+        made++;
+      }
+      const nOutRocks = Math.round(22 * Math.sqrt(areaMul) * dens);
+      for (let t = 0, made = 0; t < nOutRocks * 4 && made < nOutRocks; t++) {
+        const x = rng.range(-wbh + 3, wbh - 3), z = rng.range(-wbh + 3, wbh - 3);
+        const ps = B.playSdfAt(x, z);
+        if (ps < 1.6 || ps > fogLim || B.seaSdfAt(x, z) < .8 || B.dRoadAt(x, z) < ROAD_HALF + 2.0) continue;
+        const rr2 = rng.range(.7, 2.1);
+        _T.clear(); _T.rock(rr2, 0, rr2 * .25, 0, mixC(COL.stoneD, COL.stone, rng()), { d: 0, sq: .7 });
+        B.putOutskirt(_T, x, z, { ry: rng() * TAU, ao: null });
+        made++;
+      }
     }
   }
 }

@@ -30,8 +30,8 @@ function updateCamera(dt) {
     }
     for (const t of G.towers) if (t.recent > 5) { const w = Math.min(4, t.recent / 20); wx += t.x * w; wz += t.z * w; ws += w; }
   }
-  let tx = wx / ws, tz = wz / ws; const l = Math.hypot(tx, tz), lim = lerp(10.5, 6.5, smooth(.62, 1.15, CAM.aspect)) + Math.max(0, curBH - 18) * .88; if (l > lim) { tx *= lim / l; tz *= lim / l; }
-  const away = G.phase === 'clear' || G.phase === 'crumble' || G.phase === 'rise';
+  let tx = wx / ws, tz = wz / ws; const l = Math.hypot(tx, tz), lim = lerp(10.5, 6.5, smooth(.62, 1.15, CAM.aspect)) + Math.max(0, curBH - 18) * .72; if (l > lim) { tx *= lim / l; tz *= lim / l; }
+  const away = G.phase === 'clear' || G.phase === 'fogOut' || G.phase === 'fogIn';
   if (away) { tx = 0; tz = 0; }
   CAM.fx = damp(CAM.fx, tx, .9, dt); CAM.fz = damp(CAM.fz, tz, .9, dt);
   CAM.sx = damp(CAM.sx, CAM.fx, .8, dt); CAM.sz = damp(CAM.sz, CAM.fz, .8, dt);
@@ -40,7 +40,7 @@ function updateCamera(dt) {
   if (typeof DIRECTOR !== 'undefined' && DIRECTOR.cam) {
     const dc = DIRECTOR.cam;
     CAM.fx = damp(CAM.fx, dc.x, 3.2, dt); CAM.fz = damp(CAM.fz, dc.z, 3.2, dt);
-    CAM.sx = damp(CAM.sx, CAM.fx, 3.2, dt); CAM.sz = damp(CAM.sz, CAM.fz, 3.2, dt);
+    CAM.sx = damp(CAM.sx, CAM.fx, 3.2, dt); CAM.sz = damp(CAM.sz, dc.z, 3.2, dt);
     CAM.x = CAM.sx; CAM.z = CAM.sz;
     CAM.zoom = damp(CAM.zoom, dc.zoom || 1.25, 2.5, dt);
   } else if (CAM.man) { CAM.x = CAM.sx = CAM.mx; CAM.z = CAM.sz = CAM.mz; CAM.zoom = CAM.mzoom; }
@@ -49,33 +49,63 @@ function updateCamera(dt) {
     CAM.yaw = angDamp(CAM.yaw, PI / 4, 2.5, dt);
     CAM.elev = damp(CAM.elev, 38 * PI / 180, 2.5, dt);
     const baseZoom = curBH > 18 ? clamp(18 / curBH * 1.18, .68, 1) : 1;
-    const zt = away ? .62 * baseZoom : (G.phase === 'defeat' ? .92 * baseZoom : (boss ? 1.14 * baseZoom : baseZoom));
+    const zt = away ? .78 * baseZoom : (G.phase === 'defeat' ? .92 * baseZoom : (boss ? 1.14 * baseZoom : baseZoom));
     CAM.zoom = damp(CAM.zoom, zt, zt < CAM.zoom ? 1.1 : .7, dt);
   }
-  CAM.y = damp(CAM.y, away ? -2.2 : .4, 1, dt);
+  CAM.y = damp(CAM.y, .4, 1, dt);
   const lk = window.__cw && window.__cw.lock; if (lk) { CAM.x = lk[0]; CAM.z = lk[1]; CAM.zoom = lk[2] || 1; }
 }
 
 function camGrab() { if (!CAM.man) { CAM.man = true; CAM.mx = CAM.x; CAM.mz = CAM.z; CAM.mzoom = CAM.zoom; } }
-function camZoomMin() { const sc = (G.B && G.B.bh ? G.B.bh : 18) / 18; return Math.min(1, CAM.base * CAM.aspect / (56 * sc), CAM.base / (46 * sc)); }
+function camZoomMin() {
+  const bh = G.B && G.B.bh ? G.B.bh : 18, span = bh * 2 + 10;
+  return clamp(Math.max(CAM.base * CAM.aspect / (span * 1.28), CAM.base / (span * 1.05)), .38, 1);
+}
+function clampCamPos(x, z, zoom) {
+  const B = G.B, wbh = B && B.wbh ? B.wbh : 34, vh = CAM.base / (zoom || 1), vw = vh * CAM.aspect;
+  const lim = Math.max(5, wbh - Math.max(vw * .34, vh * .38));
+  x = clamp(x, -lim, lim);
+  z = clamp(z, -lim, lim);
+  if (B && B.playSdfAt) {
+    const maxSdf = 4.2;
+    for (let it = 0; it < 4; it++) {
+      const s = B.playSdfAt(x, z);
+      if (s <= maxSdf) break;
+      const gx = B.playSdfAt(x + .8, z) - B.playSdfAt(x - .8, z);
+      const gz = B.playSdfAt(x, z + .8) - B.playSdfAt(x, z - .8);
+      const gl = Math.hypot(gx, gz);
+      if (gl > 1e-4) {
+        x -= gx / gl * (s - maxSdf);
+        z -= gz / gl * (s - maxSdf);
+      } else {
+        const rl = Math.hypot(x, z) || 1;
+        x -= x / rl * (s - maxSdf);
+        z -= z / rl * (s - maxSdf);
+      }
+      x = clamp(x, -lim, lim);
+      z = clamp(z, -lim, lim);
+    }
+  }
+  CAM.mx = x;
+  CAM.mz = z;
+}
 function camPan(dx, dy) {
-  if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
-  const lim = (G.B && G.B.bh ? G.B.bh : 18) - 1;
+  if (G.phase === 'fogOut' || G.phase === 'fogIn' || G.phase === 'clear') return;
   camGrab(); const upp = CAM.base * CAM.aspect / CAM.mzoom / R.dw, se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), du = dx * upp, dv = -dy * upp;
-  CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, -lim, lim); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, -lim, lim);
+  clampCamPos(CAM.mx - cy * du + sy * dv / se, CAM.mz + sy * du + cy * dv / se, CAM.mzoom);
 }
 function camOrbit(dyaw, delev) {
-  if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
+  if (G.phase === 'fogOut' || G.phase === 'fogIn' || G.phase === 'clear') return;
   camGrab();
   CAM.yaw = ((CAM.yaw + dyaw) % TAU + TAU) % TAU;
   CAM.elev = clamp(CAM.elev + delev, 18 * PI / 180, 75 * PI / 180);
 }
 function camZoomAt(f, px, py) {
-  if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
-  const lim = (G.B && G.B.bh ? G.B.bh : 18) - 1;
+  if (G.phase === 'fogOut' || G.phase === 'fogIn' || G.phase === 'clear') return;
   camGrab(); const z0 = CAM.mzoom, z1 = clamp(z0 * f, camZoomMin(), 3), k = 1 - z0 / z1, upp = CAM.base * CAM.aspect / z0 / R.dw;
   const a = (px - R.dw / 2) * upp * k, b = -(py - R.dh / 2) * upp * k / Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
-  CAM.mx = clamp(CAM.mx + cy * a - sy * b, -lim, lim); CAM.mz = clamp(CAM.mz - sy * a - cy * b, -lim, lim); CAM.mzoom = z1;
+  CAM.mzoom = z1;
+  clampCamPos(CAM.mx + cy * a - sy * b, CAM.mz - sy * a - cy * b, z1);
 }
 function camReset() { CAM.man = false; CAM.za = null; }
 function camZoomTo(z, px, py, rate) { CAM.za = { to: clamp(z, camZoomMin(), 3), px: px === undefined ? R.dw / 2 : px, py: py === undefined ? R.dh / 2 : py, rate }; }
@@ -153,23 +183,16 @@ function step(rdt) {
       }
     }
   }
-  const spray = B.bio.spray;
-  if (live && B.fallAt && spray === 'lava') {
-    const f = B.fallAt, ax = Math.abs(f.oz), az = Math.abs(f.ox);
-    if (rnd() < dt * 9) { const tau = rr(.1, 1.1), o = f.ext + f.v0 * tau, sd = rr(-.8, .8) * f.w; fxPart(f.x + f.ox * o + ax * sd, f.y - 4.5 * tau * tau, f.z + f.oz * o + az * sd, f.ox * rr(.2, 1.2) + rr(-.4, .4), rr(.2, 1.6), f.oz * rr(.2, 1.2) + rr(-.4, .4), rr(.6, 1.3), rr(.045, .075), rr(1.8, 3), rr(.6, 1.1), .12, { grav: 2.5, drag: .4, wob: 1 }); }
-    if (rnd() < dt * 5) { const tau = rr(.5, 1.2), o = f.ext + f.v0 * tau, sd = rr(-.7, .7) * f.w; fxSmoke(f.x + f.ox * o + ax * sd, f.y - 4.5 * tau * tau, f.z + f.oz * o + az * sd, f.ox * rr(.1, .4), rr(.5, 1.3), f.oz * rr(.1, .4), rr(1.6, 2.8), rr(.4, .7), 1.1, .16, .12, .11, .3, { drag: .5, rise: .2 }); }
-  }
-  if (live && B.fallAt && spray === 'water') {
-    const f = B.fallAt, ax = Math.abs(f.oz), az = Math.abs(f.ox);
-    if (rnd() < dt * 16) { const tau = rr(.7, 1.25), o = f.ext + f.v0 * tau, d = 4.5 * tau * tau, sd = rr(-.8, .8) * f.w; fxSmoke(f.x + f.ox * o + ax * sd, f.y - d, f.z + f.oz * o + az * sd, f.ox * rr(.1, .5), rr(-1.6, -.6), f.oz * rr(.1, .5), rr(.9, 1.7), rr(.3, .5), .8, .9, 1.15, 1.5, .14, { drag: .5 }); }
-    if (rnd() < dt * 16) { const tau = rr(.05, .5), o = f.ext + f.v0 * tau, sd = rr(-.9, .9) * f.w; fxPart(f.x + f.ox * o + ax * sd, f.y - 4.5 * tau * tau, f.z + f.oz * o + az * sd, f.ox * rr(.8, 1.6) + rr(-.3, .3), rr(-1, .6) - 9 * tau, f.oz * rr(.8, 1.6) + rr(-.3, .3), rr(.5, .9), rr(.04, .065), .3, .42, .62, { grav: 9, drag: .2 }); }
-  }
   updateDebris(dt, FX.groundAt, d => { UI.coinFrom(d.p.x, d.p.y, d.p.z, d.value || 0); fxTimed(5, d.p.x, d.p.y, d.p.z, .5, .5, 2.4, 1.8, .6, .8, .12); });
   updatePhase(dt);
   updateCamera(dt);
   updateLights(dt, G.t, CAM.x, CAM.z);
   _torch.length = 0;
-  for (const m of G.mons) if ((m.torch || m.glowL) && !m.dead && m.vis && inView(m.lx, m.ly, m.lz, 9.0)) _torch.push(m);
+  for (const m of G.mons) {
+    if ((m.torch || m.glowL) && !m.dead && inView(m.lx, m.ly, m.lz, 9.0)) {
+      if (m.vis || (m.route && m.route.cave && m.route.cave.kind === 'fog' && B.playSdfAt(m.x, m.z) < 9.5)) _torch.push(m);
+    }
+  }
   for (const f of G.men) if (f.torch && !f.dead && inView(f.lx, f.ly, f.lz, 9.0)) _torch.push(f);
   for (const a of G.arrows) if (inView(a.lx, a.ly, a.lz, 9.0)) _torch.push(a);
   updateTorchLights(dt, _torch, CAM.x, CAM.z);
@@ -180,14 +203,26 @@ function step(rdt) {
   if (AU.ready) { let lit = 0; for (const t of G.towers) if (t.alive && t.em.on > .5 && t.def.spot !== false) lit++; AU.setAmbience(sat((.3 + lit * .06) * LT.beaconOn + .05), sat((G.phase === 'play' ? .5 : .85) * B.bio.wind), G.bossAlive && G.phase === 'play' ? 1 : 0); AU.update(rdt); }
 }
 
-let _last = 0, _acc = 0, _frames = 0, _slow = 0, _fast = 0, _hold = 0, _back = 12;
+let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0, _slow = 0, _fast = 0, _hold = 0, _back = 12;
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - _last < 10.5) return;
   const raw = (now - _last) / 1000, rdt = Math.min(.05, Math.max(.001, raw)); _last = now; R.frameDt = rdt;
   if (G.paused) { updateCamera(rdt); UI.update(rdt); } else for (let i = 0; i < G.speed; i++) step(rdt);
   R.fade = Math.min(1, R.fade + rdt * 1.6);
-  applyCamera(); renderFrame(); UI.draw();
+  applyCamera(); renderFrame();
+  if (!document.hidden && raw <= .25) {
+    _fAcc += raw; _fCnt++;
+    if (R.fps === undefined) { R.fps = Math.round(1 / raw); R.frameMs = +(raw * 1000).toFixed(1); }
+    if (_fAcc >= .4) {
+      const fms = _fAcc / _fCnt * 1000;
+      R.fps = Math.round(1000 / fms);
+      R.frameMs = +fms.toFixed(1);
+      R.fpsDetail = R.iw + 'x' + R.ih + ' · dc ' + R.renderer.info.render.calls + ' · 单位 ' + (R.drawnMons || 0) + '/' + G.mons.length;
+      _fAcc = 0; _fCnt = 0;
+    }
+  }
+  UI.draw();
   if (document.hidden || raw > .25) { _acc = 0; _frames = 0; return; }
   _acc += raw; _frames++;
   if (_acc >= 2) {
@@ -230,7 +265,7 @@ function boot() {
   document.addEventListener('visibilitychange', () => { AU.setPaused(document.hidden); UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
-  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerStage, step, setPhase, spawnMonster, hitMonster, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
+  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerStage, step, setPhase, spawnMonster, hitMonster, camPan, camZoomAt, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
   if (HASH.k) G.k = +HASH.k;
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);

@@ -288,11 +288,31 @@ function buildCave(B) {
   const rng = B.rng;
   B.caves = [];
   for (const cv of B.rawCaves) {
-    const T = new Soup(), D = new Soup(), ry = cv.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
+    const ry = cv.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
     const rd = B.routes.find(r => r.caveId === cv.id) || B.routes[0];
+    if (cv.kind === 'fog') {
+      // 迷雾古道入口：不建实体山洞，怪物从外围浓雾深处沿路走入可游玩区；仅在交界处立两尊沧桑古道界石柱
+      let visIdx = 0;
+      for (let i = 0; i < rd.n; i++) {
+        if (B.playSdfAt(rd.px[i], rd.pz[i]) <= 1.6) { visIdx = i; break; }
+      }
+      const bi = clamp(visIdx, 4, rd.n - 4), bx = rd.px[bi], bz = rd.pz[bi], by = rd.py[bi];
+      const nx = -rd.tz[bi], nz = rd.tx[bi];
+      for (const side of [-1, 1]) {
+        const px = bx + nx * side * (ROAD_HALF + 1.05), pz = bz + nz * side * (ROAD_HALF + 1.05);
+        const P = new Soup();
+        P.box(.56, .24, .56, 0, .12, 0, COL.stoneD, { l: L_MASON });
+        P.box(.42, 1.35 + rng() * .35, .42, 0, .8, 0, mixC(COL.stone, COL.stoneD, .35), { l: L_MASON, jit: .04 });
+        P.cone(.28, .28, 0, 1.62, 0, COL.stoneL, { n: 4, l: L_ROCK, r: [0, PI / 4, 0] });
+        B.put(P, px, pz, { y: B.heightAt(px, pz) - .05, ry: rng() * .5, ao: [0, .5, .6] });
+      }
+      B.caves.push({ id: cv.id, kind: 'fog', x: rd.px[0], y: rd.py[0], z: rd.pz[0], ry, s: .4, visS: Math.max(1.5, (visIdx - 2) * PATH_STEP) });
+      continue;
+    }
+    const T = new Soup(), D = new Soup();
     let best = 1e9, i0 = 0;
     const mx = cv.x + cs * .5, mz = cv.z - sn * .5;
-    for (let i = 0; i < Math.min(rd.n, 60); i++) { const d = dist2(rd.px[i], rd.pz[i], mx, mz); if (d < best) { best = d; i0 = i; } }
+    for (let i = 0; i < Math.min(rd.n, 80); i++) { const d = dist2(rd.px[i], rd.pz[i], mx, mz); if (d < best) { best = d; i0 = i; } }
     const y0 = rd.py[i0], ox = cv.x, oz = cv.z;
     const rk = (r, x, y, z, o = {}) => T.rock(r, x, y, z, mixC(COL.stoneD, COL.stone, rng() * .7), o);
     for (const s of [-1, 1]) { rk(1.3, .1, .65, s * 2.45); rk(1.1, .2, 1.9, s * 2.3); rk(.95, .2, 2.95, s * 1.95); rk(.62, 1.0, .3, s * 2.15); rk(.45, 1.5, .2, s * 1.95); }
@@ -310,7 +330,8 @@ function buildCave(B) {
     const Bn = new Soup(); PROP.bones(Bn, rng, 6); T.merge(Bn, { p: [2.2, .02, 2.2], ao: null }); const Bn2 = new Soup(); PROP.bones(Bn2, rng, 5); T.merge(Bn2, { p: [2.6, .02, -2.3], ao: null });
     for (const xx of [-.35, -.95, -1.55, -2.2, -2.85]) D.quad([xx, 0, 1.8], [xx, 0, -1.8], [xx, 3.0, -1.8], [xx, 3.0, 1.8], WHITE, L_PLAIN, 1);
     B.structs.push({ soup: new Soup().merge(T, { p: [ox, y0, oz], ry, ao: null }), cx: ox - cs * 1.2, cy: y0, cz: oz + sn * 1.2, kind: 'cave', extras: [{ soup: new Soup().merge(D, { p: [ox, y0, oz], ry, ao: null }), mat: MAT.dark, order: 2 }] });
-    B.caves.push({ id: cv.id, x: ox, y: y0, z: oz, ry, s: Math.max(.6, (i0 - 4) * PATH_STEP) });
+    const sCave = Math.max(.6, (i0 - 4) * PATH_STEP);
+    B.caves.push({ id: cv.id, kind: 'cave', x: ox, y: y0, z: oz, ry, s: sCave, visS: sCave + 1.7 });
   }
   B.cave = B.caves[0];
 }

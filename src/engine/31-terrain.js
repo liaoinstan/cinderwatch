@@ -7,37 +7,6 @@ function initMaterials() {
   MAT.water = litMaterial('water', { color: new THREE.Color(0.012, 0.02, 0.03), roughness: 0.1 });
   MAT.dark = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false });
   MAT.caster = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
-  MAT.fall = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uTime: SH.uTime, uFP: { value: new THREE.Vector4(0, 1, 1, 0) }, uFA: { value: new THREE.Vector3(.022, .034, .054) }, uFB: { value: new THREE.Vector3(.2, .27, .38) } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `precision highp float; varying vec2 vUv; uniform float uTime; uniform vec4 uFP; uniform vec3 uFA; uniform vec3 uFB;
-float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
-void main(){
-  float x = vUv.x, y = vUv.y, t = uTime * uFP.y;
-  float edge = smoothstep(0.0, 0.14, x) * smoothstep(1.0, 0.86, x);
-  if (uFP.x > 0.5 && uFP.x < 1.5) {
-    float c1 = n(vec2(x * 7.0, 2.0)), c2 = n(vec2(x * 19.0 + 5.0, 7.0)), c3 = n(vec2(x * 4.0 + 1.0, y * 2.2));
-    float len = 0.34 + 0.46 * c1 + 0.16 * c2, tip = smoothstep(len, len - 0.2, y);
-    float rib = smoothstep(0.2, 0.8, c2 * 0.55 + n(vec2(x * 34.0, y * 1.3)) * 0.45);
-    float ed = smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.93, x);
-    gl_FragColor = vec4(mix(uFA, uFB, rib * (0.45 + 0.55 * c3)), ed * tip * uFP.z); return;
-  }
-  float s1 = n(vec2(x * 6.0, y * 5.0 - t * 2.4)), s2 = n(vec2(x * 13.0 + 3.1, y * 11.0 - t * 4.1)), s3 = n(vec2(x * 3.0 - 1.7, y * 2.2 - t * 1.3));
-  float strand = smoothstep(0.34, 0.72, s1 * 0.6 + s2 * 0.4);
-  float sheet = 1.0 - smoothstep(0.03, 0.3, y);
-  float fade = 1.0 - smoothstep(0.4, 1.0, y);
-  if (uFP.x > 1.5) {
-    float body = mix(0.72 + 0.28 * s3, 1.0, sheet), crust = strand * smoothstep(0.05, 0.5, y);
-    gl_FragColor = vec4(mix(uFA * (0.7 + 0.5 * s3), uFB, crust), clamp(edge * body * (1.0 - smoothstep(0.55, 1.0, y)) * uFP.z, 0.0, 1.0)); return;
-  }
-  float body = mix(strand * (0.55 + 0.45 * s3), 1.0, sheet);
-  float foam = strand * smoothstep(0.02, 0.22, y);
-  vec3 col = mix(uFA, uFB, foam * 0.85 + 0.06 * s3);
-  gl_FragColor = vec4(col, clamp(edge * body * fade * (0.62 + 0.3 * foam) * uFP.z, 0.0, 1.0)); }`,
-  });
 }
 
 function buildBoard(seed, index, customDef) {
@@ -52,29 +21,110 @@ function buildBoard(seed, index, customDef) {
   const bio = customDef && customDef.biome ? biomeByKey(customDef.biome) : biomeFor(index), RL = bio.relief; applyBiomePalette(bio);
   const rng = makeRng(seed * 9176 + 11); soupRng = makeRng(seed * 131 + 5);
   const sd = (seed * 53) % 997;
+
+  const outCfg = (customDef && customDef.outskirts) || {};
+  const OUT_W = Math.max(8, Math.round((outCfg.width !== undefined ? outCfg.width : (customDef ? 22 : 16)) / 2) * 2);
+  const WBH = Math.round((BH + OUT_W) / 2) * 2;
+  const fogStart = outCfg.fogStart !== undefined ? outCfg.fogStart : -1.2;
+  const fogEnd = outCfg.fogEnd !== undefined ? outCfg.fogEnd : (customDef ? 16.5 : 13.5);
+
+  // 1) 可游玩区域有符号距离场（内部 < 0，边界 = 0，外围不可游玩区 > 0，支持任意不规则多边形）
+  const playPoly = (customDef && customDef.playablePolygon && customDef.playablePolygon.length >= 3) ? customDef.playablePolygon : null;
+  const playSdfRaw = (x, z) => {
+    if (playPoly) return polySdf(x, z, playPoly);
+    const r = 2.6, dx = Math.abs(x) - (BH - r), dz = Math.abs(z) - (BH - r);
+    return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0) - r;
+  };
+  const PN = 128, PS = (2 * WBH) / (PN - 1), playGrid = new Float32Array(PN * PN);
+  for (let j = 0; j < PN; j++) {
+    const z = -WBH + j * PS, row = j * PN;
+    for (let i = 0; i < PN; i++) playGrid[row + i] = playSdfRaw(-WBH + i * PS, z);
+  }
+  const playSdfAt = (x, z) => {
+    const fx = clamp((x + WBH) / PS, 0, PN - 1.001), fz = clamp((z + WBH) / PS, 0, PN - 1.001);
+    const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * PN + i;
+    return (playGrid[o] * (1 - u) + playGrid[o + 1] * u) * (1 - v) + (playGrid[o + PN] * (1 - u) + playGrid[o + PN + 1] * u) * v;
+  };
+
+  // 2) 大型边缘海域 / 湖泊距离场（水域内部 < 0，海岸线 = 0，陆地 > 0，叠加自然分形岸线噪声）
+  const seas = (customDef && customDef.seas) || [];
+  const hasSea = seas.length > 0;
+  const seaLevel = hasSea && seas[0].level !== undefined ? seas[0].level : -0.58;
+  const seaDepth = hasSea && seas[0].depth !== undefined ? seas[0].depth : 1.7;
+  const seaShore = hasSea && seas[0].shoreWidth !== undefined ? seas[0].shoreWidth : 4.2;
+  let seaSdfAt = () => 999;
+  if (hasSea) {
+    const SN = 160, SS = (2 * WBH) / (SN - 1), seaGrid = new Float32Array(SN * SN);
+    for (let j = 0; j < SN; j++) {
+      const z = -WBH + j * SS, row = j * SN;
+      for (let i = 0; i < SN; i++) {
+        const x = -WBH + i * SS;
+        let best = 1e9;
+        for (const s of seas) {
+          const cn = s.coastNoise !== undefined ? s.coastNoise : 2.8;
+          const wob = (fbm(x * .13 + 7.3, z * .13 + 2.1, sd + 81, 3) - .5) * cn + (fbm(x * .34 - 3.1, z * .34 + 5.7, sd + 87, 2) - .5) * (cn * .35);
+          const d = polySdf(x, z, s.polygon) + wob;
+          if (d < best) best = d;
+        }
+        seaGrid[row + i] = best;
+      }
+    }
+    seaSdfAt = (x, z) => {
+      const fx = clamp((x + WBH) / SS, 0, SN - 1.001), fz = clamp((z + WBH) / SS, 0, SN - 1.001);
+      const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * SN + i;
+      return (seaGrid[o] * (1 - u) + seaGrid[o + 1] * u) * (1 - v) + (seaGrid[o + SN] * (1 - u) + seaGrid[o + SN + 1] * u) * v;
+    };
+  }
+
   const P = lay.pts, n = P.length, L = lay.L, kx = lay.kx, zc = lay.cave.z;
   const keepOZ = lay.gate ? lay.gate.z - .95 : -BH + 5.65;
   const caveOX = lay.cave ? lay.cave.x + .1 : -BH + 3.5;
   const rawGates = lay.gates || [{ id: 'main', x: kx, z: keepOZ + .95, keep: true, ry: 0 }];
-  const rawCaves = lay.caves || [{ id: 'main', x: caveOX - .1, z: zc, ry: 0 }];
+  const rawCaves = lay.caves || [{ id: 'main', kind: 'cave', x: caveOX - .1, z: zc, ry: 0 }];
 
+  const SP = lay.stream.map(p => p.slice());
+  if (!hasSea && SP.length >= 2) {
+    const a = SP[SP.length - 2], b = SP[SP.length - 1], dx = b[0] - a[0], dz = b[1] - a[1], dl = Math.hypot(dx, dz) || 1;
+    const tx = dx / dl, tz = dz / dl;
+    for (let s = 1; s <= 32; s++) {
+      const u = s * .5, bend = Math.sin(u * .25 + sd) * .6;
+      SP.push([b[0] + tx * u - tz * bend, b[1] + tz * u + tx * bend]);
+    }
+  }
+  const sn = SP.length, swl = new Float32Array(sn);
+
+  const ridgeCfg = outCfg.ridge || null;
   const hBase = (x, z) => {
     let h = (fbm(x * .055 + sd, z * .055 + 3.1, sd, 3) - .5) * RL[0] + (fbm(x * .17 + 3, z * .17 + 7, sd + 5, 2) - .5) * RL[1] + .9 * smooth(7, -BH + 5, z);
     if (RL[3]) { const w = x * .42 + z * .2 + (fbm(x * .09, z * .09, sd + 70, 2) - .5) * 5, r = 1 - Math.abs(Math.sin(w)); h += RL[3] * r * r * (.4 + .9 * fbm(x * .07 + 9, z * .07, sd + 71, 2)); }
     return h;
   };
 
-  const SP = lay.stream, sn = SP.length, swl = new Float32Array(sn);
-  { const wlS = hBase(SP[0][0], SP[0][1]) - .5, wlE = Math.min(hBase(SP[sn - 1][0], SP[sn - 1][1]) - .5, wlS - .3);
-    let k = 0; for (let u = 0; u < sn; u++) { swl[u] = lerp(wlS, wlE, u / (sn - 1)); k = Math.min(k, hBase(SP[u][0], SP[u][1]) - .38 - swl[u]); }
-    for (let u = 0; u < sn; u++) swl[u] += k; }
+  { const wlS = hBase(SP[0][0], SP[0][1]) - .5;
+    let wlE = Math.min(hBase(SP[sn - 1][0], SP[sn - 1][1]) - .5, wlS - .3);
+    if (hasSea && seaSdfAt(SP[sn - 1][0], SP[sn - 1][1]) < 2.0) wlE = seaLevel + .02;
+    let k = 0;
+    for (let u = 0; u < sn; u++) {
+      swl[u] = lerp(wlS, wlE, u / (sn - 1));
+      if (!hasSea || seaSdfAt(SP[u][0], SP[u][1]) > 2.5) k = Math.min(k, hBase(SP[u][0], SP[u][1]) - .38 - swl[u]);
+    }
+    for (let u = 0; u < sn; u++) {
+      const seaMix = hasSea ? smooth(3.5, -.8, seaSdfAt(SP[u][0], SP[u][1])) : 0;
+      swl[u] = lerp(swl[u] + k, seaLevel, seaMix);
+    }
+  }
 
   const roadSegs = (lay.roads || [{ id: 'main', idx: 0, poly: P, L }]).map((rd, idx) => {
     const pts = rd.poly, rn = pts.length;
     const rpx = new Float32Array(rn), rpz = new Float32Array(rn), rpy = new Float32Array(rn), rtx = new Float32Array(rn), rtz = new Float32Array(rn);
     for (let i = 0; i < rn; i++) { rpx[i] = pts[i][0]; rpz[i] = pts[i][1]; }
     for (let i = 0; i < rn; i++) { const a = Math.max(0, i - 1), b = Math.min(rn - 1, i + 1), dx = rpx[b] - rpx[a], dz = rpz[b] - rpz[a], l = Math.hypot(dx, dz) || 1; rtx[i] = dx / l; rtz[i] = dz / l; }
-    const raw = new Float32Array(rn); for (let i = 0; i < rn; i++) raw[i] = hBase(rpx[i], rpz[i]) * .6;
+    const raw = new Float32Array(rn);
+    for (let i = 0; i < rn; i++) {
+      let hy = hBase(rpx[i], rpz[i]) * .6;
+      if (hasSea) hy = Math.max(hy, seaLevel + .42);
+      raw[i] = hy;
+    }
     let a = raw, b = new Float32Array(rn);
     for (let pass = 0; pass < 2; pass++) { for (let i = 0; i < rn; i++) { let s = 0, c = 0; for (let k = -16; k <= 16; k++) { const j = clamp(i + k, 0, rn - 1); s += a[j]; c++; } b[i] = s / c; } const t = a; a = b; b = t; }
     rpy.set(a);
@@ -124,17 +174,18 @@ function buildBoard(seed, index, customDef) {
   }
   const keepY = rawGates[0].y;
 
-  const DS = .25, DN = Math.round(2 * BH / DS) + 1, dRoad = new Float32Array(DN * DN), yRoad = new Float32Array(DN * DN), dStr = new Float32Array(DN * DN), iStr = new Uint16Array(DN * DN);
+  const DS = .4, DN = Math.round(2 * WBH / DS) + 1;
+  const dRoad = new Float32Array(DN * DN), yRoad = new Float32Array(DN * DN), dStr = new Float32Array(DN * DN), iStr = new Uint16Array(DN * DN);
   dRoad.fill(144); dStr.fill(144);
   { const R = Math.ceil(12 / DS);
     for (const rd of roadSegs) {
       for (let k = 0; k < rd.n; k++) {
-        const cx = rd.px[k], cz = rd.pz[k], cy = rd.py[k], gi = Math.round((cx + BH) / DS), gj = Math.round((cz + BH) / DS);
+        const cx = rd.px[k], cz = rd.pz[k], cy = rd.py[k], gi = Math.round((cx + WBH) / DS), gj = Math.round((cz + WBH) / DS);
         const i0 = Math.max(0, gi - R), i1 = Math.min(DN - 1, gi + R), j0 = Math.max(0, gj - R), j1 = Math.min(DN - 1, gj + R);
         for (let j = j0; j <= j1; j++) {
-          const dz = -BH + j * DS - cz, dz2 = dz * dz, row = j * DN;
+          const dz = -WBH + j * DS - cz, dz2 = dz * dz, row = j * DN;
           for (let i = i0; i <= i1; i++) {
-            const dx = -BH + i * DS - cx, d = dx * dx + dz2, o = row + i;
+            const dx = -WBH + i * DS - cx, d = dx * dx + dz2, o = row + i;
             if (d < dRoad[o]) { dRoad[o] = d; yRoad[o] = cy; }
           }
         }
@@ -142,12 +193,12 @@ function buildBoard(seed, index, customDef) {
     }
     for (let o = 0; o < dRoad.length; o++) dRoad[o] = Math.sqrt(dRoad[o]);
     for (let k = 0; k < sn; k++) {
-      const cx = SP[k][0], cz = SP[k][1], gi = Math.round((cx + BH) / DS), gj = Math.round((cz + BH) / DS);
+      const cx = SP[k][0], cz = SP[k][1], gi = Math.round((cx + WBH) / DS), gj = Math.round((cz + WBH) / DS);
       const i0 = Math.max(0, gi - R), i1 = Math.min(DN - 1, gi + R), j0 = Math.max(0, gj - R), j1 = Math.min(DN - 1, gj + R);
       for (let j = j0; j <= j1; j++) {
-        const dz = -BH + j * DS - cz, dz2 = dz * dz, row = j * DN;
+        const dz = -WBH + j * DS - cz, dz2 = dz * dz, row = j * DN;
         for (let i = i0; i <= i1; i++) {
-          const dx = -BH + i * DS - cx, d = dx * dx + dz2, o = row + i;
+          const dx = -WBH + i * DS - cx, d = dx * dx + dz2, o = row + i;
           if (d < dStr[o]) { dStr[o] = d; iStr[o] = k; }
         }
       }
@@ -155,10 +206,10 @@ function buildBoard(seed, index, customDef) {
     for (let o = 0; o < dStr.length; o++) dStr[o] = Math.sqrt(dStr[o]);
   }
   const dfAt = (arr, x, z) => {
-    const fx = clamp((x + BH) / DS, 0, DN - 1.001), fz = clamp((z + BH) / DS, 0, DN - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * DN + i;
+    const fx = clamp((x + WBH) / DS, 0, DN - 1.001), fz = clamp((z + WBH) / DS, 0, DN - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * DN + i;
     return (arr[o] * (1 - u) + arr[o + 1] * u) * (1 - v) + (arr[o + DN] * (1 - u) + arr[o + DN + 1] * u) * v;
   };
-  const idxAt = (arr, x, z) => arr[clamp(Math.round((z + BH) / DS), 0, DN - 1) * DN + clamp(Math.round((x + BH) / DS), 0, DN - 1)];
+  const idxAt = (arr, x, z) => arr[clamp(Math.round((z + WBH) / DS), 0, DN - 1) * DN + clamp(Math.round((x + WBH) / DS), 0, DN - 1)];
 
   const pads = lay.pads.map(p => {
     const rd = roadSegs[p.roadIdx || 0];
@@ -172,6 +223,7 @@ function buildBoard(seed, index, customDef) {
   } else {
     for (let t = 0; t < 700 && ponds.length < bio.ponds; t++) {
       const r = rng.range(1.2, 2.3), x = rng.range(-BH + 3.4 + r, BH - 3.4 - r), z = rng.range(-BH + 3.4 + r, BH - 3.4 - r);
+      if (playSdfAt(x, z) > -2.5 - r || seaSdfAt(x, z) < 3.5 + r) continue;
       if (dfAt(dRoad, x, z) < ROAD_HALF + 2.6 + r || dfAt(dStr, x, z) < 3.9 + r) continue;
       if (x < -BH + 6 + r || z < -BH + 6 + r || (Math.abs(x - kx) < 6.5 + r && z < keepOZ + 3.85 + r)) continue;
       if (pads.some(p => Math.hypot(x - p.x, z - p.z) < 3.1 + r) || ponds.some(q => Math.hypot(x - q.x, z - q.z) < r + q.r + 3.2)) continue;
@@ -179,78 +231,184 @@ function buildBoard(seed, index, customDef) {
     }
   }
   const pondD = (q, x, z) => Math.hypot(x - q.x, z - q.z) * (.82 + .36 * vnoise(x * .55 + q.x, z * .55 + q.z, sd + 60));
+
   let _cl = 0;
   const hAt = (x, z) => {
     let h = hBase(x, z);
-    const ds = dfAt(dStr, x, z);
-    if (ds < 3.6) { const wl = swl[idxAt(iStr, x, z)]; h = Math.max(h, lerp(h, wl + .3, smooth(3.6, 2.3, ds) * smooth(.8, 1.5, ds))); }
-    if (ds < 2.3) h = lerp(h, swl[idxAt(iStr, x, z)] - .34, smooth(2.2, .6, ds));
+    const ps = playSdfAt(x, z), sdSea = seaSdfAt(x, z), dr = dfAt(dRoad, x, z), ds = dfAt(dStr, x, z);
+    if (ps > -.5 && sdSea > 2.5) {
+      const outK = smooth(-.5, 11.0, ps) * smooth(ROAD_HALF + 1.2, ROAD_HALF + 5.5, dr) * smooth(2.0, 5.0, ds);
+      let rAmp = 1.65 * RL[2];
+      if (ridgeCfg) {
+        const wn = smooth(0, -BH * .7, z), ws = smooth(0, BH * .7, z), ww = smooth(0, -BH * .7, x), we = smooth(0, BH * .7, x);
+        const wSum = wn + ws + ww + we + .001;
+        rAmp = ((ridgeCfg.north ?? 1.2) * wn + (ridgeCfg.south ?? 1.8) * ws + (ridgeCfg.west ?? 2.2) * ww + (ridgeCfg.east ?? 1.2) * we) / wSum;
+      }
+      h += outK * rAmp * (.65 + 1.15 * fbm(x * .09 + 13, z * .09 + 5, sd + 31, 2));
+    }
+    if (ds < 3.6 && sdSea > -1.2) {
+      const wl = swl[idxAt(iStr, x, z)];
+      h = Math.max(h, lerp(h, wl + .3, smooth(3.6, 2.3, ds) * smooth(.8, 1.5, ds)));
+      if (ds < 2.3) h = lerp(h, wl - .34, smooth(2.2, .6, ds));
+    }
     const dsrc = Math.hypot(x - SP[0][0], z - SP[0][1]); if (dsrc < 2.7) h = lerp(h, swl[0] - .34, smooth(2.7, 1.2, dsrc));
-    const dr = dfAt(dRoad, x, z);
-    if (dr < ROAD_HALF + 3.2) {
-      const w = smooth(ROAD_HALF + 3.2, ROAD_HALF + .4, dr) * smooth(.9, 2.3, ds);
+    if (dr < ROAD_HALF + 3.4) {
+      const w = smooth(ROAD_HALF + 3.4, ROAD_HALF + .4, dr) * smooth(.9, 2.3, ds);
       h = lerp(h, dfAt(yRoad, x, z), w); if (dr < ROAD_HALF - .15 && ds > 2.3) h -= .07;
     }
     for (const p of pads) { const d = Math.hypot(x - p.x, z - p.z); if (d < 2.7) h = lerp(h, p.y0, smooth(2.7, 1.5, d)); }
     for (const q of ponds) { const d = pondD(q, x, z); if (d < q.r + 1.5) h = lerp(h, q.y - .45, smooth(q.r + 1.5, q.r * .4, d)); }
     for (const g of rawGates) {
       if (g.keep) {
-        const dkx = Math.max(0, Math.abs(x - g.x) - 5.2), dkz = Math.max(0, z - (keepOZ + .65)), dk = Math.hypot(dkx, dkz);
-        if (dk < 1.8) h = lerp(h, g.y, smooth(1.8, .2, dk));
+        const dkx = Math.max(0, Math.abs(x - g.x) - 5.2), dkz = Math.max(0, Math.abs(z - (keepOZ - 1.8)) - 3.6), dk = Math.hypot(dkx, dkz);
+        if (dk < 2.2) h = lerp(h, g.y, smooth(2.2, .3, dk));
       } else {
         const dkx = Math.max(0, Math.abs(x - g.x) - 3.4), dkz = Math.max(0, Math.abs(z - (g.z - 1.6)) - 2.4), dk = Math.hypot(dkx, dkz);
         if (dk < 2.0) h = lerp(h, g.y, smooth(2.0, .3, dk));
       }
     }
-    const dcl = x + BH + (fbm(z * .23 + 1.7, x * .11, sd + 9, 2) - .5) * 2.6;
-    let c = smooth(5.0, 1.3, dcl) * (3.4 + 2.6 * fbm(x * .21, z * .21, sd + 11, 2) + 1.4 * smooth(4, -BH + 3, z)) * RL[2];
-    const dbr = z + BH + (fbm(x * .23 + 5.1, z * .11, sd + 13, 2) - .5) * 2.4;
-    let gateMask = 1;
-    for (const g of rawGates) gateMask *= g.keep ? smooth(5.4, 7.6, Math.abs(x - g.x)) : smooth(3.6, 5.8, Math.abs(x - g.x));
-    const c2 = smooth(4.4, 1.0, dbr) * (1.8 + 2.2 * fbm(x * .2 + 9, z * .2, sd + 15, 2)) * gateMask * RL[2];
-    c = Math.max(c, c2) + 1.5 * smooth(11, 1, Math.hypot(x + BH, z + BH)) * smooth(7, 2.5, Math.min(x + BH, z + BH));
-    for (const cv of rawCaves) {
-      if (cv.crag) {
-        const bx = cv.x - Math.cos(cv.ry) * 2.6, bz = cv.z + Math.sin(cv.ry) * 2.6;
-        const dc = Math.hypot(x - bx, z - bz) + (fbm(x * .22 + 3, z * .22, sd + 17, 2) - .5) * 1.8;
-        const mouth = Math.hypot(x - (cv.x + Math.cos(cv.ry) * 1.6), z - (cv.z - Math.sin(cv.ry) * 1.6));
-        c = Math.max(c, smooth(6.8, 2.2, dc) * 3.8 * RL[2] * smooth(1.8, 3.6, mouth));
+
+    let c = 0;
+    if (sdSea > 3.0) {
+      const seaFade = smooth(3.0, 6.5, sdSea), farTaper = smooth(18, 4, ps);
+      let cWest = (x < -BH + 5.5 ? smooth(5.0, 1.2, x < -BH ? (-BH - x) * .35 + 1.2 : x + BH + (fbm(z * .23 + 1.7, x * .11, sd + 9, 2) - .5) * 2.4) : 0) * (3.2 + 2.4 * fbm(x * .21, z * .21, sd + 11, 2)) * RL[2];
+      let gateMask = 1;
+      for (const g of rawGates) gateMask *= g.keep ? smooth(5.6, 8.2, Math.abs(x - g.x)) : smooth(3.8, 6.2, Math.abs(x - g.x));
+      let cNorth = (z < -BH + 4.8 ? smooth(4.4, 1.0, z < -BH ? (-BH - z) * .4 + 1.0 : z + BH + (fbm(x * .23 + 5.1, z * .11, sd + 13, 2) - .5) * 2.2) : 0) * (1.7 + 2.0 * fbm(x * .2 + 9, z * .2, sd + 15, 2)) * gateMask * RL[2];
+      c = Math.max(cWest, cNorth) * seaFade * farTaper;
+      for (const cv of rawCaves) {
+        if (cv.kind === 'fog') continue;
+        if (cv.crag) {
+          const bx = cv.x - Math.cos(cv.ry) * 2.6, bz = cv.z + Math.sin(cv.ry) * 2.6;
+          const dc = Math.hypot(x - bx, z - bz) + (fbm(x * .22 + 3, z * .22, sd + 17, 2) - .5) * 1.8;
+          const mouth = Math.hypot(x - (cv.x + Math.cos(cv.ry) * 1.6), z - (cv.z - Math.sin(cv.ry) * 1.6));
+          c = Math.max(c, smooth(6.8, 2.2, dc) * 3.8 * RL[2] * smooth(1.8, 3.6, mouth));
+        }
+      }
+      if (dr < ROAD_HALF + 3.2) c *= smooth(ROAD_HALF + .6, ROAD_HALF + 3.2, dr);
+      if (c > .02) { const v = c / 1.2, f = Math.floor(v); c = (f + smooth(.45, .9, v - f)) * 1.2; }
+      for (const cv of rawCaves) {
+        if (cv.kind === 'fog') continue;
+        if (Math.abs(cv.ry || 0) < .4 && x < cv.x + 2.4) {
+          c *= 1 - smooth(2.6, 1.6, Math.abs(z - cv.z)) * smooth(cv.x + 2.4, cv.x + 1.4, x);
+        } else if (dr < ROAD_HALF + 1.6 && Math.hypot(x - cv.x, z - cv.z) < 4.5) {
+          c *= smooth(ROAD_HALF + .4, ROAD_HALF + 1.6, dr);
+        }
       }
     }
-    if (c > .02) { const v = c / 1.2, f = Math.floor(v); c = (f + smooth(.45, .9, v - f)) * 1.2; }
-    for (const cv of rawCaves) {
-      if (Math.abs(cv.ry || 0) < .4 && x < cv.x + 2.4) {
-        c *= 1 - smooth(2.6, 1.6, Math.abs(z - cv.z)) * smooth(cv.x + 2.4, cv.x + 1.4, x);
-      } else if (dr < ROAD_HALF + 1.6 && Math.hypot(x - cv.x, z - cv.z) < 4.5) {
-        c *= smooth(ROAD_HALF + .4, ROAD_HALF + 1.6, dr);
+
+    let yOut = h + c;
+    if (hasSea && sdSea < seaShore) {
+      const roadKeep = smooth(ROAD_HALF + .5, ROAD_HALF + 3.0, dr);
+      let seaY;
+      if (sdSea >= 0) {
+        const t = smooth(0, seaShore, sdSea);
+        seaY = lerp(seaLevel + .03, yOut, t * t * (3 - 2 * t));
+      } else {
+        const deepT = smooth(0, -5.8, sdSea);
+        const bedRip = (fbm(x * .18 + 4, z * .18 - 3, sd + 91, 2) - .5) * .22;
+        seaY = seaLevel + .03 - seaDepth * deepT + bedRip * deepT;
       }
+      yOut = lerp(dfAt(yRoad, x, z), seaY, roadKeep);
+      c *= smooth(1.0, seaShore, sdSea);
     }
-    _cl = c; return h + c;
+    _cl = c; return yOut;
   };
 
+  const NSEC = customDef ? 8 : 6, S_SIZE = (2 * WBH) / NSEC;
   const chunks = [];
-  for (let j = 0; j < NCH; j++) for (let i = 0; i < NCH; i++) chunks.push({ i, j, soup: new Soup(), water: new Soup(), cx: -BH + (i + .5) * CHUNK, cz: -BH + (j + .5) * CHUNK, extras: [], kind: 'chunk' });
-  const chunkAt = (x, z) => chunks[clamp(Math.floor((z + BH) / CHUNK), 0, NCH - 1) * NCH + clamp(Math.floor((x + BH) / CHUNK), 0, NCH - 1)];
+  for (let j = 0; j < NSEC; j++) for (let i = 0; i < NSEC; i++) {
+    chunks.push({ i, j, soup: new Soup(), outSoup: new Soup(), water: new Soup(), cx: -WBH + (i + .5) * S_SIZE, cz: -WBH + (j + .5) * S_SIZE, extras: [], kind: 'chunk' });
+  }
+  const chunkAt = (x, z) => chunks[clamp(Math.floor((z + WBH) / S_SIZE), 0, NSEC - 1) * NSEC + clamp(Math.floor((x + WBH) / S_SIZE), 0, NSEC - 1)];
   const structs = [];
   const fires = [], glows = [];
 
-  const NV = Math.round(2 * BH / CELL) + 1, CPC = Math.round(CHUNK / CELL);
-  const VX = new Float32Array(NV * NV), VZ = new Float32Array(NV * NV), VY = new Float32Array(NV * NV), VC = new Float32Array(NV * NV), HG = new Float32Array(NV * NV);
-  for (let j = 0; j < NV; j++) for (let i = 0; i < NV; i++) {
-    let x = -BH + i * CELL, z = -BH + j * CELL; const o = j * NV + i;
-    HG[o] = hAt(x, z);
-    if (i % CPC !== 0) x += (h2(i, j, sd) - .5) * .26; if (j % CPC !== 0) z += (h2(i, j, sd + 1) - .5) * .26;
-    VX[o] = x; VZ[o] = z; VY[o] = hAt(x, z); VC[o] = _cl;
+  const MSTEP = 4, MSIZE = CELL * MSTEP;
+  const NV = Math.round(2 * WBH / CELL) + 1, NM = Math.round(2 * WBH / MSIZE);
+  const isFine = new Uint8Array(NM * NM);
+  for (let mz = 0; mz < NM; mz++) {
+    const cz = -WBH + (mz + .5) * MSIZE;
+    for (let mx = 0; mx < NM; mx++) {
+      const cx = -WBH + (mx + .5) * MSIZE;
+      const ps = playSdfAt(cx, cz), dr = dfAt(dRoad, cx, cz), ds = dfAt(dStr, cx, cz), sds = seaSdfAt(cx, cz);
+      if (ps < 3.0 || dr < ROAD_HALF + 4.4 || ds < 4.4 || Math.abs(sds) < 3.4) {
+        isFine[mz * NM + mx] = 1;
+      }
+    }
   }
+
+  const VX = new Float32Array(NV * NV), VZ = new Float32Array(NV * NV), VY = new Float32Array(NV * NV), VC = new Float32Array(NV * NV), HG = new Float32Array(NV * NV);
+  const computed = new Uint8Array(NV * NV);
+  const evalVert = (i, j) => {
+    const o = j * NV + i;
+    if (computed[o]) return;
+    computed[o] = 1;
+    let x = -WBH + i * CELL, z = -WBH + j * CELL;
+    HG[o] = hAt(x, z);
+    if (i > 0 && i < NV - 1 && j > 0 && j < NV - 1) {
+      x += (h2(i, j, sd) - .5) * .24;
+      z += (h2(i, j, sd + 1) - .5) * .24;
+    }
+    VX[o] = x; VZ[o] = z; VY[o] = hAt(x, z); VC[o] = _cl;
+  };
+
+  for (let j = 0; j < NV; j += MSTEP) for (let i = 0; i < NV; i += MSTEP) evalVert(i, j);
+  for (let mz = 0; mz < NM; mz++) {
+    const j0 = mz * MSTEP;
+    for (let mx = 0; mx < NM; mx++) {
+      const i0 = mx * MSTEP, fine = isFine[mz * NM + mx];
+      if (fine) {
+        for (let dj = 0; dj <= MSTEP; dj++) for (let di = 0; di <= MSTEP; di++) evalVert(i0 + di, j0 + dj);
+      } else {
+        const nFine = mz > 0 && isFine[(mz - 1) * NM + mx];
+        const sFine = mz < NM - 1 && isFine[(mz + 1) * NM + mx];
+        const wFine = mx > 0 && isFine[mz * NM + mx - 1];
+        const eFine = mx < NM - 1 && isFine[mz * NM + mx + 1];
+        if (nFine || sFine || wFine || eFine) {
+          evalVert(i0 + 2, j0 + 2);
+          if (nFine) for (let di = 1; di < MSTEP; di++) evalVert(i0 + di, j0);
+          if (sFine) for (let di = 1; di < MSTEP; di++) evalVert(i0 + di, j0 + MSTEP);
+          if (wFine) for (let dj = 1; dj < MSTEP; dj++) evalVert(i0, j0 + dj);
+          if (eFine) for (let dj = 1; dj < MSTEP; dj++) evalVert(i0 + MSTEP, j0 + dj);
+        }
+        const h00 = HG[j0 * NV + i0], h10 = HG[j0 * NV + i0 + MSTEP], h01 = HG[(j0 + MSTEP) * NV + i0], h11 = HG[(j0 + MSTEP) * NV + i0 + MSTEP];
+        for (let dj = 0; dj <= MSTEP; dj++) {
+          const v = dj / MSTEP;
+          for (let di = 0; di <= MSTEP; di++) {
+            const o = (j0 + dj) * NV + i0 + di;
+            if (!computed[o]) {
+              const u = di / MSTEP;
+              HG[o] = (h00 * (1 - u) + h10 * u) * (1 - v) + (h01 * (1 - u) + h11 * u) * v;
+            }
+          }
+        }
+      }
+    }
+  }
+
   const heightAt = (x, z) => {
-    const fx = clamp((x + BH) / CELL, 0, NV - 1.001), fz = clamp((z + BH) / CELL, 0, NV - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * NV + i;
+    const fx = clamp((x + WBH) / CELL, 0, NV - 1.001), fz = clamp((z + WBH) / CELL, 0, NV - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * NV + i;
     return (HG[o] * (1 - u) + HG[o + 1] * u) * (1 - v) + (HG[o + NV] * (1 - u) + HG[o + NV + 1] * u) * v;
   };
+
+  const sandCol = C(0x766c54), wetSandCol = C(0x464136), seaBedCol = C(0x1b2b29);
   const tcol = (x, z, ny, cl) => {
     const n1 = fbm(x * .3 + sd, z * .3, 3, 2), n2 = h2(Math.floor(x * 2 + 99), Math.floor(z * 2 + 99), sd + 2);
-    if (cl > .5 || ny < .8) {
+    const sdSea = seaSdfAt(x, z);
+    if (cl > .5 || (ny < .8 && sdSea > 1.2)) {
       let c = mixC(COL.stoneD, COL.stone, n1 * .9 + .1); if (ny > .93 && n1 > .5) c = mixC(c, COL.grassD, .4);
       return [mulC(c, .82 + .32 * n2), L_ROCK, .96];
+    }
+    if (hasSea && sdSea < 2.3) {
+      if (sdSea < -.2) {
+        const dp = smooth(-.2, -4.5, sdSea);
+        return [mulC(mixC(wetSandCol, seaBedCol, dp), .85 + .3 * n2), L_DIRT, .45];
+      }
+      const shoreK = smooth(2.3, .25, sdSea), wetK = smooth(.55, -.15, sdSea);
+      let base = mixC(COL.earth, COL.grass, smooth(.4, .62, n1));
+      let beach = mixC(sandCol, wetSandCol, wetK);
+      return [mulC(mixC(base, beach, shoreK), .86 + .28 * n2), L_DIRT, lerp(.95, .38, wetK)];
     }
     let ds = dfAt(dStr, x, z); for (const q of ponds) ds = Math.min(ds, Math.max(0, pondD(q, x, z) - q.r) + .55);
     const glow = bio.bankGlow ? smooth(3.0, 1.1, ds) : 0;
@@ -259,62 +417,52 @@ function buildBoard(seed, index, customDef) {
     c = mixC(c, COL.earthD, smooth(2.4, .5, dfAt(dRoad, x, z) - ROAD_HALF) * .55);
     return [mixC(mulC(c, .84 + .3 * n2), [.42, .09, .02], glow * .1), L_DIRT, .97, glow * .007];
   };
+
   const vtx = o => [VX[o], VY[o], VZ[o]];
-  for (let j = 0; j < NV - 1; j++) for (let i = 0; i < NV - 1; i++) {
-    const S = chunks[Math.floor(j / CPC) * NCH + Math.floor(i / CPC)].soup;
-    const oa = j * NV + i, a = vtx(oa), b = vtx(oa + 1), c = vtx(oa + NV + 1), d = vtx(oa + NV);
-    const cl = Math.max(VC[oa], VC[oa + 1], VC[oa + NV], VC[oa + NV + 1]);
-    const tris = ((i + j) & 1) ? [[a, d, c], [a, c, b]] : [[a, d, b], [b, d, c]];
-    for (const t of tris) {
-      _sa.set(t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]); _sb.set(t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]); _sn.crossVectors(_sa, _sb).normalize();
-      const m = tcol((t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][2] + t[1][2] + t[2][2]) / 3, _sn.y, cl);
-      S.tri(t[0], t[1], t[2], m[0], m[1], m[2], m[3] ? { emis: m[3] } : undefined);
-    }
-  }
-  const facing = (S, a, b, c, d, ox, oz, col, layer, rough, o) => {
-    _sa.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); _sb.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); _sn.crossVectors(_sa, _sb);
-    if (_sn.x * ox + _sn.z * oz + _sn.y * 1e-3 >= 0) S.quad(a, b, c, d, col, layer, rough, o); else S.quad(a, d, c, b, col, layer, rough, o);
+  const emitTri = (S, oa, ob, oc) => {
+    let a = vtx(oa), b = vtx(ob), c = vtx(oc);
+    _sa.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    _sb.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+    _sn.crossVectors(_sa, _sb);
+    if (_sn.lengthSq() < 1e-10) return;
+    if (_sn.y < 0) { const tmp = b; b = c; c = tmp; _sn.negate(); }
+    _sn.normalize();
+    const cl = Math.max(VC[oa], VC[ob], VC[oc]);
+    const m = tcol((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3, _sn.y, cl);
+    S.tri(a, b, c, m[0], m[1], m[2], m[3] ? { emis: m[3] } : undefined);
   };
-  const SC = bio.strata.map(h => C(h));
-  const strataCol = k => k === 0 ? mulC(COL.earthD, 1.1) : mulC(SC[(k * 3 + Math.floor(h2(k, 7, sd + 40) * 3)) % SC.length], .8 + .35 * h2(k, 3, sd + 41));
-  const LV = []; { let y = 13, i = 0; while (y > -11) { LV.push(y); y -= .5 + .95 * h2(i++, 9, sd + 47); } LV.push(-99); }
-  const insetBase = (y, k) => y > -.5 ? -(k & 1) * .1 : -(Math.min(1.0, (-.5 - y) * .2) + (k & 1) * .16) + (y < -4.0 ? (-4.0 - y) * .6 : 0);
-  const inset = (y, k, t) => insetBase(y, k) + (vnoise(t * .8, k * 3.1, sd + 45) - .5) * .14;
-  const wallReach = (top, y) => { const l0 = top - .32; if (y >= l0) return 0; let j = 0; while (LV[j] > l0 - .3) j++; while (LV[j] >= y) j++; return .07 - insetBase(LV[j] + .4, j + 1); };
-  const wallColumn = (S, ax, az, ay, bx, bz, by, ox, oz, outer, t0, t1) => {
-    if (!outer) { facing(S, [ax, ay, az], [ax, -4.6, az], [bx, -4.6, bz], [bx, by, bz], ox, oz, mulC(COL.stoneD, .7), L_ROCK, 1); return; }
-    const bot = t => -5.0 - 2.2 * fbm(t * .45, 1.7, sd + 43, 2) - (h2(Math.floor(t * 2), 5, sd + 44) > .8 ? 1.3 : 0);
-    const botA = bot(t0), botB = bot(t1);
-    let yA = ay, yB = by, inA = 0, inB = 0, lvl = Math.min(ay, by) - .32, j = 0; while (LV[j] > lvl - .3) j++;
-    for (let step = 0; step < 34; step++) {
-      const wob = step ? .2 : 0;
-      const loA = Math.max(lvl + wob * (vnoise(t0 * 1.3, j, sd + 46) - .5), botA), loB = Math.max(lvl + wob * (vnoise(t1 * 1.3, j, sd + 46) - .5), botB);
-      const vk = bio.vein && step > 0 && (j % 6) === 2 ? smooth(.5, .68, vnoise(t0 * .35, j * 1.7, sd + 48)) : 0, vein = vk > .01;
-      const col = vein ? mixC(strataCol(j + 3), [.5, .11, .02], vk) : strataCol(step === 0 ? 0 : j + 3);
-      const a1 = [ax - ox * inA, yA, az - oz * inA], a2 = [ax - ox * inA, loA, az - oz * inA], b2 = [bx - ox * inB, loB, bz - oz * inB], b1 = [bx - ox * inB, yB, bz - oz * inB];
-      const glow = { emis: vein ? .008 + .075 * vk : .03 * smooth(-7.5, -1, (loA + yA) * .5) + .008 };
-      if (yA - loA > .01 || yB - loB > .01) facing(S, a1, a2, b2, b1, ox, oz, col, step === 0 ? L_DIRT : L_ROCK, .97, glow);
-      if (lvl <= botA && lvl <= botB) break;
-      const nl = LV[j++], nA = inset(nl + .4, j, t0), nB = inset(nl + .4, j, t1);
-      const l1 = [ax - ox * nA, loA, az - oz * nA], l2 = [bx - ox * nB, loB, bz - oz * nB];
-      S.quad(a2, l1, l2, b2, mulC(col, 1.3), L_ROCK, .97, glow); S.quad(a2, b2, l2, l1, mulC(col, .45), L_ROCK, .97);
-      yA = loA; yB = loB; inA = nA; inB = nB; lvl = nl;
+
+  for (let mz = 0; mz < NM; mz++) {
+    const j0 = mz * MSTEP, cz = -WBH + (mz + .5) * MSIZE;
+    for (let mx = 0; mx < NM; mx++) {
+      const i0 = mx * MSTEP, cx = -WBH + (mx + .5) * MSIZE;
+      const S = chunkAt(cx, cz).soup;
+      if (isFine[mz * NM + mx]) {
+        for (let dj = 0; dj < MSTEP; dj++) {
+          for (let di = 0; di < MSTEP; di++) {
+            const i = i0 + di, j = j0 + dj, oa = j * NV + i, ob = oa + 1, oc = oa + NV + 1, od = oa + NV;
+            if ((i + j) & 1) { emitTri(S, oa, od, oc); emitTri(S, oa, oc, ob); }
+            else { emitTri(S, oa, od, ob); emitTri(S, ob, od, oc); }
+          }
+        }
+      } else {
+        const nFine = mz > 0 && isFine[(mz - 1) * NM + mx];
+        const sFine = mz < NM - 1 && isFine[(mz + 1) * NM + mx];
+        const wFine = mx > 0 && isFine[mz * NM + mx - 1];
+        const eFine = mx < NM - 1 && isFine[mz * NM + mx + 1];
+        const c00 = j0 * NV + i0, c10 = c00 + MSTEP, c01 = (j0 + MSTEP) * NV + i0, c11 = c01 + MSTEP;
+        if (!nFine && !sFine && !wFine && !eFine) {
+          if ((mx + mz) & 1) { emitTri(S, c00, c01, c11); emitTri(S, c00, c11, c10); }
+          else { emitTri(S, c00, c01, c10); emitTri(S, c10, c01, c11); }
+        } else {
+          const om = (j0 + 2) * NV + i0 + 2;
+          if (nFine) { for (let k = 0; k < MSTEP; k++) emitTri(S, om, c00 + k + 1, c00 + k); } else emitTri(S, om, c10, c00);
+          if (sFine) { for (let k = 0; k < MSTEP; k++) emitTri(S, om, c01 + k, c01 + k + 1); } else emitTri(S, om, c01, c11);
+          if (wFine) { for (let k = 0; k < MSTEP; k++) emitTri(S, om, c00 + k * NV, c00 + (k + 1) * NV); } else emitTri(S, om, c00, c01);
+          if (eFine) { for (let k = 0; k < MSTEP; k++) emitTri(S, om, c10 + (k + 1) * NV, c10 + k * NV); } else emitTri(S, om, c11, c10);
+        }
+      }
     }
-  };
-  for (const ch of chunks) {
-    const S = ch.soup, i0 = ch.i * CPC, j0 = ch.j * CPC;
-    for (let k = 0; k < CPC; k++) {
-      let o1 = j0 * NV + i0 + k, o2 = o1 + 1;
-      wallColumn(S, VX[o1], VZ[o1], VY[o1], VX[o2], VZ[o2], VY[o2], 0, -1, ch.j === 0, VX[o1], VX[o2]);
-      o1 = (j0 + CPC) * NV + i0 + k; o2 = o1 + 1;
-      wallColumn(S, VX[o1], VZ[o1], VY[o1], VX[o2], VZ[o2], VY[o2], 0, 1, ch.j === NCH - 1, VX[o1] + 50, VX[o2] + 50);
-      o1 = (j0 + k) * NV + i0; o2 = o1 + NV;
-      wallColumn(S, VX[o1], VZ[o1], VY[o1], VX[o2], VZ[o2], VY[o2], -1, 0, ch.i === 0, VZ[o1] + 100, VZ[o2] + 100);
-      o1 = (j0 + k) * NV + i0 + CPC; o2 = o1 + NV;
-      wallColumn(S, VX[o1], VZ[o1], VY[o1], VX[o2], VZ[o2], VY[o2], 1, 0, ch.i === NCH - 1, VZ[o1] + 150, VZ[o2] + 150);
-    }
-    const inx = (ch.i === 0 ? 2.1 : 0) - (ch.i === NCH - 1 ? 2.1 : 0), inz = (ch.j === 0 ? 2.1 : 0) - (ch.j === NCH - 1 ? 2.1 : 0), edge = inx || inz;
-    S.rock(edge ? 2.3 : 3.3, ch.cx + inx, edge ? -6.4 : -4.8, ch.cz + inz, mulC(COL.stoneD, .7), { sq: edge ? .9 : .62, d: 1, jit: .1 });
   }
 
   const OFF = [-1.62, -1.25, -.85, -.45, 0, .45, .85, 1.25, 1.62];
@@ -378,7 +526,8 @@ function buildBoard(seed, index, customDef) {
       }
     }
   }
-  const waterV = (S, x, y, z, u, w, flow, rough) => S.v(x, y, z, 0, 1, 0, 1, 1, 1, u, w, 0, rough, flow, 0);
+
+  const waterV = (S, x, y, z, u, w, flow, rough, shore = 0) => S.v(x, y, z, 0, 1, 0, 1, 1, 1, u, w, 0, rough, flow, shore);
   { const puddleTarget = Math.round(bio.puddles * Math.max(1, roadSegs.length * .75));
     for (let q = 0, made = 0; q < 90 && made < puddleTarget; q++) {
       const rd = roadSegs[rng.int(0, roadSegs.length - 1)];
@@ -406,10 +555,11 @@ function buildBoard(seed, index, customDef) {
   if (bio.key === 'ember') {
     for (let q = 0; q < 46; q++) {
       let x = rng.range(-BH + 1.5, BH - 1.5), z = rng.range(-BH + 1.5, BH - 1.5), a = rng.range(0, TAU);
+      if (playSdfAt(x, z) > -1.0 || seaSdfAt(x, z) < 2.0) continue;
       if (dfAt(dRoad, x, z) < ROAD_HALF + .6 || dfAt(dStr, x, z) < 1.4 || dfAt(dStr, x, z) > 9 || Math.abs(hAt(x + .6, z) - hAt(x - .6, z)) > .3) continue;
       for (let sgm = 0, m = rng.int(4, 8); sgm < m; sgm++) {
         a += rng.range(-.8, .8); const l = rng.range(.25, .6), x2 = x + Math.cos(a) * l, z2 = z + Math.sin(a) * l, wd = rng.range(.02, .05), wx = -Math.sin(a) * wd, wz = Math.cos(a) * wd;
-        if (Math.abs(x2) > BH - .6 || Math.abs(z2) > BH - .6) break;
+        if (playSdfAt(x2, z2) > -.6) break;
         const y1 = heightAt(x, z) + .03, y2 = heightAt(x2, z2) + .03, S = chunkAt(x, z).soup, o = { emis: rng.range(.12, .3) }, col = [.75, .2, .03];
         S.quad([x - wx, y1, z - wz], [x + wx, y1, z + wz], [x2 + wx, y2, z2 + wz], [x2 - wx, y2, z2 - wz], col, L_PLAIN, 1, o);
         S.quad([x - wx, y1, z - wz], [x2 - wx, y2, z2 - wz], [x2 + wx, y2, z2 + wz], [x + wx, y1, z + wz], col, L_PLAIN, 1, o);
@@ -417,14 +567,15 @@ function buildBoard(seed, index, customDef) {
       }
     }
   }
-  let fallAt = null;
-  { let last = sn - 1; for (let u = 1; u < sn; u++) if (Math.abs(SP[u][0]) > BH || Math.abs(SP[u][1]) > BH) { last = u; break; }
-    const sv = [];
-    for (let u = 0; u <= last; u++) {
-      let x = SP[u][0], z = SP[u][1];
-      if (u === last) { const a = SP[u - 1], t = Math.abs(x) > BH ? (BH - Math.abs(a[0])) / (Math.abs(x) - Math.abs(a[0])) : (BH - Math.abs(a[1])) / (Math.abs(z) - Math.abs(a[1])); x = a[0] + (x - a[0]) * t; z = a[1] + (z - a[1]) * t; }
+
+  { const sv = [];
+    for (let u = 0; u < sn; u++) {
+      const x = SP[u][0], z = SP[u][1];
+      if (Math.abs(x) > WBH - .5 || Math.abs(z) > WBH - .5) break;
+      if (hasSea && u > 4 && seaSdfAt(x, z) < -1.2) break;
       const a = SP[Math.max(0, u - 1)], b = SP[Math.min(sn - 1, u + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-      const w = .72 + .12 * Math.sin(u * .7) + .9 * smooth(3, 0, u * .5);
+      const seaWiden = hasSea ? smooth(2.5, -1.0, seaSdfAt(x, z)) * 1.1 : 0;
+      const w = .72 + .12 * Math.sin(u * .7) + .9 * smooth(3, 0, u * .5) + seaWiden;
       sv.push([x, swl[u], z, -dz / l * w, dx / l * w, u * .5, w]);
     }
     for (let u = 0; u < sv.length - 1; u++) {
@@ -432,21 +583,47 @@ function buildBoard(seed, index, customDef) {
       const q = [[a[0] - a[3], a[1], a[2] - a[4], -a[6], a[5]], [a[0] + a[3], a[1], a[2] + a[4], a[6], a[5]], [b[0] + b[3], b[1], b[2] + b[4], b[6], b[5]], [b[0] - b[3], b[1], b[2] - b[4], -b[6], b[5]]];
       for (const k of [0, 1, 2, 0, 2, 3]) waterV(S, q[k][0], q[k][1], q[k][2], q[k][3], q[k][4], 1.25, .24);
     }
-    const e = sv[sv.length - 1], ox = Math.abs(e[0]) > BH - .01 ? Math.sign(e[0]) : 0, oz = ox ? 0 : Math.sign(e[2]);
-    const bed = e[1] - .3, top = bed + .5, ax = Math.abs(oz), az = Math.abs(ox), w = e[6];
-    let ext = .4; for (let d = 0; d <= 1.0; d += .1) ext = Math.max(ext, wallReach(top, bed - d) + .22);
-    ext = Math.min(ext, .95);
-    let v0 = 1.45; for (let r = 1; r <= 28; r++) { const tau = 1.6 * r / 28; v0 = Math.max(v0, (wallReach(top, e[1] - 4.5 * tau * tau) + .38 - ext) / tau); }
-    v0 = Math.min(v0, 3.2);
-    const S = chunkAt(e[0] - ox * .5, e[2] - oz * .5), rc = () => mulC(mixC(COL.stoneD, COL.stone, rng()), .9);
-    const at = (o, a, y) => [e[0] + ox * o + ax * a, y, e[2] + oz * o + az * a];
-    { const c = at((ext - .5) / 2, 0, bed - .26); S.soup.box(ox ? ext + .5 : w * 2 + 1.1, .5, ox ? w * 2 + 1.1 : ext + .5, c[0], c[1], c[2], rc(), { l: L_ROCK, jit: .04 }); }
-    { const c = at(ext * .15, 0, bed - .6); S.soup.rock(w * .6 + .15, c[0], c[1], c[2], rc(), { sq: .55 }); }
-    for (const sd2 of [-1, 1]) for (const [o, r, dy] of [[ext * .1, .44, .1], [ext * .62, .32, .02]]) { const c = at(o, sd2 * (w + .34), e[1] + dy); S.soup.rock(r, c[0], c[1], c[2], rc(), { sq: .72 }); }
-    { const a0 = [e[0] - e[3], e[1], e[2] - e[4]], a1 = [e[0] + e[3], e[1], e[2] + e[4]], sg = (e[3] * ax + e[4] * az) >= 0 ? 1 : -1, b0 = at(ext + .06, -sg * w, e[1]), b1 = at(ext + .06, sg * w, e[1]), u1 = e[5] + (ext + .06);
-      const q = [[a0, -w, e[5]], [a1, w, e[5]], [b1, w, u1], [b0, -w, u1]];
-      for (const k of [0, 1, 2, 0, 2, 3]) waterV(S.water, q[k][0][0], q[k][0][1], q[k][0][2], q[k][1], q[k][2], 1.25, .24); }
-    fallAt = { x: e[0], y: e[1], z: e[2], ox, oz, w, ext, v0 };
+  }
+
+  if (hasSea) {
+    const seaDone = new Uint8Array(NM * NM);
+    const shoreVal = (x, z) => {
+      const sd2 = seaSdfAt(x, z);
+      return clamp(1 + sd2 / 2.2, 0, 1) * smooth(.65, -.05, sd2);
+    };
+    const emitWaterQuad = (x0, z0, step) => {
+      const S = chunkAt(x0 + step * .5, z0 + step * .5).water;
+      const pts = [[x0, z0], [x0, z0 + step], [x0 + step, z0 + step], [x0 + step, z0]];
+      const sh = step <= 1.1 ? pts.map(p => shoreVal(p[0], p[1])) : [0, 0, 0, 0];
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        const p = pts[k];
+        waterV(S, p[0], seaLevel, p[1], p[0] * .42, p[1] * .42, .22, .11, sh[k]);
+      }
+    };
+    for (let mz = 0; mz < NM - 1; mz += 2) {
+      for (let mx = 0; mx < NM - 1; mx += 2) {
+        const x0 = -WBH + mx * MSIZE, z0 = -WBH + mz * MSIZE;
+        const mMax = Math.max(seaSdfAt(x0, z0), seaSdfAt(x0 + 4, z0), seaSdfAt(x0, z0 + 4), seaSdfAt(x0 + 4, z0 + 4), seaSdfAt(x0 + 2, z0 + 2));
+        if (mMax <= -2.6) {
+          emitWaterQuad(x0, z0, 4.0);
+          seaDone[mz * NM + mx] = seaDone[mz * NM + mx + 1] = seaDone[(mz + 1) * NM + mx] = seaDone[(mz + 1) * NM + mx + 1] = 1;
+        }
+      }
+    }
+    for (let mz = 0; mz < NM; mz++) {
+      for (let mx = 0; mx < NM; mx++) {
+        if (seaDone[mz * NM + mx]) continue;
+        const x0 = -WBH + mx * MSIZE, z0 = -WBH + mz * MSIZE;
+        const mMin = Math.min(seaSdfAt(x0, z0), seaSdfAt(x0 + 2, z0), seaSdfAt(x0, z0 + 2), seaSdfAt(x0 + 2, z0 + 2), seaSdfAt(x0 + 1, z0 + 1));
+        if (mMin > .85) continue;
+        for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) {
+          const qx = x0 + dx, qz = z0 + dz;
+          if (Math.min(seaSdfAt(qx, qz), seaSdfAt(qx + 1, qz), seaSdfAt(qx, qz + 1), seaSdfAt(qx + 1, qz + 1)) < .55) {
+            emitWaterQuad(qx, qz, 1.0);
+          }
+        }
+      }
+    }
   }
 
   const routes = (lay.routes || [{ id: 0, pts: P, L, caveId: rawCaves[0].id, gateId: rawGates[0].id }]).map((rt, rIdx) => {
@@ -466,13 +643,16 @@ function buildBoard(seed, index, customDef) {
   });
 
   const B = {
-    seed, index, bh: BH, custom: customDef || null, keepOZ, caveOX, lay,
+    seed, index, bh: BH, wbh: WBH, outW: OUT_W, fogStart, fogEnd, hasSea, seaLevel,
+    custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
     roadSegs, routes, rawGates, rawCaves, caves: [], gates: [], bridges: [],
     L: routes[0].L, n: routes[0].n, px: routes[0].px, pz: routes[0].pz, py: routes[0].py, tx: routes[0].tx, tz: routes[0].tz,
     pads, kx, zc, keepY, heightAt, hAt, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
+    playGrid, PN, playSdfAt, seaSdfAt,
     dRoadAt: (x, z) => dfAt(dRoad, x, z), yRoadAt: (x, z) => dfAt(yRoad, x, z), dStrAt: (x, z) => dfAt(dStr, x, z),
-    cross: lay.cross, ci0, wlc, swl, SP, fallAt, mirrored: customDef ? false : (index % 2) === 1,
+    cross: lay.cross, ci0, wlc, swl, SP, fallAt: null, mirrored: customDef ? false : (index % 2) === 1,
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
+    putOutskirt(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).outSoup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? null : o.ao }); },
   };
   buildBridge(B); buildPads(B); buildKeep(B); buildCave(B); scatterProps(B);
   finalizeBoard(B);
@@ -496,19 +676,40 @@ function pathNear(B, x, z, s0, win = 14) {
 }
 
 function finalizeBoard(B) {
-  const mir = B.mirrored, bh = B.bh || BH;
+  const mir = B.mirrored, bh = B.bh || BH, wbh = B.wbh || bh;
   const sw = o => { const t = o.x; o.x = o.z; o.z = t; };
   B.pieces = [];
   B.group = new THREE.Group();
-  { const TN = Math.round(bh * 4), raw = new Float32Array(TN * TN).fill(-99), top = new Float32Array(TN * TN);
-    const mark = S => { const P = S.P; for (let i = 0; i < P.length; i += 3) { const ix = Math.floor((P[i] + bh) * 2), iz = Math.floor((P[i + 2] + bh) * 2); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
+
+  if (R.playData && R.playTex) {
+    const PN = B.PN, pg = B.playGrid, pd = R.playData;
+    for (let j = 0; j < PN; j++) {
+      for (let i = 0; i < PN; i++) {
+        const sdf = mir ? pg[i * PN + j] : pg[j * PN + i];
+        const idx = (j * PN + i) * 4;
+        pd[idx] = clamp(Math.round((sdf + 24) / 64 * 255), 0, 255);
+        pd[idx + 1] = 0; pd[idx + 2] = 0; pd[idx + 3] = 255;
+      }
+    }
+    R.playTex.needsUpdate = true;
+    R.playOrigin.set(0, 0, 2 * wbh);
+    R.fogParams.x = B.fogStart;
+    R.fogParams.y = B.fogEnd;
+  }
+
+  { const TN = Math.round(wbh * 2), raw = new Float32Array(TN * TN).fill(-99), top = new Float32Array(TN * TN);
+    const mark = S => { if (!S) return; const P = S.P; for (let i = 0; i < P.length; i += 3) { const ix = Math.floor(P[i] + wbh), iz = Math.floor(P[i + 2] + wbh); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
     for (const ch of B.chunks) mark(ch.soup); for (const st of B.structs) mark(st.soup);
     for (let z = 0; z < TN; z++) for (let x = 0; x < TN; x++) { let m = -99; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, zz = z + dz; if (xx >= 0 && zz >= 0 && xx < TN && zz < TN && raw[zz * TN + xx] > m) m = raw[zz * TN + xx]; } top[z * TN + x] = m; }
-    B.topAt = (x, z) => { if (mir) { const t = x; x = z; z = t; } return top[clamp(Math.floor((z + bh) * 2), 0, TN - 1) * TN + clamp(Math.floor((x + bh) * 2), 0, TN - 1)]; }; }
+    B.topAt = (x, z) => { if (mir) { const t = x; x = z; z = t; } return top[clamp(Math.floor(z + wbh), 0, TN - 1) * TN + clamp(Math.floor(x + wbh), 0, TN - 1)]; }; }
+
   const mkPiece = (soup, cx, cy, cz, kind, water, extras) => {
-    if (mir) { soup.mirrorXZ(); if (water) water.mirrorXZ(); const t = cx; cx = cz; cz = t; }
+    if (!soup.verts && (!water || !water.verts)) return null;
+    if (mir) { soup.mirrorXZ(); if (water && water.verts) water.mirrorXZ(); const t = cx; cx = cz; cz = t; }
     const P = soup.P; for (let i = 0; i < P.length; i += 3) { P[i] -= cx; P[i + 1] -= cy; P[i + 2] -= cz; }
-    const mesh = new THREE.Mesh(soup.build(), MAT.world); mesh.castShadow = kind !== 'beaconTower' && kind !== 'keep'; mesh.receiveShadow = true; mesh.position.set(cx, cy, cz);
+    const mesh = soup.verts ? new THREE.Mesh(soup.build(), MAT.world) : new THREE.Group();
+    if (soup.verts) { mesh.castShadow = kind !== 'beaconTower' && kind !== 'keep' && kind !== 'chunk'; mesh.receiveShadow = true; }
+    mesh.position.set(cx, cy, cz);
     if (water && water.verts) {
       const W = water.P; for (let i = 0; i < W.length; i += 3) { W[i] -= cx; W[i + 1] -= cy; W[i + 2] -= cz; }
       const wm = new THREE.Mesh(water.build(), MAT.water); wm.receiveShadow = true; mesh.add(wm);
@@ -519,16 +720,18 @@ function finalizeBoard(B) {
       const em = new THREE.Mesh(ex.soup.build(), ex.mat); em.renderOrder = ex.order || 0; mesh.add(em);
     }
     B.group.add(mesh);
-    const piece = { mesh, cx, cy, cz, kind, t: 0, delay: 0, spin: new THREE.Vector3(rr(-1, 1), rr(-1, 1), rr(-1, 1)) };
+    const piece = { mesh, cx, cy, cz, kind };
     B.pieces.push(piece); return piece;
   };
+
   B.casters = [];
   for (const ch of B.chunks) {
     const sp = ch.soup.P, ss = ch.soup.S, P = new Float32Array(sp.length);
     let o = 0;
     const cx = mir ? ch.cz : ch.cx, cz = mir ? ch.cx : ch.cz;
     for (let i = 0; i < sp.length; i += 9) {
-      if (Math.max(sp[i + 1], sp[i + 4], sp[i + 7]) < -1.3) continue;
+      const mx = (sp[i] + sp[i + 3] + sp[i + 6]) * .3333, mz = (sp[i + 2] + sp[i + 5] + sp[i + 8]) * .3333;
+      if (B.playSdfAt(mx, mz) > 8.0) continue;
       const v = i / 3 * 4; if (ss[v] === L_PLAIN && Math.max(ss[v + 2], ss[v + 6], ss[v + 10]) >= .6) continue;
       if (mir) { for (const k of [0, 2, 1]) { P[o++] = sp[i + k * 3 + 2] - cx; P[o++] = sp[i + k * 3 + 1]; P[o++] = sp[i + k * 3] - cz; } }
       else { for (let k = 0; k < 3; k++) { P[o++] = sp[i + k * 3] - cx; P[o++] = sp[i + k * 3 + 1]; P[o++] = sp[i + k * 3 + 2] - cz; } }
@@ -538,31 +741,26 @@ function finalizeBoard(B) {
     const cm = new THREE.Mesh(g, MAT.caster); cm.castShadow = true; cm.frustumCulled = true; cm.position.set(cx, 0, cz);
     B.group.add(cm); B.casters.push(cm);
   }
-  for (const ch of B.chunks) mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras);
+
+  for (const ch of B.chunks) {
+    if (ch.outSoup && ch.outSoup.verts) ch.soup.merge(ch.outSoup, { ao: null });
+    mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras);
+  }
   for (const st of B.structs) mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras);
+
   if (mir) {
     const sa = (a, b) => { for (let i = 0; i < a.length; i++) { const t = a[i]; a[i] = b[i]; b[i] = t; } };
     for (const rt of B.routes) { sa(rt.px, rt.pz); sa(rt.tx, rt.tz); }
     for (const seg of B.roadSegs) { if (seg.px !== B.routes[0].px) { sa(seg.px, seg.pz); sa(seg.tx, seg.tz); } }
     for (const p of B.pads) sw(p); for (const f of B.fires) sw(f); for (const g of B.glows) sw(g); for (const q of B.ponds) sw(q); for (const e of B.env) sw(e);
     sw(B.beacon); for (const g of B.gates) sw(g); for (const c of B.caves) sw(c);
-    if (B.fallAt) { sw(B.fallAt); const t = B.fallAt.ox; B.fallAt.ox = B.fallAt.oz; B.fallAt.oz = t; }
     const h0 = B.heightAt; B.heightAt = (x, z) => h0(z, x);
     const d0 = B.dRoadAt; B.dRoadAt = (x, z) => d0(z, x);
     const y0 = B.yRoadAt; B.yRoadAt = (x, z) => y0(z, x);
+    const p0 = B.playSdfAt; B.playSdfAt = (x, z) => p0(z, x);
+    const s0 = B.seaSdfAt; B.seaSdfAt = (x, z) => s0(z, x);
     for (const sp of B.SP) { const t = sp[0]; sp[0] = sp[1]; sp[1] = t; }
     B.cross = Object.assign({}, B.cross, { x: B.cross.z, z: B.cross.x });
-  }
-  if (B.fallAt) {
-    const f = B.fallAt, ex = -f.oz, ez = f.ox, w = f.w * 1.05, pc = B.pieces.reduce((a, b) => b.kind === 'chunk' && dist2(b.cx, b.cz, f.x, f.z) < dist2(a.cx, a.cz, f.x, f.z) ? b : a, B.pieces[0]);
-    const NR = 14, pos = [], uv = [], idx = [];
-    for (let r = 0; r <= NR; r++) {
-      const v = r / NR, tau = 1.3 * v, out = f.ext + f.v0 * tau, dy = -4.5 * tau * tau, ww = w * (1 + .35 * v);
-      for (const sd of [-1, 1]) { pos.push(f.x + f.ox * out + ex * ww * sd - pc.cx, f.y + dy - pc.cy, f.z + f.oz * out + ez * ww * sd - pc.cz); uv.push(sd * .5 + .5, v); }
-    }
-    for (let i = 0; i < NR; i++) { const a = i * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx);
-    const fm = new THREE.Mesh(g, MAT.fall); fm.renderOrder = 2; pc.mesh.add(fm);
   }
   for (const rt of B.routes) {
     const rn = rt.n, W = 14; rt.ax = new Float32Array(rn); rt.az = new Float32Array(rn);
@@ -580,12 +778,11 @@ function finalizeBoard(B) {
     p.face = Math.atan2(p.rx - p.x, p.rz - p.z);
   }
   B.soupsDone = true; setBoardCasting(B, false);
-  B.chunks.forEach(c => { c.soup = c.water = null; }); B.structs.forEach(s => { s.soup = null; });
+  B.chunks.forEach(c => { c.soup = c.outSoup = c.water = null; }); B.structs.forEach(s => { s.soup = null; });
 }
 
 function setBoardCasting(B, moving) {
   if (B.casters) for (const c of B.casters) c.visible = !moving;
-  for (const p of B.pieces) if (p.kind === 'chunk') p.mesh.castShadow = moving;
 }
 function disposeBoard(B) {
   B.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });

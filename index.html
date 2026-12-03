@@ -1053,6 +1053,13 @@ if (uWat.x > 0.5 && uWat.x < 1.5) {
 } else if (uWat.x > 2.5) {
   wMask = smoothstep(0.56, 0.68, wn1 * 0.55 + wn2 * 0.45 + 0.12 * (1.0 - min(vSurf.z, 1.0))) * step(0.01, vSurf.z);
   diffuseColor.rgb = mix(uWatA, uWatB * (0.75 + 0.5 * wn2), wMask);
+} else if (vSurf.w > 0.01) {
+  float sh = vSurf.w;
+  float wave = sin(sh * 15.0 - uTime * 2.2 + wn1 * 5.2 + wn2 * 2.4);
+  float foam = smoothstep(0.52, 0.88, sh * 0.88 + wave * 0.22 * smoothstep(0.05, 0.5, sh));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uWatB * 0.72, sh * 0.55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uWatB * 1.45 + vec3(0.06), foam * 0.78);
+  wMask = max(wMask, foam * 0.65);
 }` : 'vec4 cwT = texture(uTexA, vec3(vTuv, cwL)); diffuseColor.rgb *= cwT.rgb * 2.0;'}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = clamp(vSurf.y * (1.15 - 0.3 * cwT.a), 0.045, 1.0);
@@ -1083,7 +1090,7 @@ ${world ? `if (uCover.x > 0.001) {
   normal = cwBump(-vViewPosition, normal, dFdx(ch), dFdy(ch), cv);
 }` : ''}`}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += diffuseColor.rgb * vSurf.w * 6.0;
+${water ? '' : 'totalEmissiveRadiance += diffuseColor.rgb * vSurf.w * 6.0;'}
 ${water ? 'if (uWat.x > 1.5 && uWat.x < 2.5) totalEmissiveRadiance += mix(vec3(0.7, 0.07, 0.008), vec3(1.45, 0.42, 0.05), wHeat * wHeat) * (1.0 - wMask) + vec3(0.1, 0.012, 0.0) * wMask * (0.3 + wn2);' : ''}
 ${inst ? 'totalEmissiveRadiance += vec3(1.0, 0.8, 0.55) * vFlash * 0.55;' : ''}`)
       .replace('#include <opaque_fragment>', `${water ? 'outgoingLight += uSky * (0.4 + 4.0 * pow(1.0 - clamp(normal.z, 0.0, 1.0), 2.0)) * (1.5 - 0.6 * min(vSurf.z, 1.0)) * (1.0 - wMask * 0.8);' : ''}
@@ -1241,9 +1248,10 @@ const R = {
   dw: 2, dh: 2, iw: 2, ih: 2, maxIH: 620, maxPix: 690000, quality: 1, cssW: 2, cssH: 2, safe: [0, 0, 0, 0], lite: 0, opt: !HASH.noopt,
   viewH: 27, fitW: 45, fitTall: 33, shiftY: 0, px: 0.04,
   sub: new THREE.Vector2(), ditherOfs: new THREE.Vector2(),
-  focusZ: 60, fade: 0, exposure: 1.0,
+  focusZ: 60, fade: 0, fogCover: 0, exposure: 1.0,
   rt: {}, mats: {}, fsScene: null, fsCam: null, fsMesh: null,
   NL: 12, lightPos: [], lightCol: [],
+  playOrigin: new THREE.Vector3(0, 0, 112), fogParams: new THREE.Vector4(-1.2, 15.5, 0, 0),
 };
 
 const FS_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -1286,12 +1294,22 @@ function initRenderer() {
   R.focusTex.wrapT = THREE.ClampToEdgeWrapping;
   R.focusTex.needsUpdate = true;
 
+  R.playData = new Uint8Array(128 * 128 * 4);
+  for (let i = 0; i < R.playData.length; i += 4) { R.playData[i] = 0; R.playData[i + 3] = 255; }
+  R.playTex = new THREE.DataTexture(R.playData, 128, 128, THREE.RGBAFormat, THREE.UnsignedByteType);
+  R.playTex.minFilter = THREE.LinearFilter;
+  R.playTex.magFilter = THREE.LinearFilter;
+  R.playTex.wrapS = THREE.ClampToEdgeWrapping;
+  R.playTex.wrapT = THREE.ClampToEdgeWrapping;
+  R.playTex.needsUpdate = true;
+
   const M = R.mats;
   M.atmo = fsMat(`
 precision highp float;
 varying vec2 vUv;
-uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D uFocusMap;
+uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D uFocusMap; uniform sampler2D uPlayMap;
 uniform mat4 uInvVP; uniform vec3 uCamDir; uniform vec2 uPx; uniform float uTime; uniform vec3 uFocusOrigin;
+uniform vec3 uPlayArea; uniform vec4 uFogP; uniform vec3 uFogCol; uniform vec3 uFogDeep;
 uniform vec3 uLightPos[${R.NL}]; uniform vec3 uLightCol[${R.NL}];
 uniform vec3 uMistAmb; uniform vec4 uMist;
 uniform vec3 uAO;
@@ -1307,8 +1325,10 @@ void main(){
   vec2 qc = (vUv - 0.5) * vec2(1.0, 0.9);
   float centerBlur = smoothstep(0.18, 0.42, length(qc));
   float unitBlur = cIn.a < 0.5 ? 0.0 : 1.0;
+  vec3 P;
+  vec3 L = uMistAmb;
   if (d < 0.9999) {
-    vec3 P = wpos(vUv, d);
+    P = wpos(vUv, d);
     vec2 fuv = (P.xz - uFocusOrigin.xy) / uFocusOrigin.z + 0.5;
     if (fuv.x >= 0.0 && fuv.x <= 1.0 && fuv.y >= 0.0 && fuv.y <= 1.0) {
       unitBlur = min(unitBlur, 1.0 - smoothstep(0.08, 0.42, texture2D(uFocusMap, fuv).r));
@@ -1331,13 +1351,42 @@ void main(){
     float n = vn(P.xz * 0.16 + uWind) * 0.65 + vn(P.xz * 0.47 - uWind * 1.7) * 0.35;
     float tau = min(uMist.z * exp(-(max(P.y, -1.0) - uMist.x) / uMist.y), 1.25) * smoothstep(0.34, 0.86, n) * smoothstep(-2.4, -1.1, P.y);
     float f = 1.0 - exp(-tau);
-    vec3 L = uMistAmb; vec3 Pm = P + vec3(0.0, 0.35, 0.0);
+    vec3 Pm = P + vec3(0.0, 0.35, 0.0);
     for (int i = 0; i < ${R.NL}; i++) { vec3 dv = uLightPos[i] - Pm; L += uLightCol[i] / (dot(dv, dv) + 2.0); }
     col = mix(col, L * uMist.w, f);
+  } else {
+    vec3 p0 = wpos(vUv, 0.1), p1 = wpos(vUv, 0.9);
+    float tRay = abs(p1.y - p0.y) > 1e-4 ? -p0.y / (p1.y - p0.y) : 0.0;
+    P = p0 + (p1 - p0) * tRay;
   }
-  gl_FragColor = vec4(col, centerBlur * unitBlur);
+  vec2 puv = (P.xz - uPlayArea.xy) / uPlayArea.z + 0.5;
+  float outBox = max(abs(puv.x - 0.5), abs(puv.y - 0.5));
+  float sdf = texture2D(uPlayMap, clamp(puv, 0.004, 0.996)).r * 64.0 - 24.0;
+  if (outBox > 0.49) sdf += (outBox - 0.49) * uPlayArea.z;
+  float fn = vn(P.xz * 0.095 + uWind * 0.85) * 0.62 + vn(P.xz * 0.27 - uWind * 1.45) * 0.38;
+  float bFog = d >= 0.9999 ? 1.0 : smoothstep(uFogP.x, uFogP.y, sdf + (fn - 0.5) * 3.6);
+  bFog = max(bFog, smoothstep(0.45, 0.495, outBox));
+  float edgeBlur = smoothstep(0.08, 0.72, bFog) * 0.72;
+  float cover = uFogP.z;
+  float tFog = 0.0;
+  if (cover > 0.001) {
+    float rScreen = length((vUv - 0.5) * vec2(1.12, 1.0));
+    float sn = vn(vUv * 4.8 + uWind * 2.2) * 0.6 + vn(vUv * 10.5 - uWind * 3.1) * 0.4;
+    float waveIn = smoothstep(1.12 - cover * 1.55, 1.52 - cover * 1.55, rScreen + (sn - 0.5) * 0.32);
+    tFog = mix(waveIn, 1.0, smoothstep(0.84, 1.0, cover));
+  }
+  float fogK = max(bFog, tFog);
+  if (fogK > 0.001) {
+    vec3 nearMist = uFogCol * (0.84 + 0.34 * fn) + (L - uMistAmb) * (0.045 * (1.0 - bFog * 0.8));
+    vec3 fogTarget = mix(nearMist, uFogDeep * (0.94 + 0.12 * fn), smoothstep(0.55, 1.0, bFog) * (1.0 - tFog * 0.65));
+    col = mix(col, fogTarget, fogK);
+  }
+  gl_FragColor = vec4(col, max(centerBlur * unitBlur, edgeBlur));
 }`, {
-    tColor: { value: null }, tDepth: { value: null }, uFocusMap: { value: R.focusTex }, uFocusOrigin: { value: new THREE.Vector3(0, 0, 64) }, uInvVP: { value: new THREE.Matrix4() }, uCamDir: { value: new THREE.Vector3() }, uPx: { value: new THREE.Vector2() }, uTime: SH.uTime,
+    tColor: { value: null }, tDepth: { value: null }, uFocusMap: { value: R.focusTex }, uPlayMap: { value: R.playTex },
+    uFocusOrigin: { value: new THREE.Vector3(0, 0, 64) }, uPlayArea: { value: R.playOrigin }, uFogP: { value: R.fogParams },
+    uFogCol: { value: new THREE.Vector3(0.028, 0.070, 0.072) }, uFogDeep: { value: new THREE.Vector3(0.016, 0.042, 0.045) },
+    uInvVP: { value: new THREE.Matrix4() }, uCamDir: { value: new THREE.Vector3() }, uPx: { value: new THREE.Vector2() }, uTime: SH.uTime,
     uLightPos: { value: R.lightPos }, uLightCol: { value: R.lightCol }, uMistAmb: { value: new THREE.Vector3(0.05, 0.08, 0.14) }, uMist: { value: new THREE.Vector4(-0.3, 0.42, 0.75, 0.1) },
     uAO: { value: new THREE.Vector3(1.0, 18, 0.7) }, uDither: { value: R.ditherOfs }, uWind: { value: new THREE.Vector2() },
   });
@@ -1509,13 +1558,14 @@ const _ivp = new THREE.Matrix4();
 function renderFrame() {
   const r = R.renderer, M = R.mats, T = R.rt, cam = R.cam;
   r.info.reset();
-  scheduleShadows(G.phase === 'crumble' || G.phase === 'rise');
+  scheduleShadows(G.phase === 'fogIn');
   r.setRenderTarget(T.scene); r.render(R.scene, cam);
   updateFocusMap();
   const px = M.atmo.uniforms.uPx.value.set(1 / R.iw, 1 / R.ih);
   let u = M.atmo.uniforms;
   u.tColor.value = T.scene.texture; u.tDepth.value = T.scene.depthTexture;
   u.uFocusOrigin.value.set(typeof CAM !== 'undefined' ? CAM.x : 0, typeof CAM !== 'undefined' ? CAM.z : 0, R.focusSpan || 64);
+  R.fogParams.z = R.fogCover || 0;
   _ivp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); u.uInvVP.value.copy(_ivp);
   cam.getWorldDirection(u.uCamDir.value);
   u.uAO.value.y = 0.85 / R.px;
@@ -1661,7 +1711,9 @@ function applyBiomePalette(b) { Object.assign(COL, COL0); for (const k in b.col)
 
 const LOOK = { cur: null, to: null, bio: null };
 function lookOf(b) {
-  return { hs: C(b.hemi[0]), hg: C(b.hemi[1]), hi: [b.hemi[2]], mc: C(b.moon[0]), mi: [b.moon[1]], fc: C(b.fill[0]), fi: [b.fill[1]], clear: b.clear.slice(), mAmb: b.mistAmb.slice(), mist: b.mist.slice(), sky: b.sky.slice(), lift: b.lift.slice(), grade: [b.sat, b.expo], amb: b.sprAmb.slice(), wamb: b.wx.amb.slice() };
+  const fog = b.fogCol || [b.sky[0] * 1.15 + b.mistAmb[0] * .28, b.sky[1] * 1.15 + b.mistAmb[1] * .28, b.sky[2] * 1.15 + b.mistAmb[2] * .28];
+  const deep = [b.sky[0] * .85 + b.mistAmb[0] * .16, b.sky[1] * .85 + b.mistAmb[1] * .16, b.sky[2] * .85 + b.mistAmb[2] * .16];
+  return { hs: C(b.hemi[0]), hg: C(b.hemi[1]), hi: [b.hemi[2]], mc: C(b.moon[0]), mi: [b.moon[1]], fc: C(b.fill[0]), fi: [b.fill[1]], clear: deep.slice(), fog: fog.slice(), deep: deep.slice(), mAmb: b.mistAmb.slice(), mist: b.mist.slice(), sky: b.sky.slice(), lift: b.lift.slice(), grade: [b.sat, b.expo], amb: b.sprAmb.slice(), wamb: b.wx.amb.slice() };
 }
 const _lc = new THREE.Color();
 function applyLook(L) {
@@ -1670,6 +1722,7 @@ function applyLook(L) {
   R.renderer.setClearColor(_lc.setRGB(L.clear[0], L.clear[1], L.clear[2]), 1);
   const a = R.mats.atmo.uniforms, c = R.mats.comp.uniforms;
   a.uMistAmb.value.set(L.mAmb[0], L.mAmb[1], L.mAmb[2]); a.uMist.value.set(L.mist[0], L.mist[1], L.mist[2], L.mist[3]);
+  a.uFogCol.value.set(L.fog[0], L.fog[1], L.fog[2]); a.uFogDeep.value.set(L.deep[0], L.deep[1], L.deep[2]);
   SH.uSky.value.setRGB(L.sky[0], L.sky[1], L.sky[2]); c.uLift.value.set(L.lift[0], L.lift[1], L.lift[2]); c.uGrade.value.y = L.grade[0]; R.exposure = L.grade[1];
   FX.alpha.mesh.material.uniforms.uAmb.value.set(L.amb[0], L.amb[1], L.amb[2]); WX.u.uAmb.value.set(L.wamb[0], L.wamb[1], L.wamb[2]);
 }
@@ -1678,7 +1731,7 @@ function setBiomeLook(B, instant) {
   if (instant || !LOOK.cur) LOOK.cur = lookOf(b);
   SH.uCover.value.fromArray(b.cover); SH.uCoverCol.value.fromArray(b.coverCol); SH.uCoverP.value.fromArray(b.coverP);
   SH.uWat.value.fromArray(b.wat); SH.uWatA.value.fromArray(b.watA); SH.uWatB.value.fromArray(b.watB); SH.uWind.value = b.sway;
-  const f = MAT.fall.uniforms; f.uFP.value.fromArray(b.fall); f.uFA.value.fromArray(b.fallA); f.uFB.value.fromArray(b.fallB);
+  if (MAT.fall) { const f = MAT.fall.uniforms; f.uFP.value.fromArray(b.fall); f.uFA.value.fromArray(b.fallA); f.uFB.value.fromArray(b.fallB); }
   setWeather(b.wx, instant);
   const m = B.mirrored, p = b.moonPos; LT.moon.position.set(m ? p[2] : p[0], p[1], m ? p[0] : p[2]); LT.moon.target.position.set(0, 0, 0);
   applyLook(LOOK.cur);
@@ -1758,6 +1811,17 @@ function polyMinDist(poly, x, z, i0 = 0, i1 = poly.length - 1) {
   let best = 1e9, bi = 0;
   for (let i = i0; i < i1; i++) { const d = segDist(x, z, poly[i][0], poly[i][1], poly[i + 1][0], poly[i + 1][1]); if (d < best) { best = d; bi = i; } }
   return [best, bi];
+}
+function polySdf(x, z, poly) {
+  const n = poly.length;
+  let inside = false, best = 1e9;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1];
+    if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi + 1e-12) + xi)) inside = !inside;
+    const d = segDist(x, z, xj, zj, xi, zi);
+    if (d < best) best = d;
+  }
+  return inside ? -best : best;
 }
 
 function tryRoad(rng) {
@@ -1931,13 +1995,15 @@ function compileCustomMap(def) {
   setBoardScale(def.bh || 18, def.chunk || 6);
   const sp = resample(catmull(def.stream, 0.5), 0.5);
 
-  // 兼容单道路配置与多出入口/分叉/交叉路网配置
-  const caves = (def.caves ? def.caves : [{
+  // 兼容单道路配置与多出入口/分叉/交叉路网配置（支持 kind: 'cave' 洞穴与 kind: 'fog' 迷雾古道）
+  const rawEnts = def.entrances || def.caves;
+  const caves = (rawEnts ? rawEnts : [{
     id: 'main',
+    kind: 'cave',
     x: def.caveX !== undefined ? def.caveX : -BH + 3.4,
     z: def.caveZ !== undefined ? def.caveZ : def.road[0][1],
     ry: 0,
-  }]).map((c, idx) => ({ id: c.id || ('cave' + idx), x: c.x, z: c.z, ry: c.ry || 0, crag: !!c.crag }));
+  }]).map((c, idx) => ({ id: c.id || ('cave' + idx), kind: c.kind || 'cave', x: c.x, z: c.z, ry: c.ry || 0, crag: !!c.crag }));
 
   const gates = (def.gates ? def.gates : [{
     id: 'main',
@@ -2068,37 +2134,6 @@ function initMaterials() {
   MAT.water = litMaterial('water', { color: new THREE.Color(0.012, 0.02, 0.03), roughness: 0.1 });
   MAT.dark = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false });
   MAT.caster = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
-  MAT.fall = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uTime: SH.uTime, uFP: { value: new THREE.Vector4(0, 1, 1, 0) }, uFA: { value: new THREE.Vector3(.022, .034, .054) }, uFB: { value: new THREE.Vector3(.2, .27, .38) } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `precision highp float; varying vec2 vUv; uniform float uTime; uniform vec4 uFP; uniform vec3 uFA; uniform vec3 uFB;
-float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
-void main(){
-  float x = vUv.x, y = vUv.y, t = uTime * uFP.y;
-  float edge = smoothstep(0.0, 0.14, x) * smoothstep(1.0, 0.86, x);
-  if (uFP.x > 0.5 && uFP.x < 1.5) {
-    float c1 = n(vec2(x * 7.0, 2.0)), c2 = n(vec2(x * 19.0 + 5.0, 7.0)), c3 = n(vec2(x * 4.0 + 1.0, y * 2.2));
-    float len = 0.34 + 0.46 * c1 + 0.16 * c2, tip = smoothstep(len, len - 0.2, y);
-    float rib = smoothstep(0.2, 0.8, c2 * 0.55 + n(vec2(x * 34.0, y * 1.3)) * 0.45);
-    float ed = smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.93, x);
-    gl_FragColor = vec4(mix(uFA, uFB, rib * (0.45 + 0.55 * c3)), ed * tip * uFP.z); return;
-  }
-  float s1 = n(vec2(x * 6.0, y * 5.0 - t * 2.4)), s2 = n(vec2(x * 13.0 + 3.1, y * 11.0 - t * 4.1)), s3 = n(vec2(x * 3.0 - 1.7, y * 2.2 - t * 1.3));
-  float strand = smoothstep(0.34, 0.72, s1 * 0.6 + s2 * 0.4);
-  float sheet = 1.0 - smoothstep(0.03, 0.3, y);
-  float fade = 1.0 - smoothstep(0.4, 1.0, y);
-  if (uFP.x > 1.5) {
-    float body = mix(0.72 + 0.28 * s3, 1.0, sheet), crust = strand * smoothstep(0.05, 0.5, y);
-    gl_FragColor = vec4(mix(uFA * (0.7 + 0.5 * s3), uFB, crust), clamp(edge * body * (1.0 - smoothstep(0.55, 1.0, y)) * uFP.z, 0.0, 1.0)); return;
-  }
-  float body = mix(strand * (0.55 + 0.45 * s3), 1.0, sheet);
-  float foam = strand * smoothstep(0.02, 0.22, y);
-  vec3 col = mix(uFA, uFB, foam * 0.85 + 0.06 * s3);
-  gl_FragColor = vec4(col, clamp(edge * body * fade * (0.62 + 0.3 * foam) * uFP.z, 0.0, 1.0)); }`,
-  });
 }
 
 function buildBoard(seed, index, customDef) {
@@ -2113,29 +2148,110 @@ function buildBoard(seed, index, customDef) {
   const bio = customDef && customDef.biome ? biomeByKey(customDef.biome) : biomeFor(index), RL = bio.relief; applyBiomePalette(bio);
   const rng = makeRng(seed * 9176 + 11); soupRng = makeRng(seed * 131 + 5);
   const sd = (seed * 53) % 997;
+
+  const outCfg = (customDef && customDef.outskirts) || {};
+  const OUT_W = Math.max(8, Math.round((outCfg.width !== undefined ? outCfg.width : (customDef ? 22 : 16)) / 2) * 2);
+  const WBH = Math.round((BH + OUT_W) / 2) * 2;
+  const fogStart = outCfg.fogStart !== undefined ? outCfg.fogStart : -1.2;
+  const fogEnd = outCfg.fogEnd !== undefined ? outCfg.fogEnd : (customDef ? 16.5 : 13.5);
+
+  // 1) 可游玩区域有符号距离场（内部 < 0，边界 = 0，外围不可游玩区 > 0，支持任意不规则多边形）
+  const playPoly = (customDef && customDef.playablePolygon && customDef.playablePolygon.length >= 3) ? customDef.playablePolygon : null;
+  const playSdfRaw = (x, z) => {
+    if (playPoly) return polySdf(x, z, playPoly);
+    const r = 2.6, dx = Math.abs(x) - (BH - r), dz = Math.abs(z) - (BH - r);
+    return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0) - r;
+  };
+  const PN = 128, PS = (2 * WBH) / (PN - 1), playGrid = new Float32Array(PN * PN);
+  for (let j = 0; j < PN; j++) {
+    const z = -WBH + j * PS, row = j * PN;
+    for (let i = 0; i < PN; i++) playGrid[row + i] = playSdfRaw(-WBH + i * PS, z);
+  }
+  const playSdfAt = (x, z) => {
+    const fx = clamp((x + WBH) / PS, 0, PN - 1.001), fz = clamp((z + WBH) / PS, 0, PN - 1.001);
+    const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * PN + i;
+    return (playGrid[o] * (1 - u) + playGrid[o + 1] * u) * (1 - v) + (playGrid[o + PN] * (1 - u) + playGrid[o + PN + 1] * u) * v;
+  };
+
+  // 2) 大型边缘海域 / 湖泊距离场（水域内部 < 0，海岸线 = 0，陆地 > 0，叠加自然分形岸线噪声）
+  const seas = (customDef && customDef.seas) || [];
+  const hasSea = seas.length > 0;
+  const seaLevel = hasSea && seas[0].level !== undefined ? seas[0].level : -0.58;
+  const seaDepth = hasSea && seas[0].depth !== undefined ? seas[0].depth : 1.7;
+  const seaShore = hasSea && seas[0].shoreWidth !== undefined ? seas[0].shoreWidth : 4.2;
+  let seaSdfAt = () => 999;
+  if (hasSea) {
+    const SN = 160, SS = (2 * WBH) / (SN - 1), seaGrid = new Float32Array(SN * SN);
+    for (let j = 0; j < SN; j++) {
+      const z = -WBH + j * SS, row = j * SN;
+      for (let i = 0; i < SN; i++) {
+        const x = -WBH + i * SS;
+        let best = 1e9;
+        for (const s of seas) {
+          const cn = s.coastNoise !== undefined ? s.coastNoise : 2.8;
+          const wob = (fbm(x * .13 + 7.3, z * .13 + 2.1, sd + 81, 3) - .5) * cn + (fbm(x * .34 - 3.1, z * .34 + 5.7, sd + 87, 2) - .5) * (cn * .35);
+          const d = polySdf(x, z, s.polygon) + wob;
+          if (d < best) best = d;
+        }
+        seaGrid[row + i] = best;
+      }
+    }
+    seaSdfAt = (x, z) => {
+      const fx = clamp((x + WBH) / SS, 0, SN - 1.001), fz = clamp((z + WBH) / SS, 0, SN - 1.001);
+      const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * SN + i;
+      return (seaGrid[o] * (1 - u) + seaGrid[o + 1] * u) * (1 - v) + (seaGrid[o + SN] * (1 - u) + seaGrid[o + SN + 1] * u) * v;
+    };
+  }
+
   const P = lay.pts, n = P.length, L = lay.L, kx = lay.kx, zc = lay.cave.z;
   const keepOZ = lay.gate ? lay.gate.z - .95 : -BH + 5.65;
   const caveOX = lay.cave ? lay.cave.x + .1 : -BH + 3.5;
   const rawGates = lay.gates || [{ id: 'main', x: kx, z: keepOZ + .95, keep: true, ry: 0 }];
-  const rawCaves = lay.caves || [{ id: 'main', x: caveOX - .1, z: zc, ry: 0 }];
+  const rawCaves = lay.caves || [{ id: 'main', kind: 'cave', x: caveOX - .1, z: zc, ry: 0 }];
 
+  const SP = lay.stream.map(p => p.slice());
+  if (!hasSea && SP.length >= 2) {
+    const a = SP[SP.length - 2], b = SP[SP.length - 1], dx = b[0] - a[0], dz = b[1] - a[1], dl = Math.hypot(dx, dz) || 1;
+    const tx = dx / dl, tz = dz / dl;
+    for (let s = 1; s <= 32; s++) {
+      const u = s * .5, bend = Math.sin(u * .25 + sd) * .6;
+      SP.push([b[0] + tx * u - tz * bend, b[1] + tz * u + tx * bend]);
+    }
+  }
+  const sn = SP.length, swl = new Float32Array(sn);
+
+  const ridgeCfg = outCfg.ridge || null;
   const hBase = (x, z) => {
     let h = (fbm(x * .055 + sd, z * .055 + 3.1, sd, 3) - .5) * RL[0] + (fbm(x * .17 + 3, z * .17 + 7, sd + 5, 2) - .5) * RL[1] + .9 * smooth(7, -BH + 5, z);
     if (RL[3]) { const w = x * .42 + z * .2 + (fbm(x * .09, z * .09, sd + 70, 2) - .5) * 5, r = 1 - Math.abs(Math.sin(w)); h += RL[3] * r * r * (.4 + .9 * fbm(x * .07 + 9, z * .07, sd + 71, 2)); }
     return h;
   };
 
-  const SP = lay.stream, sn = SP.length, swl = new Float32Array(sn);
-  { const wlS = hBase(SP[0][0], SP[0][1]) - .5, wlE = Math.min(hBase(SP[sn - 1][0], SP[sn - 1][1]) - .5, wlS - .3);
-    let k = 0; for (let u = 0; u < sn; u++) { swl[u] = lerp(wlS, wlE, u / (sn - 1)); k = Math.min(k, hBase(SP[u][0], SP[u][1]) - .38 - swl[u]); }
-    for (let u = 0; u < sn; u++) swl[u] += k; }
+  { const wlS = hBase(SP[0][0], SP[0][1]) - .5;
+    let wlE = Math.min(hBase(SP[sn - 1][0], SP[sn - 1][1]) - .5, wlS - .3);
+    if (hasSea && seaSdfAt(SP[sn - 1][0], SP[sn - 1][1]) < 2.0) wlE = seaLevel + .02;
+    let k = 0;
+    for (let u = 0; u < sn; u++) {
+      swl[u] = lerp(wlS, wlE, u / (sn - 1));
+      if (!hasSea || seaSdfAt(SP[u][0], SP[u][1]) > 2.5) k = Math.min(k, hBase(SP[u][0], SP[u][1]) - .38 - swl[u]);
+    }
+    for (let u = 0; u < sn; u++) {
+      const seaMix = hasSea ? smooth(3.5, -.8, seaSdfAt(SP[u][0], SP[u][1])) : 0;
+      swl[u] = lerp(swl[u] + k, seaLevel, seaMix);
+    }
+  }
 
   const roadSegs = (lay.roads || [{ id: 'main', idx: 0, poly: P, L }]).map((rd, idx) => {
     const pts = rd.poly, rn = pts.length;
     const rpx = new Float32Array(rn), rpz = new Float32Array(rn), rpy = new Float32Array(rn), rtx = new Float32Array(rn), rtz = new Float32Array(rn);
     for (let i = 0; i < rn; i++) { rpx[i] = pts[i][0]; rpz[i] = pts[i][1]; }
     for (let i = 0; i < rn; i++) { const a = Math.max(0, i - 1), b = Math.min(rn - 1, i + 1), dx = rpx[b] - rpx[a], dz = rpz[b] - rpz[a], l = Math.hypot(dx, dz) || 1; rtx[i] = dx / l; rtz[i] = dz / l; }
-    const raw = new Float32Array(rn); for (let i = 0; i < rn; i++) raw[i] = hBase(rpx[i], rpz[i]) * .6;
+    const raw = new Float32Array(rn);
+    for (let i = 0; i < rn; i++) {
+      let hy = hBase(rpx[i], rpz[i]) * .6;
+      if (hasSea) hy = Math.max(hy, seaLevel + .42);
+      raw[i] = hy;
+    }
     let a = raw, b = new Float32Array(rn);
     for (let pass = 0; pass < 2; pass++) { for (let i = 0; i < rn; i++) { let s = 0, c = 0; for (let k = -16; k <= 16; k++) { const j = clamp(i + k, 0, rn - 1); s += a[j]; c++; } b[i] = s / c; } const t = a; a = b; b = t; }
     rpy.set(a);
@@ -2185,17 +2301,18 @@ function buildBoard(seed, index, customDef) {
   }
   const keepY = rawGates[0].y;
 
-  const DS = .25, DN = Math.round(2 * BH / DS) + 1, dRoad = new Float32Array(DN * DN), yRoad = new Float32Array(DN * DN), dStr = new Float32Array(DN * DN), iStr = new Uint16Array(DN * DN);
+  const DS = .4, DN = Math.round(2 * WBH / DS) + 1;
+  const dRoad = new Float32Array(DN * DN), yRoad = new Float32Array(DN * DN), dStr = new Float32Array(DN * DN), iStr = new Uint16Array(DN * DN);
   dRoad.fill(144); dStr.fill(144);
   { const R = Math.ceil(12 / DS);
     for (const rd of roadSegs) {
       for (let k = 0; k < rd.n; k++) {
-        const cx = rd.px[k], cz = rd.pz[k], cy = rd.py[k], gi = Math.round((cx + BH) / DS), gj = Math.round((cz + BH) / DS);
+        const cx = rd.px[k], cz = rd.pz[k], cy = rd.py[k], gi = Math.round((cx + WBH) / DS), gj = Math.round((cz + WBH) / DS);
         const i0 = Math.max(0, gi - R), i1 = Math.min(DN - 1, gi + R), j0 = Math.max(0, gj - R), j1 = Math.min(DN - 1, gj + R);
         for (let j = j0; j <= j1; j++) {
-          const dz = -BH + j * DS - cz, dz2 = dz * dz, row = j * DN;
+          const dz = -WBH + j * DS - cz, dz2 = dz * dz, row = j * DN;
           for (let i = i0; i <= i1; i++) {
-            const dx = -BH + i * DS - cx, d = dx * dx + dz2, o = row + i;
+            const dx = -WBH + i * DS - cx, d = dx * dx + dz2, o = row + i;
             if (d < dRoad[o]) { dRoad[o] = d; yRoad[o] = cy; }
           }
         }
@@ -2203,12 +2320,12 @@ function buildBoard(seed, index, customDef) {
     }
     for (let o = 0; o < dRoad.length; o++) dRoad[o] = Math.sqrt(dRoad[o]);
     for (let k = 0; k < sn; k++) {
-      const cx = SP[k][0], cz = SP[k][1], gi = Math.round((cx + BH) / DS), gj = Math.round((cz + BH) / DS);
+      const cx = SP[k][0], cz = SP[k][1], gi = Math.round((cx + WBH) / DS), gj = Math.round((cz + WBH) / DS);
       const i0 = Math.max(0, gi - R), i1 = Math.min(DN - 1, gi + R), j0 = Math.max(0, gj - R), j1 = Math.min(DN - 1, gj + R);
       for (let j = j0; j <= j1; j++) {
-        const dz = -BH + j * DS - cz, dz2 = dz * dz, row = j * DN;
+        const dz = -WBH + j * DS - cz, dz2 = dz * dz, row = j * DN;
         for (let i = i0; i <= i1; i++) {
-          const dx = -BH + i * DS - cx, d = dx * dx + dz2, o = row + i;
+          const dx = -WBH + i * DS - cx, d = dx * dx + dz2, o = row + i;
           if (d < dStr[o]) { dStr[o] = d; iStr[o] = k; }
         }
       }
@@ -2216,10 +2333,10 @@ function buildBoard(seed, index, customDef) {
     for (let o = 0; o < dStr.length; o++) dStr[o] = Math.sqrt(dStr[o]);
   }
   const dfAt = (arr, x, z) => {
-    const fx = clamp((x + BH) / DS, 0, DN - 1.001), fz = clamp((z + BH) / DS, 0, DN - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * DN + i;
+    const fx = clamp((x + WBH) / DS, 0, DN - 1.001), fz = clamp((z + WBH) / DS, 0, DN - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * DN + i;
     return (arr[o] * (1 - u) + arr[o + 1] * u) * (1 - v) + (arr[o + DN] * (1 - u) + arr[o + DN + 1] * u) * v;
   };
-  const idxAt = (arr, x, z) => arr[clamp(Math.round((z + BH) / DS), 0, DN - 1) * DN + clamp(Math.round((x + BH) / DS), 0, DN - 1)];
+  const idxAt = (arr, x, z) => arr[clamp(Math.round((z + WBH) / DS), 0, DN - 1) * DN + clamp(Math.round((x + WBH) / DS), 0, DN - 1)];
 
   const pads = lay.pads.map(p => {
     const rd = roadSegs[p.roadIdx || 0];
@@ -2233,6 +2350,7 @@ function buildBoard(seed, index, customDef) {
   } else {
     for (let t = 0; t < 700 && ponds.length < bio.ponds; t++) {
       const r = rng.range(1.2, 2.3), x = rng.range(-BH + 3.4 + r, BH - 3.4 - r), z = rng.range(-BH + 3.4 + r, BH - 3.4 - r);
+      if (playSdfAt(x, z) > -2.5 - r || seaSdfAt(x, z) < 3.5 + r) continue;
       if (dfAt(dRoad, x, z) < ROAD_HALF + 2.6 + r || dfAt(dStr, x, z) < 3.9 + r) continue;
       if (x < -BH + 6 + r || z < -BH + 6 + r || (Math.abs(x - kx) < 6.5 + r && z < keepOZ + 3.85 + r)) continue;
       if (pads.some(p => Math.hypot(x - p.x, z - p.z) < 3.1 + r) || ponds.some(q => Math.hypot(x - q.x, z - q.z) < r + q.r + 3.2)) continue;
@@ -2240,78 +2358,184 @@ function buildBoard(seed, index, customDef) {
     }
   }
   const pondD = (q, x, z) => Math.hypot(x - q.x, z - q.z) * (.82 + .36 * vnoise(x * .55 + q.x, z * .55 + q.z, sd + 60));
+
   let _cl = 0;
   const hAt = (x, z) => {
     let h = hBase(x, z);
-    const ds = dfAt(dStr, x, z);
-    if (ds < 3.6) { const wl = swl[idxAt(iStr, x, z)]; h = Math.max(h, lerp(h, wl + .3, smooth(3.6, 2.3, ds) * smooth(.8, 1.5, ds))); }
-    if (ds < 2.3) h = lerp(h, swl[idxAt(iStr, x, z)] - .34, smooth(2.2, .6, ds));
+    const ps = playSdfAt(x, z), sdSea = seaSdfAt(x, z), dr = dfAt(dRoad, x, z), ds = dfAt(dStr, x, z);
+    if (ps > -.5 && sdSea > 2.5) {
+      const outK = smooth(-.5, 11.0, ps) * smooth(ROAD_HALF + 1.2, ROAD_HALF + 5.5, dr) * smooth(2.0, 5.0, ds);
+      let rAmp = 1.65 * RL[2];
+      if (ridgeCfg) {
+        const wn = smooth(0, -BH * .7, z), ws = smooth(0, BH * .7, z), ww = smooth(0, -BH * .7, x), we = smooth(0, BH * .7, x);
+        const wSum = wn + ws + ww + we + .001;
+        rAmp = ((ridgeCfg.north ?? 1.2) * wn + (ridgeCfg.south ?? 1.8) * ws + (ridgeCfg.west ?? 2.2) * ww + (ridgeCfg.east ?? 1.2) * we) / wSum;
+      }
+      h += outK * rAmp * (.65 + 1.15 * fbm(x * .09 + 13, z * .09 + 5, sd + 31, 2));
+    }
+    if (ds < 3.6 && sdSea > -1.2) {
+      const wl = swl[idxAt(iStr, x, z)];
+      h = Math.max(h, lerp(h, wl + .3, smooth(3.6, 2.3, ds) * smooth(.8, 1.5, ds)));
+      if (ds < 2.3) h = lerp(h, wl - .34, smooth(2.2, .6, ds));
+    }
     const dsrc = Math.hypot(x - SP[0][0], z - SP[0][1]); if (dsrc < 2.7) h = lerp(h, swl[0] - .34, smooth(2.7, 1.2, dsrc));
-    const dr = dfAt(dRoad, x, z);
-    if (dr < ROAD_HALF + 3.2) {
-      const w = smooth(ROAD_HALF + 3.2, ROAD_HALF + .4, dr) * smooth(.9, 2.3, ds);
+    if (dr < ROAD_HALF + 3.4) {
+      const w = smooth(ROAD_HALF + 3.4, ROAD_HALF + .4, dr) * smooth(.9, 2.3, ds);
       h = lerp(h, dfAt(yRoad, x, z), w); if (dr < ROAD_HALF - .15 && ds > 2.3) h -= .07;
     }
     for (const p of pads) { const d = Math.hypot(x - p.x, z - p.z); if (d < 2.7) h = lerp(h, p.y0, smooth(2.7, 1.5, d)); }
     for (const q of ponds) { const d = pondD(q, x, z); if (d < q.r + 1.5) h = lerp(h, q.y - .45, smooth(q.r + 1.5, q.r * .4, d)); }
     for (const g of rawGates) {
       if (g.keep) {
-        const dkx = Math.max(0, Math.abs(x - g.x) - 5.2), dkz = Math.max(0, z - (keepOZ + .65)), dk = Math.hypot(dkx, dkz);
-        if (dk < 1.8) h = lerp(h, g.y, smooth(1.8, .2, dk));
+        const dkx = Math.max(0, Math.abs(x - g.x) - 5.2), dkz = Math.max(0, Math.abs(z - (keepOZ - 1.8)) - 3.6), dk = Math.hypot(dkx, dkz);
+        if (dk < 2.2) h = lerp(h, g.y, smooth(2.2, .3, dk));
       } else {
         const dkx = Math.max(0, Math.abs(x - g.x) - 3.4), dkz = Math.max(0, Math.abs(z - (g.z - 1.6)) - 2.4), dk = Math.hypot(dkx, dkz);
         if (dk < 2.0) h = lerp(h, g.y, smooth(2.0, .3, dk));
       }
     }
-    const dcl = x + BH + (fbm(z * .23 + 1.7, x * .11, sd + 9, 2) - .5) * 2.6;
-    let c = smooth(5.0, 1.3, dcl) * (3.4 + 2.6 * fbm(x * .21, z * .21, sd + 11, 2) + 1.4 * smooth(4, -BH + 3, z)) * RL[2];
-    const dbr = z + BH + (fbm(x * .23 + 5.1, z * .11, sd + 13, 2) - .5) * 2.4;
-    let gateMask = 1;
-    for (const g of rawGates) gateMask *= g.keep ? smooth(5.4, 7.6, Math.abs(x - g.x)) : smooth(3.6, 5.8, Math.abs(x - g.x));
-    const c2 = smooth(4.4, 1.0, dbr) * (1.8 + 2.2 * fbm(x * .2 + 9, z * .2, sd + 15, 2)) * gateMask * RL[2];
-    c = Math.max(c, c2) + 1.5 * smooth(11, 1, Math.hypot(x + BH, z + BH)) * smooth(7, 2.5, Math.min(x + BH, z + BH));
-    for (const cv of rawCaves) {
-      if (cv.crag) {
-        const bx = cv.x - Math.cos(cv.ry) * 2.6, bz = cv.z + Math.sin(cv.ry) * 2.6;
-        const dc = Math.hypot(x - bx, z - bz) + (fbm(x * .22 + 3, z * .22, sd + 17, 2) - .5) * 1.8;
-        const mouth = Math.hypot(x - (cv.x + Math.cos(cv.ry) * 1.6), z - (cv.z - Math.sin(cv.ry) * 1.6));
-        c = Math.max(c, smooth(6.8, 2.2, dc) * 3.8 * RL[2] * smooth(1.8, 3.6, mouth));
+
+    let c = 0;
+    if (sdSea > 3.0) {
+      const seaFade = smooth(3.0, 6.5, sdSea), farTaper = smooth(18, 4, ps);
+      let cWest = (x < -BH + 5.5 ? smooth(5.0, 1.2, x < -BH ? (-BH - x) * .35 + 1.2 : x + BH + (fbm(z * .23 + 1.7, x * .11, sd + 9, 2) - .5) * 2.4) : 0) * (3.2 + 2.4 * fbm(x * .21, z * .21, sd + 11, 2)) * RL[2];
+      let gateMask = 1;
+      for (const g of rawGates) gateMask *= g.keep ? smooth(5.6, 8.2, Math.abs(x - g.x)) : smooth(3.8, 6.2, Math.abs(x - g.x));
+      let cNorth = (z < -BH + 4.8 ? smooth(4.4, 1.0, z < -BH ? (-BH - z) * .4 + 1.0 : z + BH + (fbm(x * .23 + 5.1, z * .11, sd + 13, 2) - .5) * 2.2) : 0) * (1.7 + 2.0 * fbm(x * .2 + 9, z * .2, sd + 15, 2)) * gateMask * RL[2];
+      c = Math.max(cWest, cNorth) * seaFade * farTaper;
+      for (const cv of rawCaves) {
+        if (cv.kind === 'fog') continue;
+        if (cv.crag) {
+          const bx = cv.x - Math.cos(cv.ry) * 2.6, bz = cv.z + Math.sin(cv.ry) * 2.6;
+          const dc = Math.hypot(x - bx, z - bz) + (fbm(x * .22 + 3, z * .22, sd + 17, 2) - .5) * 1.8;
+          const mouth = Math.hypot(x - (cv.x + Math.cos(cv.ry) * 1.6), z - (cv.z - Math.sin(cv.ry) * 1.6));
+          c = Math.max(c, smooth(6.8, 2.2, dc) * 3.8 * RL[2] * smooth(1.8, 3.6, mouth));
+        }
+      }
+      if (dr < ROAD_HALF + 3.2) c *= smooth(ROAD_HALF + .6, ROAD_HALF + 3.2, dr);
+      if (c > .02) { const v = c / 1.2, f = Math.floor(v); c = (f + smooth(.45, .9, v - f)) * 1.2; }
+      for (const cv of rawCaves) {
+        if (cv.kind === 'fog') continue;
+        if (Math.abs(cv.ry || 0) < .4 && x < cv.x + 2.4) {
+          c *= 1 - smooth(2.6, 1.6, Math.abs(z - cv.z)) * smooth(cv.x + 2.4, cv.x + 1.4, x);
+        } else if (dr < ROAD_HALF + 1.6 && Math.hypot(x - cv.x, z - cv.z) < 4.5) {
+          c *= smooth(ROAD_HALF + .4, ROAD_HALF + 1.6, dr);
+        }
       }
     }
-    if (c > .02) { const v = c / 1.2, f = Math.floor(v); c = (f + smooth(.45, .9, v - f)) * 1.2; }
-    for (const cv of rawCaves) {
-      if (Math.abs(cv.ry || 0) < .4 && x < cv.x + 2.4) {
-        c *= 1 - smooth(2.6, 1.6, Math.abs(z - cv.z)) * smooth(cv.x + 2.4, cv.x + 1.4, x);
-      } else if (dr < ROAD_HALF + 1.6 && Math.hypot(x - cv.x, z - cv.z) < 4.5) {
-        c *= smooth(ROAD_HALF + .4, ROAD_HALF + 1.6, dr);
+
+    let yOut = h + c;
+    if (hasSea && sdSea < seaShore) {
+      const roadKeep = smooth(ROAD_HALF + .5, ROAD_HALF + 3.0, dr);
+      let seaY;
+      if (sdSea >= 0) {
+        const t = smooth(0, seaShore, sdSea);
+        seaY = lerp(seaLevel + .03, yOut, t * t * (3 - 2 * t));
+      } else {
+        const deepT = smooth(0, -5.8, sdSea);
+        const bedRip = (fbm(x * .18 + 4, z * .18 - 3, sd + 91, 2) - .5) * .22;
+        seaY = seaLevel + .03 - seaDepth * deepT + bedRip * deepT;
       }
+      yOut = lerp(dfAt(yRoad, x, z), seaY, roadKeep);
+      c *= smooth(1.0, seaShore, sdSea);
     }
-    _cl = c; return h + c;
+    _cl = c; return yOut;
   };
 
+  const NSEC = customDef ? 8 : 6, S_SIZE = (2 * WBH) / NSEC;
   const chunks = [];
-  for (let j = 0; j < NCH; j++) for (let i = 0; i < NCH; i++) chunks.push({ i, j, soup: new Soup(), water: new Soup(), cx: -BH + (i + .5) * CHUNK, cz: -BH + (j + .5) * CHUNK, extras: [], kind: 'chunk' });
-  const chunkAt = (x, z) => chunks[clamp(Math.floor((z + BH) / CHUNK), 0, NCH - 1) * NCH + clamp(Math.floor((x + BH) / CHUNK), 0, NCH - 1)];
+  for (let j = 0; j < NSEC; j++) for (let i = 0; i < NSEC; i++) {
+    chunks.push({ i, j, soup: new Soup(), outSoup: new Soup(), water: new Soup(), cx: -WBH + (i + .5) * S_SIZE, cz: -WBH + (j + .5) * S_SIZE, extras: [], kind: 'chunk' });
+  }
+  const chunkAt = (x, z) => chunks[clamp(Math.floor((z + WBH) / S_SIZE), 0, NSEC - 1) * NSEC + clamp(Math.floor((x + WBH) / S_SIZE), 0, NSEC - 1)];
   const structs = [];
   const fires = [], glows = [];
 
-  const NV = Math.round(2 * BH / CELL) + 1, CPC = Math.round(CHUNK / CELL);
-  const VX = new Float32Array(NV * NV), VZ = new Float32Array(NV * NV), VY = new Float32Array(NV * NV), VC = new Float32Array(NV * NV), HG = new Float32Array(NV * NV);
-  for (let j = 0; j < NV; j++) for (let i = 0; i < NV; i++) {
-    let x = -BH + i * CELL, z = -BH + j * CELL; const o = j * NV + i;
-    HG[o] = hAt(x, z);
-    if (i % CPC !== 0) x += (h2(i, j, sd) - .5) * .26; if (j % CPC !== 0) z += (h2(i, j, sd + 1) - .5) * .26;
-    VX[o] = x; VZ[o] = z; VY[o] = hAt(x, z); VC[o] = _cl;
+  const MSTEP = 4, MSIZE = CELL * MSTEP;
+  const NV = Math.round(2 * WBH / CELL) + 1, NM = Math.round(2 * WBH / MSIZE);
+  const isFine = new Uint8Array(NM * NM);
+  for (let mz = 0; mz < NM; mz++) {
+    const cz = -WBH + (mz + .5) * MSIZE;
+    for (let mx = 0; mx < NM; mx++) {
+      const cx = -WBH + (mx + .5) * MSIZE;
+      const ps = playSdfAt(cx, cz), dr = dfAt(dRoad, cx, cz), ds = dfAt(dStr, cx, cz), sds = seaSdfAt(cx, cz);
+      if (ps < 3.0 || dr < ROAD_HALF + 4.4 || ds < 4.4 || Math.abs(sds) < 3.4) {
+        isFine[mz * NM + mx] = 1;
+      }
+    }
   }
+
+  const VX = new Float32Array(NV * NV), VZ = new Float32Array(NV * NV), VY = new Float32Array(NV * NV), VC = new Float32Array(NV * NV), HG = new Float32Array(NV * NV);
+  const computed = new Uint8Array(NV * NV);
+  const evalVert = (i, j) => {
+    const o = j * NV + i;
+    if (computed[o]) return;
+    computed[o] = 1;
+    let x = -WBH + i * CELL, z = -WBH + j * CELL;
+    HG[o] = hAt(x, z);
+    if (i > 0 && i < NV - 1 && j > 0 && j < NV - 1) {
+      x += (h2(i, j, sd) - .5) * .24;
+      z += (h2(i, j, sd + 1) - .5) * .24;
+    }
+    VX[o] = x; VZ[o] = z; VY[o] = hAt(x, z); VC[o] = _cl;
+  };
+
+  for (let j = 0; j < NV; j += MSTEP) for (let i = 0; i < NV; i += MSTEP) evalVert(i, j);
+  for (let mz = 0; mz < NM; mz++) {
+    const j0 = mz * MSTEP;
+    for (let mx = 0; mx < NM; mx++) {
+      const i0 = mx * MSTEP, fine = isFine[mz * NM + mx];
+      if (fine) {
+        for (let dj = 0; dj <= MSTEP; dj++) for (let di = 0; di <= MSTEP; di++) evalVert(i0 + di, j0 + dj);
+      } else {
+        const nFine = mz > 0 && isFine[(mz - 1) * NM + mx];
+        const sFine = mz < NM - 1 && isFine[(mz + 1) * NM + mx];
+        const wFine = mx > 0 && isFine[mz * NM + mx - 1];
+        const eFine = mx < NM - 1 && isFine[mz * NM + mx + 1];
+        if (nFine || sFine || wFine || eFine) {
+          evalVert(i0 + 2, j0 + 2);
+          if (nFine) for (let di = 1; di < MSTEP; di++) evalVert(i0 + di, j0);
+          if (sFine) for (let di = 1; di < MSTEP; di++) evalVert(i0 + di, j0 + MSTEP);
+          if (wFine) for (let dj = 1; dj < MSTEP; dj++) evalVert(i0, j0 + dj);
+          if (eFine) for (let dj = 1; dj < MSTEP; dj++) evalVert(i0 + MSTEP, j0 + dj);
+        }
+        const h00 = HG[j0 * NV + i0], h10 = HG[j0 * NV + i0 + MSTEP], h01 = HG[(j0 + MSTEP) * NV + i0], h11 = HG[(j0 + MSTEP) * NV + i0 + MSTEP];
+        for (let dj = 0; dj <= MSTEP; dj++) {
+          const v = dj / MSTEP;
+          for (let di = 0; di <= MSTEP; di++) {
+            const o = (j0 + dj) * NV + i0 + di;
+            if (!computed[o]) {
+              const u = di / MSTEP;
+              HG[o] = (h00 * (1 - u) + h10 * u) * (1 - v) + (h01 * (1 - u) + h11 * u) * v;
+            }
+          }
+        }
+      }
+    }
+  }
+
   const heightAt = (x, z) => {
-    const fx = clamp((x + BH) / CELL, 0, NV - 1.001), fz = clamp((z + BH) / CELL, 0, NV - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * NV + i;
+    const fx = clamp((x + WBH) / CELL, 0, NV - 1.001), fz = clamp((z + WBH) / CELL, 0, NV - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * NV + i;
     return (HG[o] * (1 - u) + HG[o + 1] * u) * (1 - v) + (HG[o + NV] * (1 - u) + HG[o + NV + 1] * u) * v;
   };
+
+  const sandCol = C(0x766c54), wetSandCol = C(0x464136), seaBedCol = C(0x1b2b29);
   const tcol = (x, z, ny, cl) => {
     const n1 = fbm(x * .3 + sd, z * .3, 3, 2), n2 = h2(Math.floor(x * 2 + 99), Math.floor(z * 2 + 99), sd + 2);
-    if (cl > .5 || ny < .8) {
+    const sdSea = seaSdfAt(x, z);
+    if (cl > .5 || (ny < .8 && sdSea > 1.2)) {
       let c = mixC(COL.stoneD, COL.stone, n1 * .9 + .1); if (ny > .93 && n1 > .5) c = mixC(c, COL.grassD, .4);
       return [mulC(c, .82 + .32 * n2), L_ROCK, .96];
+    }
+    if (hasSea && sdSea < 2.3) {
+      if (sdSea < -.2) {
+        const dp = smooth(-.2, -4.5, sdSea);
+        return [mulC(mixC(wetSandCol, seaBedCol, dp), .85 + .3 * n2), L_DIRT, .45];
+      }
+      const shoreK = smooth(2.3, .25, sdSea), wetK = smooth(.55, -.15, sdSea);
+      let base = mixC(COL.earth, COL.grass, smooth(.4, .62, n1));
+      let beach = mixC(sandCol, wetSandCol, wetK);
+      return [mulC(mixC(base, beach, shoreK), .86 + .28 * n2), L_DIRT, lerp(.95, .38, wetK)];
     }
     let ds = dfAt(dStr, x, z); for (const q of ponds) ds = Math.min(ds, Math.max(0, pondD(q, x, z) - q.r) + .55);
     const glow = bio.bankGlow ? smooth(3.0, 1.1, ds) : 0;
@@ -2320,62 +2544,52 @@ function buildBoard(seed, index, customDef) {
     c = mixC(c, COL.earthD, smooth(2.4, .5, dfAt(dRoad, x, z) - ROAD_HALF) * .55);
     return [mixC(mulC(c, .84 + .3 * n2), [.42, .09, .02], glow * .1), L_DIRT, .97, glow * .007];
   };
+
   const vtx = o => [VX[o], VY[o], VZ[o]];
-  for (let j = 0; j < NV - 1; j++) for (let i = 0; i < NV - 1; i++) {
-    const S = chunks[Math.floor(j / CPC) * NCH + Math.floor(i / CPC)].soup;
-    const oa = j * NV + i, a = vtx(oa), b = vtx(oa + 1), c = vtx(oa + NV + 1), d = vtx(oa + NV);
-    const cl = Math.max(VC[oa], VC[oa + 1], VC[oa + NV], VC[oa + NV + 1]);
-    const tris = ((i + j) & 1) ? [[a, d, c], [a, c, b]] : [[a, d, b], [b, d, c]];
-    for (const t of tris) {
-      _sa.set(t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]); _sb.set(t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]); _sn.crossVectors(_sa, _sb).normalize();
-      const m = tcol((t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][2] + t[1][2] + t[2][2]) / 3, _sn.y, cl);
-      S.tri(t[0], t[1], t[2], m[0], m[1], m[2], m[3] ? { emis: m[3] } : undefined);
-    }
-  }
-  const facing = (S, a, b, c, d, ox, oz, col, layer, rough, o) => {
-    _sa.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); _sb.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); _sn.crossVectors(_sa, _sb);
-    if (_sn.x * ox + _sn.z * oz + _sn.y * 1e-3 >= 0) S.quad(a, b, c, d, col, layer, rough, o); else S.quad(a, d, c, b, col, layer, rough, o);
+  const emitTri = (S, oa, ob, oc) => {
+    let a = vtx(oa), b = vtx(ob), c = vtx(oc);
+    _sa.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    _sb.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+    _sn.crossVectors(_sa, _sb);
+    if (_sn.lengthSq() < 1e-10) return;
+    if (_sn.y < 0) { const tmp = b; b = c; c = tmp; _sn.negate(); }
+    _sn.normalize();
+    const cl = Math.max(VC[oa], VC[ob], VC[oc]);
+    const m = tcol((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3, _sn.y, cl);
+    S.tri(a, b, c, m[0], m[1], m[2], m[3] ? { emis: m[3] } : undefined);
   };
-  const SC = bio.strata.map(h => C(h));
-  const strataCol = k => k === 0 ? mulC(COL.earthD, 1.1) : mulC(SC[(k * 3 + Math.floor(h2(k, 7, sd + 40) * 3)) % SC.length], .8 + .35 * h2(k, 3, sd + 41));
-  const LV = []; { let y = 13, i = 0; while (y > -11) { LV.push(y); y -= .5 + .95 * h2(i++, 9, sd + 47); } LV.push(-99); }
-  const insetBase = (y, k) => y > -.5 ? -(k & 1) * .1 : -(Math.min(1.0, (-.5 - y) * .2) + (k & 1) * .16) + (y < -4.0 ? (-4.0 - y) * .6 : 0);
-  const inset = (y, k, t) => insetBase(y, k) + (vnoise(t * .8, k * 3.1, sd + 45) - .5) * .14;
-  const wallReach = (top, y) => { const l0 = top - .32; if (y >= l0) return 0; let j = 0; while (LV[j] > l0 - .3) j++; while (LV[j] >= y) j++; return .07 - insetBase(LV[j] + .4, j + 1); };
-  const wallColumn = (S, ax, az, ay, bx, bz, by, ox, oz, outer, t0, t1) => {
-    if (!outer) { facing(S, [ax, ay, az], [ax, -4.6, az], [bx, -4.6, bz], [bx, by, bz], ox, oz, mulC(COL.stoneD, .7), L_ROCK, 1); return; }
-    const bot = t => -5.0 - 2.2 * fbm(t * .45, 1.7, sd + 43, 2) - (h2(Math.floor(t * 2), 5, sd + 44) > .8 ? 1.3 : 0);
-    const botA = bot(t0), botB = bot(t1);
-    let yA = ay, yB = by, inA = 0, inB = 0, lvl = Math.min(ay, by) - .32, j = 0; while (LV[j] > lvl - .3) j++;
-    for (let step = 0; step < 34; step++) {
-      const wob = step ? .2 : 0;
-      const loA = Math.max(lvl + wob * (vnoise(t0 * 1.3, j, sd + 46) - .5), botA), loB = Math.max(lvl + wob * (vnoise(t1 * 1.3, j, sd + 46) - .5), botB);
-      const vk = bio.vein && step > 0 && (j % 6) === 2 ? smooth(.5, .68, vnoise(t0 * .35, j * 1.7, sd + 48)) : 0, vein = vk > .01;
-      const col = vein ? mixC(strataCol(j + 3), [.5, .11, .02], vk) : strataCol(step === 0 ? 0 : j + 3);
-      const a1 = [ax - ox * inA, yA, az - oz * inA], a2 = [ax - ox * inA, loA, az - oz * inA], b2 = [bx - ox * inB, loB, bz - oz * inB], b1 = [bx - ox * inB, yB, bz - oz * inB];
-      const glow = { emis: vein ? .008 + .075 * vk : .03 * smooth(-7.5, -1, (loA + yA) * .5) + .008 };
-      if (yA - loA > .01 || yB - loB > .01) facing(S, a1, a2, b2, b1, ox, oz, col, step === 0 ? L_DIRT : L_ROCK, .97, glow);
-      if (lvl <= botA && lvl <= botB) break;
-      const nl = LV[j++], nA = inset(nl + .4, j, t0), nB = inset(nl + .4, j, t1);
-      const l1 = [ax - ox * nA, loA, az - oz * nA], l2 = [bx - ox * nB, loB, bz - oz * nB];
-      S.quad(a2, l1, l2, b2, mulC(col, 1.3), L_ROCK, .97, glow); S.quad(a2, b2, l2, l1, mulC(col, .45), L_ROCK, .97);
-      yA = loA; yB = loB; inA = nA; inB = nB; lvl = nl;
+
+  for (let mz = 0; mz < NM; mz++) {
+    const j0 = mz * MSTEP, cz = -WBH + (mz + .5) * MSIZE;
+    for (let mx = 0; mx < NM; mx++) {
+      const i0 = mx * MSTEP, cx = -WBH + (mx + .5) * MSIZE;
+      const S = chunkAt(cx, cz).soup;
+      if (isFine[mz * NM + mx]) {
+        for (let dj = 0; dj < MSTEP; dj++) {
+          for (let di = 0; di < MSTEP; di++) {
+            const i = i0 + di, j = j0 + dj, oa = j * NV + i, ob = oa + 1, oc = oa + NV + 1, od = oa + NV;
+            if ((i + j) & 1) { emitTri(S, oa, od, oc); emitTri(S, oa, oc, ob); }
+            else { emitTri(S, oa, od, ob); emitTri(S, ob, od, oc); }
+          }
+        }
+      } else {
+        const nFine = mz > 0 && isFine[(mz - 1) * NM + mx];
+        const sFine = mz < NM - 1 && isFine[(mz + 1) * NM + mx];
+        const wFine = mx > 0 && isFine[mz * NM + mx - 1];
+        const eFine = mx < NM - 1 && isFine[mz * NM + mx + 1];
+        const c00 = j0 * NV + i0, c10 = c00 + MSTEP, c01 = (j0 + MSTEP) * NV + i0, c11 = c01 + MSTEP;
+        if (!nFine && !sFine && !wFine && !eFine) {
+          if ((mx + mz) & 1) { emitTri(S, c00, c01, c11); emitTri(S, c00, c11, c10); }
+          else { emitTri(S, c00, c01, c10); emitTri(S, c10, c01, c11); }
+        } else {
+          const om = (j0 + 2) * NV + i0 + 2;
+          if (nFine) { for (let k = 0; k < MSTEP; k++) emitTri(S, om, c00 + k + 1, c00 + k); } else emitTri(S, om, c10, c00);
+          if (sFine) { for (let k = 0; k < MSTEP; k++) emitTri(S, om, c01 + k, c01 + k + 1); } else emitTri(S, om, c01, c11);
+          if (wFine) { for (let k = 0; k < MSTEP; k++) emitTri(S, om, c00 + k * NV, c00 + (k + 1) * NV); } else emitTri(S, om, c00, c01);
+          if (eFine) { for (let k = 0; k < MSTEP; k++) emitTri(S, om, c10 + (k + 1) * NV, c10 + k * NV); } else emitTri(S, om, c11, c10);
+        }
+      }
     }
-  };
-  for (const ch of chunks) {
-    const S = ch.soup, i0 = ch.i * CPC, j0 = ch.j * CPC;
-    for (let k = 0; k < CPC; k++) {
-      let o1 = j0 * NV + i0 + k, o2 = o1 + 1;
-      wallColumn(S, VX[o1], VZ[o1], VY[o1], VX[o2], VZ[o2], VY[o2], 0, -1, ch.j === 0, VX[o1], VX[o2]);
-      o1 = (j0 + CPC) * NV + i0 + k; o2 = o1 + 1;
-      wallColumn(S, VX[o1], VZ[o1], VY[o1], VX[o2], VZ[o2], VY[o2], 0, 1, ch.j === NCH - 1, VX[o1] + 50, VX[o2] + 50);
-      o1 = (j0 + k) * NV + i0; o2 = o1 + NV;
-      wallColumn(S, VX[o1], VZ[o1], VY[o1], VX[o2], VZ[o2], VY[o2], -1, 0, ch.i === 0, VZ[o1] + 100, VZ[o2] + 100);
-      o1 = (j0 + k) * NV + i0 + CPC; o2 = o1 + NV;
-      wallColumn(S, VX[o1], VZ[o1], VY[o1], VX[o2], VZ[o2], VY[o2], 1, 0, ch.i === NCH - 1, VZ[o1] + 150, VZ[o2] + 150);
-    }
-    const inx = (ch.i === 0 ? 2.1 : 0) - (ch.i === NCH - 1 ? 2.1 : 0), inz = (ch.j === 0 ? 2.1 : 0) - (ch.j === NCH - 1 ? 2.1 : 0), edge = inx || inz;
-    S.rock(edge ? 2.3 : 3.3, ch.cx + inx, edge ? -6.4 : -4.8, ch.cz + inz, mulC(COL.stoneD, .7), { sq: edge ? .9 : .62, d: 1, jit: .1 });
   }
 
   const OFF = [-1.62, -1.25, -.85, -.45, 0, .45, .85, 1.25, 1.62];
@@ -2439,7 +2653,8 @@ function buildBoard(seed, index, customDef) {
       }
     }
   }
-  const waterV = (S, x, y, z, u, w, flow, rough) => S.v(x, y, z, 0, 1, 0, 1, 1, 1, u, w, 0, rough, flow, 0);
+
+  const waterV = (S, x, y, z, u, w, flow, rough, shore = 0) => S.v(x, y, z, 0, 1, 0, 1, 1, 1, u, w, 0, rough, flow, shore);
   { const puddleTarget = Math.round(bio.puddles * Math.max(1, roadSegs.length * .75));
     for (let q = 0, made = 0; q < 90 && made < puddleTarget; q++) {
       const rd = roadSegs[rng.int(0, roadSegs.length - 1)];
@@ -2467,10 +2682,11 @@ function buildBoard(seed, index, customDef) {
   if (bio.key === 'ember') {
     for (let q = 0; q < 46; q++) {
       let x = rng.range(-BH + 1.5, BH - 1.5), z = rng.range(-BH + 1.5, BH - 1.5), a = rng.range(0, TAU);
+      if (playSdfAt(x, z) > -1.0 || seaSdfAt(x, z) < 2.0) continue;
       if (dfAt(dRoad, x, z) < ROAD_HALF + .6 || dfAt(dStr, x, z) < 1.4 || dfAt(dStr, x, z) > 9 || Math.abs(hAt(x + .6, z) - hAt(x - .6, z)) > .3) continue;
       for (let sgm = 0, m = rng.int(4, 8); sgm < m; sgm++) {
         a += rng.range(-.8, .8); const l = rng.range(.25, .6), x2 = x + Math.cos(a) * l, z2 = z + Math.sin(a) * l, wd = rng.range(.02, .05), wx = -Math.sin(a) * wd, wz = Math.cos(a) * wd;
-        if (Math.abs(x2) > BH - .6 || Math.abs(z2) > BH - .6) break;
+        if (playSdfAt(x2, z2) > -.6) break;
         const y1 = heightAt(x, z) + .03, y2 = heightAt(x2, z2) + .03, S = chunkAt(x, z).soup, o = { emis: rng.range(.12, .3) }, col = [.75, .2, .03];
         S.quad([x - wx, y1, z - wz], [x + wx, y1, z + wz], [x2 + wx, y2, z2 + wz], [x2 - wx, y2, z2 - wz], col, L_PLAIN, 1, o);
         S.quad([x - wx, y1, z - wz], [x2 - wx, y2, z2 - wz], [x2 + wx, y2, z2 + wz], [x + wx, y1, z + wz], col, L_PLAIN, 1, o);
@@ -2478,14 +2694,15 @@ function buildBoard(seed, index, customDef) {
       }
     }
   }
-  let fallAt = null;
-  { let last = sn - 1; for (let u = 1; u < sn; u++) if (Math.abs(SP[u][0]) > BH || Math.abs(SP[u][1]) > BH) { last = u; break; }
-    const sv = [];
-    for (let u = 0; u <= last; u++) {
-      let x = SP[u][0], z = SP[u][1];
-      if (u === last) { const a = SP[u - 1], t = Math.abs(x) > BH ? (BH - Math.abs(a[0])) / (Math.abs(x) - Math.abs(a[0])) : (BH - Math.abs(a[1])) / (Math.abs(z) - Math.abs(a[1])); x = a[0] + (x - a[0]) * t; z = a[1] + (z - a[1]) * t; }
+
+  { const sv = [];
+    for (let u = 0; u < sn; u++) {
+      const x = SP[u][0], z = SP[u][1];
+      if (Math.abs(x) > WBH - .5 || Math.abs(z) > WBH - .5) break;
+      if (hasSea && u > 4 && seaSdfAt(x, z) < -1.2) break;
       const a = SP[Math.max(0, u - 1)], b = SP[Math.min(sn - 1, u + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-      const w = .72 + .12 * Math.sin(u * .7) + .9 * smooth(3, 0, u * .5);
+      const seaWiden = hasSea ? smooth(2.5, -1.0, seaSdfAt(x, z)) * 1.1 : 0;
+      const w = .72 + .12 * Math.sin(u * .7) + .9 * smooth(3, 0, u * .5) + seaWiden;
       sv.push([x, swl[u], z, -dz / l * w, dx / l * w, u * .5, w]);
     }
     for (let u = 0; u < sv.length - 1; u++) {
@@ -2493,21 +2710,47 @@ function buildBoard(seed, index, customDef) {
       const q = [[a[0] - a[3], a[1], a[2] - a[4], -a[6], a[5]], [a[0] + a[3], a[1], a[2] + a[4], a[6], a[5]], [b[0] + b[3], b[1], b[2] + b[4], b[6], b[5]], [b[0] - b[3], b[1], b[2] - b[4], -b[6], b[5]]];
       for (const k of [0, 1, 2, 0, 2, 3]) waterV(S, q[k][0], q[k][1], q[k][2], q[k][3], q[k][4], 1.25, .24);
     }
-    const e = sv[sv.length - 1], ox = Math.abs(e[0]) > BH - .01 ? Math.sign(e[0]) : 0, oz = ox ? 0 : Math.sign(e[2]);
-    const bed = e[1] - .3, top = bed + .5, ax = Math.abs(oz), az = Math.abs(ox), w = e[6];
-    let ext = .4; for (let d = 0; d <= 1.0; d += .1) ext = Math.max(ext, wallReach(top, bed - d) + .22);
-    ext = Math.min(ext, .95);
-    let v0 = 1.45; for (let r = 1; r <= 28; r++) { const tau = 1.6 * r / 28; v0 = Math.max(v0, (wallReach(top, e[1] - 4.5 * tau * tau) + .38 - ext) / tau); }
-    v0 = Math.min(v0, 3.2);
-    const S = chunkAt(e[0] - ox * .5, e[2] - oz * .5), rc = () => mulC(mixC(COL.stoneD, COL.stone, rng()), .9);
-    const at = (o, a, y) => [e[0] + ox * o + ax * a, y, e[2] + oz * o + az * a];
-    { const c = at((ext - .5) / 2, 0, bed - .26); S.soup.box(ox ? ext + .5 : w * 2 + 1.1, .5, ox ? w * 2 + 1.1 : ext + .5, c[0], c[1], c[2], rc(), { l: L_ROCK, jit: .04 }); }
-    { const c = at(ext * .15, 0, bed - .6); S.soup.rock(w * .6 + .15, c[0], c[1], c[2], rc(), { sq: .55 }); }
-    for (const sd2 of [-1, 1]) for (const [o, r, dy] of [[ext * .1, .44, .1], [ext * .62, .32, .02]]) { const c = at(o, sd2 * (w + .34), e[1] + dy); S.soup.rock(r, c[0], c[1], c[2], rc(), { sq: .72 }); }
-    { const a0 = [e[0] - e[3], e[1], e[2] - e[4]], a1 = [e[0] + e[3], e[1], e[2] + e[4]], sg = (e[3] * ax + e[4] * az) >= 0 ? 1 : -1, b0 = at(ext + .06, -sg * w, e[1]), b1 = at(ext + .06, sg * w, e[1]), u1 = e[5] + (ext + .06);
-      const q = [[a0, -w, e[5]], [a1, w, e[5]], [b1, w, u1], [b0, -w, u1]];
-      for (const k of [0, 1, 2, 0, 2, 3]) waterV(S.water, q[k][0][0], q[k][0][1], q[k][0][2], q[k][1], q[k][2], 1.25, .24); }
-    fallAt = { x: e[0], y: e[1], z: e[2], ox, oz, w, ext, v0 };
+  }
+
+  if (hasSea) {
+    const seaDone = new Uint8Array(NM * NM);
+    const shoreVal = (x, z) => {
+      const sd2 = seaSdfAt(x, z);
+      return clamp(1 + sd2 / 2.2, 0, 1) * smooth(.65, -.05, sd2);
+    };
+    const emitWaterQuad = (x0, z0, step) => {
+      const S = chunkAt(x0 + step * .5, z0 + step * .5).water;
+      const pts = [[x0, z0], [x0, z0 + step], [x0 + step, z0 + step], [x0 + step, z0]];
+      const sh = step <= 1.1 ? pts.map(p => shoreVal(p[0], p[1])) : [0, 0, 0, 0];
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        const p = pts[k];
+        waterV(S, p[0], seaLevel, p[1], p[0] * .42, p[1] * .42, .22, .11, sh[k]);
+      }
+    };
+    for (let mz = 0; mz < NM - 1; mz += 2) {
+      for (let mx = 0; mx < NM - 1; mx += 2) {
+        const x0 = -WBH + mx * MSIZE, z0 = -WBH + mz * MSIZE;
+        const mMax = Math.max(seaSdfAt(x0, z0), seaSdfAt(x0 + 4, z0), seaSdfAt(x0, z0 + 4), seaSdfAt(x0 + 4, z0 + 4), seaSdfAt(x0 + 2, z0 + 2));
+        if (mMax <= -2.6) {
+          emitWaterQuad(x0, z0, 4.0);
+          seaDone[mz * NM + mx] = seaDone[mz * NM + mx + 1] = seaDone[(mz + 1) * NM + mx] = seaDone[(mz + 1) * NM + mx + 1] = 1;
+        }
+      }
+    }
+    for (let mz = 0; mz < NM; mz++) {
+      for (let mx = 0; mx < NM; mx++) {
+        if (seaDone[mz * NM + mx]) continue;
+        const x0 = -WBH + mx * MSIZE, z0 = -WBH + mz * MSIZE;
+        const mMin = Math.min(seaSdfAt(x0, z0), seaSdfAt(x0 + 2, z0), seaSdfAt(x0, z0 + 2), seaSdfAt(x0 + 2, z0 + 2), seaSdfAt(x0 + 1, z0 + 1));
+        if (mMin > .85) continue;
+        for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) {
+          const qx = x0 + dx, qz = z0 + dz;
+          if (Math.min(seaSdfAt(qx, qz), seaSdfAt(qx + 1, qz), seaSdfAt(qx, qz + 1), seaSdfAt(qx + 1, qz + 1)) < .55) {
+            emitWaterQuad(qx, qz, 1.0);
+          }
+        }
+      }
+    }
   }
 
   const routes = (lay.routes || [{ id: 0, pts: P, L, caveId: rawCaves[0].id, gateId: rawGates[0].id }]).map((rt, rIdx) => {
@@ -2527,13 +2770,16 @@ function buildBoard(seed, index, customDef) {
   });
 
   const B = {
-    seed, index, bh: BH, custom: customDef || null, keepOZ, caveOX, lay,
+    seed, index, bh: BH, wbh: WBH, outW: OUT_W, fogStart, fogEnd, hasSea, seaLevel,
+    custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
     roadSegs, routes, rawGates, rawCaves, caves: [], gates: [], bridges: [],
     L: routes[0].L, n: routes[0].n, px: routes[0].px, pz: routes[0].pz, py: routes[0].py, tx: routes[0].tx, tz: routes[0].tz,
     pads, kx, zc, keepY, heightAt, hAt, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
+    playGrid, PN, playSdfAt, seaSdfAt,
     dRoadAt: (x, z) => dfAt(dRoad, x, z), yRoadAt: (x, z) => dfAt(yRoad, x, z), dStrAt: (x, z) => dfAt(dStr, x, z),
-    cross: lay.cross, ci0, wlc, swl, SP, fallAt, mirrored: customDef ? false : (index % 2) === 1,
+    cross: lay.cross, ci0, wlc, swl, SP, fallAt: null, mirrored: customDef ? false : (index % 2) === 1,
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
+    putOutskirt(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).outSoup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? null : o.ao }); },
   };
   buildBridge(B); buildPads(B); buildKeep(B); buildCave(B); scatterProps(B);
   finalizeBoard(B);
@@ -2557,19 +2803,40 @@ function pathNear(B, x, z, s0, win = 14) {
 }
 
 function finalizeBoard(B) {
-  const mir = B.mirrored, bh = B.bh || BH;
+  const mir = B.mirrored, bh = B.bh || BH, wbh = B.wbh || bh;
   const sw = o => { const t = o.x; o.x = o.z; o.z = t; };
   B.pieces = [];
   B.group = new THREE.Group();
-  { const TN = Math.round(bh * 4), raw = new Float32Array(TN * TN).fill(-99), top = new Float32Array(TN * TN);
-    const mark = S => { const P = S.P; for (let i = 0; i < P.length; i += 3) { const ix = Math.floor((P[i] + bh) * 2), iz = Math.floor((P[i + 2] + bh) * 2); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
+
+  if (R.playData && R.playTex) {
+    const PN = B.PN, pg = B.playGrid, pd = R.playData;
+    for (let j = 0; j < PN; j++) {
+      for (let i = 0; i < PN; i++) {
+        const sdf = mir ? pg[i * PN + j] : pg[j * PN + i];
+        const idx = (j * PN + i) * 4;
+        pd[idx] = clamp(Math.round((sdf + 24) / 64 * 255), 0, 255);
+        pd[idx + 1] = 0; pd[idx + 2] = 0; pd[idx + 3] = 255;
+      }
+    }
+    R.playTex.needsUpdate = true;
+    R.playOrigin.set(0, 0, 2 * wbh);
+    R.fogParams.x = B.fogStart;
+    R.fogParams.y = B.fogEnd;
+  }
+
+  { const TN = Math.round(wbh * 2), raw = new Float32Array(TN * TN).fill(-99), top = new Float32Array(TN * TN);
+    const mark = S => { if (!S) return; const P = S.P; for (let i = 0; i < P.length; i += 3) { const ix = Math.floor(P[i] + wbh), iz = Math.floor(P[i + 2] + wbh); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
     for (const ch of B.chunks) mark(ch.soup); for (const st of B.structs) mark(st.soup);
     for (let z = 0; z < TN; z++) for (let x = 0; x < TN; x++) { let m = -99; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, zz = z + dz; if (xx >= 0 && zz >= 0 && xx < TN && zz < TN && raw[zz * TN + xx] > m) m = raw[zz * TN + xx]; } top[z * TN + x] = m; }
-    B.topAt = (x, z) => { if (mir) { const t = x; x = z; z = t; } return top[clamp(Math.floor((z + bh) * 2), 0, TN - 1) * TN + clamp(Math.floor((x + bh) * 2), 0, TN - 1)]; }; }
+    B.topAt = (x, z) => { if (mir) { const t = x; x = z; z = t; } return top[clamp(Math.floor(z + wbh), 0, TN - 1) * TN + clamp(Math.floor(x + wbh), 0, TN - 1)]; }; }
+
   const mkPiece = (soup, cx, cy, cz, kind, water, extras) => {
-    if (mir) { soup.mirrorXZ(); if (water) water.mirrorXZ(); const t = cx; cx = cz; cz = t; }
+    if (!soup.verts && (!water || !water.verts)) return null;
+    if (mir) { soup.mirrorXZ(); if (water && water.verts) water.mirrorXZ(); const t = cx; cx = cz; cz = t; }
     const P = soup.P; for (let i = 0; i < P.length; i += 3) { P[i] -= cx; P[i + 1] -= cy; P[i + 2] -= cz; }
-    const mesh = new THREE.Mesh(soup.build(), MAT.world); mesh.castShadow = kind !== 'beaconTower' && kind !== 'keep'; mesh.receiveShadow = true; mesh.position.set(cx, cy, cz);
+    const mesh = soup.verts ? new THREE.Mesh(soup.build(), MAT.world) : new THREE.Group();
+    if (soup.verts) { mesh.castShadow = kind !== 'beaconTower' && kind !== 'keep' && kind !== 'chunk'; mesh.receiveShadow = true; }
+    mesh.position.set(cx, cy, cz);
     if (water && water.verts) {
       const W = water.P; for (let i = 0; i < W.length; i += 3) { W[i] -= cx; W[i + 1] -= cy; W[i + 2] -= cz; }
       const wm = new THREE.Mesh(water.build(), MAT.water); wm.receiveShadow = true; mesh.add(wm);
@@ -2580,16 +2847,18 @@ function finalizeBoard(B) {
       const em = new THREE.Mesh(ex.soup.build(), ex.mat); em.renderOrder = ex.order || 0; mesh.add(em);
     }
     B.group.add(mesh);
-    const piece = { mesh, cx, cy, cz, kind, t: 0, delay: 0, spin: new THREE.Vector3(rr(-1, 1), rr(-1, 1), rr(-1, 1)) };
+    const piece = { mesh, cx, cy, cz, kind };
     B.pieces.push(piece); return piece;
   };
+
   B.casters = [];
   for (const ch of B.chunks) {
     const sp = ch.soup.P, ss = ch.soup.S, P = new Float32Array(sp.length);
     let o = 0;
     const cx = mir ? ch.cz : ch.cx, cz = mir ? ch.cx : ch.cz;
     for (let i = 0; i < sp.length; i += 9) {
-      if (Math.max(sp[i + 1], sp[i + 4], sp[i + 7]) < -1.3) continue;
+      const mx = (sp[i] + sp[i + 3] + sp[i + 6]) * .3333, mz = (sp[i + 2] + sp[i + 5] + sp[i + 8]) * .3333;
+      if (B.playSdfAt(mx, mz) > 8.0) continue;
       const v = i / 3 * 4; if (ss[v] === L_PLAIN && Math.max(ss[v + 2], ss[v + 6], ss[v + 10]) >= .6) continue;
       if (mir) { for (const k of [0, 2, 1]) { P[o++] = sp[i + k * 3 + 2] - cx; P[o++] = sp[i + k * 3 + 1]; P[o++] = sp[i + k * 3] - cz; } }
       else { for (let k = 0; k < 3; k++) { P[o++] = sp[i + k * 3] - cx; P[o++] = sp[i + k * 3 + 1]; P[o++] = sp[i + k * 3 + 2] - cz; } }
@@ -2599,31 +2868,26 @@ function finalizeBoard(B) {
     const cm = new THREE.Mesh(g, MAT.caster); cm.castShadow = true; cm.frustumCulled = true; cm.position.set(cx, 0, cz);
     B.group.add(cm); B.casters.push(cm);
   }
-  for (const ch of B.chunks) mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras);
+
+  for (const ch of B.chunks) {
+    if (ch.outSoup && ch.outSoup.verts) ch.soup.merge(ch.outSoup, { ao: null });
+    mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras);
+  }
   for (const st of B.structs) mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras);
+
   if (mir) {
     const sa = (a, b) => { for (let i = 0; i < a.length; i++) { const t = a[i]; a[i] = b[i]; b[i] = t; } };
     for (const rt of B.routes) { sa(rt.px, rt.pz); sa(rt.tx, rt.tz); }
     for (const seg of B.roadSegs) { if (seg.px !== B.routes[0].px) { sa(seg.px, seg.pz); sa(seg.tx, seg.tz); } }
     for (const p of B.pads) sw(p); for (const f of B.fires) sw(f); for (const g of B.glows) sw(g); for (const q of B.ponds) sw(q); for (const e of B.env) sw(e);
     sw(B.beacon); for (const g of B.gates) sw(g); for (const c of B.caves) sw(c);
-    if (B.fallAt) { sw(B.fallAt); const t = B.fallAt.ox; B.fallAt.ox = B.fallAt.oz; B.fallAt.oz = t; }
     const h0 = B.heightAt; B.heightAt = (x, z) => h0(z, x);
     const d0 = B.dRoadAt; B.dRoadAt = (x, z) => d0(z, x);
     const y0 = B.yRoadAt; B.yRoadAt = (x, z) => y0(z, x);
+    const p0 = B.playSdfAt; B.playSdfAt = (x, z) => p0(z, x);
+    const s0 = B.seaSdfAt; B.seaSdfAt = (x, z) => s0(z, x);
     for (const sp of B.SP) { const t = sp[0]; sp[0] = sp[1]; sp[1] = t; }
     B.cross = Object.assign({}, B.cross, { x: B.cross.z, z: B.cross.x });
-  }
-  if (B.fallAt) {
-    const f = B.fallAt, ex = -f.oz, ez = f.ox, w = f.w * 1.05, pc = B.pieces.reduce((a, b) => b.kind === 'chunk' && dist2(b.cx, b.cz, f.x, f.z) < dist2(a.cx, a.cz, f.x, f.z) ? b : a, B.pieces[0]);
-    const NR = 14, pos = [], uv = [], idx = [];
-    for (let r = 0; r <= NR; r++) {
-      const v = r / NR, tau = 1.3 * v, out = f.ext + f.v0 * tau, dy = -4.5 * tau * tau, ww = w * (1 + .35 * v);
-      for (const sd of [-1, 1]) { pos.push(f.x + f.ox * out + ex * ww * sd - pc.cx, f.y + dy - pc.cy, f.z + f.oz * out + ez * ww * sd - pc.cz); uv.push(sd * .5 + .5, v); }
-    }
-    for (let i = 0; i < NR; i++) { const a = i * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx);
-    const fm = new THREE.Mesh(g, MAT.fall); fm.renderOrder = 2; pc.mesh.add(fm);
   }
   for (const rt of B.routes) {
     const rn = rt.n, W = 14; rt.ax = new Float32Array(rn); rt.az = new Float32Array(rn);
@@ -2641,12 +2905,11 @@ function finalizeBoard(B) {
     p.face = Math.atan2(p.rx - p.x, p.rz - p.z);
   }
   B.soupsDone = true; setBoardCasting(B, false);
-  B.chunks.forEach(c => { c.soup = c.water = null; }); B.structs.forEach(s => { s.soup = null; });
+  B.chunks.forEach(c => { c.soup = c.outSoup = c.water = null; }); B.structs.forEach(s => { s.soup = null; });
 }
 
 function setBoardCasting(B, moving) {
   if (B.casters) for (const c of B.casters) c.visible = !moving;
-  for (const p of B.pieces) if (p.kind === 'chunk') p.mesh.castShadow = moving;
 }
 function disposeBoard(B) {
   B.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
@@ -3432,7 +3695,7 @@ function spawnMonster(type, o = {}) {
   for (const fn of def._hooks.onSpawn) fn(m, o, CTX);
   if (m.fly) {
     m.x = cv.x + rr(-.5, .5); m.z = cv.z + rr(-1, 1); m.y = cv.y + 2.2; m.s = cv.s + rr(0, .6);
-    m.alt = rr(def.alt[0], def.alt[1]); m.side = rr(-1.1, 1.1) * (def.glow ? 1.4 : 1); m.vis = true;
+    m.alt = rr(def.alt[0], def.alt[1]); m.side = rr(-1.1, 1.1) * (def.glow ? 1.4 : 1); m.vis = cv.kind !== 'fog';
   } else { const p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y; }
   if (m.vis) UI.sawMonster(type);
   G.mons.push(m); return m;
@@ -3532,7 +3795,7 @@ function drawMonster(m, t) {
   for (const fn of m.def._hooks.onDraw) fn(m, t, tw, M, CTX);
   if (m.torch && m.flame) { const p = RIGOUT.torch; m.flame.x = p.x; m.flame.y = p.y; m.flame.z = p.z; m.lx = p.x; m.ly = p.y + .2; m.lz = p.z; }
   if (m.slowT > 0 && rnd() < .2) { const a = rnd() * TAU; fxBolt([m.x, m.y + m.hitH, m.z], [m.x + Math.cos(a) * m.rad * 1.4, m.y + m.hitH + rr(-.3, .4), m.z + Math.sin(a) * m.rad * 1.4], .08, [.4, .65, 1.3], .028); }
-  if (m.vis || m.fly) pushHbar(m.x, m.y + m.def.top * sc / m.def.scale + .22, m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
+  if (m.vis) pushHbar(m.x, m.y + m.def.top * sc / m.def.scale + .22, m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
 }
 
 function spawnFootman(tower) {
@@ -3765,7 +4028,11 @@ function updateUnits(dt) {
     const p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat;
     let yaw = Math.atan2(p.tx, p.tz); if (m.foe) yaw = Math.atan2(m.foe.x - m.x, m.foe.z - m.z);
     m.yaw = angDamp(m.yaw, yaw, m.def.boss ? 4 : 9, dt);
-    m.prog = m.s / rt.L; if (!m.vis && m.s > cv.s + 1.7) { m.vis = true; UI.sawMonster(m.type); }
+    m.prog = m.s / rt.L;
+    if (!m.vis) {
+      const emerge = cv.kind === 'fog' ? (B.playSdfAt(m.x, m.z) <= 1.6 || m.s > (cv.visS || 12)) : (m.s > cv.s + 1.7);
+      if (emerge) { m.vis = true; UI.sawMonster(m.type); }
+    }
     if (m.pop > 0) m.pop = Math.max(0, m.pop - dt * 3);
   }
 }
@@ -3786,6 +4053,7 @@ function updateBat(m, dt) {
   wantY = lerp(wantY, goal.y - .2, e2 * e2);
   m.y = damp(m.y, wantY, wantY > m.y ? 5 : 2.2, dt); if (sp > .05) m.yaw = angDamp(m.yaw, Math.atan2(m.vx, m.vz), 8, dt); m.ph += dt * def.flap;
   m.prog = m.s / rt.L * .98;
+  if (!m.vis && (B.playSdfAt(m.x, m.z) <= 2.2 || m.s > (cv.visS || cv.s + 1.7))) { m.vis = true; UI.sawMonster(m.type); }
   if (e >= 1 && (dist2(goal.x, goal.z, m.x, m.z) < .8 || (m.endT = (m.endT || 0) + dt) > 3)) leak(m);
 }
 function leak(m) {
@@ -3810,7 +4078,7 @@ Object.assign(G, {
   queue: [], waveT: 0, nextIn: 0, spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, seen: {},
 });
 
-function waveNumber() { return G.level * 5 + (G.phase === 'rise' ? 1 : Math.max(1, G.k)); }
+function waveNumber() { return G.level * 5 + (G.phase === 'fogIn' ? 1 : Math.max(1, G.k)); }
 
 function waveMenu(k, level) {
   const w = level * 5 + k, bio = G.B.bio, menu = [];
@@ -3962,11 +4230,13 @@ function aiThink(dt) {
 }
 
 function setPhase(p) {
+  if (p === 'crumble') p = 'fogOut';
+  if (p === 'rise') p = 'fogIn';
   G.phase = p; G.phaseT = 0;
   if (p === 'clear') { G.advance = true; UI.banner(T('passHolds'), 3.2, false); UI.closeMenu(); DIRECTOR.emit('onVictory'); }
   if (p === 'defeat') { UI.banner(T('beaconOut'), 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 }); DIRECTOR.emit('onDefeat'); }
-  if (p === 'crumble') startCrumble();
-  if (p === 'rise') startRise();
+  if (p === 'fogOut') startFogOut();
+  if (p === 'fogIn') startFogIn();
 }
 
 function mapForLevel(level) {
@@ -3975,32 +4245,34 @@ function mapForLevel(level) {
   return level === 0 && CUSTOM_MAPS.length ? CUSTOM_MAPS[0] : null;
 }
 
-function startCrumble() {
-  const B = G.B, span = (B.bh || 18) * 2;
-  for (const m of G.mons) if (!m.dead) { shatter(e => rigMonster(e), m, [0, 1, 0], { spread: 1.2, life: 1 }); removeMonster(m); }
-  for (const f of G.men) if (!f.dead) { f.weapon = KIT.item.blade; shatter(e => rigHuman(KIT.foot, SPEC.foot, e), f, [0, 1, 0], { spread: 1, life: 1 }); f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
+function _clearBattleEntities() {
+  for (const m of G.mons) if (!m.dead) removeMonster(m);
+  for (const f of G.men) if (!f.dead) { f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
   G.mons.length = 0; G.men.length = 0; G.arrows.length = 0; G.shells.length = 0; G.stuck.length = 0;
   for (const t of G.towers) {
     t.em.alive = false; LT.emitters[t.idx] = null; removeFlame(t.flame); removeFlame(t.flame2); t.flame = t.flame2 = null; t.archers.length = 0; t.alive = false; t.state = 'gone';
-    let best = null, bd = 1e9; for (const p of B.pieces) if (p.kind === 'chunk') { const d = dist2(p.cx, p.cz, t.x, t.z); if (d < bd) { bd = d; best = p; } }
-    if (best) best.mesh.attach(t.group);
+    t.clearModel(false);
   }
-  for (const f of B.flames) removeFlame(f); B.flames.length = 0;
-  for (const p of B.pieces) { p.t = 0; p.delay = .25 + rnd() * .9 + sat((span - (p.cx + p.cz)) / (span * 2)) * 1.3 + (p.kind !== 'chunk' ? .2 : 0); p.vy = 0; }
-  FX.groundAt = () => -500; clearFX(); setBoardCasting(B, true);
-  sfx('crumble', 0, 0, 1.3); FX.shake = 1.2;
+  G.towers.length = 0;
 }
-function startRise() {
-  if (G.B) { for (const t of G.towers) { t.clearModel(false); } G.towers.length = 0; clearDebris(); disposeBoard(G.B); }
+
+// 浓雾合拢转场（替代原有的沙盘碎裂动画，浓雾从四面漫卷遮蔽屏幕后无缝切图）
+function startFogOut() {
+  UI.closeMenu();
+  R.fogCover = Math.max(R.fogCover || 0, 0.01);
+}
+function startFogIn() {
+  _clearBattleEntities();
+  if (G.B) { for (const f of G.B.flames) removeFlame(f); G.B.flames.length = 0; clearDebris(); clearFX(); disposeBoard(G.B); }
   for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null;
   const custom = mapForLevel(G.level);
   const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, custom);
   DIRECTOR.bindStage(custom);
-  const span = (B.bh || 18) * 2;
   R.scene.add(B.group); activateBoard(B, false);
-  setBoardCasting(B, true);
-  for (const p of B.pieces) { p.t = 0; p.delay = sat((p.cx + p.cz + span) / (span * 2)) * 1.7 + rnd() * .25 + (p.kind === 'chunk' ? 0 : 2.0 + rnd() * .3); p.mesh.visible = false; }
-  sfx('rise', 0, 0, 1.2); UI.banner(I18N.biome(B.bio), 3.6, false);
+  R.fogCover = 1.0;
+  B.lit = false;
+  const stageTitle = (custom && custom.name) ? (custom.name[I18N.lang] || custom.name.zh || custom.name.en || I18N.biome(B.bio)) : I18N.biome(B.bio);
+  UI.banner(stageTitle, 3.6, false);
 }
 function activateBoard(B, lit) {
   B.flames = [];
@@ -4027,40 +4299,31 @@ function beginBattle(first) {
 }
 function updatePhase(dt) {
   G.phaseT += dt; const B = G.B, t = G.phaseT;
-  updateBiomeLook(dt); LT.envK = damp(LT.envK, G.phase === 'crumble' ? 0 : (G.phase === 'rise' && t < 2.4 ? 0 : 1), 2, dt); LT.beaconMul = damp(LT.beaconMul, B.bio.beacon || 1, 2, dt);
-  const want = G.phase === 'defeat' ? 0 : (G.phase === 'rise' ? (t > B.igniteAt ? 1 : 0) : 1);
-  LT.beaconOn = damp(LT.beaconOn, want, want ? 3 : 1.6, dt);
+  updateBiomeLook(dt); LT.envK = damp(LT.envK, G.phase === 'fogOut' ? 0 : (G.phase === 'fogIn' && t < .4 ? 0 : 1), 2.2, dt); LT.beaconMul = damp(LT.beaconMul, B.bio.beacon || 1, 2, dt);
+  const want = G.phase === 'defeat' ? 0 : (G.phase === 'fogIn' ? (t > .45 ? 1 : 0) : 1);
+  LT.beaconOn = damp(LT.beaconOn, want, want ? 3.5 : 1.6, dt);
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt);
   if (B.beaconFlame) { const f = B.beaconFlame, lv = LT.beaconLevel; f.on = LT.beaconOn; f.size = 2.35 * (.42 + .58 * lv) * (1 - .32 * LT.beaconGutter); f.embers = 1 + 2 * lv + 6 * LT.beaconGutter; }
   for (let i = 1; i < B.flames.length; i++) B.flames[i].on = LT.beaconOn;
-  if (G.phase === 'clear') { if (t > 2.6) setPhase('crumble'); }
+  if (G.phase === 'clear') { if (t > 2.4) setPhase('fogOut'); }
   else if (G.phase === 'defeat') {
     for (const tw of G.towers) { tw.em.on = damp(tw.em.on, 0, 1.5 + tw.idx * .15, dt); if (tw.flame) tw.flame.on = tw.em.on; if (tw.flame2) tw.flame2.on = tw.em.on; }
-    if (t > 4.4) { G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('crumble'); }
-  } else if (G.phase === 'crumble') {
-    let done = true;
-    for (const p of B.pieces) {
-      const u = t - p.delay;
-      if (u < 0) { p.mesh.position.set(p.cx + rr(-.03, .03) * sat(t * 2), p.cy, p.cz + rr(-.03, .03) * sat(t * 2)); done = false; continue; }
-      const y = p.cy - 9 * u * u - u * 1.2; p.mesh.position.set(p.cx, y, p.cz); p.mesh.rotation.set(p.spin.x * u * .5, p.spin.y * u * .25, p.spin.z * u * .5);
-      if (!p.dusted) { p.dusted = true; fxDust(p.cx, 0, p.cz, 5, 2.2, { speed: 2.5, life: 1.4 }); FX.shake = Math.min(1, FX.shake + .12); }
-      if (y > -60) done = false; else p.mesh.visible = false;
+    if (t > 4.2) { G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('fogOut'); }
+  } else if (G.phase === 'fogOut') {
+    const u = sat(t / 1.2);
+    R.fogCover = u * u * (3 - 2 * u);
+    if (t >= 1.25) { if (G.advance) { G.level++; G.advance = false; } setPhase('fogIn'); }
+  } else if (G.phase === 'fogIn') {
+    const u = sat(t / 1.45);
+    R.fogCover = 1 - easeOut(u);
+    if (t >= .45 && !B.lit) {
+      B.lit = true; sfx('ignite', B.beacon.x, B.beacon.z, 1.3, 1);
+      lightFlash(B.beacon.x, B.beacon.y + 1, B.beacon.z, 0xffa050, 2600, .7, 60);
+      fxEmbers(B.beacon.x, B.beacon.y, B.beacon.z, 50, .6); FX.shake = .35;
     }
-    if (done || t > 5.2) { if (G.advance) { G.level++; G.advance = false; } setPhase('rise'); }
-  } else if (G.phase === 'rise') {
-    let done = true;
-    for (const p of B.pieces) {
-      const u = (t - p.delay) / (p.kind === 'chunk' ? 1.15 : .8);
-      if (u < 0) { done = false; continue; }
-      p.mesh.visible = true;
-      if (u >= 1) { p.mesh.position.set(p.cx, p.cy, p.cz); p.mesh.rotation.set(0, 0, 0); if (!p.set) { p.set = true; if (p.kind !== 'chunk') { fxDust(p.cx, p.cy + .2, p.cz, 12, 2.2, { speed: 3 }); FX.shake = Math.min(1, FX.shake + .3); sfx('hammer', p.cx, p.cz, 1, .1); } } continue; }
-      done = false; const e = easeOut(u), k = 1 - e;
-      if (p.kind === 'chunk') { p.mesh.position.set(p.cx, p.cy - 30 * k, p.cz); p.mesh.rotation.set(p.spin.x * k * .7, p.spin.y * k * .5, p.spin.z * k * .7); }
-      else { const d = 1 - u * u; p.mesh.position.set(p.cx, p.cy + 16 * d, p.cz); p.mesh.rotation.set(0, 0, 0); }
-    }
-    if (done && !B.igniteAt) { B.igniteAt = t + .25; }
-    if (B.igniteAt && t > B.igniteAt && !B.lit) { B.lit = true; sfx('ignite', B.beacon.x, B.beacon.z, 1.3, 1); lightFlash(B.beacon.x, B.beacon.y + 1, B.beacon.z, 0xffa050, 2600, .7, 60); fxEmbers(B.beacon.x, B.beacon.y, B.beacon.z, 50, .6); FX.shake = .5; }
-    if (B.lit && t > B.igniteAt + .7) { setBoardCasting(B, false); beginBattle(false); }
+    if (t >= 1.48) { R.fogCover = 0; beginBattle(false); }
+  } else if (R.fogCover > 0) {
+    R.fogCover = Math.max(0, R.fogCover - dt * 1.8);
   }
 }
 
@@ -4507,7 +4770,7 @@ const UI = (() => {
   const U = {
     ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, idle: 99, mx: -1, my: -1, inside: false,
     btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: false, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,
-    touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, langRect: null, langOpen: false, wake: null, panning: false,
+    touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, langRect: null, fpsRect: null, langOpen: false, showFps: true, wake: null, panning: false,
     hud: [], tips: [], tip: null, keys: new Set(), sndArmed: false, vvT: 0, vvN: 0,
   };
   const COLR = { bg: 'rgba(9,11,17,0.86)', bg2: 'rgba(24,27,38,0.94)', bd: '#5d4c35', bdHi: '#e8b04a', tx: '#efe4cd', dim: '#a79e8a', amber: '#e8b04a', ember: '#ff8a3c', cold: '#8fc7ff', red: '#e5553c', dark: '#0b0d14', ok: '#9fd08a' };
@@ -4593,7 +4856,12 @@ const UI = (() => {
     }, { passive: false });
     document.addEventListener('touchend', e => { audioGesture(); stop(e); if (!e.touches.length && U.ptrs.size) setTimeout(() => { if (U.ptrs.size) U.dropTouches(); }, 80); }, { passive: false });
     if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, fixPageZoom);
-    try { if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true; G.best = +localStorage.getItem('cinderwatch.best') || 0; } catch (e) {}
+    try {
+      if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true;
+      if (localStorage.getItem('cinderwatch.fps') === '0') U.showFps = false;
+      if (HASH.fps !== undefined) U.showFps = HASH.fps !== '0';
+      G.best = +localStorage.getItem('cinderwatch.best') || 0;
+    } catch (e) {}
     window.addEventListener('keyup', e => { U.keys.delete(e.code); });
     window.addEventListener('blur', () => U.keys.clear());
     window.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
@@ -4615,6 +4883,7 @@ const UI = (() => {
       else if (k === 'c' || k === 'C') { toggleCommand(); }
       else if (k === 'f' || k === 'F' || k === 'Home') { camReset(); }
       else if (k === 'l' || k === 'L') { toggleLang(); }
+      else if (e.code === 'F3' || e.code === 'Backquote') { toggleFps(); e.preventDefault(); }
     });
   }
   const PAN = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [1, 0], KeyD: [-1, 0], KeyW: [0, 1], KeyS: [0, -1] };
@@ -4623,6 +4892,9 @@ const UI = (() => {
   function cycleSpeed() { G.speed = G.speed % 3 + 1; if (G.paused) G.paused = false; sfx('uiClick', CAM.x, CAM.z, .6); }
   function soundTap() { if (AU.ready && U.sndArmed) setMute(!AU.muted); }
   function toggleLang() { U.langOpen = !U.langOpen; if (U.langOpen) { U.menu = null; U.armed = null; } sfx('uiClick', CAM.x, CAM.z, .7); buzz(10); }
+  function toggleFps() { U.showFps = !U.showFps; try { localStorage.setItem('cinderwatch.fps', U.showFps ? '1' : '0'); } catch (e) {} sfx('uiClick', CAM.x, CAM.z, .6); buzz(8); }
+  U.toggleFps = toggleFps;
+  U.setFps = on => { U.showFps = !!on; try { localStorage.setItem('cinderwatch.fps', U.showFps ? '1' : '0'); } catch (e) {} };
   U.sawMonster = type => { if (G.seen[type]) return; G.seen[type] = 1; if (I18N.mon(type).tip && U.tips.length < 4) U.tips.push(type); };
   U.keepAwake = () => { try { if (navigator.wakeLock && !document.hidden && (!U.wake || U.wake.released)) navigator.wakeLock.request('screen').then(w => { U.wake = w; }, () => {}); } catch (e) {} };
   U.dropTouches = () => { U.ptrs.clear(); U.gest = null; U.press = null; if (U.touch) U.inside = false; };
@@ -4782,19 +5054,32 @@ const UI = (() => {
       PX.icon(c, st[0], x, iy, s, st[0] === 'flame' ? .55 + .45 * (G.lives / G.maxLives) : 1); if (st[0] === 'coin') { goldPos.x = x + iw * s / 2; goldPos.y = iy + ih * s / 2; }
       x += iw * s + 2 * s; text(st[1], x, y0 + Math.round((hS - LH) / 2), st[2]); x += Math.max(tw(st[1]), tw('000')) + 6 * s;
     }
+    const g3 = 3 * s, fpsVal = R.fps !== undefined ? R.fps : 60;
+    const fpsCol = fpsVal >= 50 ? COLR.ok : (fpsVal >= 34 ? COLR.amber : COLR.red);
+    const fpsTxt = U.showFps ? (fpsVal + ' FPS') : 'FPS';
+    const wF = (U.showFps ? Math.max(tw(fpsTxt), tw('60 FPS')) + pad * 2 : tw('FPS') + 6 * s);
+    const xf = x0 + wS + g3, yf = y0;
+    const leftEnd = xf + wF;
     const wn = T('wave', { n: Math.max(1, waveNumber()) }), callable = G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4;
     let sub, frac = -1;
     if (G.phase === 'play') { if (!G.spawning && !G.bossWave && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? T(tch ? 'tapToCall' : 'callNow', { gold: Math.round(G.nextIn * 3) }) : T('nextWaveIn', { sec: Math.ceil(G.nextIn) }); frac = 1 - G.nextIn / 6.5; } else { const n = G.mons.length + G.queue.length; sub = T('onTheRoad', { n }); } }
     else sub = G.phase === 'defeat' ? T('fireDied') : G.phase === 'clear' ? T('bossDefeated') : T('newPassAwaits');
     const [biw, bih] = PX.iconSize('banner'), bw = biw * s, wW = Math.max(bw + 3 * s + tw(wn), tw(sub), tw(T('nextWaveIn', { sec: 0 })), tw(T('tapToCall', { gold: '00' }))) + pad * 2 + 4 * s, hW = LH * 2 + pad * 2 + s;
     const you = U.playerActive(), ct = you ? T('youCommand') : T('aiCommander'), cs = tch ? (you ? T('tapForAi') : T('tapPadToPlay')) : (you ? T('clickForAi') : T('clickPadToPlay'));
-    const ic = you ? 'hand' : 'helm', [icw0, ich0] = PX.iconSize(ic), icw = icw0 * s, cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s, xc = Wr - cW - 5 * s, g3 = 3 * s;
+    const ic = you ? 'hand' : 'helm', [icw0, ich0] = PX.iconSize(ic), icw = icw0 * s, cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s, xc = Wr - cW - 5 * s;
     const xw = Math.round(W / 2 - wW / 2);
     let yc = y0, yw = y0;
-    if (xc < x0 + wS + g3) yc = y0 + hS + g3;
-    if (xw < x0 + wS + g3 || (yc === y0 && xw + wW > xc - g3) || yc !== y0) yw = Math.max(y0 + hS, yc + (yc === y0 || xw + wW > xc - g3 ? hW : 0)) + g3;
+    if (xc < leftEnd + g3) yc = y0 + hS + g3;
+    if (xw < leftEnd + g3 || (yc === y0 && xw + wW > xc - g3) || yc !== y0) yw = Math.max(y0 + hS, yc + (yc === y0 || xw + wW > xc - g3 ? hW : 0)) + g3;
     const topH = Math.max(y0 + hS, yc + hW, yw + hW) - y0; R.hudTop = y0 + topH;
     U.hud.length = 0; U.hudHot = false;
+    const hotFps = over(xf, yf, wF, hS), downFps = U.press === 'fps', dyFps = downFps ? s : 0;
+    U.fpsRect = { id: 'fps', x: xf, y: yf, w: wF, h: hS, hot: hotFps, fn: toggleFps, hud: true };
+    U.hud.push(U.fpsRect); if (hotFps) U.hudHot = true;
+    if (!U.showFps && !hotFps) c.globalAlpha = .52;
+    plate(xf, yf + dyFps, wF, hS, hotFps || downFps ? { bd: COLR.bdHi, bg: COLR.bg2 } : {});
+    text(fpsTxt, xf + Math.round(wF / 2), yf + dyFps + Math.round((hS - LH) / 2), U.showFps ? fpsCol : (hotFps ? COLR.tx : COLR.dim), { align: 'c' });
+    c.globalAlpha = 1;
     const hotW = callable && over(xw, yw, wW, hW); U.waveRect = callable ? { id: 'wave', x: xw, y: yw, w: wW, h: hW, hot: hotW, fn: callWave, hud: true } : null; if (callable) U.hud.push(U.waveRect); if (hotW) U.hudHot = true;
     plate(xw, yw, wW, hW, hotW ? { bd: COLR.bdHi, bg: COLR.bg2 } : callable && tch ? { bd: '#8a6a3a' } : {});
     const tx0 = Math.round(W / 2 - (bw + 3 * s + tw(wn)) / 2);
@@ -4866,6 +5151,12 @@ const UI = (() => {
       }
     }
     if (tipB && !tch && !U.langOpen) { const w = tw(tipB.tip) + pad * 2, x = clamp(Math.round(tipB.x - w / 2), 4 * s + iL, Wr - w - 4 * s); plate(x, yB - g3 - hB, w, hB, { bd: COLR.bdHi }); text(tipB.tip, x + pad, yB - g3 - hB + Math.round((hB - LH) / 2), COLR.tx); }
+    if (hotFps && !tch && !U.langOpen) {
+      const det = U.showFps ? ((R.frameMs || 16.7) + 'ms' + (R.fpsDetail ? ' · ' + R.fpsDetail : '') + ' · 点击/F3 收起') : '点击或按 F3 / ` 展开帧率';
+      const dw2 = tw(det) + pad * 2, dx2 = clamp(xf, 4 * s + iL, Wr - dw2 - 4 * s), dy2 = yf + hS + 2 * s;
+      plate(dx2, dy2, dw2, LH + pad * 2, { bd: COLR.bdHi, bg: COLR.bg2 });
+      text(det, dx2 + pad, dy2 + pad, COLR.dim);
+    }
     if (U.langOpen && U.langBtnRect) {
       const langs = I18N.list(), rh = Math.max(LH + 4 * s, tch ? 16 * s : 13 * s), mp2 = 4 * s;
       let mw = 0; for (const it of langs) mw = Math.max(mw, tw('· ' + it.name)); mw += pad * 2 + mp2 * 2;
@@ -4969,7 +5260,6 @@ const UI = (() => {
       lines.forEach((l, k) => text(l, dx0 + pad * 1.5, ty2 + k * LH, COLR.tx));
       c.globalAlpha = 1;
     }
-    if (HASH.fps) { text(R.fpsText || '', 6 * s + iL, Hb - 30 * s, COLR.ok, { outline: COLR.dark }); }
   }
   U.init = initUI; U.update = update; U.draw = draw;
   return U;
@@ -6490,11 +6780,31 @@ function buildCave(B) {
   const rng = B.rng;
   B.caves = [];
   for (const cv of B.rawCaves) {
-    const T = new Soup(), D = new Soup(), ry = cv.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
+    const ry = cv.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
     const rd = B.routes.find(r => r.caveId === cv.id) || B.routes[0];
+    if (cv.kind === 'fog') {
+      // 迷雾古道入口：不建实体山洞，怪物从外围浓雾深处沿路走入可游玩区；仅在交界处立两尊沧桑古道界石柱
+      let visIdx = 0;
+      for (let i = 0; i < rd.n; i++) {
+        if (B.playSdfAt(rd.px[i], rd.pz[i]) <= 1.6) { visIdx = i; break; }
+      }
+      const bi = clamp(visIdx, 4, rd.n - 4), bx = rd.px[bi], bz = rd.pz[bi], by = rd.py[bi];
+      const nx = -rd.tz[bi], nz = rd.tx[bi];
+      for (const side of [-1, 1]) {
+        const px = bx + nx * side * (ROAD_HALF + 1.05), pz = bz + nz * side * (ROAD_HALF + 1.05);
+        const P = new Soup();
+        P.box(.56, .24, .56, 0, .12, 0, COL.stoneD, { l: L_MASON });
+        P.box(.42, 1.35 + rng() * .35, .42, 0, .8, 0, mixC(COL.stone, COL.stoneD, .35), { l: L_MASON, jit: .04 });
+        P.cone(.28, .28, 0, 1.62, 0, COL.stoneL, { n: 4, l: L_ROCK, r: [0, PI / 4, 0] });
+        B.put(P, px, pz, { y: B.heightAt(px, pz) - .05, ry: rng() * .5, ao: [0, .5, .6] });
+      }
+      B.caves.push({ id: cv.id, kind: 'fog', x: rd.px[0], y: rd.py[0], z: rd.pz[0], ry, s: .4, visS: Math.max(1.5, (visIdx - 2) * PATH_STEP) });
+      continue;
+    }
+    const T = new Soup(), D = new Soup();
     let best = 1e9, i0 = 0;
     const mx = cv.x + cs * .5, mz = cv.z - sn * .5;
-    for (let i = 0; i < Math.min(rd.n, 60); i++) { const d = dist2(rd.px[i], rd.pz[i], mx, mz); if (d < best) { best = d; i0 = i; } }
+    for (let i = 0; i < Math.min(rd.n, 80); i++) { const d = dist2(rd.px[i], rd.pz[i], mx, mz); if (d < best) { best = d; i0 = i; } }
     const y0 = rd.py[i0], ox = cv.x, oz = cv.z;
     const rk = (r, x, y, z, o = {}) => T.rock(r, x, y, z, mixC(COL.stoneD, COL.stone, rng() * .7), o);
     for (const s of [-1, 1]) { rk(1.3, .1, .65, s * 2.45); rk(1.1, .2, 1.9, s * 2.3); rk(.95, .2, 2.95, s * 1.95); rk(.62, 1.0, .3, s * 2.15); rk(.45, 1.5, .2, s * 1.95); }
@@ -6512,7 +6822,8 @@ function buildCave(B) {
     const Bn = new Soup(); PROP.bones(Bn, rng, 6); T.merge(Bn, { p: [2.2, .02, 2.2], ao: null }); const Bn2 = new Soup(); PROP.bones(Bn2, rng, 5); T.merge(Bn2, { p: [2.6, .02, -2.3], ao: null });
     for (const xx of [-.35, -.95, -1.55, -2.2, -2.85]) D.quad([xx, 0, 1.8], [xx, 0, -1.8], [xx, 3.0, -1.8], [xx, 3.0, 1.8], WHITE, L_PLAIN, 1);
     B.structs.push({ soup: new Soup().merge(T, { p: [ox, y0, oz], ry, ao: null }), cx: ox - cs * 1.2, cy: y0, cz: oz + sn * 1.2, kind: 'cave', extras: [{ soup: new Soup().merge(D, { p: [ox, y0, oz], ry, ao: null }), mat: MAT.dark, order: 2 }] });
-    B.caves.push({ id: cv.id, x: ox, y: y0, z: oz, ry, s: Math.max(.6, (i0 - 4) * PATH_STEP) });
+    const sCave = Math.max(.6, (i0 - 4) * PATH_STEP);
+    B.caves.push({ id: cv.id, kind: 'cave', x: ox, y: y0, z: oz, ry, s: sCave, visS: sCave + 1.7 });
   }
   B.cave = B.caves[0];
 }
@@ -6779,13 +7090,14 @@ function scatterProps(B) {
   let _pSynced = 0, _maxPRad = 3.5;
   const keepOZ = B.keepOZ !== undefined ? B.keepOZ : -BH + 5.65;
   const free = (x, z, r, roadMin = .6) => {
-    if (Math.abs(x) > BH - .7 - r || Math.abs(z) > BH - .7 - r) return false;
+    if (B.playSdfAt(x, z) > -.6 - r) return false;
+    if (B.seaSdfAt(x, z) < .85 + r) return false;
     if (B.dRoadAt(x, z) < ROAD_HALF + roadMin + r) return false;
     if (B.dStrAt(x, z) < 1.5 + r) return false;
     for (const p of B.pads) if (dist2(x, z, p.x, p.z) < (2.15 + r) * (2.15 + r)) return false;
     if (Math.abs(x - B.kx) < 5.7 + r && z < keepOZ + 1.15 + r) return false;
     for (let gi = 1; gi < B.gates.length; gi++) { const g = B.gates[gi]; if (Math.abs(x - g.x) < 4.5 + r && Math.abs(z - (g.z - 1.6)) < 3.4 + r) return false; }
-    for (const cv of B.caves) if (Math.hypot(x - cv.x, z - cv.z) < 4.6 + r) return false;
+    for (const cv of B.caves) if (cv.kind !== 'fog' && Math.hypot(x - cv.x, z - cv.z) < 4.6 + r) return false;
     for (const q of B.ponds) if (dist2(x, z, q.x, q.z) < (q.r * 1.25 + .9 + r) * (q.r * 1.25 + .9 + r)) return false;
     while (_pSynced < placed.length) {
       const idx = _pSynced++, q = placed[idx];
@@ -6804,7 +7116,7 @@ function scatterProps(B) {
     }
     return true;
   };
-  const waterD = (x, z) => { let d = B.dStrAt(x, z); for (const q of B.ponds) d = Math.min(d, Math.hypot(x - q.x, z - q.z) - q.r); return d; };
+  const waterD = (x, z) => { let d = Math.min(B.dStrAt(x, z), B.seaSdfAt(x, z)); for (const q of B.ponds) d = Math.min(d, Math.hypot(x - q.x, z - q.z) - q.r); return d; };
   const slope = (x, z) => Math.abs(H(x + .5, z) - H(x - .5, z)) + Math.abs(H(x, z + .5) - H(x, z - .5));
   const find = (r, o = {}) => {
     for (let t = 0; t < 90; t++) {
@@ -6829,7 +7141,7 @@ function scatterProps(B) {
   };
   const bio = B.bio;
   const areaMul = B.custom && B.custom.foliageMul ? B.custom.foliageMul : (BH / 18) * (BH / 18);
-  const at = (x, z, build, r, T0) => { if (Math.abs(x) > BH - .8 || Math.abs(z) > BH - .8) return; const T = T0 || _T.clear(); if (!T0) build(T); B.put(T, x, z, { ry: rng() * TAU }); if (r) placed.push([x, z, r]); };
+  const at = (x, z, build, r, T0) => { if (B.playSdfAt(x, z) > -.5 || B.seaSdfAt(x, z) < .4) return; const T = T0 || _T.clear(); if (!T0) build(T); B.put(T, x, z, { ry: rng() * TAU }); if (r) placed.push([x, z, r]); };
   const putGraveyard = (gx, gz, ry0) => {
     const ry = ry0 === undefined ? rng() * TAU : ry0, cs = Math.cos(ry), sn = Math.sin(ry);
     for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { if (rng() < .2) continue; const lx = (c - 1.5) * 1.15 + rng.range(-.15, .15), lz = (r - 1) * 1.5 + rng.range(-.15, .15); _T.clear(); PROP.grave(_T, rng); B.put(_T, gx + lx * cs + lz * sn, gz - lx * sn + lz * cs, { ry: ry + rng.range(-.2, .2) }); }
@@ -6883,6 +7195,7 @@ function scatterProps(B) {
       B.put(_T, x, z, { ry: rng() * TAU }); placed.push([x, z, .8]);
     }
     for (const cv of B.caves) {
+      if (cv.kind === 'fog') continue;
       const cs = Math.cos(cv.ry || 0), sn = Math.sin(cv.ry || 0);
       for (let k = 0; k < 5; k++) {
         const fwd = rng.range(1.8, 6.5), lat = rng.sign() * rng.range(1.9, 4.8);
@@ -6908,7 +7221,7 @@ function scatterProps(B) {
     for (let k = 0, cnt = Math.round(bio.rocks * areaMul); k < cnt; k++) { const r = rng() < .2 ? rng.range(.6, 1.25) : rng.range(.16, .5); drop(T => T.rock(r, 0, r * .28, 0, mixC(COL.stoneD, COL.stone, rng())), r * .8, { steep: true, roadMin: .25, ao: [0, r * .6, .6] }); }
     for (let k = 0, cnt = Math.round(bio.tufts * areaMul); k < cnt; k++) {
       const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
-      if (B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
+      if (B.playSdfAt(x, z) > -.4 || B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
       if (Math.abs(x - B.kx) < 5.4 && z < keepOZ + .75) continue;
       _T.clear(); PROP.tuft(_T, rng); B.put(_T, x, z, { ao: null, s: rng.range(.8, 1.5) });
     }
@@ -6916,8 +7229,66 @@ function scatterProps(B) {
       const rd = B.roadSegs[rng.int(0, B.roadSegs.length - 1)];
       if (rd.n < 30) continue;
       const i = rng.int(14, rd.n - 12), side = rng.sign(), d = ROAD_HALF + rng.range(.1, .45), x = rd.px[i] - rd.tz[i] * side * d, z = rd.pz[i] + rd.tx[i] * side * d;
-      if (B.dStrAt(x, z) < 2.4 || B.dRoadAt(x, z) < ROAD_HALF + .05) continue;
+      if (B.dStrAt(x, z) < 2.4 || B.seaSdfAt(x, z) < 1.2 || B.dRoadAt(x, z) < ROAD_HALF + .05) continue;
       const r = rng.range(.08, .17); _T.clear(); _T.rock(r, 0, r * .3, 0, mixC(COL.roadD, COL.stone, rng())); B.put(_T, x, z, { ao: null });
+    }
+  }
+
+  // ── 海岸浅滩芦苇与礁石点缀（当关卡配有 seas 大水域时自动沿着浅岸布置） ──
+  if (B.hasSea) {
+    const wbh = B.wbh || BH;
+    for (let k = 0, n = Math.round(52 * Math.sqrt(areaMul)); k < n; k++) {
+      const x = rng.range(-wbh + 4, wbh - 4), z = rng.range(-wbh + 4, wbh - 4);
+      if (B.playSdfAt(x, z) > 12 || B.dRoadAt(x, z) < ROAD_HALF + 1.2) continue;
+      const sd = B.seaSdfAt(x, z);
+      if (sd > -.15 && sd < 1.6) {
+        _T.clear();
+        if (rng() < .58 && PROP.reeds) PROP.reeds(_T, rng);
+        else { const rr2 = rng.range(.22, .75); _T.rock(rr2, 0, rr2 * .22, 0, mixC(COL.stoneD, COL.stone, rng()), { sq: .65 }); }
+        B.put(_T, x, z, { ry: rng() * TAU, ao: null });
+      }
+    }
+  }
+
+  // ── 不可游玩外围区（Outskirts）：雾中叙事远景地标 + 稀疏低模剪影林木与山石（不投射阴影） ──
+  {
+    const outCfg = (B.custom && B.custom.outskirts) || {}, wbh = B.wbh || BH, fogLim = (B.fogEnd || 15) - .5;
+    if (outCfg.landmarks) {
+      for (const it of outCfg.landmarks) {
+        _T.clear();
+        if (it.kind === 'house') PROP.house(_T, rng, !!it.tall);
+        else if (it.kind === 'watchtower') PROP.watchtower(_T, rng);
+        else if (it.kind === 'towerRuin') PROP.towerRuin(_T, rng);
+        else if (it.kind === 'obelisk') PROP.obelisk(_T, rng);
+        else if (it.kind === 'wallRun') PROP.wallRun(_T, rng, it.len || 6, it.h || 2.8);
+        else if (PROP[it.kind]) PROP[it.kind](_T, rng);
+        if (_T.verts) B.putOutskirt(_T, it.x, it.z, { ry: it.ry || 0, s: it.s });
+      }
+    }
+    const dens = outCfg.density === undefined ? 1.0 : outCfg.density;
+    if (dens > 0 && bio.trees && bio.trees.length) {
+      const nOutTrees = Math.round(48 * Math.sqrt(areaMul) * dens);
+      for (let t = 0, made = 0; t < nOutTrees * 5 && made < nOutTrees; t++) {
+        const x = rng.range(-wbh + 3, wbh - 3), z = rng.range(-wbh + 3, wbh - 3);
+        const ps = B.playSdfAt(x, z);
+        if (ps < 1.4 || ps > fogLim) continue;
+        if (B.seaSdfAt(x, z) < 1.6 || B.dRoadAt(x, z) < ROAD_HALF + 2.4 || B.dStrAt(x, z) < 2.2) continue;
+        const tk = bio.trees[rng.int(0, bio.trees.length - 1)];
+        const h = rng.range(tk[2], tk[3]) * rng.range(1.05, 1.32);
+        _T.clear(); PROP[tk[0]](_T, rng, h);
+        B.putOutskirt(_T, x, z, { ry: rng() * TAU, ao: null });
+        made++;
+      }
+      const nOutRocks = Math.round(22 * Math.sqrt(areaMul) * dens);
+      for (let t = 0, made = 0; t < nOutRocks * 4 && made < nOutRocks; t++) {
+        const x = rng.range(-wbh + 3, wbh - 3), z = rng.range(-wbh + 3, wbh - 3);
+        const ps = B.playSdfAt(x, z);
+        if (ps < 1.6 || ps > fogLim || B.seaSdfAt(x, z) < .8 || B.dRoadAt(x, z) < ROAD_HALF + 2.0) continue;
+        const rr2 = rng.range(.7, 2.1);
+        _T.clear(); _T.rock(rr2, 0, rr2 * .25, 0, mixC(COL.stoneD, COL.stone, rng()), { d: 0, sq: .7 });
+        B.putOutskirt(_T, x, z, { ry: rng() * TAU, ao: null });
+        made++;
+      }
     }
   }
 }
@@ -7890,32 +8261,35 @@ registerMonster({
 });
 
 // ============================================================================
-// stages/01-stonebound-forest.js — 第一关：《界碑镇·幽林边陲》
-// 集成了【4倍面积双出入口交叉路网地图】与【关卡故事演出钩子 story】
-// 开发者可直接在本文件的 story 对象中通过 dir（DIRECTOR 导演工具）编写剧情对话、运镜与事件
+// stages/01-stonebound-forest.js — 第一关：《界碑镇·镜月湖畔》
+// 特性示范：
+//   1) 不规则可游玩区域（playablePolygon 半岛山谷轮廓）+ 外围低模迷雾区（outskirts）
+//   2) 东侧约占总面积 1/3 的辽阔水域（seas 镜月大湖/海湾），海岸线拍岸泡沫并直通边缘迷雾
+//   3) 双形态入口：西崖实体魔窟（kind: 'cave'）+ 南境迷雾古道（kind: 'fog'，魔物从浓雾深处现身）
+//   4) 关卡故事演出钩子（story）
 // ============================================================================
 
 registerStage({
   id: 'stonebound_forest',
-  name: { zh: '界碑镇·幽林边陲', en: 'Stonebound: Verdant Wilds' },
+  name: { zh: '界碑镇·镜月湖畔', en: 'Stonebound: Mirrorlake Wilds' },
 
   // ── 故事与演出编排区（支持 async/await 剧本串联，与底层引擎完全解耦） ──
   story: {
     async onStart(dir, first) {
-      // 示例开场演出：await dir.focusCam(1, 1.5, { dur: 1.8 }); await dir.say('守夜人队长', '西崖与南谷同时出现异动，守住中央古界碑！', 3.5);
+      // 示例开场演出：await dir.focusCam(-8, 34, { dur: 1.8 }); await dir.say('守夜人队长', '南境湖畔浓雾深处有脚步声，西崖魔窟也在躁动！', 3.5);
     },
     async onWaveStart(dir, wave) {
-      // 示例波次演出：if (wave === 3) await dir.say('斥候', '小心林间的分叉小径，魔物正在绕后！', 3.2);
+      // 示例波次演出：if (wave === 3) await dir.say('斥候', '小心临湖滨海支路，魔物正借浓雾掩护分兵！', 3.2);
     },
     async onBossSpawn(dir, boss) {
-      // 示例首领登场：dir.shake(0.5); await dir.say('守夜人队长', '森林深处的庞然大物苏醒了，全军迎战！', 3.5);
+      // 示例首领登场：dir.shake(0.5); await dir.say('守夜人队长', '迷雾与深林中的巨兽现身了，守住双城门！', 3.5);
     },
     async onVictory(dir) {
-      // 示例通关演出：await dir.say('守夜人队长', '幽林防线稳住了，整备前往下一片疆域。', 2.4);
+      // 示例通关演出：await dir.say('守夜人队长', '镜月湖防线稳住了，整备穿过迷雾前往下一片疆域。', 2.4);
     },
   },
 
-  // ── 关卡地形、路网、建筑与地标定义 ──
+  // ── 关卡地形、海域、不规则边界、路网与建筑定义 ──
   map: {
     biome: 'forest',
     bh: 36,
@@ -7923,37 +8297,93 @@ registerStage({
     startGold: 460,
     foliageSeed: 2026,
     autoFoliage: true,
-    foliageMul: 3.6,
+    foliageMul: 3.0,
 
-    // 2 个魔物入口：西侧悬崖魔窟（朝东）与南侧峭壁魔窟（朝北）
-    caves: [
-      { id: 'west',  x: -32.5, z: -9.0, ry: 0 },
-      { id: 'south', x:  -9.0, z: 32.0, ry: Math.PI / 2, crag: true },
+    // 不规则可游玩核心区（西依险峻山崖、北接界碑镇双门、东顺镜月大湖蜿蜒海岸线收束）
+    playablePolygon: [
+      [-34.5, -31.5],
+      [-11.0, -34.5],
+      [ 12.5, -33.5],
+      [ 21.5, -24.0],
+      [ 19.5,  -8.5],
+      [ 15.5,   6.5],
+      [ 14.5,  17.5],
+      [ 10.0,  29.5],
+      [ -3.0,  35.5],
+      [-17.5,  34.5],
+      [-32.5,  22.5],
+      [-35.5,  -6.5],
     ],
 
-    // 2 个防守出口：北侧界碑镇主城要塞（带主烽火台）与东北侧界碑镇东林石砌城门
+    // 不可游玩外围区（低模地形 + 四向山势 + 边界生态浓雾 + 雾中叙事远景地标）
+    outskirts: {
+      width: 22,
+      fogStart: -1.2,
+      fogEnd: 16.5,
+      density: 1.0,
+      ridge: { north: 0.35, south: 2.2, west: 3.1, east: 0.4 },
+      landmarks: [
+        // 北门外薄雾中隐约可见的《界碑镇》内城屋顶群
+        { kind: 'house',     x: -16.5, z: -39.5, ry:  0.15, tall: true },
+        { kind: 'house',     x:  -5.5, z: -41.0, ry: -0.12, tall: true },
+        { kind: 'house',     x:   4.5, z: -39.2, ry:  0.22, tall: false },
+        // 东北岬角外雾中残破的远古望海石塔剪影
+        { kind: 'towerRuin', x:  24.5, z: -33.5, ry: -0.4 },
+      ],
+    },
+
+    // 东侧巨型水域：镜月大湖 / 迷雾海湾（占据地图东侧约 1/3 面积，并向东、南北无限延伸进浓雾）
+    seas: [
+      {
+        id: 'mirror_sea',
+        level: -0.58,
+        depth: 1.75,
+        shoreWidth: 4.4,
+        coastNoise: 3.0,
+        polygon: [
+          [ 18.5, -58.0],
+          [ 58.0, -58.0],
+          [ 58.0,  58.0],
+          [  4.5,  58.0],
+          [  5.5,  36.0],
+          [  8.5,  24.0],
+          [ 11.5,  12.0],
+          [ 13.5,   2.0],
+          [ 16.5, -10.5],
+          [ 17.5, -24.0],
+        ],
+      },
+    ],
+
+    // 2 个魔物入口：1 座西崖实体山洞（cave）+ 1 条直通南境浓雾深处的古道（fog）
+    entrances: [
+      { id: 'west',  kind: 'cave', x: -32.0, z: -8.5, ry: 0 },
+      { id: 'south', kind: 'fog',  x:  -8.5, z: 50.0, ry: Math.PI / 2 },
+    ],
+
+    // 2 个防守出口：北侧界碑镇主城要塞 + 东北临湖石砌城门
     gates: [
-      { id: 'main', x: -9.0, z: -29.4, keep: true },
-      { id: 'east', x: 17.0, z: -28.4, ry: 0 },
+      { id: 'main', x: -11.0, z: -29.4, keep: true },
+      { id: 'east', x:   9.5, z: -28.4, ry: 0 },
     ],
 
-    // 物理路网（2 条在地图中心 [1.0, 1.5] 形成十字交叉的主干古道 + 2 条 Y 字分叉汇合支路）
+    // 物理路网（中央十字交叉 + 西北林间分叉 + 东南临湖跨桥支路；南路起点深入 z=50 浓雾中）
     roads: [
       {
         id: 'west_east',
         fromCave: 'west',
         toGate: 'east',
         pts: [
-          [-35.6, -9.0],
-          [-28.5, -9.0],
-          [-20.0, -7.5],
-          [-10.0, -2.5],
-          [  1.0,  1.5],
-          [ 10.0,  4.5],
-          [ 18.0,  2.5],
-          [ 21.5, -7.5],
-          [ 17.0,-18.5],
-          [ 17.0,-28.4],
+          [-35.2, -8.5],
+          [-28.5, -8.5],
+          [-21.0, -7.5],
+          [-12.0, -3.0],
+          [ -3.0,  1.0],
+          [  4.2,  2.2],
+          [  9.5, -1.5],
+          [ 11.8,-10.5],
+          [  9.5,-19.5],
+          [  9.5,-28.4],
         ],
       },
       {
@@ -7961,15 +8391,16 @@ registerStage({
         fromCave: 'south',
         toGate: 'main',
         pts: [
-          [ -9.0, 35.2],
-          [ -9.0, 28.5],
-          [ -6.5, 20.5],
-          [ -2.5, 11.5],
-          [  1.0,  1.5],
-          [  2.5, -8.5],
-          [ -8.5,-18.5],
-          [ -9.0,-23.5],
-          [ -9.0,-29.4],
+          [ -8.5, 50.0],
+          [ -8.2, 42.0],
+          [ -8.0, 34.5],
+          [ -7.5, 22.0],
+          [ -5.5, 11.5],
+          [ -3.0,  1.0],
+          [ -2.0, -9.0],
+          [-10.5,-18.5],
+          [-11.0,-24.0],
+          [-11.0,-29.4],
         ],
       },
       {
@@ -7977,112 +8408,118 @@ registerStage({
         fromRoad: 'west_east',
         toRoad: 'south_north',
         pts: [
-          [-20.0, -7.5],
-          [-22.5,-17.5],
-          [-15.5,-21.5],
-          [ -8.5,-18.5],
+          [-21.0, -7.5],
+          [-23.5,-17.0],
+          [-17.5,-21.5],
+          [-10.5,-18.5],
         ],
       },
       {
-        id: 'se_fork',
+        id: 'se_coast',
         fromRoad: 'south_north',
         toRoad: 'west_east',
         pts: [
-          [ -6.5, 20.5],
-          [  4.5, 19.5],
-          [ 13.5, 12.0],
-          [ 18.0,  2.5],
+          [ -7.5, 22.0],
+          [ -0.5, 18.5],
+          [  4.0, 11.5],
+          [  7.8,  5.0],
+          [  9.5, -1.5],
         ],
       },
     ],
 
-    // 4 条完整怪物行进路线（覆盖 2 个入口 × 2 个出口的全部交叉与分叉组合）
+    // 4 条完整怪物行进路线
     routes: [
       { cave: 'west',  gate: 'east', via: ['west_east'] },
       { cave: 'south', gate: 'main', via: ['south_north'] },
       { cave: 'west',  gate: 'main', via: ['west_east', 'nw_fork', 'south_north'] },
-      { cave: 'south', gate: 'east', via: ['south_north', 'se_fork', 'west_east'] },
+      { cave: 'south', gate: 'east', via: ['south_north', 'se_coast', 'west_east'] },
     ],
 
-    // 自西南山泉向东流淌并跌落东崖瀑布的林间溪流（与两条古道相交，自动架设 2 座石拱桥）
+    // 自西林山泉向东蜿蜒，穿过两座石拱桥后自然汇入镜月大湖河口（无悬崖断口）
     stream: [
-      [-25.5, 12.5],
-      [-13.5, 11.5],
-      [ -2.5, 11.5],
-      [  6.0, 12.2],
-      [ 13.5, 12.0],
-      [ 25.0, 15.5],
-      [ 36.6, 17.5],
+      [-28.0, 13.0],
+      [-16.5, 11.8],
+      [ -5.5, 11.5],
+      [  4.0, 11.5],
+      [ 10.5, 11.8],
+      [ 15.5, 12.2],
     ],
 
-    // 3 处森林湖泊
+    // 内陆森林水潭
     ponds: [
-      { x: -15.0, z: -13.5, r: 2.2 },
-      { x: -22.5, z:  22.5, r: 2.5 },
-      { x:  25.5, z:  24.5, r: 2.4 },
+      { x: -16.5, z: -13.5, r: 2.1 },
+      { x: -22.5, z:  22.5, r: 2.4 },
     ],
 
-    // 22 个精选战术塔位
+    // 22 个陆地精选战术塔位（覆盖十字路口、迷雾古道渡口、双石桥与临湖防线）
     pads: [
-      [ -1.0,  -2.9],
-      [ -3.0,   3.5],
-      [  5.8,   7.0],
-      [-26.2,  -5.6],
-      [-20.6,  -4.1],
-      [-25.4, -12.6],
-      [-12.2,   0.2],
-      [-19.6, -24.2],
-      [ -5.6,  27.2],
-      [ -9.1,  17.9],
-      [ -1.3,  17.3],
-      [  0.7,  23.8],
-      [ 11.2,  19.2],
-      [ 12.0,   7.7],
-      [ 14.8,   0.6],
-      [ 24.4,  -3.2],
-      [  6.0,  -8.6],
-      [ -1.7, -17.2],
-      [ -5.6, -24.2],
-      [-12.6, -24.4],
-      [ 22.4, -14.8],
-      [ 20.4, -22.8],
+      // 中央十字路口黄金塔位
+      [ -6.2,  -4.4],
+      [ -6.8,   4.2],
+      [  1.4,   5.6],
+      // 西崖洞口与西林分叉口防线
+      [-26.5,  -5.2],
+      [-20.8,  -3.8],
+      [-25.8, -12.4],
+      [-14.2,   0.8],
+      [-20.8, -24.0],
+      // 南境迷雾古道入口与南分叉口防线
+      [-11.8,  30.2],
+      [ -4.0,  28.5],
+      [-11.2,  18.5],
+      [ -2.8,  24.4],
+      [  3.2,  21.0],
+      // 河口双桥与东岸望海汇合口防线
+      [ -0.8,   7.5],
+      [  7.8,  15.2],
+      [  5.8,  -2.6],
+      [ 14.8,  -5.8],
+      // 北主城门与北汇合口防线
+      [  1.8,  -9.5],
+      [ -5.5, -17.5],
+      [ -7.4, -24.2],
+      // 东北临湖石城门防线
+      [ 14.5, -15.5],
+      [ 13.4, -23.2],
     ],
 
-    // 地标与村落建筑群
+    // 《界碑镇》海岸聚落与林间地标
     props: [
-      { kind: 'obelisk',    x:   5.2, z:  -2.6, ry:  0.4 },
-      { kind: 'obelisk',    x:   3.8, z: -24.5, ry:  0.0 },
-      { kind: 'house',      x: -18.2, z: -29.2, ry:  0.18, tall: true },
-      { kind: 'house',      x: -23.2, z: -26.8, ry:  0.42, tall: false },
-      { kind: 'house',      x:  -1.2, z: -29.8, ry: -0.15, tall: true },
-      { kind: 'house',      x:   4.2, z: -30.2, ry:  0.08, tall: false },
-      { kind: 'house',      x:   9.6, z: -29.6, ry: -0.12, tall: true },
-      { kind: 'house',      x:  24.8, z: -29.2, ry: -0.28, tall: true },
-      { kind: 'house',      x:  28.6, z: -25.8, ry: -0.55, tall: false },
-      { kind: 'house',      x:   8.8, z: -21.5, ry:  0.35, tall: false },
-      { kind: 'well',       x:   3.8, z: -20.2, ry:  0.5 },
-      { kind: 'well',       x: -25.5, z: -22.2, ry: -0.4 },
-      { kind: 'signpost',   x:  -5.2, z:  -3.2, ry:  0.6 },
-      { kind: 'signpost',   x: -16.8, z:  -8.4, ry: -0.4 },
-      { kind: 'banner',     x: -11.8, z: -28.2, ry:  0.0 },
-      { kind: 'banner',     x:  -6.2, z: -28.2, ry:  0.0, blue: true },
-      { kind: 'banner',     x:  14.2, z: -27.4, ry:  0.0, blue: true },
-      { kind: 'banner',     x:  19.8, z: -27.4, ry:  0.0 },
-      { kind: 'fence',      x: -20.5, z: -31.8, ry:  0.08, len: 5.0 },
-      { kind: 'fence',      x:   4.0, z: -32.6, ry:  0.0,  len: 5.5 },
-      { kind: 'fence',      x:  26.8, z: -31.5, ry: -0.12, len: 5.0 },
-      { kind: 'watchtower', x: -13.5, z:   5.8, ry:  0.7 },
-      { kind: 'watchtower', x:  11.8, z:  -4.2, ry: -0.8 },
-      { kind: 'watchtower', x:   3.8, z:  15.6, ry:  2.2 },
+      // 镇守中央十字路口与迷雾古道前哨的发光古界碑
+      { kind: 'obelisk',    x:   1.6, z:  -3.2, ry:  0.4 },
+      { kind: 'obelisk',    x:  -3.2, z:  32.2, ry: -0.3 },
+      // 连接北主城要塞与东北临湖城门的《界碑镇》聚落
+      { kind: 'house',      x: -20.2, z: -29.0, ry:  0.18, tall: true },
+      { kind: 'house',      x: -25.0, z: -26.5, ry:  0.42, tall: false },
+      { kind: 'house',      x:  -3.2, z: -29.8, ry: -0.15, tall: true },
+      { kind: 'house',      x:   2.2, z: -30.0, ry:  0.08, tall: false },
+      { kind: 'house',      x:  16.2, z: -27.5, ry: -0.38, tall: true },
+      { kind: 'house',      x:   3.8, z: -21.8, ry:  0.32, tall: false },
+      // 水井、路牌、城门军旗与围栏
+      { kind: 'well',       x:  -1.2, z: -21.2, ry:  0.5 },
+      { kind: 'well',       x: -26.5, z: -21.8, ry: -0.4 },
+      { kind: 'signpost',   x:  -7.2, z:   1.8, ry:  0.6 },
+      { kind: 'signpost',   x: -11.2, z:  24.5, ry:  0.2 },
+      { kind: 'banner',     x: -13.8, z: -28.2, ry:  0.0 },
+      { kind: 'banner',     x:  -8.2, z: -28.2, ry:  0.0, blue: true },
+      { kind: 'banner',     x:   6.8, z: -27.4, ry:  0.0, blue: true },
+      { kind: 'banner',     x:  12.2, z: -27.4, ry:  0.0 },
+      { kind: 'fence',      x: -22.5, z: -31.5, ry:  0.08, len: 5.0 },
+      { kind: 'fence',      x:  -0.5, z: -32.2, ry:  0.0,  len: 5.5 },
+      // 临湖灯塔式瞭望哨所、林间废墟、墓园与雕像
+      { kind: 'watchtower', x:  15.1, z: -10.2, ry: -1.2 },
+      { kind: 'watchtower', x: -16.5, z:   5.8, ry:  0.7 },
+      { kind: 'watchtower', x:   5.2, z:  26.2, ry:  1.9 },
       { kind: 'towerRuin',  x: -28.5, z:   2.5, ry:  0.9 },
-      { kind: 'towerRuin',  x:  28.2, z:   6.8, ry: -0.6 },
-      { kind: 'graveyard',  x:  27.5, z: -12.5, ry: -0.35 },
-      { kind: 'statue',     x:  -8.2, z:  -8.8, ry:  0.8 },
-      { kind: 'statue',     x:  19.5, z:  19.5, ry:  2.5 },
+      { kind: 'graveyard',  x: -26.5, z:  16.8, ry:  0.35 },
+      { kind: 'statue',     x:  -9.8, z:  -8.8, ry:  0.8 },
+      { kind: 'statue',     x:  12.2, z:   3.8, ry: -1.4 },
+      // 迷雾古道与西崖外侧木拒马及残破商队马车
       { kind: 'palisade',   x: -29.2, z: -13.8, ry:  0.25, len: 4.2 },
-      { kind: 'palisade',   x: -13.8, z:  28.5, ry:  1.45, len: 4.2 },
-      { kind: 'cart',       x: -15.5, z:  18.5, ry:  0.4,  broken: true },
-      { kind: 'cart',       x:  25.2, z:  -9.5, ry: -1.1,  broken: false },
+      { kind: 'palisade',   x: -13.5, z:  33.2, ry:  1.35, len: 4.2 },
+      { kind: 'cart',       x: -15.5, z:  23.5, ry:  0.4,  broken: true },
+      { kind: 'cart',       x:  15.2, z: -20.5, ry: -1.1,  broken: false },
     ],
   },
 });
@@ -8119,8 +8556,8 @@ function updateCamera(dt) {
     }
     for (const t of G.towers) if (t.recent > 5) { const w = Math.min(4, t.recent / 20); wx += t.x * w; wz += t.z * w; ws += w; }
   }
-  let tx = wx / ws, tz = wz / ws; const l = Math.hypot(tx, tz), lim = lerp(10.5, 6.5, smooth(.62, 1.15, CAM.aspect)) + Math.max(0, curBH - 18) * .88; if (l > lim) { tx *= lim / l; tz *= lim / l; }
-  const away = G.phase === 'clear' || G.phase === 'crumble' || G.phase === 'rise';
+  let tx = wx / ws, tz = wz / ws; const l = Math.hypot(tx, tz), lim = lerp(10.5, 6.5, smooth(.62, 1.15, CAM.aspect)) + Math.max(0, curBH - 18) * .72; if (l > lim) { tx *= lim / l; tz *= lim / l; }
+  const away = G.phase === 'clear' || G.phase === 'fogOut' || G.phase === 'fogIn';
   if (away) { tx = 0; tz = 0; }
   CAM.fx = damp(CAM.fx, tx, .9, dt); CAM.fz = damp(CAM.fz, tz, .9, dt);
   CAM.sx = damp(CAM.sx, CAM.fx, .8, dt); CAM.sz = damp(CAM.sz, CAM.fz, .8, dt);
@@ -8129,7 +8566,7 @@ function updateCamera(dt) {
   if (typeof DIRECTOR !== 'undefined' && DIRECTOR.cam) {
     const dc = DIRECTOR.cam;
     CAM.fx = damp(CAM.fx, dc.x, 3.2, dt); CAM.fz = damp(CAM.fz, dc.z, 3.2, dt);
-    CAM.sx = damp(CAM.sx, CAM.fx, 3.2, dt); CAM.sz = damp(CAM.sz, CAM.fz, 3.2, dt);
+    CAM.sx = damp(CAM.sx, CAM.fx, 3.2, dt); CAM.sz = damp(CAM.sz, dc.z, 3.2, dt);
     CAM.x = CAM.sx; CAM.z = CAM.sz;
     CAM.zoom = damp(CAM.zoom, dc.zoom || 1.25, 2.5, dt);
   } else if (CAM.man) { CAM.x = CAM.sx = CAM.mx; CAM.z = CAM.sz = CAM.mz; CAM.zoom = CAM.mzoom; }
@@ -8138,33 +8575,63 @@ function updateCamera(dt) {
     CAM.yaw = angDamp(CAM.yaw, PI / 4, 2.5, dt);
     CAM.elev = damp(CAM.elev, 38 * PI / 180, 2.5, dt);
     const baseZoom = curBH > 18 ? clamp(18 / curBH * 1.18, .68, 1) : 1;
-    const zt = away ? .62 * baseZoom : (G.phase === 'defeat' ? .92 * baseZoom : (boss ? 1.14 * baseZoom : baseZoom));
+    const zt = away ? .78 * baseZoom : (G.phase === 'defeat' ? .92 * baseZoom : (boss ? 1.14 * baseZoom : baseZoom));
     CAM.zoom = damp(CAM.zoom, zt, zt < CAM.zoom ? 1.1 : .7, dt);
   }
-  CAM.y = damp(CAM.y, away ? -2.2 : .4, 1, dt);
+  CAM.y = damp(CAM.y, .4, 1, dt);
   const lk = window.__cw && window.__cw.lock; if (lk) { CAM.x = lk[0]; CAM.z = lk[1]; CAM.zoom = lk[2] || 1; }
 }
 
 function camGrab() { if (!CAM.man) { CAM.man = true; CAM.mx = CAM.x; CAM.mz = CAM.z; CAM.mzoom = CAM.zoom; } }
-function camZoomMin() { const sc = (G.B && G.B.bh ? G.B.bh : 18) / 18; return Math.min(1, CAM.base * CAM.aspect / (56 * sc), CAM.base / (46 * sc)); }
+function camZoomMin() {
+  const bh = G.B && G.B.bh ? G.B.bh : 18, span = bh * 2 + 10;
+  return clamp(Math.max(CAM.base * CAM.aspect / (span * 1.28), CAM.base / (span * 1.05)), .38, 1);
+}
+function clampCamPos(x, z, zoom) {
+  const B = G.B, wbh = B && B.wbh ? B.wbh : 34, vh = CAM.base / (zoom || 1), vw = vh * CAM.aspect;
+  const lim = Math.max(5, wbh - Math.max(vw * .34, vh * .38));
+  x = clamp(x, -lim, lim);
+  z = clamp(z, -lim, lim);
+  if (B && B.playSdfAt) {
+    const maxSdf = 4.2;
+    for (let it = 0; it < 4; it++) {
+      const s = B.playSdfAt(x, z);
+      if (s <= maxSdf) break;
+      const gx = B.playSdfAt(x + .8, z) - B.playSdfAt(x - .8, z);
+      const gz = B.playSdfAt(x, z + .8) - B.playSdfAt(x, z - .8);
+      const gl = Math.hypot(gx, gz);
+      if (gl > 1e-4) {
+        x -= gx / gl * (s - maxSdf);
+        z -= gz / gl * (s - maxSdf);
+      } else {
+        const rl = Math.hypot(x, z) || 1;
+        x -= x / rl * (s - maxSdf);
+        z -= z / rl * (s - maxSdf);
+      }
+      x = clamp(x, -lim, lim);
+      z = clamp(z, -lim, lim);
+    }
+  }
+  CAM.mx = x;
+  CAM.mz = z;
+}
 function camPan(dx, dy) {
-  if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
-  const lim = (G.B && G.B.bh ? G.B.bh : 18) - 1;
+  if (G.phase === 'fogOut' || G.phase === 'fogIn' || G.phase === 'clear') return;
   camGrab(); const upp = CAM.base * CAM.aspect / CAM.mzoom / R.dw, se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), du = dx * upp, dv = -dy * upp;
-  CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, -lim, lim); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, -lim, lim);
+  clampCamPos(CAM.mx - cy * du + sy * dv / se, CAM.mz + sy * du + cy * dv / se, CAM.mzoom);
 }
 function camOrbit(dyaw, delev) {
-  if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
+  if (G.phase === 'fogOut' || G.phase === 'fogIn' || G.phase === 'clear') return;
   camGrab();
   CAM.yaw = ((CAM.yaw + dyaw) % TAU + TAU) % TAU;
   CAM.elev = clamp(CAM.elev + delev, 18 * PI / 180, 75 * PI / 180);
 }
 function camZoomAt(f, px, py) {
-  if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
-  const lim = (G.B && G.B.bh ? G.B.bh : 18) - 1;
+  if (G.phase === 'fogOut' || G.phase === 'fogIn' || G.phase === 'clear') return;
   camGrab(); const z0 = CAM.mzoom, z1 = clamp(z0 * f, camZoomMin(), 3), k = 1 - z0 / z1, upp = CAM.base * CAM.aspect / z0 / R.dw;
   const a = (px - R.dw / 2) * upp * k, b = -(py - R.dh / 2) * upp * k / Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
-  CAM.mx = clamp(CAM.mx + cy * a - sy * b, -lim, lim); CAM.mz = clamp(CAM.mz - sy * a - cy * b, -lim, lim); CAM.mzoom = z1;
+  CAM.mzoom = z1;
+  clampCamPos(CAM.mx + cy * a - sy * b, CAM.mz - sy * a - cy * b, z1);
 }
 function camReset() { CAM.man = false; CAM.za = null; }
 function camZoomTo(z, px, py, rate) { CAM.za = { to: clamp(z, camZoomMin(), 3), px: px === undefined ? R.dw / 2 : px, py: py === undefined ? R.dh / 2 : py, rate }; }
@@ -8242,23 +8709,16 @@ function step(rdt) {
       }
     }
   }
-  const spray = B.bio.spray;
-  if (live && B.fallAt && spray === 'lava') {
-    const f = B.fallAt, ax = Math.abs(f.oz), az = Math.abs(f.ox);
-    if (rnd() < dt * 9) { const tau = rr(.1, 1.1), o = f.ext + f.v0 * tau, sd = rr(-.8, .8) * f.w; fxPart(f.x + f.ox * o + ax * sd, f.y - 4.5 * tau * tau, f.z + f.oz * o + az * sd, f.ox * rr(.2, 1.2) + rr(-.4, .4), rr(.2, 1.6), f.oz * rr(.2, 1.2) + rr(-.4, .4), rr(.6, 1.3), rr(.045, .075), rr(1.8, 3), rr(.6, 1.1), .12, { grav: 2.5, drag: .4, wob: 1 }); }
-    if (rnd() < dt * 5) { const tau = rr(.5, 1.2), o = f.ext + f.v0 * tau, sd = rr(-.7, .7) * f.w; fxSmoke(f.x + f.ox * o + ax * sd, f.y - 4.5 * tau * tau, f.z + f.oz * o + az * sd, f.ox * rr(.1, .4), rr(.5, 1.3), f.oz * rr(.1, .4), rr(1.6, 2.8), rr(.4, .7), 1.1, .16, .12, .11, .3, { drag: .5, rise: .2 }); }
-  }
-  if (live && B.fallAt && spray === 'water') {
-    const f = B.fallAt, ax = Math.abs(f.oz), az = Math.abs(f.ox);
-    if (rnd() < dt * 16) { const tau = rr(.7, 1.25), o = f.ext + f.v0 * tau, d = 4.5 * tau * tau, sd = rr(-.8, .8) * f.w; fxSmoke(f.x + f.ox * o + ax * sd, f.y - d, f.z + f.oz * o + az * sd, f.ox * rr(.1, .5), rr(-1.6, -.6), f.oz * rr(.1, .5), rr(.9, 1.7), rr(.3, .5), .8, .9, 1.15, 1.5, .14, { drag: .5 }); }
-    if (rnd() < dt * 16) { const tau = rr(.05, .5), o = f.ext + f.v0 * tau, sd = rr(-.9, .9) * f.w; fxPart(f.x + f.ox * o + ax * sd, f.y - 4.5 * tau * tau, f.z + f.oz * o + az * sd, f.ox * rr(.8, 1.6) + rr(-.3, .3), rr(-1, .6) - 9 * tau, f.oz * rr(.8, 1.6) + rr(-.3, .3), rr(.5, .9), rr(.04, .065), .3, .42, .62, { grav: 9, drag: .2 }); }
-  }
   updateDebris(dt, FX.groundAt, d => { UI.coinFrom(d.p.x, d.p.y, d.p.z, d.value || 0); fxTimed(5, d.p.x, d.p.y, d.p.z, .5, .5, 2.4, 1.8, .6, .8, .12); });
   updatePhase(dt);
   updateCamera(dt);
   updateLights(dt, G.t, CAM.x, CAM.z);
   _torch.length = 0;
-  for (const m of G.mons) if ((m.torch || m.glowL) && !m.dead && m.vis && inView(m.lx, m.ly, m.lz, 9.0)) _torch.push(m);
+  for (const m of G.mons) {
+    if ((m.torch || m.glowL) && !m.dead && inView(m.lx, m.ly, m.lz, 9.0)) {
+      if (m.vis || (m.route && m.route.cave && m.route.cave.kind === 'fog' && B.playSdfAt(m.x, m.z) < 9.5)) _torch.push(m);
+    }
+  }
   for (const f of G.men) if (f.torch && !f.dead && inView(f.lx, f.ly, f.lz, 9.0)) _torch.push(f);
   for (const a of G.arrows) if (inView(a.lx, a.ly, a.lz, 9.0)) _torch.push(a);
   updateTorchLights(dt, _torch, CAM.x, CAM.z);
@@ -8269,14 +8729,26 @@ function step(rdt) {
   if (AU.ready) { let lit = 0; for (const t of G.towers) if (t.alive && t.em.on > .5 && t.def.spot !== false) lit++; AU.setAmbience(sat((.3 + lit * .06) * LT.beaconOn + .05), sat((G.phase === 'play' ? .5 : .85) * B.bio.wind), G.bossAlive && G.phase === 'play' ? 1 : 0); AU.update(rdt); }
 }
 
-let _last = 0, _acc = 0, _frames = 0, _slow = 0, _fast = 0, _hold = 0, _back = 12;
+let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0, _slow = 0, _fast = 0, _hold = 0, _back = 12;
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - _last < 10.5) return;
   const raw = (now - _last) / 1000, rdt = Math.min(.05, Math.max(.001, raw)); _last = now; R.frameDt = rdt;
   if (G.paused) { updateCamera(rdt); UI.update(rdt); } else for (let i = 0; i < G.speed; i++) step(rdt);
   R.fade = Math.min(1, R.fade + rdt * 1.6);
-  applyCamera(); renderFrame(); UI.draw();
+  applyCamera(); renderFrame();
+  if (!document.hidden && raw <= .25) {
+    _fAcc += raw; _fCnt++;
+    if (R.fps === undefined) { R.fps = Math.round(1 / raw); R.frameMs = +(raw * 1000).toFixed(1); }
+    if (_fAcc >= .4) {
+      const fms = _fAcc / _fCnt * 1000;
+      R.fps = Math.round(1000 / fms);
+      R.frameMs = +fms.toFixed(1);
+      R.fpsDetail = R.iw + 'x' + R.ih + ' · dc ' + R.renderer.info.render.calls + ' · 单位 ' + (R.drawnMons || 0) + '/' + G.mons.length;
+      _fAcc = 0; _fCnt = 0;
+    }
+  }
+  UI.draw();
   if (document.hidden || raw > .25) { _acc = 0; _frames = 0; return; }
   _acc += raw; _frames++;
   if (_acc >= 2) {
@@ -8319,7 +8791,7 @@ function boot() {
   document.addEventListener('visibilitychange', () => { AU.setPaused(document.hidden); UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
-  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerStage, step, setPhase, spawnMonster, hitMonster, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
+  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerStage, step, setPhase, spawnMonster, hitMonster, camPan, camZoomAt, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
   if (HASH.k) G.k = +HASH.k;
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);

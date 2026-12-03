@@ -191,6 +191,13 @@ if (uWat.x > 0.5 && uWat.x < 1.5) {
 } else if (uWat.x > 2.5) {
   wMask = smoothstep(0.56, 0.68, wn1 * 0.55 + wn2 * 0.45 + 0.12 * (1.0 - min(vSurf.z, 1.0))) * step(0.01, vSurf.z);
   diffuseColor.rgb = mix(uWatA, uWatB * (0.75 + 0.5 * wn2), wMask);
+} else if (vSurf.w > 0.01) {
+  float sh = vSurf.w;
+  float wave = sin(sh * 15.0 - uTime * 2.2 + wn1 * 5.2 + wn2 * 2.4);
+  float foam = smoothstep(0.52, 0.88, sh * 0.88 + wave * 0.22 * smoothstep(0.05, 0.5, sh));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uWatB * 0.72, sh * 0.55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uWatB * 1.45 + vec3(0.06), foam * 0.78);
+  wMask = max(wMask, foam * 0.65);
 }` : 'vec4 cwT = texture(uTexA, vec3(vTuv, cwL)); diffuseColor.rgb *= cwT.rgb * 2.0;'}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = clamp(vSurf.y * (1.15 - 0.3 * cwT.a), 0.045, 1.0);
@@ -221,7 +228,7 @@ ${world ? `if (uCover.x > 0.001) {
   normal = cwBump(-vViewPosition, normal, dFdx(ch), dFdy(ch), cv);
 }` : ''}`}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += diffuseColor.rgb * vSurf.w * 6.0;
+${water ? '' : 'totalEmissiveRadiance += diffuseColor.rgb * vSurf.w * 6.0;'}
 ${water ? 'if (uWat.x > 1.5 && uWat.x < 2.5) totalEmissiveRadiance += mix(vec3(0.7, 0.07, 0.008), vec3(1.45, 0.42, 0.05), wHeat * wHeat) * (1.0 - wMask) + vec3(0.1, 0.012, 0.0) * wMask * (0.3 + wn2);' : ''}
 ${inst ? 'totalEmissiveRadiance += vec3(1.0, 0.8, 0.55) * vFlash * 0.55;' : ''}`)
       .replace('#include <opaque_fragment>', `${water ? 'outgoingLight += uSky * (0.4 + 4.0 * pow(1.0 - clamp(normal.z, 0.0, 1.0), 2.0)) * (1.5 - 0.6 * min(vSurf.z, 1.0)) * (1.0 - wMask * 0.8);' : ''}
