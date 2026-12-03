@@ -1,9 +1,23 @@
 #!/usr/bin/env python3
+import base64
 import glob
 import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def font_css():
+    font_path = os.path.join(ROOT, 'fonts', 'fusion-pixel-12px-proportional-zh_hans.woff2')
+    if not os.path.exists(font_path):
+        return ''
+    b64 = base64.b64encode(open(font_path, 'rb').read()).decode('ascii')
+    return (
+        "@font-face{font-family:'CinderPixel';"
+        "src:url('data:font/woff2;base64,%s') format('woff2'),"
+        "url('fonts/fusion-pixel-12px-proportional-zh_hans.woff2') format('woff2');"
+        "font-weight:normal;font-style:normal;font-display:block}" % b64
+    )
 
 
 def three_classic():
@@ -37,8 +51,12 @@ def game():
 
 def main():
     shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read()
-    html = shell.replace('/*__THREE__*/', three_classic()).replace('/*__GAME__*/', game())
-    outs = [os.path.join(ROOT, 'index.html')] + sys.argv[1:]
+    html = (
+        shell.replace('/*__FONT__*/', font_css())
+        .replace('/*__THREE__*/', three_classic())
+        .replace('/*__GAME__*/', game())
+    )
+    outs = [os.path.join(ROOT, 'index.html')] + [a for a in sys.argv[1:] if not a.startswith('--')]
     for out in outs:
         with open(out, 'w', encoding='utf-8') as f:
             f.write(html)

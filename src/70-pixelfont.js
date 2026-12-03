@@ -1,141 +1,26 @@
 const PX = (() => {
-  const LINE = 9, CAP = 7, GAP = 1, CACHE_MAX = 500;
+  const LINE = 9, CAP = 7, CACHE_MAX = 600;
+  const FONT_FAMILY = "'CinderPixel', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', monospace, sans-serif";
 
-  const SRC = {
-    '!': '#/#/#/#/#/./#',
-    '"': '#.#/#.#',
-    '#': '.#.#./.#.#./#####/.#.#./#####/.#.#./.#.#.',
-    '$': '..#../.####/#.#../.###./..#.#/####./..#..',
-    '%': '##.../##..#/...#./..#../.#.../#..##/...##',
-    '&': '.##../#..#./#.#../.#.../#.#.#/#..#./.##.#',
-    "'": '#/#',
-    '(': '.#/#./#./#./#./#./.#',
-    ')': '#./.#/.#/.#/.#/.#/#.',
-    '*': '1:#.#/.#./#.#',
-    '+': '2:.#./###/.#.',
-    ',': '5:.#/.#/#.',
-    '-': '3:###',
-    '.': '6:#',
-    '/': '..#/..#/.#./.#./.#./#../#..',
-    '0': '.###./#...#/#..##/#.#.#/##..#/#...#/.###.',
-    '1': '..#../.##../..#../..#../..#../..#../.###.',
-    '2': '.###./#...#/....#/...#./..#../.#.../#####',
-    '3': '.###./#...#/....#/..##./....#/#...#/.###.',
-    '4': '...#./..##./.#.#./#..#./#####/...#./...#.',
-    '5': '#####/#..../####./....#/....#/#...#/.###.',
-    '6': '..##./.#.../#..../####./#...#/#...#/.###.',
-    '7': '#####/....#/...#./..#../..#../..#../..#..',
-    '8': '.###./#...#/#...#/.###./#...#/#...#/.###.',
-    '9': '.###./#...#/#...#/.####/....#/...#./.##..',
-    ':': '2:#/././#',
-    ';': '2:.#/../../.#/.#/#.',
-    '<': '1:..#/.#./#../.#./..#',
-    '=': '2:###/.../###',
-    '>': '1:#../.#./..#/.#./#..',
-    '?': '.###./#...#/....#/...#./..#../...../..#..',
-    '@': '.###./#...#/#.###/#.#.#/#.###/#..../.###.',
-    'A': '.###./#...#/#...#/#####/#...#/#...#/#...#',
-    'B': '####./#...#/#...#/####./#...#/#...#/####.',
-    'C': '.###./#...#/#..../#..../#..../#...#/.###.',
-    'D': '####./#...#/#...#/#...#/#...#/#...#/####.',
-    'E': '#####/#..../#..../####./#..../#..../#####',
-    'F': '#####/#..../#..../####./#..../#..../#....',
-    'G': '.###./#...#/#..../#.###/#...#/#...#/.###.',
-    'H': '#...#/#...#/#...#/#####/#...#/#...#/#...#',
-    'I': '###/.#./.#./.#./.#./.#./###',
-    'J': '...#/...#/...#/...#/...#/#..#/.##.',
-    'K': '#...#/#..#./#.#../##.../#.#../#..#./#...#',
-    'L': '#.../#.../#.../#.../#.../#.../####',
-    'M': '#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#',
-    'N': '#...#/#...#/##..#/#.#.#/#..##/#...#/#...#',
-    'O': '.###./#...#/#...#/#...#/#...#/#...#/.###.',
-    'P': '####./#...#/#...#/####./#..../#..../#....',
-    'Q': '.###./#...#/#...#/#...#/#.#.#/#..#./.##.#',
-    'R': '####./#...#/#...#/####./#.#../#..#./#...#',
-    'S': '.###./#...#/#..../.###./....#/#...#/.###.',
-    'T': '#####/..#../..#../..#../..#../..#../..#..',
-    'U': '#...#/#...#/#...#/#...#/#...#/#...#/.###.',
-    'V': '#...#/#...#/#...#/#...#/#...#/.#.#./..#..',
-    'W': '#...#/#...#/#...#/#.#.#/#.#.#/#.#.#/.#.#.',
-    'X': '#...#/#...#/.#.#./..#../.#.#./#...#/#...#',
-    'Y': '#...#/#...#/.#.#./..#../..#../..#../..#..',
-    'Z': '#####/....#/...#./..#../.#.../#..../#####',
-    '[': '##/#./#./#./#./#./##',
-    '\\': '#../#../.#./.#./.#./..#/..#',
-    ']': '##/.#/.#/.#/.#/.#/##',
-    '^': '.#./#.#',
-    '_': '7:####',
-    '`': '#./.#',
-    'a': '2:.###./....#/.####/#...#/.####',
-    'b': '#..../#..../####./#...#/#...#/#...#/####.',
-    'c': '2:.###/#.../#.../#.../.###',
-    'd': '....#/....#/.####/#...#/#...#/#...#/.####',
-    'e': '2:.###./#...#/#####/#..../.###.',
-    'f': '..##/.#../####/.#../.#../.#../.#..',
-    'g': '2:.####/#...#/#...#/#...#/.####/....#/.###.',
-    'h': '#..../#..../####./#...#/#...#/#...#/#...#',
-    'i': '#/./#/#/#/#/#',
-    'j': '..#/.../..#/..#/..#/..#/..#/..#/##.',
-    'k': '#.../#.../#..#/#.#./##../#.#./#..#',
-    'l': '#./#./#./#./#./#./.#',
-    'm': '2:####./#.#.#/#.#.#/#.#.#/#.#.#',
-    'n': '2:####./#...#/#...#/#...#/#...#',
-    'o': '2:.###./#...#/#...#/#...#/.###.',
-    'p': '2:####./#...#/#...#/#...#/####./#..../#....',
-    'q': '2:.####/#...#/#...#/#...#/.####/....#/....#',
-    'r': '2:#.##/##../#.../#.../#...',
-    's': '2:.####/#..../.###./....#/####.',
-    't': '1:.#../####/.#../.#../.#../..##',
-    'u': '2:#...#/#...#/#...#/#...#/.####',
-    'v': '2:#...#/#...#/#...#/.#.#./..#..',
-    'w': '2:#...#/#...#/#.#.#/#.#.#/.#.#.',
-    'x': '2:#...#/.#.#./..#../.#.#./#...#',
-    'y': '2:#...#/#...#/#...#/#...#/.####/....#/.###.',
-    'z': '2:#####/...#./..#../.#.../#####',
-    '{': '..#/.#./.#./#../.#./.#./..#',
-    '|': '#/#/#/#/#/#/#',
-    '}': '#../.#./.#./..#/.#./.#./#..',
-    '~': '2:.#.../#.#.#/...#.',
-    '·': '3:#',
-    '×': '3:#.#/.#./#.#',
-    '←': '1:..#../.#.../#####/.#.../..#..',
-    '→': '1:..#../...#./#####/...#./..#..',
-    '↑': '..#../.###./#.#.#/..#../..#../..#../..#..',
-    '↓': '..#../..#../..#../..#../#.#.#/.###./..#..',
-    '–': '3:####',
-    '…': '6:#.#.#',
-  };
-  const UNKNOWN_SRC = '1:####/#..#/#..#/#..#/#..#/####';
-
-  function parse(def) {
-    let off = 0, s = def;
-    if (s.length > 1 && s[1] === ':' && s[0] >= '0' && s[0] <= '9') { off = +s[0]; s = s.slice(2); }
-    const rows = s.split('/');
-    let w = 0;
-    for (const r of rows) if (r.length > w) w = r.length;
-    const bits = new Uint8Array(LINE);
-    for (let i = 0; i < rows.length && off + i < LINE; i++) {
-      const r = rows[i]; let b = 0;
-      for (let x = 0; x < r.length; x++) if (r[x] === '#') b |= 1 << x;
-      bits[off + i] = b;
-    }
-    return { w, bits };
-  }
-
-  const glyphs = new Map();
-  glyphs.set(' ', { w: 3, bits: new Uint8Array(LINE) });
-  for (const ch in SRC) glyphs.set(ch, parse(SRC[ch]));
-  const UNKNOWN = parse(UNKNOWN_SRC);
-
-  function measure(str) {
-    str = String(str);
-    let w = 0, n = 0;
-    for (const ch of str) { w += (glyphs.get(ch) || UNKNOWN).w + GAP; n++; }
-    return n ? w - GAP : 0;
-  }
-
+  const mCv = document.createElement('canvas');
+  const mCtx = mCv.getContext('2d');
+  const mCache = new Map();
   const cache = new Map();
   const DIRS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+
+  function clearCache() {
+    mCache.clear();
+    cache.clear();
+  }
+
+  if (typeof document !== 'undefined' && document.fonts) {
+    if (document.fonts.load) {
+      document.fonts.load("24px 'CinderPixel'").then(clearCache, () => {});
+    }
+    if (document.fonts.ready) {
+      document.fonts.ready.then(clearCache, () => {});
+    }
+  }
 
   function remember(key, entry) {
     cache.set(key, entry);
@@ -143,38 +28,58 @@ const PX = (() => {
     return entry;
   }
 
-  function run(str, color, shadow, outline) {
-    const key = 't\u0001' + str + '\u0001' + color + '\u0001' + shadow + '\u0001' + outline;
+  function fontSpec(px) {
+    return px + 'px ' + FONT_FAMILY;
+  }
+
+  function measure(str) {
+    str = String(str);
+    if (!str.length) return 0;
+    const hit = mCache.get(str);
+    if (hit !== undefined) return hit;
+    mCtx.font = fontSpec(24);
+    const w = Math.ceil(mCtx.measureText(str).width / 3 * 10) / 10;
+    if (mCache.size > CACHE_MAX) mCache.clear();
+    mCache.set(str, w);
+    return w;
+  }
+
+  function run(str, s, color, shadow, outline) {
+    const key = 't\u0001' + str + '\u0001' + s + '\u0001' + color + '\u0001' + shadow + '\u0001' + outline;
     const hit = cache.get(key);
     if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
-    const gl = [];
-    let w = 0;
-    for (const ch of str) { const g = glyphs.get(ch) || UNKNOWN; gl.push(g); w += g.w + GAP; }
-    if (gl.length) w -= GAP;
-    const o = outline ? 1 : 0, sh = shadow ? 1 : 0;
+    const fs = Math.max(8, Math.round(7.6 * s));
+    const fnt = fontSpec(fs);
+    mCtx.font = fnt;
+    const tm = mCtx.measureText(str);
+    const ref = mCtx.measureText('中Ag0');
+    const wpx = Math.max(1, Math.ceil(tm.width));
+    const hpx = LINE * s;
+    const o = outline ? Math.max(1, Math.round(s * .45)) : 0;
+    const sh = shadow ? Math.max(1, Math.round(s * .5)) : 0;
+    const pad = o + sh + 2;
     const cv = document.createElement('canvas');
-    cv.width = Math.max(1, w + 2 * o + sh);
-    cv.height = LINE + 2 * o + sh;
+    cv.width = wpx + pad * 2;
+    cv.height = hpx + pad * 2;
     const c = cv.getContext('2d');
-    const paint = (dx, dy) => {
-      let x = o + dx;
-      for (const g of gl) {
-        for (let r = 0; r < LINE; r++) {
-          let b = g.bits[r], cx = 0;
-          while (b) { if (b & 1) c.fillRect(x + cx, o + r + dy, 1, 1); b >>= 1; cx++; }
-        }
-        x += g.w + GAP;
-      }
-    };
+    c.font = fnt;
+    c.textBaseline = 'alphabetic';
+    const asc = ref.actualBoundingBoxAscent || fs * .78;
+    const desc = ref.actualBoundingBoxDescent || fs * .14;
+    const by = pad + Math.round((hpx + asc - desc) / 2);
+    const paint = (dx, dy) => { c.fillText(str, pad + dx, by + dy); };
     if (shadow) {
       c.fillStyle = shadow;
-      paint(1, 1);
-      if (outline) for (const d of DIRS) paint(d[0] + 1, d[1] + 1);
+      paint(sh, sh);
+      if (outline) for (const d of DIRS) paint(d[0] * o + sh, d[1] * o + sh);
     }
-    if (outline) { c.fillStyle = outline; for (const d of DIRS) paint(d[0], d[1]); }
+    if (outline) {
+      c.fillStyle = outline;
+      for (const d of DIRS) paint(d[0] * o, d[1] * o);
+    }
     c.fillStyle = color;
     paint(0, 0);
-    return remember(key, { cv, w, o });
+    return remember(key, { cv, wpx, pad });
   }
 
   const NOOPT = {};
@@ -184,17 +89,16 @@ const PX = (() => {
     if (!str.length) return 0;
     s = Math.max(1, Math.round(s || 1));
     const op = opts || NOOPT;
-    const e = run(str, color || '#ffffff', op.shadow || '', op.outline || '');
-    const wpx = e.w * s;
+    const e = run(str, s, color || '#ffffff', op.shadow || '', op.outline || '');
+    const wpx = e.wpx;
     let dx = x;
     if (op.align === 'c') dx = x - wpx / 2; else if (op.align === 'r') dx = x - wpx;
     dx = Math.round(dx); const dy = Math.round(y);
     const a = op.alpha === undefined ? 1 : op.alpha;
     if (a <= 0) return wpx;
-    if (ctx.imageSmoothingEnabled) ctx.imageSmoothingEnabled = false;
     const ga = ctx.globalAlpha;
     if (a < 1) ctx.globalAlpha = ga * a;
-    ctx.drawImage(e.cv, dx - e.o * s, dy - e.o * s, e.cv.width * s, e.cv.height * s);
+    ctx.drawImage(e.cv, dx - e.pad, dy - e.pad);
     if (a < 1) ctx.globalAlpha = ga;
     return wpx;
   }
@@ -449,5 +353,5 @@ const PX = (() => {
     return m ? [m[0], m[1]] : [0, 0];
   }
 
-  return { LINE, CAP, measure, text, icon, iconSize, icons: Object.keys(ICONS), palette: PAL };
+  return { LINE, CAP, measure, text, icon, iconSize, clearCache, icons: Object.keys(ICONS), palette: PAL };
 })();
