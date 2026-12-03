@@ -42,7 +42,12 @@ def three_classic():
 
 def game():
     parts = []
-    for path in sorted(glob.glob(os.path.join(ROOT, 'src', '*.js'))):
+    src_files = sorted(glob.glob(os.path.join(ROOT, 'src', '*.js')))
+    map_files = sorted(glob.glob(os.path.join(ROOT, 'maps', '*.js')))
+    for path in src_files:
+        if os.path.basename(path) == '90-main.js':
+            for mpath in map_files:
+                parts.append(open(mpath, encoding='utf-8').read())
         parts.append(open(path, encoding='utf-8').read())
     code = "(function(){\n'use strict';\n" + '\n'.join(parts) + '\n})();'
     assert '</script' not in code

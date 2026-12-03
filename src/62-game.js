@@ -57,7 +57,7 @@ function updateWaves(dt) {
   if (G.spawning) {
     G.waveT += dt;
     while (G.queue.length && G.queue[0].t <= G.waveT) {
-      if (G.mons.length > 84) break;
+      if (G.mons.length > 180) break;
       const e = G.queue.shift(); spawnMonster(e.type, { hpMul: e.hpMul });
     }
     if (!G.queue.length) {
@@ -152,8 +152,14 @@ function setPhase(p) {
   if (p === 'crumble') startCrumble();
   if (p === 'rise') startRise();
 }
+function mapForLevel(level) {
+  if (HASH.map !== undefined) return HASH.map === 'random' ? null : (CUSTOM_MAP_BY_ID[HASH.map] || CUSTOM_MAPS[+HASH.map] || null);
+  if (HASH.seed !== undefined || HASH.biome !== undefined) return null;
+  return level === 0 && CUSTOM_MAPS.length ? CUSTOM_MAPS[0] : null;
+}
+
 function startCrumble() {
-  const B = G.B;
+  const B = G.B, span = (B.bh || 18) * 2;
   for (const m of G.mons) if (!m.dead) { shatter(e => rigMonster(e), m, [0, 1, 0], { spread: 1.2, life: 1 }); removeMonster(m); }
   for (const f of G.men) if (!f.dead) { f.weapon = KIT.item.blade; shatter(e => rigHuman(KIT.foot, SPEC.foot, e), f, [0, 1, 0], { spread: 1, life: 1 }); f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
   G.mons.length = 0; G.men.length = 0; G.arrows.length = 0; G.shells.length = 0; G.stuck.length = 0;
@@ -163,17 +169,18 @@ function startCrumble() {
     if (best) best.mesh.attach(t.group);
   }
   for (const f of B.flames) removeFlame(f); B.flames.length = 0;
-  for (const p of B.pieces) { p.t = 0; p.delay = .25 + rnd() * .9 + sat((36 - (p.cx + p.cz)) / 72) * 1.3 + (p.kind !== 'chunk' ? .2 : 0); p.vy = 0; }
+  for (const p of B.pieces) { p.t = 0; p.delay = .25 + rnd() * .9 + sat((span - (p.cx + p.cz)) / (span * 2)) * 1.3 + (p.kind !== 'chunk' ? .2 : 0); p.vy = 0; }
   FX.groundAt = () => -500; clearFX(); setBoardCasting(B, true);
   sfx('crumble', 0, 0, 1.3); FX.shake = 1.2;
 }
 function startRise() {
   if (G.B) { for (const t of G.towers) { t.clearModel(false); } G.towers.length = 0; clearDebris(); disposeBoard(G.B); }
   for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null;
-  const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++);
+  const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, mapForLevel(G.level));
+  const span = (B.bh || 18) * 2;
   R.scene.add(B.group); activateBoard(B, false);
   setBoardCasting(B, true);
-  for (const p of B.pieces) { p.t = 0; p.delay = sat((p.cx + p.cz + 36) / 72) * 1.7 + rnd() * .25 + (p.kind === 'chunk' ? 0 : 2.0 + rnd() * .3); p.mesh.visible = false; }
+  for (const p of B.pieces) { p.t = 0; p.delay = sat((p.cx + p.cz + span) / (span * 2)) * 1.7 + rnd() * .25 + (p.kind === 'chunk' ? 0 : 2.0 + rnd() * .3); p.mesh.visible = false; }
   sfx('rise', 0, 0, 1.2); UI.banner(I18N.biome(B.bio), 3.6, false);
 }
 function activateBoard(B, lit) {

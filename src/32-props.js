@@ -187,6 +187,68 @@ const PROP = {
     S.box(.2, .35, .2, .42, 1.95, 0, c, m()); S.box(.1, 1.3, .08, -.5, 1.25, .2, COL.stoneL, m());
     S.rock(.2, .7, .1, .5, c); S.rock(.16, .5, .08, .75, c);
   },
+  obelisk(S, rng) {
+    const st = COL.stone, sdk = COL.stoneD, sl = COL.stoneL, rune = [0.55, 0.95, 1.15];
+    S.box(1.85, .28, 1.85, 0, .14, 0, sdk, { l: L_MASON });
+    S.box(1.38, .32, 1.38, 0, .42, 0, st, { l: L_MASON });
+    S.box(1.05, .18, 1.05, 0, .66, 0, sl, { l: L_MASON });
+    for (const [ax, az] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      S.box(.24, .52, .24, ax * .78, .26, az * .78, sl, { l: L_MASON });
+      S.cone(.13, .18, ax * .78, .61, az * .78, sdk, { n: 4, l: L_ROCK, r: [0, PI / 4, 0] });
+    }
+    S.cyl(.52, 2.85, 0, 2.15, 0, st, { n: 4, rt: .66, l: L_MASON, r: [0, PI / 4, 0] });
+    S.cone(.35, .68, 0, 3.91, 0, sl, { n: 4, l: L_ROCK, r: [0, PI / 4, 0] });
+    for (let k = 0; k < 4; k++) {
+      const a = k * HPI, cs = Math.cos(a), sn = Math.sin(a);
+      for (let r = 0; r < 4; r++) {
+        const yy = 1.15 + r * .55, d = lerp(.36, .26, r / 3);
+        S.box(.09, .32, .04, sn * d, yy, cs * d, rune, { emis: .55, jit: 0, r: [0, a, 0] });
+      }
+    }
+  },
+  house(S, rng, tall = false) {
+    const w = tall ? 2.65 : 2.25, d = tall ? 2.05 : 1.8, h = tall ? 2.0 : 1.52;
+    const wall = mixC(COL.stoneL, C(0x9a8c76), .55), wd = COL.woodD, wl = COL.wood, win = [1.05, .72, .28];
+    S.box(w + .18, .36, d + .18, 0, .18, 0, COL.stoneD, { l: L_MASON });
+    S.box(w, h, d, 0, .36 + h / 2, 0, wall, { l: L_MASON, rough: .94 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) S.box(.12, h + .04, .12, sx * w * .5, .36 + h / 2, sz * d * .5, wd, { l: L_WOOD });
+    for (const sz of [-1, 1]) S.box(w + .06, .1, .1, 0, .36 + h * .52, sz * d * .5, wd, { l: L_WOOD });
+    for (const sx of [-1, 1]) S.box(.1, .1, d + .06, sx * w * .5, .36 + h * .52, 0, wd, { l: L_WOOD });
+    const ry0 = .36 + h, rh = d * .56, span = Math.hypot(d * .56, rh) + .22, ang = Math.atan2(rh, d * .52);
+    for (const sz of [-1, 1]) {
+      S.box(w + .34, .1, span, 0, ry0 + rh * .46, sz * d * .27, COL.slate, { l: tall ? L_SLATE : L_THATCH, r: [sz * ang, 0, 0] });
+    }
+    for (let k = 0; k < 4; k++) {
+      const f = (k + .5) / 4, gw = w * (1 - f * .04), gd = d * (1 - f);
+      S.box(gw, rh / 4 + .03, gd, 0, ry0 + f * rh * .88, 0, mulC(wall, .9), { l: L_WOOD });
+    }
+    S.box(w + .4, .12, .14, 0, ry0 + rh * .96, 0, wd, { l: L_WOOD });
+    S.box(.46, h + rh + .55, .46, -w * .32, .36 + (h + rh + .4) / 2, -d * .28, COL.stone, { l: L_MASON });
+    S.box(.56, .12, .56, -w * .32, .36 + h + rh + .48, -d * .28, COL.stoneL, { l: L_MASON });
+    S.box(.48, .88, .08, 0, .8, d * .5 + .02, wd, { l: L_WOOD });
+    for (const wx of tall ? [-.76, .76] : [.64]) {
+      S.box(.42, .46, .07, wx, .36 + h * .58, d * .5 + .01, wd, { l: L_WOOD });
+      S.box(.32, .36, .08, wx, .36 + h * .58, d * .5 + .015, win, { emis: .55, jit: 0 });
+    }
+    S.box(.32, .36, .08, w * .5 + .015, .36 + h * .58, 0, win, { emis: .48, jit: 0, r: [0, HPI, 0] });
+    PROP.barrel(S, -w * .36, 0, d * .5 + .32, .85, rng);
+  },
+  watchtower(S, rng) {
+    const wd = COL.woodD, w = COL.wood, H = 2.6, W = .72;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) S.seg([a * .66, 0, b * .66], [a * W, H, b * W], .09, .08, wd, { l: L_WOOD });
+    for (let k = 0; k < 4; k++) {
+      const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]], [a, b] = q[k], [c, d] = q[(k + 1) % 4];
+      S.seg([a * .68, 1.3, b * .68], [c * .68, 1.3, d * .68], .05, .05, w, { l: L_WOOD, n: 4 });
+      S.seg([a * .66, .2, b * .66], [c * W, H - .1, d * W], .04, .04, w, { l: L_WOOD, n: 4 });
+    }
+    S.box(W * 2 + .24, .12, W * 2 + .24, 0, H + .06, 0, w, { l: L_WOOD });
+    for (const s of [-1, 1]) {
+      S.box(W * 2 + .2, .46, .07, 0, H + .35, s * W, wd, { l: L_WOOD });
+      S.box(.07, .46, W * 2 + .2, s * W, H + .35, 0, wd, { l: L_WOOD });
+    }
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) S.seg([a * W, H + .1, b * W], [a * W, H + 1.45, b * W], .06, .055, wd, { l: L_WOOD });
+    S.cone(W * 1.65, .85, 0, H + 1.85, 0, COL.slate, { n: 4, l: L_THATCH, r: [0, PI / 4, 0] });
+  },
   tuft(S, rng) {
     const c = mulC(mixC(COL.tuftA, COL.tuftB, rng() * .6), .8 + .5 * rng());
     for (let k = 0; k < rng.int(3, 5); k++) {
@@ -238,7 +300,7 @@ function buildPads(B) {
 }
 
 function buildKeep(B) {
-  const rng = B.rng, kx = B.kx, ky = B.keepY, oz = -12.35;
+  const rng = B.rng, kx = B.kx, ky = B.keepY, oz = B.keepOZ !== undefined ? B.keepOZ : -BH + 5.65;
   const TG = new Soup(), TT = new Soup();
   const st = COL.stone, sdk = COL.stoneD, sl = COL.stoneL;
   const mc = () => mixC(sdk, sl, rng() * .8 + .1);
@@ -295,13 +357,14 @@ function buildKeep(B) {
   B.structs.push({ soup: new Soup().merge(TG, { p: [kx, ky, oz], ao: [0, .9, .7] }), cx: kx, cy: ky, cz: oz - 2.5, kind: 'keep' });
   B.structs.push({ soup: new Soup().merge(TT, { p: [kx, ky, oz], ao: [0, 1.4, .65] }), cx: kx + bx, cy: ky, cz: oz + bz, kind: 'beaconTower' });
   B.beacon = { x: kx + bx, y: ky + bh + 1.45, z: oz + bz };
-  B.gate = { x: kx, y: ky, z: -11.4 };
+  B.gate = { x: kx, y: ky, z: oz + .95 };
 }
 
 function buildCave(B) {
   const rng = B.rng, zc = B.zc, T = new Soup(), D = new Soup();
-  let i0 = 0; for (let i = 0; i < B.n; i++) if (B.px[i] >= -14.6) { i0 = i; break; }
-  const y0 = B.py[i0], ox = -14.5;
+  const ox = B.caveOX !== undefined ? B.caveOX : -BH + 3.5;
+  let i0 = 0; for (let i = 0; i < B.n; i++) if (B.px[i] >= ox - .1) { i0 = i; break; }
+  const y0 = B.py[i0];
   const rk = (r, x, y, z, o = {}) => T.rock(r, x, y, z, mixC(COL.stoneD, COL.stone, rng() * .7), o);
   for (const s of [-1, 1]) { rk(1.3, .1, .65, s * 2.45); rk(1.1, .2, 1.9, s * 2.3); rk(.95, .2, 2.95, s * 1.95); rk(.62, 1.0, .3, s * 2.15); rk(.45, 1.5, .2, s * 1.95); }
   rk(1.35, .15, 3.65, 0, { sq: .55 }); rk(1.05, .25, 3.55, -1.05, { sq: .6 }); rk(1.05, .25, 3.55, 1.05, { sq: .6 });
@@ -321,13 +384,15 @@ function scatterProps(B) {
   const rng = B.rng, placed = [], H = B.heightAt;
   const P_CELL = 4, P_MASK = 63, _pHead = new Int32Array(4096).fill(-1), _pNext = [];
   let _pSynced = 0, _maxPRad = 3.5;
+  const keepOZ = B.keepOZ !== undefined ? B.keepOZ : -BH + 5.65;
+  const caveOX = B.caveOX !== undefined ? B.caveOX : -BH + 3.5;
   const free = (x, z, r, roadMin = .6) => {
     if (Math.abs(x) > BH - .7 - r || Math.abs(z) > BH - .7 - r) return false;
     if (B.dRoadAt(x, z) < ROAD_HALF + roadMin + r) return false;
     if (B.dStrAt(x, z) < 1.5 + r) return false;
     for (const p of B.pads) if (dist2(x, z, p.x, p.z) < (2.15 + r) * (2.15 + r)) return false;
-    if (Math.abs(x - B.kx) < 5.7 + r && z < -11.2 + r) return false;
-    if (x < -12.4 && Math.abs(z - B.zc) < 3.4 + r) return false;
+    if (Math.abs(x - B.kx) < 5.7 + r && z < keepOZ + 1.15 + r) return false;
+    if (x < caveOX + 2.1 && Math.abs(z - B.zc) < 3.4 + r) return false;
     for (const q of B.ponds) if (dist2(x, z, q.x, q.z) < (q.r * 1.25 + .9 + r) * (q.r * 1.25 + .9 + r)) return false;
     while (_pSynced < placed.length) {
       const idx = _pSynced++, q = placed[idx];
@@ -370,54 +435,87 @@ function scatterProps(B) {
     return null;
   };
   const bio = B.bio;
+  const areaMul = B.custom && B.custom.foliageMul ? B.custom.foliageMul : (BH / 18) * (BH / 18);
   const at = (x, z, build, r, T0) => { if (Math.abs(x) > BH - .8 || Math.abs(z) > BH - .8) return; const T = T0 || _T.clear(); if (!T0) build(T); B.put(T, x, z, { ry: rng() * TAU }); if (r) placed.push([x, z, r]); };
-  drop(T => PROP.towerRuin(T, rng), 2.9, { far: 3.6 });
-  drop(T => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 });
-  drop(T => PROP.statue(T, rng), 1.2, { near: 6, far: 2.4 });
-  drop(T => PROP.ribcage(T, rng), 2.4, { far: 2.8 });
-  for (let k = 0; k < 3; k++) { const len = rng.range(4, 7); drop(T => PROP.wallRun(T, rng, len, rng.range(1.8, 3.2)), len * .5, { far: 1.6 }); }
-  { const g = find(3.2, { far: 3.4 }); if (g) {
-      const ry = rng() * TAU, cs = Math.cos(ry), sn = Math.sin(ry);
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { if (rng() < .2) continue; const lx = (c - 1.5) * 1.15 + rng.range(-.15, .15), lz = (r - 1) * 1.5 + rng.range(-.15, .15); _T.clear(); PROP.grave(_T, rng); B.put(_T, g[0] + lx * cs + lz * sn, g[1] - lx * sn + lz * cs, { ry: ry + rng.range(-.2, .2) }); }
-      for (const [lx, lz, a, len] of [[0, -2.5, 0, 4.6], [-2.8, -.2, HPI, 4.2], [2.8, .5, HPI, 3]]) { _T.clear(); PROP.fence(_T, rng, len); B.put(_T, g[0] + lx * cs + lz * sn, g[1] - lx * sn + lz * cs, { ry: ry + a }); }
-      _T.clear(); PROP.tree(_T, rng, 3.6); B.put(_T, g[0] + 2.3 * cs - 2.0 * sn, g[1] - 2.3 * sn - 2.0 * cs, {});
-      placed.push([g[0], g[1], 3.2]);
-    } }
-  for (let k = 0; k < 2; k++) { const p = beside(10, B.L - 8, 1.25, 1.1); if (p) drop(T => PROP.cart(T, rng, k === 1), 1.1, { at: p, ry: -p[2] + rng.range(-.3, .3), r: k === 1 ? [0, -p[2] + .4, .22] : undefined }); }
-  for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 6, .75, .3); if (p) { const len = rng.range(2.6, 4.2); drop(T => PROP.palisade(T, rng, len), 1.0, { at: p, ry: -p[2] }); } }
-  for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 6, 1.0, .4); if (p) { const len = rng.range(2.5, 4.5); drop(T => PROP.fence(T, rng, len), 1.2, { at: p, ry: -p[2] + rng.range(-.15, .15) }); } }
-  for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 5, .8, .25); if (p) drop(T => PROP.banner(T, rng, k & 1 ? COL.clothR : COL.clothB), .3, { at: p, ry: -p[2] + HPI * p[3] }); }
-  { const p = beside(B.L * .3, B.L * .7, .8, .3); if (p) drop(T => PROP.signpost(T, rng), .3, { at: p, ry: -p[2] }); }
-  { const p = beside(12, B.L * .6, 1.3, .6); if (p) drop(T => PROP.gibbet(T, rng), .6, { at: p, ry: -p[2] + HPI }); }
-  for (const pad of B.pads) {
-    if (rng() < .35) continue;
-    const a = rng() * TAU, x = pad.x + Math.cos(a) * 2.25, z = pad.z + Math.sin(a) * 2.25;
-    if (B.dRoadAt(x, z) < ROAD_HALF + .7 || B.dStrAt(x, z) < 1.8) continue;
-    _T.clear(); PROP.barrel(_T, 0, 0, 0, 1, rng); if (rng() < .6) PROP.barrel(_T, .5, 0, .15, .9, rng); if (rng() < .7) PROP.crate(_T, -.1, 0, .55, .5, rng, rng()); if (rng() < .4) PROP.crate(_T, -.12, .5, .55, .38, rng, rng());
-    B.put(_T, x, z, { ry: rng() * TAU }); placed.push([x, z, .8]);
+  const putGraveyard = (gx, gz, ry0) => {
+    const ry = ry0 === undefined ? rng() * TAU : ry0, cs = Math.cos(ry), sn = Math.sin(ry);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { if (rng() < .2) continue; const lx = (c - 1.5) * 1.15 + rng.range(-.15, .15), lz = (r - 1) * 1.5 + rng.range(-.15, .15); _T.clear(); PROP.grave(_T, rng); B.put(_T, gx + lx * cs + lz * sn, gz - lx * sn + lz * cs, { ry: ry + rng.range(-.2, .2) }); }
+    for (const [lx, lz, a, len] of [[0, -2.5, 0, 4.6], [-2.8, -.2, HPI, 4.2], [2.8, .5, HPI, 3]]) { _T.clear(); PROP.fence(_T, rng, len); B.put(_T, gx + lx * cs + lz * sn, gz - lx * sn + lz * cs, { ry: ry + a }); }
+    _T.clear(); PROP.tree(_T, rng, 3.6); B.put(_T, gx + 2.3 * cs - 2.0 * sn, gz - 2.3 * sn - 2.0 * cs, {});
+    placed.push([gx, gz, 3.2]);
+  };
+  if (B.custom && B.custom.props) {
+    for (const it of B.custom.props) {
+      const x = it.x, z = it.z, ry = it.ry || 0, s = it.s;
+      if (it.kind === 'graveyard') { putGraveyard(x, z, ry); continue; }
+      _T.clear();
+      let rad = it.r || 1.2;
+      if (it.kind === 'obelisk') { PROP.obelisk(_T, rng); rad = 1.6; B.env.push({ x, y: H(x, z) + 2.4, z, c: 0x7fd8ff, I: 18, d: 8.5, flick: 1 }); }
+      else if (it.kind === 'house') { PROP.house(_T, rng, !!it.tall); rad = it.tall ? 2.1 : 1.85; B.env.push({ x, y: H(x, z) + 1.4, z, c: 0xffa448, I: 12, d: 7 }); }
+      else if (it.kind === 'watchtower') { PROP.watchtower(_T, rng); rad = 1.4; }
+      else if (it.kind === 'towerRuin') { PROP.towerRuin(_T, rng); rad = 2.8; }
+      else if (it.kind === 'well') { PROP.well(_T, rng); rad = 1.3; }
+      else if (it.kind === 'statue') { PROP.statue(_T, rng); rad = 1.2; }
+      else if (it.kind === 'ribcage') { PROP.ribcage(_T, rng); rad = 2.2; }
+      else if (it.kind === 'cart') { PROP.cart(_T, rng, !!it.broken); rad = 1.2; }
+      else if (it.kind === 'fence') { PROP.fence(_T, rng, it.len || 3.8); rad = (it.len || 3.8) * .45; }
+      else if (it.kind === 'palisade') { PROP.palisade(_T, rng, it.len || 3.6); rad = (it.len || 3.6) * .45; }
+      else if (it.kind === 'wallRun') { PROP.wallRun(_T, rng, it.len || 5.2, it.h || 2.6); rad = (it.len || 5.2) * .48; }
+      else if (it.kind === 'banner') { PROP.banner(_T, rng, it.blue ? COL.clothB : COL.clothR); rad = .4; }
+      else if (it.kind === 'signpost') { PROP.signpost(_T, rng); rad = .4; }
+      else if (it.kind === 'cairn') { PROP.cairn(_T, rng); rad = .6; }
+      else if (PROP[it.kind]) { PROP[it.kind](_T, rng); }
+      if (_T.verts) { B.put(_T, x, z, { ry, s }); placed.push([x, z, rad]); }
+    }
+  } else {
+    drop(T => PROP.towerRuin(T, rng), 2.9, { far: 3.6 });
+    drop(T => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 });
+    drop(T => PROP.statue(T, rng), 1.2, { near: 6, far: 2.4 });
+    drop(T => PROP.ribcage(T, rng), 2.4, { far: 2.8 });
+    for (let k = 0; k < 3; k++) { const len = rng.range(4, 7); drop(T => PROP.wallRun(T, rng, len, rng.range(1.8, 3.2)), len * .5, { far: 1.6 }); }
+    { const g = find(3.2, { far: 3.4 }); if (g) putGraveyard(g[0], g[1]); }
+    for (let k = 0; k < 2; k++) { const p = beside(10, B.L - 8, 1.25, 1.1); if (p) drop(T => PROP.cart(T, rng, k === 1), 1.1, { at: p, ry: -p[2] + rng.range(-.3, .3), r: k === 1 ? [0, -p[2] + .4, .22] : undefined }); }
+    for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 6, .75, .3); if (p) { const len = rng.range(2.6, 4.2); drop(T => PROP.palisade(T, rng, len), 1.0, { at: p, ry: -p[2] }); } }
+    for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 6, 1.0, .4); if (p) { const len = rng.range(2.5, 4.5); drop(T => PROP.fence(T, rng, len), 1.2, { at: p, ry: -p[2] + rng.range(-.15, .15) }); } }
+    for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 5, .8, .25); if (p) drop(T => PROP.banner(T, rng, k & 1 ? COL.clothR : COL.clothB), .3, { at: p, ry: -p[2] + HPI * p[3] }); }
+    { const p = beside(B.L * .3, B.L * .7, .8, .3); if (p) drop(T => PROP.signpost(T, rng), .3, { at: p, ry: -p[2] }); }
+    { const p = beside(12, B.L * .6, 1.3, .6); if (p) drop(T => PROP.gibbet(T, rng), .6, { at: p, ry: -p[2] + HPI }); }
   }
-  for (let k = 0; k < 6; k++) { const x = B.lay.cave.x + rng.range(1.8, 7), z = B.zc + rng.sign() * rng.range(1.9, 5); if (free(x, z, .4, .2)) drop(T => PROP.bones(T, rng, rng.int(4, 7)), .5, { at: [x, z], ao: null }); }
-  for (let k = 0; k < 5; k++) drop(T => PROP.bones(T, rng, rng.int(3, 5)), .45, { ao: null });
-  for (let k = 0; k < 3; k++) drop(T => PROP.cairn(T, rng), .5, {});
-  BIOME_DRESS[bio.key]({ B, rng, drop, find, beside, free, at, H, placed, slope });
-  const trees = [];
-  for (const [kind, cnt, h0, h1] of bio.trees) for (let k = 0; k < cnt; k++) { const h = rng.range(h0, h1), p = drop(T => PROP[kind](T, rng, h), kind === 'tree' || kind === 'charred' ? .55 : .8, { far: 1.0, water: kind === 'palm' && k < 6 ? 5.5 : 0 }); if (p && kind === 'tree') trees.push([p, h]); }
-  for (let k = 0; k < bio.webs && k < trees.length; k++) {
-    const [p, h] = trees[k], y = H(p[0], p[1]), a = rng() * TAU; _T.clear();
-    PROP.web(_T, [0, h * .42, 0], [Math.cos(a) * .9, h * .55, Math.sin(a) * .9], [Math.cos(a) * .7, h * .18, Math.sin(a) * .7]);
-    B.put(_T, p[0], p[1], { y, ao: null });
-  }
-  for (let k = 0; k < bio.stumps; k++) drop(T => PROP.stump(T, rng), .4, {});
-  for (let k = 0; k < bio.rocks; k++) { const r = rng() < .2 ? rng.range(.6, 1.25) : rng.range(.16, .5); drop(T => T.rock(r, 0, r * .28, 0, mixC(COL.stoneD, COL.stone, rng())), r * .8, { steep: true, roadMin: .25, ao: [0, r * .6, .6] }); }
-  for (let k = 0; k < bio.tufts; k++) {
-    const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
-    if (B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
-    if (Math.abs(x - B.kx) < 5.4 && z < -11.6) continue;
-    _T.clear(); PROP.tuft(_T, rng); B.put(_T, x, z, { ao: null, s: rng.range(.8, 1.5) });
-  }
-  for (let k = 0; k < 60; k++) {
-    const i = rng.int(16, B.n - 12), side = rng.sign(), d = ROAD_HALF + rng.range(.1, .45), x = B.px[i] - B.tz[i] * side * d, z = B.pz[i] + B.tx[i] * side * d;
-    if (B.dStrAt(x, z) < 2.4) continue;
-    const r = rng.range(.08, .17); _T.clear(); _T.rock(r, 0, r * .3, 0, mixC(COL.roadD, COL.stone, rng())); B.put(_T, x, z, { ao: null });
+  if (!B.custom || B.custom.autoFoliage !== false) {
+    for (const pad of B.pads) {
+      if (rng() < .35) continue;
+      const a = rng() * TAU, x = pad.x + Math.cos(a) * 2.25, z = pad.z + Math.sin(a) * 2.25;
+      if (B.dRoadAt(x, z) < ROAD_HALF + .7 || B.dStrAt(x, z) < 1.8) continue;
+      _T.clear(); PROP.barrel(_T, 0, 0, 0, 1, rng); if (rng() < .6) PROP.barrel(_T, .5, 0, .15, .9, rng); if (rng() < .7) PROP.crate(_T, -.1, 0, .55, .5, rng, rng()); if (rng() < .4) PROP.crate(_T, -.12, .5, .55, .38, rng, rng());
+      B.put(_T, x, z, { ry: rng() * TAU }); placed.push([x, z, .8]);
+    }
+    for (let k = 0; k < 6; k++) { const x = B.lay.cave.x + rng.range(1.8, 7), z = B.zc + rng.sign() * rng.range(1.9, 5); if (free(x, z, .4, .2)) drop(T => PROP.bones(T, rng, rng.int(4, 7)), .5, { at: [x, z], ao: null }); }
+    for (let k = 0, cnt = Math.round(5 * areaMul); k < cnt; k++) drop(T => PROP.bones(T, rng, rng.int(3, 5)), .45, { ao: null });
+    for (let k = 0, cnt = Math.round(3 * areaMul); k < cnt; k++) drop(T => PROP.cairn(T, rng), .5, {});
+    if (BIOME_DRESS[bio.key]) BIOME_DRESS[bio.key]({ B, rng, drop, find, beside, free, at, H, placed, slope });
+    const trees = [];
+    for (const [kind, cnt0, h0, h1] of bio.trees) {
+      const cnt = Math.round(cnt0 * areaMul);
+      for (let k = 0; k < cnt; k++) { const h = rng.range(h0, h1), p = drop(T => PROP[kind](T, rng, h), kind === 'tree' || kind === 'charred' ? .55 : .8, { far: 1.0, water: kind === 'palm' && k < 6 ? 5.5 : 0 }); if (p && kind === 'tree') trees.push([p, h]); }
+    }
+    const nWebs = Math.round(bio.webs * areaMul);
+    for (let k = 0; k < nWebs && k < trees.length; k++) {
+      const [p, h] = trees[k], y = H(p[0], p[1]), a = rng() * TAU; _T.clear();
+      PROP.web(_T, [0, h * .42, 0], [Math.cos(a) * .9, h * .55, Math.sin(a) * .9], [Math.cos(a) * .7, h * .18, Math.sin(a) * .7]);
+      B.put(_T, p[0], p[1], { y, ao: null });
+    }
+    for (let k = 0, cnt = Math.round(bio.stumps * areaMul); k < cnt; k++) drop(T => PROP.stump(T, rng), .4, {});
+    for (let k = 0, cnt = Math.round(bio.rocks * areaMul); k < cnt; k++) { const r = rng() < .2 ? rng.range(.6, 1.25) : rng.range(.16, .5); drop(T => T.rock(r, 0, r * .28, 0, mixC(COL.stoneD, COL.stone, rng())), r * .8, { steep: true, roadMin: .25, ao: [0, r * .6, .6] }); }
+    for (let k = 0, cnt = Math.round(bio.tufts * areaMul); k < cnt; k++) {
+      const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
+      if (B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
+      if (Math.abs(x - B.kx) < 5.4 && z < keepOZ + .75) continue;
+      _T.clear(); PROP.tuft(_T, rng); B.put(_T, x, z, { ao: null, s: rng.range(.8, 1.5) });
+    }
+    for (let k = 0, cnt = Math.round(60 * Math.sqrt(areaMul)); k < cnt; k++) {
+      const i = rng.int(16, B.n - 12), side = rng.sign(), d = ROAD_HALF + rng.range(.1, .45), x = B.px[i] - B.tz[i] * side * d, z = B.pz[i] + B.tx[i] * side * d;
+      if (B.dStrAt(x, z) < 2.4) continue;
+      const r = rng.range(.08, .17); _T.clear(); _T.rock(r, 0, r * .3, 0, mixC(COL.roadD, COL.stone, rng())); B.put(_T, x, z, { ao: null });
+    }
   }
 }

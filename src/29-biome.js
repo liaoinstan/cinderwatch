@@ -2,6 +2,19 @@
 const COL0 = Object.assign({}, COL);
 const BIOMES = [
   {
+    key: 'forest', name: 'Verdant Wilds',
+    col: { stone: 0x6c756d, stoneD: 0x424b44, stoneL: 0x95a096, earth: 0x4c4030, earthD: 0x2e261d, grass: 0x3b6236, grassD: 0x264424, moss: 0x4c7838, road: 0x7c7566, roadD: 0x565045, mud: 0x362c22, bark: 0x36271d, tuftA: 0x467436, tuftB: 0x789c48, leaf: 0x244e28, leafL: 0x467838 },
+    strata: [0x6d7468, 0x3a423a, 0x584c3c, 0x7b8578, 0x4c4032, 0x455246, 0x8d9688, 0x38342c],
+    hemi: [0x5e9684, 0x1b2419, 1.16], moon: [0xb8dcf4, 1.48], fill: [0x3d7c64, .32], moonPos: [15, 44, -34],
+    clear: [.003, .0065, .008], mistAmb: [.04, .095, .085], mist: [-.25, .48, .72, .1], sky: [.014, .038, .042], lift: [.009, .018, .022], sat: .96, expo: .98, sprAmb: [.05, .085, .075],
+    cover: [.55, .72, .85, .45], coverCol: [.11, .21, .08], coverP: [.88, .35, .3, 0],
+    wat: [0, 1.1, 1.1, 0], watA: [.01, .036, .034], watB: [.22, .38, .36], fall: [0, 1, .95, 0], fallA: [.018, .045, .042], fallB: [.22, .34, .34], spray: 'water',
+    relief: [1.55, .45, .95, 0], puddles: 9, ponds: 2, sway: .95, wind: .85,
+    wx: { n: [.06, .08], velA: [.08, .03, .06], swayA: [1.4, .5], sizeA: [.045, .08], colA: [1.4, 2.0, .55, 0], alA: [.95, 1.4, 0], yA: [.3, 3.8], velB: [.42, -.28, .22], swayB: [.75, .85], sizeB: [.035, .065], colB: [.55, .82, .45, 1], alB: [.55, 0, .15], yB: [-1, 10], amb: [.1, .2, .16] },
+    mobs: { wolf: 1.8, spider: 1.8, ghoul: 1.4, drummer: 1.3, brood: 1.4 }, early: { wolf: 2, spider: 2, drummer: 5 }, boss: ['ogre', 'giant'], tints: { wisp: [.65, 1.45, .75] }, wispHex: 0x88ffb0,
+    trees: [['pine', 14, 3.0, 5.6], ['tree', 11, 2.8, 4.8], ['willow', 4, 3.0, 4.4]], stumps: 8, rocks: 56, tufts: 360, webs: 3,
+  },
+  {
     key: 'ashen', name: 'Ashen Pass', col: {},
     strata: [0x8f8474, 0x3c3f4c, 0x66564a, 0x767a86, 0x70503f, 0x4c4f5c, 0x9a8e7c, 0x55483e],
     hemi: [0x6d83bd, 0x1c1f2a, 1.15], moon: [0xa9c0f6, 1.55], fill: [0x4a5f96, .3], moonPos: [14, 44, -34],
@@ -68,6 +81,7 @@ const BIOMES = [
 ];
 const BIOME = { start: 0 };
 function biomeFor(index) { return BIOMES[((BIOME.start + index) % BIOMES.length + BIOMES.length) % BIOMES.length]; }
+function biomeByKey(key) { return BIOMES.find(b => b.key === key) || BIOMES[0]; }
 function applyBiomePalette(b) { Object.assign(COL, COL0); for (const k in b.col) COL[k] = C(b.col[k]); }
 
 const LOOK = { cur: null, to: null, bio: null };

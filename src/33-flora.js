@@ -126,6 +126,22 @@ Object.assign(PROP, {
 });
 
 const BIOME_DRESS = {
+  forest(X) {
+    const { B, rng, drop } = X, sc = (BH / 18) * (BH / 18);
+    for (let k = 0, n = Math.round(28 * sc); k < n; k++) {
+      const u = rng.int(2, B.SP.length - 2), a = B.SP[u - 1], b = B.SP[u + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, off = rng.sign() * rng.range(.95, 1.85), x = B.SP[u][0] - dz / l * off, z = B.SP[u][1] + dx / l * off;
+      if (Math.abs(x) > BH - .8 || Math.abs(z) > BH - .8 || B.dRoadAt(x, z) < ROAD_HALF + .9) continue;
+      X.at(x, z, T => PROP.reeds(T, rng), 0);
+    }
+    for (const q of B.ponds) {
+      for (let k = 0; k < 8; k++) { const a = rng() * TAU, d = q.r * rng.range(.78, 1.2); X.at(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, T => PROP.reeds(T, rng), 0); }
+      for (let k = 0; k < 4; k++) { const a = rng() * TAU, d = q.r * rng.range(0, .55), T = new Soup(); PROP.lily(T, rng); B.put(T, q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, { y: q.y + .012, ao: null }); }
+    }
+    const sh = [];
+    for (let k = 0, n = Math.round(14 * sc); k < n; k++) { const p = drop(T => PROP.shroom(T, rng), .35, { ao: null }); if (p) sh.push(p); }
+    for (let k = 0; k < Math.min(2, sh.length); k++) B.env.push({ x: sh[k][0], y: X.H(sh[k][0], sh[k][1]) + .7, z: sh[k][1], c: 0x62f0a8, I: 5, d: 6.5 });
+    for (let k = 0, n = Math.round(6 * sc); k < n; k++) drop(T => PROP.log(T, rng), .9, { far: 1.2 });
+  },
   ashen(X) { for (let k = 0; k < 3; k++) X.drop(T => PROP.log(T, X.rng), .9, { far: 1.2 }); },
   frost(X) {
     const { B, rng, drop } = X, snow = B.bio.coverCol;

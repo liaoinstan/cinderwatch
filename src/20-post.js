@@ -30,7 +30,7 @@ function initRenderer() {
   r.setClearColor(new THREE.Color(0.0035, 0.005, 0.011), 1);
   r.info.autoReset = false;
   R.scene = new THREE.Scene();
-  R.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 220);
+  R.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 280);
   R.scene.add(R.cam);
   for (let i = 0; i < R.NL; i++) { R.lightPos.push(new THREE.Vector3()); R.lightCol.push(new THREE.Vector3()); }
 

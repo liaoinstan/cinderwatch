@@ -11,6 +11,7 @@ const I18N = (() => {
     zh: {
       meta: { code: 'zh', name: '简体中文', btn: '中', nextTip: '选择语言 (L)' },
       biomes: {
+        forest: '幽林边陲',
         ashen: '灰烬山口',
         frost: '霜落雪谷',
         fen: '黑水泥沼',
@@ -122,6 +123,7 @@ const I18N = (() => {
     en: {
       meta: { code: 'en', name: 'English', btn: 'EN', nextTip: 'Language (L)' },
       biomes: {
+        forest: 'Verdant Wilds',
         ashen: 'Ashen Pass',
         frost: 'Frostfall',
         fen: 'Mirefen',
@@ -232,7 +234,7 @@ const I18N = (() => {
 
     'zh-TW': {
       meta: { code: 'zh-TW', name: '繁體中文', btn: '繁', nextTip: '選擇語言 (L)' },
-      biomes: { ashen: '灰燼山口', frost: '霜落雪谷', fen: '黑水泥沼', ember: '餘燼裂谷', dunes: '暮色沙原' },
+      biomes: { forest: '幽林邊陲', ashen: '灰燼山口', frost: '霜落雪谷', fen: '黑水泥沼', ember: '餘燼裂谷', dunes: '暮色沙原' },
       towers: {
         archer: { name: '箭塔', short: '弓箭手', desc: ['發射高速火箭。', '可攻擊空中與地面目標。'] },
         bombard: { name: '重砲塔', short: '重砲', desc: ['發射範圍爆炸砲彈。', '僅限攻擊地面目標。'] },
@@ -292,7 +294,7 @@ const I18N = (() => {
 
     ja: {
       meta: { code: 'ja', name: '日本語', btn: '日', nextTip: '言語を選択 (L)' },
-      biomes: { ashen: '灰燼の峠', frost: '霜降る谷', fen: '黒泥の沼地', ember: '残り火の裂け目', dunes: '黄昏の砂原' },
+      biomes: { forest: '深緑の辺境', ashen: '灰燼の峠', frost: '霜降る谷', fen: '黒泥の沼地', ember: '残り火の裂け目', dunes: '黄昏の砂原' },
       towers: {
         archer: { name: '弓兵塔', short: '弓兵', desc: ['高速の火矢を放つ。', '飛行・地上の両方を攻撃可能。'] },
         bombard: { name: '砲撃塔', short: '大砲', desc: ['範囲爆発する砲弾を放つ。', '地上目標のみ攻撃可能。'] },
@@ -352,7 +354,7 @@ const I18N = (() => {
 
     ko: {
       meta: { code: 'ko', name: '한국어', btn: '한', nextTip: '언어 선택 (L)' },
-      biomes: { ashen: '잿빛 고개', frost: '서리 골짜기', fen: '검은 늪지', ember: '잉걸불 협곡', dunes: '황혼 사막' },
+      biomes: { forest: '신록의 변방', ashen: '잿빛 고개', frost: '서리 골짜기', fen: '검은 늪지', ember: '잉걸불 협곡', dunes: '황혼 사막' },
       towers: {
         archer: { name: '궁수 탑', short: '궁수', desc: ['빠른 불화살을 발사합니다.', '공중 및 지상 공격 가능.'] },
         bombard: { name: '포격 탑', short: '대포', desc: ['폭발하는 포탄을 발사합니다.', '지상 적만 공격 가능.'] },
@@ -412,7 +414,7 @@ const I18N = (() => {
 
     es: {
       meta: { code: 'es', name: 'Español', btn: 'ES', nextTip: 'Idioma (L)' },
-      biomes: { ashen: 'Paso Ceniza', frost: 'Valle Helado', fen: 'Ciénaga Negra', ember: 'Cráter Brasa', dunes: 'Meseta Ocaso' },
+      biomes: { forest: 'Bosque Fronterizo', ashen: 'Paso Ceniza', frost: 'Valle Helado', fen: 'Ciénaga Negra', ember: 'Cráter Brasa', dunes: 'Meseta Ocaso' },
       towers: {
         archer: { name: 'Torre arquera', short: 'Arqueros', desc: ['Flechas ígneas rápidas.', 'Ataca tierra y aire.'] },
         bombard: { name: 'Bombarda', short: 'Bombarda', desc: ['Proyectiles explosivos.', 'Solo objetivos terrestres.'] },
@@ -472,7 +474,7 @@ const I18N = (() => {
 
     fr: {
       meta: { code: 'fr', name: 'Français', btn: 'FR', nextTip: 'Langue (L)' },
-      biomes: { ashen: 'Col Cendreux', frost: 'Val Givré', fen: 'Marais Noir', ember: 'Cratère Braise', dunes: 'Dunes Crépuscule' },
+      biomes: { forest: 'Sylve Frontalière', ashen: 'Col Cendreux', frost: 'Val Givré', fen: 'Marais Noir', ember: 'Cratère Braise', dunes: 'Dunes Crépuscule' },
       towers: {
         archer: { name: 'Tour d’archers', short: 'Archers', desc: ['Flèches enflammées rapides.', 'Touche air et sol.'] },
         bombard: { name: 'Bombarde', short: 'Bombarde', desc: ['Obus explosifs lents.', 'Cibles au sol uniquement.'] },
@@ -532,7 +534,7 @@ const I18N = (() => {
 
     de: {
       meta: { code: 'de', name: 'Deutsch', btn: 'DE', nextTip: 'Sprache (L)' },
-      biomes: { ashen: 'Aschenpass', frost: 'Frosttal', fen: 'Schwarzmoor', ember: 'Glutkrater', dunes: 'Dämmerdüne' },
+      biomes: { forest: 'Grenzwald', ashen: 'Aschenpass', frost: 'Frosttal', fen: 'Schwarzmoor', ember: 'Glutkrater', dunes: 'Dämmerdüne' },
       towers: {
         archer: { name: 'Bogenturm', short: 'Schützen', desc: ['Schnelle Feuerpfeile.', 'Trifft Boden und Luft.'] },
         bombard: { name: 'Bombarde', short: 'Bombarde', desc: ['Explosive Geschosse.', 'Nur Bodenziele.'] },
@@ -592,7 +594,7 @@ const I18N = (() => {
 
     ru: {
       meta: { code: 'ru', name: 'Русский', btn: 'RU', nextTip: 'Язык (L)' },
-      biomes: { ashen: 'Пепельный перевал', frost: 'Морозная лощина', fen: 'Чёрная топь', ember: 'Тлеющий кратер', dunes: 'Сумеречные дюны' },
+      biomes: { forest: 'Пограничный лес', ashen: 'Пепельный перевал', frost: 'Морозная лощина', fen: 'Чёрная топь', ember: 'Тлеющий кратер', dunes: 'Сумеречные дюны' },
       towers: {
         archer: { name: 'Башня лучников', short: 'Лучники', desc: ['Быстрые огненные стрелы.', 'Бьёт по земле и воздуху.'] },
         bombard: { name: 'Бомбарда', short: 'Бомбарда', desc: ['Разрывные ядра.', 'Только наземные цели.'] },

@@ -12,15 +12,16 @@ function applyCamera() {
   R.sub.set((u - us) / R.px, (v - vs) / R.px);
   R.ditherOfs.set(((Math.round(us / R.px) % 8) + 8) % 8, ((Math.round(vs / R.px) % 8) + 8) % 8);
   _ct.addScaledVector(_cr, us - u).addScaledVector(_cu, vs - v);
-  cam.left = -vh * aspect / 2; cam.right = vh * aspect / 2; cam.top = vh / 2; cam.bottom = -vh / 2; cam.near = 1; cam.far = 210;
+  cam.left = -vh * aspect / 2; cam.right = vh * aspect / 2; cam.top = vh / 2; cam.bottom = -vh / 2; cam.near = 1; cam.far = 280;
   cam.position.copy(_ct).addScaledVector(_cd, CAM.dist); cam.up.set(0, 1, 0); cam.lookAt(_ct);
   cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   R.focusZ = CAM.dist;
-  R.dofD = (BH * sy * 1.4142 - _ct.x) * _cd.x - _ct.y * _cd.y + (BH * cy * 1.4142 - _ct.z) * _cd.z;
+  const curBH = G.B && G.B.bh ? G.B.bh : BH;
+  R.dofD = (curBH * sy * 1.4142 - _ct.x) * _cd.x - _ct.y * _cd.y + (curBH * cy * 1.4142 - _ct.z) * _cd.z;
   if (typeof WX !== 'undefined' && WX.u && WX.u.uCam) WX.u.uCam.value.set(CAM.x, CAM.z, Math.max(48, (R.viewW || 40) * 1.25));
 }
 function updateCamera(dt) {
-  const B = G.B; let wx = 0, wz = 0, ws = 7, boss = false;
+  const B = G.B, curBH = B && B.bh ? B.bh : 18; let wx = 0, wz = 0, ws = 7, boss = false;
   if (G.phase === 'play' || G.phase === 'defeat') {
     for (const m of G.mons) {
       if (m.dead || (!m.vis && !m.fly)) continue;
@@ -29,7 +30,7 @@ function updateCamera(dt) {
     }
     for (const t of G.towers) if (t.recent > 5) { const w = Math.min(4, t.recent / 20); wx += t.x * w; wz += t.z * w; ws += w; }
   }
-  let tx = wx / ws, tz = wz / ws; const l = Math.hypot(tx, tz), lim = lerp(10.5, 6.5, smooth(.62, 1.15, CAM.aspect)); if (l > lim) { tx *= lim / l; tz *= lim / l; }
+  let tx = wx / ws, tz = wz / ws; const l = Math.hypot(tx, tz), lim = lerp(10.5, 6.5, smooth(.62, 1.15, CAM.aspect)) + Math.max(0, curBH - 18) * .88; if (l > lim) { tx *= lim / l; tz *= lim / l; }
   const away = G.phase === 'clear' || G.phase === 'crumble' || G.phase === 'rise';
   if (away) { tx = 0; tz = 0; }
   CAM.fx = damp(CAM.fx, tx, .9, dt); CAM.fz = damp(CAM.fz, tz, .9, dt);
@@ -41,7 +42,8 @@ function updateCamera(dt) {
     CAM.x = CAM.sx; CAM.z = CAM.sz;
     CAM.yaw = angDamp(CAM.yaw, PI / 4, 2.5, dt);
     CAM.elev = damp(CAM.elev, 38 * PI / 180, 2.5, dt);
-    const zt = away ? .62 : (G.phase === 'defeat' ? .92 : (boss ? 1.14 : 1));
+    const baseZoom = curBH > 18 ? clamp(18 / curBH * 1.18, .68, 1) : 1;
+    const zt = away ? .62 * baseZoom : (G.phase === 'defeat' ? .92 * baseZoom : (boss ? 1.14 * baseZoom : baseZoom));
     CAM.zoom = damp(CAM.zoom, zt, zt < CAM.zoom ? 1.1 : .7, dt);
   }
   CAM.y = damp(CAM.y, away ? -2.2 : .4, 1, dt);
@@ -49,11 +51,12 @@ function updateCamera(dt) {
 }
 
 function camGrab() { if (!CAM.man) { CAM.man = true; CAM.mx = CAM.x; CAM.mz = CAM.z; CAM.mzoom = CAM.zoom; } }
-function camZoomMin() { return Math.min(1, CAM.base * CAM.aspect / 56, CAM.base / 46); }
+function camZoomMin() { const sc = (G.B && G.B.bh ? G.B.bh : 18) / 18; return Math.min(1, CAM.base * CAM.aspect / (56 * sc), CAM.base / (46 * sc)); }
 function camPan(dx, dy) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
+  const lim = (G.B && G.B.bh ? G.B.bh : 18) - 1;
   camGrab(); const upp = CAM.base * CAM.aspect / CAM.mzoom / R.dw, se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), du = dx * upp, dv = -dy * upp;
-  CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, -17, 17); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, -17, 17);
+  CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, -lim, lim); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, -lim, lim);
 }
 function camOrbit(dyaw, delev) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
@@ -63,9 +66,10 @@ function camOrbit(dyaw, delev) {
 }
 function camZoomAt(f, px, py) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
+  const lim = (G.B && G.B.bh ? G.B.bh : 18) - 1;
   camGrab(); const z0 = CAM.mzoom, z1 = clamp(z0 * f, camZoomMin(), 3), k = 1 - z0 / z1, upp = CAM.base * CAM.aspect / z0 / R.dw;
   const a = (px - R.dw / 2) * upp * k, b = -(py - R.dh / 2) * upp * k / Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
-  CAM.mx = clamp(CAM.mx + cy * a - sy * b, -17, 17); CAM.mz = clamp(CAM.mz - sy * a - cy * b, -17, 17); CAM.mzoom = z1;
+  CAM.mx = clamp(CAM.mx + cy * a - sy * b, -lim, lim); CAM.mz = clamp(CAM.mz - sy * a - cy * b, -lim, lim); CAM.mzoom = z1;
 }
 function camReset() { CAM.man = false; CAM.za = null; }
 function camZoomTo(z, px, py, rate) { CAM.za = { to: clamp(z, camZoomMin(), 3), px: px === undefined ? R.dw / 2 : px, py: py === undefined ? R.dh / 2 : py, rate }; }
@@ -206,7 +210,7 @@ function boot() {
   G.boardSeed = HASH.seed ? +HASH.seed : 1 + Math.floor(Math.random() * 9000);
   G.boardIndex = +(HASH.board || 0); G.level = +(HASH.level || 0);
   { const bi = HASH.biome === undefined ? -1 : BIOMES.findIndex(b => b.key === HASH.biome || b.name.toLowerCase() === String(HASH.biome).toLowerCase()); BIOME.start = (bi >= 0 ? bi : HASH.biome !== undefined && isFinite(+HASH.biome) ? +HASH.biome : HASH.seed ? 0 : Math.floor(Math.random() * BIOMES.length)) - G.boardIndex; }
-  const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++);
+  const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, mapForLevel(G.level));
   R.scene.add(B.group); activateBoard(B, true);
   beginBattle(true);
   window.addEventListener('resize', resizeRenderer);

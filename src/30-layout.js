@@ -1,5 +1,16 @@
 
-const BH = 18, CHUNK = 6, NCH = 6, CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
+let BH = 18, CHUNK = 6, NCH = 6;
+const CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
+const CUSTOM_MAPS = [], CUSTOM_MAP_BY_ID = {};
+function setBoardScale(bh = 18, chunk = 6) {
+  CHUNK = Math.max(4, Math.round(chunk / CELL) * CELL);
+  NCH = Math.max(4, Math.round(2 * bh / CHUNK));
+  BH = CHUNK * NCH / 2;
+}
+function registerMap(def) {
+  CUSTOM_MAPS.push(def);
+  if (def && def.id) CUSTOM_MAP_BY_ID[def.id] = def;
+}
 
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
@@ -192,5 +203,49 @@ function genLayout(seed) {
   return {
     seed, pts: road.poly, L: road.L, cave: { x: -14.6, z: road.zc }, gate: { x: road.kx, z: -11.4 }, kx: road.kx,
     stream: stream.pts, cross: stream.cross, streamFront: stream.front, pads, mirrored: false,
+  };
+}
+
+function compileCustomMap(def) {
+  setBoardScale(def.bh || 18, def.chunk || 6);
+  const kx = def.keepX !== undefined ? def.keepX : 4.5;
+  const gateZ = def.gateZ !== undefined ? def.gateZ : -BH + 6.6;
+  const caveX = def.caveX !== undefined ? def.caveX : -BH + 3.4;
+  const zc = def.caveZ !== undefined ? def.caveZ : def.road[0][1];
+  let poly = relax(catmull(def.road, PATH_STEP), def.roadRelax === undefined ? 6 : def.roadRelax);
+  poly = resample(poly, PATH_STEP);
+  poly[poly.length - 1] = [kx, gateZ];
+  const n = poly.length, L = (n - 1) * PATH_STEP;
+  const sp = resample(catmull(def.stream, 0.5), 0.5);
+  let cross = null;
+  for (let i = 0; i < sp.length - 1 && !cross; i++) {
+    for (let j = 0; j < n - 1; j++) {
+      const tt = segInter(sp[i], sp[i + 1], poly[j], poly[j + 1]);
+      if (tt >= 0) {
+        const sa = Math.atan2(sp[i + 1][1] - sp[i][1], sp[i + 1][0] - sp[i][0]), ra = Math.atan2(poly[j + 1][1] - poly[j][1], poly[j + 1][0] - poly[j][0]);
+        let rel = Math.abs(angDiff(sa, ra)); if (rel > HPI) rel = PI - rel;
+        cross = { i, j, s: j * PATH_STEP, x: sp[i][0] + (sp[i + 1][0] - sp[i][0]) * tt, z: sp[i][1] + (sp[i + 1][1] - sp[i][1]) * tt, rel, ra };
+        break;
+      }
+    }
+  }
+  if (!cross) {
+    let best = 1e9, bi = 0, bj = 0;
+    for (let i = 0; i < sp.length; i++) for (let j = 0; j < n; j++) { const d = dist2(sp[i][0], sp[i][1], poly[j][0], poly[j][1]); if (d < best) { best = d; bi = i; bj = j; } }
+    cross = { i: bi, j: bj, s: bj * PATH_STEP, x: poly[bj][0], z: poly[bj][1], rel: HPI, ra: 0 };
+  }
+  const pads = (def.pads || []).map(raw => {
+    const x = Array.isArray(raw) ? raw[0] : raw.x, z = Array.isArray(raw) ? raw[1] : raw.z;
+    let best = 1e9, bi = 0;
+    for (let j = 0; j < n; j++) { const d = dist2(x, z, poly[j][0], poly[j][1]); if (d < best) { best = d; bi = j; } }
+    const a = poly[Math.max(0, bi - 1)], b = poly[Math.min(n - 1, bi + 1)], tx = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(tx, tz) || 1;
+    const s = clamp(bi * PATH_STEP + ((x - poly[bi][0]) * tx + (z - poly[bi][1]) * tz) / tl, 1, L - 1);
+    let cov = 0; for (let j = 0; j < n; j++) if (dist2(x, z, poly[j][0], poly[j][1]) < 36) cov += PATH_STEP;
+    return { x, z, s, side: 1, cov };
+  });
+  pads.sort((p, q) => p.s - q.s);
+  return {
+    custom: def, seed: def.foliageSeed || 1024, pts: poly, L, cave: { x: caveX, z: zc }, gate: { x: kx, z: gateZ }, kx,
+    stream: sp, cross, streamFront: true, pads, mirrored: false,
   };
 }
