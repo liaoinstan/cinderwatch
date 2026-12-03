@@ -40,7 +40,7 @@ def three_classic():
     return out
 
 
-def game():
+def game(extra_sources=()):
     src_root = os.path.join(ROOT, 'src')
     engine_files = sorted(glob.glob(os.path.join(src_root, 'engine', '*.js')))
     boot_file = os.path.join(src_root, 'engine', '90-main.js')
@@ -54,6 +54,7 @@ def game():
         ('stages',),
     ):
         ordered.extend(sorted(glob.glob(os.path.join(src_root, *group, '*.js'))))
+    ordered.extend(extra_sources)  # Optional fixtures for a separate benchmark build.
     if os.path.exists(boot_file):
         ordered.append(boot_file)
     parts = [open(p, encoding='utf-8').read() for p in ordered]

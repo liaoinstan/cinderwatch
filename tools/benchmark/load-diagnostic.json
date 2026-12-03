@@ -1,0 +1,140 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "seed": 4,
+  "dt": 0.016666666666666666,
+  "warmup": 24,
+  "frames": 120,
+  "runs": [
+    {
+      "buildMs": 3732.2999999998137,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3732.2999999998137,
+        "activeMs": 3732.2999999998137,
+        "maxSliceMs": 3732.2999999998137,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 41.700000000186265,
+        "scatter": 1173.5999999996275,
+        "finalize": 615.0000000018626
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    },
+    {
+      "buildMs": 3826,
+      "load": {
+        "mode": "batched",
+        "wallMs": 3826,
+        "activeMs": 3774.5000000046566,
+        "maxSliceMs": 165.80000000074506,
+        "slices": 295,
+        "over50": 4,
+        "slowest": [
+          {
+            "batch": 274,
+            "ms": 165.80000000074506,
+            "op": "地块几何缓冲与包围体",
+            "opMs": 161.5
+          },
+          {
+            "batch": 20,
+            "ms": 130,
+            "op": "路网",
+            "opMs": 130
+          },
+          {
+            "batch": 21,
+            "ms": 122.40000000037253,
+            "op": "地形精度分区",
+            "opMs": 122.40000000037253
+          },
+          {
+            "batch": 151,
+            "ms": 62.799999999813735,
+            "op": "拼接单位路线",
+            "opMs": 28.59999999962747
+          },
+          {
+            "batch": 249,
+            "ms": 41,
+            "op": "蛛网、树桩与碎石",
+            "opMs": 34.700000000186265
+          }
+        ]
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 25.299999999813735,
+        "scatter": 1153.6999999973923,
+        "finalize": 728.5000000046566
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    }
+  ],
+  "browser": "Chrome/158.0.8127.108"
+}

@@ -1,0 +1,91 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "seed": 4,
+  "dt": 0.016666666666666666,
+  "warmup": 24,
+  "frames": 120,
+  "runs": [
+    {
+      "map": "stonebound_forest",
+      "mirrored": false,
+      "halfExtent": 58,
+      "size": 16,
+      "side": 8,
+      "chunks": 64,
+      "geometry": {
+        "vertices": 1354836,
+        "positionHash": "475a9255",
+        "attributeHashes": {
+          "position": "475a9255",
+          "normal": "bca64a06",
+          "color": "249dc30",
+          "uv": "26b3ec8a",
+          "aSurf": "ee7ca15a"
+        },
+        "occlusionHash": "a929fb83",
+        "routes": [
+          254,
+          280,
+          167,
+          287
+        ],
+        "pads": 22
+      }
+    },
+    {
+      "map": "bench20",
+      "mirrored": false,
+      "halfExtent": 184,
+      "size": 16,
+      "side": 24,
+      "chunks": 576,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "df195262",
+        "attributeHashes": {
+          "position": "df195262",
+          "normal": "cf218df8",
+          "color": "9834d2c5",
+          "uv": "a8fdf93a",
+          "aSurf": "42064b8e"
+        },
+        "occlusionHash": "11d07b94",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    },
+    {
+      "map": "random",
+      "mirrored": true,
+      "halfExtent": 34,
+      "size": 16,
+      "side": 6,
+      "chunks": 36,
+      "geometry": {
+        "vertices": 540708,
+        "positionHash": "a107b632",
+        "attributeHashes": {
+          "position": "a107b632",
+          "normal": "4b9406f",
+          "color": "54f6e439",
+          "uv": "71b19c",
+          "aSurf": "289980de"
+        },
+        "occlusionHash": "c2759109",
+        "routes": [
+          216
+        ],
+        "pads": 11
+      }
+    }
+  ],
+  "browser": "Chrome/158.0.8127.108"
+}

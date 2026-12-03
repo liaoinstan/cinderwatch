@@ -40,8 +40,11 @@ const UI = (() => {
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
-    window.addEventListener('mousedown', e => { if (e.button === 2 || e.button === 1) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
-    window.addEventListener('pointerdown', e => {
+    // The HUD is painted over the canvas (pointer-events:none). Native DOM controls
+    // outside the canvas must keep their normal pointerdown/focus behavior.
+    const surface = R.canvas;
+    surface.addEventListener('mousedown', e => { if (e.button === 2 || e.button === 1) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
+    surface.addEventListener('pointerdown', e => {
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
       U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, btn: e.button });
       audioGesture();
@@ -57,6 +60,8 @@ const UI = (() => {
       const [x, y] = pos(e), p = U.ptrs.get(e.pointerId);
       if (e.pointerType === 'mouse' || p) { U.mx = x; U.my = y; U.inside = true; U.moved = 0; U.gp.active = false; }
       if (!p) return;
+      // A mouseup can be lost outside the window. Hover must never resume a drag.
+      if (e.pointerType === 'mouse' && e.buttons === 0) { finishPointer(e, false); return; }
       const g = U.gest;
       if (g && g.mode === 'orbit') {
         const dpr = D();
@@ -71,13 +76,15 @@ const UI = (() => {
       if (g && g.mode === 'pan') camPan(x - p.x, y - p.y);
       p.x = x; p.y = y;
     });
-    const up = e => {
+    const finishPointer = (e, allowTap) => {
       const p = U.ptrs.get(e.pointerId); if (!p) return; U.ptrs.delete(e.pointerId); audioGesture(); U.keepAwake();
       const g = U.gest;
-      if (U.ptrs.size === 0) { if (g && g.mode === 'tap' && e.type === 'pointerup') onTap(p.x, p.y, g.btn); U.gest = null; U.press = null; if (U.touch) U.inside = false; }
+      if (U.ptrs.size === 0) { if (g && g.mode === 'tap' && allowTap) onTap(p.x, p.y, g.btn); U.gest = null; U.press = null; if (U.touch) U.inside = false; }
       else if (g && g.mode === 'pinch') U.gest = { mode: 'pan' };
     };
-    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    // Finish a canvas gesture even when released over a control that stops bubbling.
+    window.addEventListener('pointerup', e => finishPointer(e, e.target === surface), true);
+    window.addEventListener('pointercancel', e => finishPointer(e, false), true);
     window.addEventListener('pointerleave', () => { if (!U.ptrs.size) U.inside = false; });
     document.addEventListener('mouseleave', () => { if (!U.ptrs.size) U.inside = false; });
     window.addEventListener('wheel', e => { const [x, y] = pos(e), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; camZoomTo(camZoomNow() * Math.exp(-clamp(d, -160, 160) * (e.ctrlKey ? .012 : .0024)), x, y, 16); e.preventDefault(); }, { passive: false });
@@ -97,7 +104,7 @@ const UI = (() => {
     } catch (e) {}
     window.addEventListener('keyup', e => { U.keys.delete(e.code); });
     window.addEventListener('blur', () => U.keys.clear());
-    window.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
+    surface.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
     window.addEventListener('keydown', e => {
       if ((PAN[e.code] || ROT[e.code]) && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;

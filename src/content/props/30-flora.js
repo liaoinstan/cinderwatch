@@ -128,7 +128,7 @@ registerProps({
   },
 });
 
-function scatterProps(B) {
+function* scatterProps(B) {
   const rng = B.rng, placed = [], H = B.heightAt;
   const P_CELL = 4, P_MASK = 63, _pHead = new Int32Array(4096).fill(-1), _pNext = [];
   let _pSynced = 0, _maxPRad = 3.5;
@@ -195,6 +195,7 @@ function scatterProps(B) {
   };
   if (B.custom && B.custom.props) {
     for (const it of B.custom.props) {
+      yield '建筑';
       const x = it.x, z = it.z, ry = it.ry || 0, s = it.s;
       if (it.kind === 'graveyard') { putGraveyard(x, z, ry); continue; }
       _T.clear();
@@ -249,12 +250,16 @@ function scatterProps(B) {
     }
     for (let k = 0, cnt = Math.round(5 * areaMul); k < cnt; k++) drop(T => PROP.bones(T, rng, rng.int(3, 5)), .45, { ao: null });
     for (let k = 0, cnt = Math.round(3 * areaMul); k < cnt; k++) drop(T => PROP.cairn(T, rng), .5, {});
-    if (BIOME_DRESS[bio.key]) BIOME_DRESS[bio.key]({ B, rng, drop, find, beside, free, at, H, placed, slope });
+    if (BIOME_DRESS[bio.key]) {
+      const steps = BIOME_DRESS[bio.key]({ B, rng, drop, find, beside, free, at, H, placed, slope });
+      if (steps && typeof steps.next === 'function') yield* steps;
+    }
     const trees = [];
     for (const [kind, cnt0, h0, h1] of bio.trees) {
       const cnt = Math.round(cnt0 * areaMul);
-      for (let k = 0; k < cnt; k++) { const h = rng.range(h0, h1), p = drop(T => PROP[kind](T, rng, h), kind === 'tree' || kind === 'charred' ? .55 : .8, { far: 1.0, water: kind === 'palm' && k < 6 ? 5.5 : 0 }); if (p && kind === 'tree') trees.push([p, h]); }
+      for (let k = 0; k < cnt; k++) { yield '林木'; const h = rng.range(h0, h1), p = drop(T => PROP[kind](T, rng, h), kind === 'tree' || kind === 'charred' ? .55 : .8, { far: 1.0, water: kind === 'palm' && k < 6 ? 5.5 : 0 }); if (p && kind === 'tree') trees.push([p, h]); }
     }
+    yield {op:'蛛网、树桩与碎石'};
     const nWebs = Math.round(bio.webs * areaMul);
     for (let k = 0; k < nWebs && k < trees.length; k++) {
       const [p, h] = trees[k], y = H(p[0], p[1]), a = rng() * TAU; _T.clear();
@@ -264,6 +269,7 @@ function scatterProps(B) {
     for (let k = 0, cnt = Math.round(bio.stumps * areaMul); k < cnt; k++) drop(T => PROP.stump(T, rng), .4, {});
     for (let k = 0, cnt = Math.round(bio.rocks * areaMul); k < cnt; k++) { const r = rng() < .2 ? rng.range(.6, 1.25) : rng.range(.16, .5); drop(T => T.rock(r, 0, r * .28, 0, mixC(COL.stoneD, COL.stone, rng())), r * .8, { steep: true, roadMin: .25, ao: [0, r * .6, .6] }); }
     for (let k = 0, cnt = Math.round(bio.tufts * areaMul); k < cnt; k++) {
+      if (!(k % 8)) yield '植被';
       const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
       if (B.playSdfAt(x, z) > -.4 || B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
       if (Math.abs(x - B.kx) < 5.4 && z < keepOZ + .75) continue;
@@ -279,6 +285,7 @@ function scatterProps(B) {
   }
 
   // ── 海岸浅滩芦苇与礁石点缀（当关卡配有 seas 大水域时自动沿着浅岸布置） ──
+  yield {op:'浅滩与外围植被'};
   if (B.hasSea) {
     const wbh = B.wbh || BH;
     for (let k = 0, n = Math.round(52 * Math.sqrt(areaMul)); k < n; k++) {

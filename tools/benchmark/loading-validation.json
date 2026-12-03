@@ -1,0 +1,189 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "seed": 4,
+  "dt": 0.016666666666666666,
+  "warmup": 24,
+  "frames": 120,
+  "runs": [
+    {
+      "buildMs": 4574.4000000003725,
+      "load": {
+        "mode": "batched",
+        "wallMs": 4574.4000000003725,
+        "activeMs": 4499.000000003725,
+        "maxSliceMs": 193.80000000074506,
+        "slices": 338,
+        "over50": 4,
+        "slowest": [
+          {
+            "batch": 26,
+            "ms": 193.80000000074506,
+            "op": "地形粗网格高度采样",
+            "opMs": 189
+          },
+          {
+            "batch": 24,
+            "ms": 123.40000000037253,
+            "op": "溪流距离场",
+            "opMs": 54.299999999813735
+          },
+          {
+            "batch": 177,
+            "ms": 70.5,
+            "op": "拼接单位路线",
+            "opMs": 33.5
+          },
+          {
+            "batch": 289,
+            "ms": 54.299999999813735,
+            "op": "浅滩与外围植被",
+            "opMs": 46
+          },
+          {
+            "batch": 287,
+            "ms": 43.200000000186265,
+            "op": "蛛网、树桩与碎石",
+            "opMs": 35.39999999944121
+          }
+        ]
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 33.5,
+        "scatter": 1370.8999999910593,
+        "finalize": 670.0000000037253
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "attributeHashes": {
+          "position": "904c5959",
+          "normal": "f8029428",
+          "color": "dbfced81",
+          "uv": "5bb44236",
+          "aSurf": "9f4b12d6"
+        },
+        "occlusionHash": "11d07b94",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    },
+    {
+      "buildMs": 5035.300000000745,
+      "load": {
+        "mode": "tuned",
+        "wallMs": 5035.300000000745,
+        "activeMs": 4938.799999998882,
+        "maxSliceMs": 189.40000000037253,
+        "slices": 461,
+        "over50": 4,
+        "slowest": [
+          {
+            "batch": 450,
+            "ms": 189.40000000037253,
+            "op": "打包网格属性 aSurf",
+            "opMs": 188.6000000005588
+          },
+          {
+            "batch": 197,
+            "ms": 72.5,
+            "op": "拼接单位路线",
+            "opMs": 60.60000000055879
+          },
+          {
+            "batch": 344,
+            "ms": 53.799999999813735,
+            "op": "浅滩与外围植被",
+            "opMs": 41
+          },
+          {
+            "batch": 196,
+            "ms": 53.59999999962747,
+            "op": "海面网格",
+            "opMs": 39.59999999962747
+          },
+          {
+            "batch": 206,
+            "ms": 41.39999999944121,
+            "op": "建筑",
+            "opMs": 41.39999999944121
+          }
+        ]
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 30.100000000558794,
+        "scatter": 1462.7000000057742,
+        "finalize": 834.3000000100583
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "attributeHashes": {
+          "position": "904c5959",
+          "normal": "f8029428",
+          "color": "dbfced81",
+          "uv": "5bb44236",
+          "aSurf": "9f4b12d6"
+        },
+        "occlusionHash": "11d07b94",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    }
+  ],
+  "browser": "Chrome/158.0.8127.108"
+}

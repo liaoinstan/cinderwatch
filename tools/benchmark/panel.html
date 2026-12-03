@@ -1,0 +1,16 @@
+<style>
+#bench-panel {position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));right:10px;box-sizing:border-box;width:min(330px,calc(100vw - 20px));max-height:90vh;overflow:auto;background:#181d24f2;color:#fff4dd;border:1px solid #a48046;border-radius:8px;padding:12px;font:14px/1.45 system-ui,sans-serif;touch-action:pan-y}
+#bench-panel[hidden],#bench-panel label[hidden]{display:none} #bench-panel h2{font-size:17px;margin:0} #bench-panel p{margin:6px 0} #bench-panel label{display:block;margin:5px 0} #bench-panel select,#bench-panel button{font:inherit;padding:5px 9px;color:inherit;background:#303844;border:1px solid #737783;border-radius:4px} #bench-panel button{cursor:pointer} #bench-panel :disabled{opacity:.55;cursor:default} #bench-panel #bench-start{background:#634523;border-color:#d8ab68} #bench-panel output{display:block;margin-top:7px;white-space:pre-line} #bench-panel small{color:#cebea8}
+</style>
+<section id="bench-panel" lang="zh-CN" aria-label="压力测试" hidden>
+<h2>战场压力测试</h2>
+<label>地图 <select id="bench-map"><option value="bench20">20 倍大图（推荐）</option><option value="stonebound_forest">原版首图（对照）</option></select></label>
+<label>首次建图 <select id="bench-loader"><option value="batched">原分批（默认）</option><option value="tuned">细分批（实验）</option><option value="sync">同步生成（对照）</option></select></label>
+<p id="bench-load-report"></p><small id="bench-load-compare"></small>
+<details id="bench-load-ops"><summary></summary><pre style="white-space:pre-wrap;margin:4px 0"></pre></details>
+<label>场景 <select id="bench-case"><option value="combat:1">同屏实战 · 1 倍速（推荐）</option><option value="combat:3">同屏实战 · 3 倍速</option><option value="dense:1">同屏对照 · 1 倍速</option><option value="dense:3">同屏对照 · 3 倍速</option><option value="guard-check:3">炮击后士兵行为诊断 · 3 倍速</option><option value="spread:1">200 人分路 · 1 倍速</option><option value="local:1">空地图 · 局部</option><option value="overview:1">空地图 · 全景</option></select></label>
+<label>同屏人数 <select id="bench-population"><option value="200">200 人（默认）</option><option value="500">500 人</option><option value="1000">1000 人</option></select></label>
+<p><small id="bench-hint"></small></p>
+<button type="button" id="bench-start">开始测试</button> <button type="button" id="bench-save" disabled>保存结果</button>
+<output id="bench-result" aria-live="polite"></output>
+</section>

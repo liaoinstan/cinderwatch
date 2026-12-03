@@ -2,6 +2,7 @@
 let BH = 18, CHUNK = 6, NCH = 6;
 const CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
 const CUSTOM_MAPS = [], CUSTOM_MAP_BY_ID = {};
+// map.chunk quantizes the authored board extent only; terrain render chunks use a fixed world grid.
 function setBoardScale(bh = 18, chunk = 6) {
   CHUNK = Math.max(4, Math.round(chunk / CELL) * CELL);
   NCH = Math.max(4, Math.round(2 * bh / CHUNK));

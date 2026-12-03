@@ -1,0 +1,1982 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "seed": 4,
+  "dt": 0.016666666666666666,
+  "warmup": 24,
+  "frames": 600,
+  "runs": [
+    {
+      "buildMs": 3695,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3695,
+        "activeMs": 3695,
+        "maxSliceMs": 3695,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 30.90000000037253,
+        "scatter": 1250.3000000026077,
+        "finalize": 661.399999992922
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "cases": [
+        {
+          "mode": "dense",
+          "speed": 1,
+          "syncRender": {
+            "n": 12,
+            "p50": 5.8,
+            "p95": 7,
+            "p99": 7,
+            "max": 7
+          },
+          "enemies": 120,
+          "allies": 80,
+          "offscreenFrames": 0,
+          "minEnemies": 120,
+          "minAllies": 80,
+          "slowOver25": 0,
+          "slowOver50": 0,
+          "slowFrames": [],
+          "minVisible": 200,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 16.9
+          },
+          "step": {
+            "n": 600,
+            "p50": 4.7,
+            "p95": 8.3,
+            "p99": 9.7,
+            "max": 15.2
+          },
+          "units": {
+            "n": 600,
+            "p50": 2.3,
+            "p95": 4.1,
+            "p99": 5.3,
+            "max": 8.2
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.7,
+            "p95": 5.3,
+            "p99": 6.8,
+            "max": 10.9
+          },
+          "calls": {
+            "n": 600,
+            "p50": 120,
+            "p95": 230,
+            "p99": 230,
+            "max": 230
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2244427,
+            "p95": 2649641,
+            "p99": 2649887,
+            "max": 2650049
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 4054.0999999996275,
+      "load": {
+        "mode": "sync",
+        "wallMs": 4054.0999999996275,
+        "activeMs": 4054.0999999996275,
+        "maxSliceMs": 4054.0999999996275,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 31.699999999254942,
+        "scatter": 1186.4000000022352,
+        "finalize": 766.9000000022352
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "cases": [
+        {
+          "mode": "combat",
+          "speed": 1,
+          "syncRender": {
+            "n": 12,
+            "p50": 8.4,
+            "p95": 12.1,
+            "p99": 12.1,
+            "max": 12.1
+          },
+          "enemies": 120,
+          "allies": 80,
+          "events": {
+            "enemyReplacements": 128,
+            "allyReplacements": 64,
+            "enemyDeaths": 128,
+            "allyDeaths": 64,
+            "peakArrows": 2,
+            "peakShells": 2,
+            "towerDamage": 1612.370805833659,
+            "leaks": 0
+          },
+          "offscreenFrames": 0,
+          "minEnemies": 116,
+          "minAllies": 77,
+          "slowOver25": 0,
+          "slowOver50": 0,
+          "slowFrames": [],
+          "minVisible": 195,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 16.9
+          },
+          "step": {
+            "n": 600,
+            "p50": 4.3,
+            "p95": 7.2,
+            "p99": 8.9,
+            "max": 19.2
+          },
+          "units": {
+            "n": 600,
+            "p50": 2.1,
+            "p95": 3.9,
+            "p99": 4.9,
+            "max": 15.1
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.8,
+            "p95": 4.7,
+            "p99": 5.5,
+            "max": 7.2
+          },
+          "calls": {
+            "n": 600,
+            "p50": 212,
+            "p95": 304,
+            "p99": 307,
+            "max": 309
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2741461,
+            "p95": 3351311,
+            "p99": 3353769,
+            "max": 3354933
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3567.699999999255,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3567.699999999255,
+        "activeMs": 3567.699999999255,
+        "maxSliceMs": 3567.699999999255,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 24.300000000745058,
+        "scatter": 1128.5999999977648,
+        "finalize": 602.9999999962747
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "cases": [
+        {
+          "mode": "dense",
+          "speed": 3,
+          "syncRender": {
+            "n": 12,
+            "p50": 5.6,
+            "p95": 7.1,
+            "p99": 7.1,
+            "max": 7.1
+          },
+          "enemies": 120,
+          "allies": 80,
+          "offscreenFrames": 0,
+          "minEnemies": 120,
+          "minAllies": 80,
+          "slowOver25": 3,
+          "slowOver50": 1,
+          "slowFrames": [
+            {
+              "frame": 92,
+              "interval": 200,
+              "step": 211,
+              "submit": 3.2,
+              "visible": 200
+            },
+            {
+              "frame": 473,
+              "interval": 33.3,
+              "step": 14.9,
+              "submit": 2.6,
+              "visible": 200
+            },
+            {
+              "frame": 535,
+              "interval": 33.4,
+              "step": 18.7,
+              "submit": 5.8,
+              "visible": 200
+            }
+          ],
+          "minVisible": 200,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 200
+          },
+          "step": {
+            "n": 600,
+            "p50": 7.7,
+            "p95": 14.9,
+            "p99": 18.3,
+            "max": 211
+          },
+          "units": {
+            "n": 600,
+            "p50": 3.6,
+            "p95": 6.8,
+            "p99": 8,
+            "max": 11.6
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2,
+            "p95": 4,
+            "p99": 5.7,
+            "max": 6.4
+          },
+          "calls": {
+            "n": 600,
+            "p50": 120,
+            "p95": 230,
+            "p99": 230,
+            "max": 230
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2244379,
+            "p95": 2649501,
+            "p99": 2649689,
+            "max": 2649951
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3588.5,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3588.5,
+        "activeMs": 3588.5,
+        "maxSliceMs": 3588.5,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 32.70000000111759,
+        "scatter": 1200.4000000040978,
+        "finalize": 590.5999999977648
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "cases": [
+        {
+          "mode": "combat",
+          "speed": 3,
+          "syncRender": {
+            "n": 12,
+            "p50": 7.5,
+            "p95": 8.9,
+            "p99": 8.9,
+            "max": 8.9
+          },
+          "enemies": 120,
+          "allies": 80,
+          "events": {
+            "enemyReplacements": 322,
+            "allyReplacements": 126,
+            "enemyDeaths": 322,
+            "allyDeaths": 126,
+            "peakArrows": 2,
+            "peakShells": 2,
+            "towerDamage": 4881.660705080053,
+            "leaks": 0
+          },
+          "offscreenFrames": 0,
+          "minEnemies": 116,
+          "minAllies": 79,
+          "slowOver25": 14,
+          "slowOver50": 1,
+          "slowFrames": [
+            {
+              "frame": 7,
+              "interval": 33.3,
+              "step": 23.9,
+              "submit": 6.1,
+              "visible": 200
+            },
+            {
+              "frame": 8,
+              "interval": 33.3,
+              "step": 14.6,
+              "submit": 5.9,
+              "visible": 200
+            },
+            {
+              "frame": 13,
+              "interval": 33.3,
+              "step": 14,
+              "submit": 4.6,
+              "visible": 200
+            },
+            {
+              "frame": 45,
+              "interval": 33.3,
+              "step": 18.8,
+              "submit": 5.7,
+              "visible": 199
+            },
+            {
+              "frame": 56,
+              "interval": 33.4,
+              "step": 16.3,
+              "submit": 6.1,
+              "visible": 199
+            },
+            {
+              "frame": 58,
+              "interval": 33.5,
+              "step": 19.7,
+              "submit": 15,
+              "visible": 200
+            },
+            {
+              "frame": 59,
+              "interval": 33.2,
+              "step": 19.2,
+              "submit": 5.2,
+              "visible": 200
+            },
+            {
+              "frame": 62,
+              "interval": 33.4,
+              "step": 14.9,
+              "submit": 5.3,
+              "visible": 199
+            },
+            {
+              "frame": 64,
+              "interval": 33.3,
+              "step": 20,
+              "submit": 7,
+              "visible": 200
+            },
+            {
+              "frame": 66,
+              "interval": 33.3,
+              "step": 21.8,
+              "submit": 7,
+              "visible": 200
+            },
+            {
+              "frame": 67,
+              "interval": 33.4,
+              "step": 18,
+              "submit": 5.6,
+              "visible": 199
+            },
+            {
+              "frame": 107,
+              "interval": 100.1,
+              "step": 10.4,
+              "submit": 3.6,
+              "visible": 199
+            },
+            {
+              "frame": 421,
+              "interval": 33.3,
+              "step": 15,
+              "submit": 5,
+              "visible": 200
+            },
+            {
+              "frame": 548,
+              "interval": 33.3,
+              "step": 12.7,
+              "submit": 4.8,
+              "visible": 200
+            }
+          ],
+          "minVisible": 196,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 33.3,
+            "max": 100.1
+          },
+          "step": {
+            "n": 600,
+            "p50": 8.7,
+            "p95": 15.4,
+            "p99": 19.4,
+            "max": 23.9
+          },
+          "units": {
+            "n": 600,
+            "p50": 4.4,
+            "p95": 7.7,
+            "p99": 9.9,
+            "max": 15.2
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.5,
+            "p95": 5.3,
+            "p99": 6.9,
+            "max": 15
+          },
+          "calls": {
+            "n": 600,
+            "p50": 213,
+            "p95": 305,
+            "p99": 310,
+            "max": 312
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2713855,
+            "p95": 3338167,
+            "p99": 3352393,
+            "max": 3354755
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3608.4000000003725,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3608.4000000003725,
+        "activeMs": 3608.4000000003725,
+        "maxSliceMs": 3608.4000000003725,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 27.40000000037253,
+        "scatter": 1150.2000000048429,
+        "finalize": 606.7000000011176
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 2,
+      "cases": [
+        {
+          "mode": "combat",
+          "speed": 3,
+          "syncRender": {
+            "n": 12,
+            "p50": 6.6,
+            "p95": 7.8,
+            "p99": 7.8,
+            "max": 7.8
+          },
+          "enemies": 120,
+          "allies": 80,
+          "events": {
+            "enemyReplacements": 322,
+            "allyReplacements": 126,
+            "enemyDeaths": 322,
+            "allyDeaths": 126,
+            "peakArrows": 2,
+            "peakShells": 2,
+            "towerDamage": 4881.660705080053,
+            "leaks": 0
+          },
+          "offscreenFrames": 0,
+          "minEnemies": 116,
+          "minAllies": 79,
+          "slowOver25": 4,
+          "slowOver50": 1,
+          "slowFrames": [
+            {
+              "frame": 115,
+              "interval": 116.7,
+              "step": 18.4,
+              "submit": 4.5,
+              "visible": 200
+            },
+            {
+              "frame": 143,
+              "interval": 33.3,
+              "step": 17.3,
+              "submit": 5,
+              "visible": 199
+            },
+            {
+              "frame": 147,
+              "interval": 33.3,
+              "step": 19.3,
+              "submit": 5.5,
+              "visible": 200
+            },
+            {
+              "frame": 387,
+              "interval": 33.3,
+              "step": 15,
+              "submit": 3.6,
+              "visible": 200
+            }
+          ],
+          "minVisible": 196,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.9,
+            "max": 116.7
+          },
+          "step": {
+            "n": 600,
+            "p50": 8.7,
+            "p95": 14.7,
+            "p99": 16,
+            "max": 19.5
+          },
+          "units": {
+            "n": 600,
+            "p50": 4.4,
+            "p95": 7.3,
+            "p99": 8.5,
+            "max": 9.5
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.5,
+            "p95": 4.6,
+            "p99": 5.5,
+            "max": 6.9
+          },
+          "calls": {
+            "n": 600,
+            "p50": 213,
+            "p95": 305,
+            "p99": 310,
+            "max": 312
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2713855,
+            "p95": 3338167,
+            "p99": 3352393,
+            "max": 3354755
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3556.7000000011176,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3556.7000000011176,
+        "activeMs": 3556.7000000011176,
+        "maxSliceMs": 3556.7000000011176,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 27.899999998509884,
+        "scatter": 1154.600000007078,
+        "finalize": 577.3000000007451
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 2,
+      "cases": [
+        {
+          "mode": "dense",
+          "speed": 3,
+          "syncRender": {
+            "n": 12,
+            "p50": 6.2,
+            "p95": 7.2,
+            "p99": 7.2,
+            "max": 7.2
+          },
+          "enemies": 120,
+          "allies": 80,
+          "offscreenFrames": 0,
+          "minEnemies": 120,
+          "minAllies": 80,
+          "slowOver25": 3,
+          "slowOver50": 1,
+          "slowFrames": [
+            {
+              "frame": 100,
+              "interval": 133.3,
+              "step": 6,
+              "submit": 4.4,
+              "visible": 200
+            },
+            {
+              "frame": 200,
+              "interval": 33.3,
+              "step": 18.7,
+              "submit": 2.1,
+              "visible": 200
+            },
+            {
+              "frame": 372,
+              "interval": 33.3,
+              "step": 17.4,
+              "submit": 5,
+              "visible": 200
+            }
+          ],
+          "minVisible": 200,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 133.3
+          },
+          "step": {
+            "n": 600,
+            "p50": 7.9,
+            "p95": 14.6,
+            "p99": 18.7,
+            "max": 24.7
+          },
+          "units": {
+            "n": 600,
+            "p50": 3.7,
+            "p95": 6.7,
+            "p99": 8.1,
+            "max": 12.2
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2,
+            "p95": 4,
+            "p99": 5.5,
+            "max": 8.5
+          },
+          "calls": {
+            "n": 600,
+            "p50": 120,
+            "p95": 230,
+            "p99": 230,
+            "max": 230
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2244379,
+            "p95": 2649501,
+            "p99": 2649689,
+            "max": 2649951
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3849.89999999851,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3849.89999999851,
+        "activeMs": 3849.89999999851,
+        "maxSliceMs": 3849.89999999851,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 35.19999999925494,
+        "scatter": 1181.7000000029802,
+        "finalize": 645.7000000029802
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 2,
+      "cases": [
+        {
+          "mode": "combat",
+          "speed": 1,
+          "syncRender": {
+            "n": 12,
+            "p50": 7.6,
+            "p95": 10.3,
+            "p99": 10.3,
+            "max": 10.3
+          },
+          "enemies": 120,
+          "allies": 80,
+          "events": {
+            "enemyReplacements": 128,
+            "allyReplacements": 64,
+            "enemyDeaths": 128,
+            "allyDeaths": 64,
+            "peakArrows": 2,
+            "peakShells": 2,
+            "towerDamage": 1612.370805833659,
+            "leaks": 0
+          },
+          "offscreenFrames": 0,
+          "minEnemies": 116,
+          "minAllies": 77,
+          "slowOver25": 1,
+          "slowOver50": 1,
+          "slowFrames": [
+            {
+              "frame": 48,
+              "interval": 116.7,
+              "step": 2.6,
+              "submit": 5,
+              "visible": 200
+            }
+          ],
+          "minVisible": 195,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 116.7
+          },
+          "step": {
+            "n": 600,
+            "p50": 4.8,
+            "p95": 8.1,
+            "p99": 10.2,
+            "max": 17.9
+          },
+          "units": {
+            "n": 600,
+            "p50": 2.3,
+            "p95": 4.3,
+            "p99": 5.6,
+            "max": 15.2
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.9,
+            "p95": 5,
+            "p99": 6.2,
+            "max": 9.7
+          },
+          "calls": {
+            "n": 600,
+            "p50": 212,
+            "p95": 304,
+            "p99": 307,
+            "max": 309
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2741461,
+            "p95": 3351311,
+            "p99": 3353769,
+            "max": 3354933
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3947.4000000003725,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3947.4000000003725,
+        "activeMs": 3947.4000000003725,
+        "maxSliceMs": 3947.4000000003725,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 31.59999999962747,
+        "scatter": 1230.2999999988824,
+        "finalize": 681.6999999955297
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 2,
+      "cases": [
+        {
+          "mode": "dense",
+          "speed": 1,
+          "syncRender": {
+            "n": 12,
+            "p50": 5.9,
+            "p95": 7,
+            "p99": 7,
+            "max": 7
+          },
+          "enemies": 120,
+          "allies": 80,
+          "offscreenFrames": 0,
+          "minEnemies": 120,
+          "minAllies": 80,
+          "slowOver25": 0,
+          "slowOver50": 0,
+          "slowFrames": [],
+          "minVisible": 200,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 16.9
+          },
+          "step": {
+            "n": 600,
+            "p50": 4.3,
+            "p95": 7.3,
+            "p99": 9.1,
+            "max": 10.6
+          },
+          "units": {
+            "n": 600,
+            "p50": 2.1,
+            "p95": 3.9,
+            "p99": 4.8,
+            "max": 5.8
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.5,
+            "p95": 4.8,
+            "p99": 6.5,
+            "max": 17.1
+          },
+          "calls": {
+            "n": 600,
+            "p50": 120,
+            "p95": 230,
+            "p99": 230,
+            "max": 230
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2244427,
+            "p95": 2649641,
+            "p99": 2649887,
+            "max": 2650049
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3632.10000000149,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3632.10000000149,
+        "activeMs": 3632.10000000149,
+        "maxSliceMs": 3632.10000000149,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 30.299999998882413,
+        "scatter": 1173.999999994412,
+        "finalize": 642.4999999981374
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 3,
+      "cases": [
+        {
+          "mode": "dense",
+          "speed": 1,
+          "syncRender": {
+            "n": 12,
+            "p50": 5.8,
+            "p95": 6.5,
+            "p99": 6.5,
+            "max": 6.5
+          },
+          "enemies": 120,
+          "allies": 80,
+          "offscreenFrames": 0,
+          "minEnemies": 120,
+          "minAllies": 80,
+          "slowOver25": 1,
+          "slowOver50": 1,
+          "slowFrames": [
+            {
+              "frame": 39,
+              "interval": 183.4,
+              "step": 183.5,
+              "submit": 2.8,
+              "visible": 200
+            }
+          ],
+          "minVisible": 200,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 183.4
+          },
+          "step": {
+            "n": 600,
+            "p50": 3.4,
+            "p95": 5.8,
+            "p99": 8.1,
+            "max": 183.5
+          },
+          "units": {
+            "n": 600,
+            "p50": 1.6,
+            "p95": 3,
+            "p99": 4,
+            "max": 5.7
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.1,
+            "p95": 3.9,
+            "p99": 5.1,
+            "max": 10.7
+          },
+          "calls": {
+            "n": 600,
+            "p50": 120,
+            "p95": 230,
+            "p99": 230,
+            "max": 230
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2244427,
+            "p95": 2649641,
+            "p99": 2649887,
+            "max": 2650049
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3745.0999999996275,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3745.0999999996275,
+        "activeMs": 3745.0999999996275,
+        "maxSliceMs": 3745.0999999996275,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 36.19999999925494,
+        "scatter": 1212.4000000022352,
+        "finalize": 566.7000000011176
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 3,
+      "cases": [
+        {
+          "mode": "combat",
+          "speed": 1,
+          "syncRender": {
+            "n": 12,
+            "p50": 7.7,
+            "p95": 12.7,
+            "p99": 12.7,
+            "max": 12.7
+          },
+          "enemies": 120,
+          "allies": 80,
+          "events": {
+            "enemyReplacements": 128,
+            "allyReplacements": 64,
+            "enemyDeaths": 128,
+            "allyDeaths": 64,
+            "peakArrows": 2,
+            "peakShells": 2,
+            "towerDamage": 1612.370805833659,
+            "leaks": 0
+          },
+          "offscreenFrames": 0,
+          "minEnemies": 116,
+          "minAllies": 77,
+          "slowOver25": 1,
+          "slowOver50": 1,
+          "slowFrames": [
+            {
+              "frame": 36,
+              "interval": 99.9,
+              "step": 101.4,
+              "submit": 4.5,
+              "visible": 200
+            }
+          ],
+          "minVisible": 195,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 99.9
+          },
+          "step": {
+            "n": 600,
+            "p50": 4.4,
+            "p95": 7.2,
+            "p99": 8.6,
+            "max": 101.4
+          },
+          "units": {
+            "n": 600,
+            "p50": 2.1,
+            "p95": 4,
+            "p99": 4.6,
+            "max": 98.8
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.7,
+            "p95": 4.7,
+            "p99": 6.2,
+            "max": 7.2
+          },
+          "calls": {
+            "n": 600,
+            "p50": 212,
+            "p95": 304,
+            "p99": 307,
+            "max": 309
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2741461,
+            "p95": 3351311,
+            "p99": 3353769,
+            "max": 3354933
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3700.10000000149,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3700.10000000149,
+        "activeMs": 3700.10000000149,
+        "maxSliceMs": 3700.10000000149,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 31.799999998882413,
+        "scatter": 1230.8999999985099,
+        "finalize": 600.0000000037253
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 3,
+      "cases": [
+        {
+          "mode": "dense",
+          "speed": 3,
+          "syncRender": {
+            "n": 12,
+            "p50": 6.1,
+            "p95": 7,
+            "p99": 7,
+            "max": 7
+          },
+          "enemies": 120,
+          "allies": 80,
+          "offscreenFrames": 0,
+          "minEnemies": 120,
+          "minAllies": 80,
+          "slowOver25": 1,
+          "slowOver50": 1,
+          "slowFrames": [
+            {
+              "frame": 89,
+              "interval": 100,
+              "step": 7,
+              "submit": 2.7,
+              "visible": 200
+            }
+          ],
+          "minVisible": 200,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 100
+          },
+          "step": {
+            "n": 600,
+            "p50": 8,
+            "p95": 14.5,
+            "p99": 15.4,
+            "max": 20.2
+          },
+          "units": {
+            "n": 600,
+            "p50": 3.8,
+            "p95": 6.6,
+            "p99": 7.2,
+            "max": 9.3
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.1,
+            "p95": 4.1,
+            "p99": 5.3,
+            "max": 7.5
+          },
+          "calls": {
+            "n": 600,
+            "p50": 120,
+            "p95": 230,
+            "p99": 230,
+            "max": 230
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2244379,
+            "p95": 2649501,
+            "p99": 2649689,
+            "max": 2649951
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    },
+    {
+      "buildMs": 3678.0999999996275,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3678.0999999996275,
+        "activeMs": 3678.0999999996275,
+        "maxSliceMs": 3678.0999999996275,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 36.70000000111759,
+        "scatter": 1223.9999999962747,
+        "finalize": 602.7000000011176
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 3,
+      "cases": [
+        {
+          "mode": "combat",
+          "speed": 3,
+          "syncRender": {
+            "n": 12,
+            "p50": 7.1,
+            "p95": 8.4,
+            "p99": 8.4,
+            "max": 8.4
+          },
+          "enemies": 120,
+          "allies": 80,
+          "events": {
+            "enemyReplacements": 322,
+            "allyReplacements": 126,
+            "enemyDeaths": 322,
+            "allyDeaths": 126,
+            "peakArrows": 2,
+            "peakShells": 2,
+            "towerDamage": 4881.660705080053,
+            "leaks": 0
+          },
+          "offscreenFrames": 0,
+          "minEnemies": 116,
+          "minAllies": 79,
+          "slowOver25": 36,
+          "slowOver50": 1,
+          "slowFrames": [
+            {
+              "frame": 5,
+              "interval": 33.4,
+              "step": 14.8,
+              "submit": 5.2,
+              "visible": 196
+            },
+            {
+              "frame": 9,
+              "interval": 33.3,
+              "step": 15.9,
+              "submit": 4.9,
+              "visible": 200
+            },
+            {
+              "frame": 13,
+              "interval": 33.3,
+              "step": 16.2,
+              "submit": 5.7,
+              "visible": 200
+            },
+            {
+              "frame": 16,
+              "interval": 33.3,
+              "step": 17.3,
+              "submit": 6.1,
+              "visible": 200
+            },
+            {
+              "frame": 18,
+              "interval": 33.3,
+              "step": 17.3,
+              "submit": 5.1,
+              "visible": 200
+            },
+            {
+              "frame": 21,
+              "interval": 33.3,
+              "step": 19,
+              "submit": 7,
+              "visible": 200
+            },
+            {
+              "frame": 24,
+              "interval": 33.4,
+              "step": 16.8,
+              "submit": 5.3,
+              "visible": 200
+            },
+            {
+              "frame": 26,
+              "interval": 33.4,
+              "step": 19.1,
+              "submit": 5.4,
+              "visible": 200
+            },
+            {
+              "frame": 28,
+              "interval": 33.3,
+              "step": 27.5,
+              "submit": 5.9,
+              "visible": 199
+            },
+            {
+              "frame": 29,
+              "interval": 33.3,
+              "step": 19.3,
+              "submit": 6.4,
+              "visible": 200
+            },
+            {
+              "frame": 31,
+              "interval": 33.3,
+              "step": 18.9,
+              "submit": 4.8,
+              "visible": 196
+            },
+            {
+              "frame": 33,
+              "interval": 33.4,
+              "step": 20.1,
+              "submit": 4.7,
+              "visible": 197
+            },
+            {
+              "frame": 34,
+              "interval": 33.2,
+              "step": 19.7,
+              "submit": 13.1,
+              "visible": 199
+            },
+            {
+              "frame": 35,
+              "interval": 33.4,
+              "step": 21.9,
+              "submit": 5.3,
+              "visible": 199
+            },
+            {
+              "frame": 36,
+              "interval": 33.4,
+              "step": 21.3,
+              "submit": 6,
+              "visible": 200
+            },
+            {
+              "frame": 38,
+              "interval": 33.3,
+              "step": 18,
+              "submit": 6.8,
+              "visible": 200
+            },
+            {
+              "frame": 40,
+              "interval": 33.4,
+              "step": 18.1,
+              "submit": 7.7,
+              "visible": 200
+            },
+            {
+              "frame": 42,
+              "interval": 33.3,
+              "step": 15.9,
+              "submit": 5,
+              "visible": 200
+            },
+            {
+              "frame": 43,
+              "interval": 33.3,
+              "step": 24.9,
+              "submit": 6.3,
+              "visible": 200
+            },
+            {
+              "frame": 45,
+              "interval": 33.5,
+              "step": 16.7,
+              "submit": 8.6,
+              "visible": 199
+            },
+            {
+              "frame": 47,
+              "interval": 33.3,
+              "step": 18.8,
+              "submit": 6.3,
+              "visible": 200
+            },
+            {
+              "frame": 49,
+              "interval": 33.4,
+              "step": 16,
+              "submit": 8.7,
+              "visible": 200
+            },
+            {
+              "frame": 51,
+              "interval": 33.5,
+              "step": 18.6,
+              "submit": 6.1,
+              "visible": 200
+            },
+            {
+              "frame": 53,
+              "interval": 33.4,
+              "step": 16.5,
+              "submit": 5.4,
+              "visible": 199
+            },
+            {
+              "frame": 55,
+              "interval": 33.5,
+              "step": 20.7,
+              "submit": 7,
+              "visible": 200
+            },
+            {
+              "frame": 58,
+              "interval": 33.4,
+              "step": 15.5,
+              "submit": 6.1,
+              "visible": 200
+            },
+            {
+              "frame": 62,
+              "interval": 33.3,
+              "step": 16.3,
+              "submit": 6,
+              "visible": 199
+            },
+            {
+              "frame": 65,
+              "interval": 33.5,
+              "step": 20.2,
+              "submit": 5.4,
+              "visible": 197
+            },
+            {
+              "frame": 67,
+              "interval": 33.4,
+              "step": 15.8,
+              "submit": 6.2,
+              "visible": 199
+            },
+            {
+              "frame": 70,
+              "interval": 33.4,
+              "step": 15.4,
+              "submit": 5.6,
+              "visible": 200
+            },
+            {
+              "frame": 78,
+              "interval": 33.4,
+              "step": 17.2,
+              "submit": 6.7,
+              "visible": 200
+            },
+            {
+              "frame": 79,
+              "interval": 183.3,
+              "step": 181.3,
+              "submit": 8,
+              "visible": 200
+            },
+            {
+              "frame": 86,
+              "interval": 49.9,
+              "step": 15.8,
+              "submit": 8.1,
+              "visible": 199
+            },
+            {
+              "frame": 99,
+              "interval": 33.3,
+              "step": 19.6,
+              "submit": 7.6,
+              "visible": 199
+            },
+            {
+              "frame": 102,
+              "interval": 33.4,
+              "step": 14.7,
+              "submit": 5.7,
+              "visible": 200
+            },
+            {
+              "frame": 188,
+              "interval": 33.3,
+              "step": 18.6,
+              "submit": 6.5,
+              "visible": 200
+            }
+          ],
+          "minVisible": 196,
+          "interval": {
+            "n": 600,
+            "p50": 16.7,
+            "p95": 33.3,
+            "p99": 33.4,
+            "max": 183.3
+          },
+          "step": {
+            "n": 600,
+            "p50": 9.2,
+            "p95": 17.7,
+            "p99": 21.3,
+            "max": 181.3
+          },
+          "units": {
+            "n": 600,
+            "p50": 4.6,
+            "p95": 8.6,
+            "p99": 10.8,
+            "max": 171.5
+          },
+          "submit": {
+            "n": 600,
+            "p50": 2.7,
+            "p95": 6,
+            "p99": 7.6,
+            "max": 13.1
+          },
+          "calls": {
+            "n": 600,
+            "p50": 213,
+            "p95": 305,
+            "p99": 310,
+            "max": 312
+          },
+          "triangles": {
+            "n": 600,
+            "p50": 2713855,
+            "p95": 3338167,
+            "p99": 3352393,
+            "max": 3354755
+          },
+          "onScreen": {
+            "n": 600,
+            "p50": 200,
+            "p95": 200,
+            "p99": 200,
+            "max": 200
+          },
+          "enemiesAlive": {
+            "n": 600,
+            "p50": 120,
+            "p95": 120,
+            "p99": 120,
+            "max": 120
+          },
+          "alliesAlive": {
+            "n": 600,
+            "p50": 80,
+            "p95": 80,
+            "p99": 80,
+            "max": 80
+          }
+        }
+      ]
+    }
+  ],
+  "browser": "Chrome/158.0.8127.108"
+}

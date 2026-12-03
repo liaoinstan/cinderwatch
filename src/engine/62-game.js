@@ -88,11 +88,17 @@ function updateWaves(dt) {
 }
 function callWaveEarly() { if (G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; return true; } return false; }
 
-function padCoverage(pad, range, air) {
+function padCoverage(pad, range) {
+  // Runtime pads and sampled roads are fixed after board finalization. A new board
+  // creates new pads, so cached values cannot leak across maps (including mirrors).
+  const byRange = pad.coverageByRange || (pad.coverageByRange = new Map());
+  const cached = byRange.get(range);
+  if (cached !== undefined) return cached; // Zero coverage is a valid hit.
   const B = G.B; let c = 0; const r2 = range * range;
   for (const seg of (B.roadSegs || [B])) {
     for (let i = 0; i < seg.n; i += 2) if (dist2(pad.x, pad.z, seg.px[i], seg.pz[i]) < r2) c += PATH_STEP * 2;
   }
+  byRange.set(range, c);
   return c;
 }
 function buildTower(pad, kind, byPlayer) {

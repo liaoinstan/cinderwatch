@@ -1,0 +1,827 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "seed": 4,
+  "dt": 0.016666666666666666,
+  "warmup": 24,
+  "frames": 600,
+  "runs": [
+    {
+      "mode": "guard-check",
+      "speed": 1,
+      "firstBlastSeconds": 1.35,
+      "blastKills": 20,
+      "stalledUnits": 14,
+      "episodes": 16,
+      "strongest": {
+        "endSeconds": 10.4,
+        "ratio": -0.027267160867624703,
+        "intended": 2.0999999999999974,
+        "actualProjected": -0.05726103782201181
+      },
+      "snapshots": [
+        {
+          "sec": 2,
+          "blastKills": 6,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 3,
+          "blastKills": 6,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 4,
+          "blastKills": 6,
+          "alive": 79,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 5,
+          "blastKills": 10,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 6,
+          "blastKills": 10,
+          "alive": 80,
+          "waiting": 12,
+          "farEndWaiting": 12,
+          "nearSlotWaiting": 6,
+          "noLocalEnemy": 11
+        },
+        {
+          "sec": 7,
+          "blastKills": 10,
+          "alive": 80,
+          "waiting": 11,
+          "farEndWaiting": 11,
+          "nearSlotWaiting": 11,
+          "noLocalEnemy": 11
+        },
+        {
+          "sec": 8,
+          "blastKills": 15,
+          "alive": 80,
+          "waiting": 20,
+          "farEndWaiting": 20,
+          "nearSlotWaiting": 11,
+          "noLocalEnemy": 20
+        },
+        {
+          "sec": 9,
+          "blastKills": 15,
+          "alive": 80,
+          "waiting": 20,
+          "farEndWaiting": 20,
+          "nearSlotWaiting": 18,
+          "noLocalEnemy": 20
+        },
+        {
+          "sec": 10,
+          "blastKills": 15,
+          "alive": 80,
+          "waiting": 17,
+          "farEndWaiting": 17,
+          "nearSlotWaiting": 17,
+          "noLocalEnemy": 17
+        }
+      ],
+      "events": {
+        "enemyReplacements": 128,
+        "allyReplacements": 64,
+        "enemyDeaths": 128,
+        "allyDeaths": 64,
+        "peakArrows": 2,
+        "peakShells": 2,
+        "towerDamage": 1612.370805833659,
+        "leaks": 0
+      },
+      "minVisible": 195,
+      "variant": "normal"
+    },
+    {
+      "mode": "guard-check",
+      "speed": 3,
+      "firstBlastSeconds": 1.35,
+      "blastKills": 50,
+      "stalledUnits": 58,
+      "episodes": 118,
+      "strongest": {
+        "endSeconds": 10.283333333333333,
+        "ratio": -0.09953350064291087,
+        "intended": 2.100000000000005,
+        "actualProjected": -0.20902035135011332
+      },
+      "snapshots": [
+        {
+          "sec": 2,
+          "blastKills": 6,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 3,
+          "blastKills": 6,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 4,
+          "blastKills": 6,
+          "alive": 79,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 5,
+          "blastKills": 10,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 6,
+          "blastKills": 10,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 7,
+          "blastKills": 10,
+          "alive": 80,
+          "waiting": 12,
+          "farEndWaiting": 12,
+          "nearSlotWaiting": 7,
+          "noLocalEnemy": 12
+        },
+        {
+          "sec": 8,
+          "blastKills": 13,
+          "alive": 80,
+          "waiting": 20,
+          "farEndWaiting": 20,
+          "nearSlotWaiting": 10,
+          "noLocalEnemy": 20
+        },
+        {
+          "sec": 9,
+          "blastKills": 13,
+          "alive": 79,
+          "waiting": 20,
+          "farEndWaiting": 20,
+          "nearSlotWaiting": 18,
+          "noLocalEnemy": 20
+        },
+        {
+          "sec": 10,
+          "blastKills": 14,
+          "alive": 80,
+          "waiting": 26,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 18,
+          "noLocalEnemy": 26
+        },
+        {
+          "sec": 11,
+          "blastKills": 16,
+          "alive": 79,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 23,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 12,
+          "blastKills": 16,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 29,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 13,
+          "blastKills": 20,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 30,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 14,
+          "blastKills": 26,
+          "alive": 80,
+          "waiting": 35,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 30,
+          "noLocalEnemy": 35
+        },
+        {
+          "sec": 15,
+          "blastKills": 26,
+          "alive": 80,
+          "waiting": 35,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 32,
+          "noLocalEnemy": 35
+        },
+        {
+          "sec": 16,
+          "blastKills": 26,
+          "alive": 80,
+          "waiting": 26,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 24,
+          "noLocalEnemy": 26
+        },
+        {
+          "sec": 17,
+          "blastKills": 28,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 27,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 18,
+          "blastKills": 28,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 27,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 19,
+          "blastKills": 28,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 27,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 20,
+          "blastKills": 31,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 27,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 21,
+          "blastKills": 31,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 27,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 22,
+          "blastKills": 32,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 27,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 23,
+          "blastKills": 34,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 27,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 24,
+          "blastKills": 34,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 30,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 25,
+          "blastKills": 40,
+          "alive": 80,
+          "waiting": 26,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 24,
+          "noLocalEnemy": 26
+        },
+        {
+          "sec": 26,
+          "blastKills": 43,
+          "alive": 80,
+          "waiting": 33,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 24,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 27,
+          "blastKills": 43,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 27,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 28,
+          "blastKills": 45,
+          "alive": 80,
+          "waiting": 23,
+          "farEndWaiting": 23,
+          "nearSlotWaiting": 21,
+          "noLocalEnemy": 23
+        },
+        {
+          "sec": 29,
+          "blastKills": 48,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 27,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 30,
+          "blastKills": 48,
+          "alive": 79,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 30,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 31,
+          "blastKills": 49,
+          "alive": 80,
+          "waiting": 23,
+          "farEndWaiting": 23,
+          "nearSlotWaiting": 21,
+          "noLocalEnemy": 23
+        }
+      ],
+      "events": {
+        "enemyReplacements": 322,
+        "allyReplacements": 126,
+        "enemyDeaths": 322,
+        "allyDeaths": 126,
+        "peakArrows": 2,
+        "peakShells": 2,
+        "towerDamage": 4881.660705080053,
+        "leaks": 0
+      },
+      "minVisible": 196,
+      "variant": "normal"
+    },
+    {
+      "mode": "guard-check",
+      "speed": 1,
+      "firstBlastSeconds": 1.4166666666666667,
+      "blastKills": 17,
+      "stalledUnits": 7,
+      "episodes": 7,
+      "strongest": {
+        "endSeconds": 9.8,
+        "ratio": -0.09458202838650265,
+        "intended": 2.099999999999995,
+        "actualProjected": -0.1986222596116551
+      },
+      "snapshots": [
+        {
+          "sec": 2,
+          "blastKills": 9,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 3,
+          "blastKills": 9,
+          "alive": 80,
+          "waiting": 1,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 1,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 4,
+          "blastKills": 9,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 5,
+          "blastKills": 12,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 6,
+          "blastKills": 12,
+          "alive": 79,
+          "waiting": 5,
+          "farEndWaiting": 5,
+          "nearSlotWaiting": 5,
+          "noLocalEnemy": 5
+        },
+        {
+          "sec": 7,
+          "blastKills": 12,
+          "alive": 80,
+          "waiting": 14,
+          "farEndWaiting": 14,
+          "nearSlotWaiting": 11,
+          "noLocalEnemy": 14
+        },
+        {
+          "sec": 8,
+          "blastKills": 15,
+          "alive": 80,
+          "waiting": 24,
+          "farEndWaiting": 23,
+          "nearSlotWaiting": 14,
+          "noLocalEnemy": 23
+        },
+        {
+          "sec": 9,
+          "blastKills": 15,
+          "alive": 80,
+          "waiting": 23,
+          "farEndWaiting": 23,
+          "nearSlotWaiting": 23,
+          "noLocalEnemy": 23
+        },
+        {
+          "sec": 10,
+          "blastKills": 15,
+          "alive": 79,
+          "waiting": 24,
+          "farEndWaiting": 23,
+          "nearSlotWaiting": 23,
+          "noLocalEnemy": 23
+        }
+      ],
+      "events": {
+        "enemyReplacements": 141,
+        "allyReplacements": 60,
+        "enemyDeaths": 141,
+        "allyDeaths": 60,
+        "peakArrows": 2,
+        "peakShells": 2,
+        "towerDamage": 1408.6614926602895,
+        "leaks": 0
+      },
+      "minVisible": 194,
+      "variant": "noFriendlyPush"
+    },
+    {
+      "mode": "guard-check",
+      "speed": 3,
+      "firstBlastSeconds": 1.4166666666666667,
+      "blastKills": 41,
+      "stalledUnits": 4,
+      "episodes": 4,
+      "strongest": {
+        "endSeconds": 11.116666666666667,
+        "ratio": 0.1535334334258211,
+        "intended": 2.1000000000000014,
+        "actualProjected": 0.3224202101942245
+      },
+      "snapshots": [
+        {
+          "sec": 2,
+          "blastKills": 9,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 3,
+          "blastKills": 9,
+          "alive": 80,
+          "waiting": 1,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 1,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 4,
+          "blastKills": 9,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 5,
+          "blastKills": 13,
+          "alive": 80,
+          "waiting": 0,
+          "farEndWaiting": 0,
+          "nearSlotWaiting": 0,
+          "noLocalEnemy": 0
+        },
+        {
+          "sec": 6,
+          "blastKills": 13,
+          "alive": 79,
+          "waiting": 5,
+          "farEndWaiting": 5,
+          "nearSlotWaiting": 4,
+          "noLocalEnemy": 5
+        },
+        {
+          "sec": 7,
+          "blastKills": 13,
+          "alive": 80,
+          "waiting": 14,
+          "farEndWaiting": 14,
+          "nearSlotWaiting": 9,
+          "noLocalEnemy": 14
+        },
+        {
+          "sec": 8,
+          "blastKills": 13,
+          "alive": 80,
+          "waiting": 20,
+          "farEndWaiting": 20,
+          "nearSlotWaiting": 14,
+          "noLocalEnemy": 20
+        },
+        {
+          "sec": 9,
+          "blastKills": 13,
+          "alive": 80,
+          "waiting": 23,
+          "farEndWaiting": 23,
+          "nearSlotWaiting": 20,
+          "noLocalEnemy": 23
+        },
+        {
+          "sec": 10,
+          "blastKills": 13,
+          "alive": 80,
+          "waiting": 23,
+          "farEndWaiting": 23,
+          "nearSlotWaiting": 23,
+          "noLocalEnemy": 23
+        },
+        {
+          "sec": 11,
+          "blastKills": 22,
+          "alive": 80,
+          "waiting": 27,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 24,
+          "noLocalEnemy": 26
+        },
+        {
+          "sec": 12,
+          "blastKills": 22,
+          "alive": 80,
+          "waiting": 27,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 25,
+          "noLocalEnemy": 26
+        },
+        {
+          "sec": 13,
+          "blastKills": 23,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 26,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 14,
+          "blastKills": 25,
+          "alive": 80,
+          "waiting": 34,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 29,
+          "noLocalEnemy": 34
+        },
+        {
+          "sec": 15,
+          "blastKills": 25,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 32,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 16,
+          "blastKills": 25,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 29,
+          "noLocalEnemy": 26
+        },
+        {
+          "sec": 17,
+          "blastKills": 25,
+          "alive": 80,
+          "waiting": 35,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 32,
+          "noLocalEnemy": 35
+        },
+        {
+          "sec": 18,
+          "blastKills": 25,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 29,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 19,
+          "blastKills": 25,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 32,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 20,
+          "blastKills": 30,
+          "alive": 80,
+          "waiting": 35,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 32,
+          "noLocalEnemy": 35
+        },
+        {
+          "sec": 21,
+          "blastKills": 30,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 29,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 22,
+          "blastKills": 31,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 29,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 23,
+          "blastKills": 32,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 29,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 24,
+          "blastKills": 32,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 29,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 25,
+          "blastKills": 32,
+          "alive": 80,
+          "waiting": 29,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 29,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 26,
+          "blastKills": 36,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 32,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 27,
+          "blastKills": 36,
+          "alive": 80,
+          "waiting": 26,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 26,
+          "noLocalEnemy": 26
+        },
+        {
+          "sec": 28,
+          "blastKills": 36,
+          "alive": 80,
+          "waiting": 26,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 26,
+          "noLocalEnemy": 26
+        },
+        {
+          "sec": 29,
+          "blastKills": 38,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 28,
+          "noLocalEnemy": 29
+        },
+        {
+          "sec": 30,
+          "blastKills": 38,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 32,
+          "noLocalEnemy": 32
+        },
+        {
+          "sec": 31,
+          "blastKills": 38,
+          "alive": 80,
+          "waiting": 32,
+          "farEndWaiting": 26,
+          "nearSlotWaiting": 32,
+          "noLocalEnemy": 32
+        }
+      ],
+      "events": {
+        "enemyReplacements": 362,
+        "allyReplacements": 125,
+        "enemyDeaths": 362,
+        "allyDeaths": 125,
+        "peakArrows": 2,
+        "peakShells": 2,
+        "towerDamage": 3898.579168035933,
+        "leaks": 0
+      },
+      "minVisible": 194,
+      "variant": "noFriendlyPush"
+    }
+  ],
+  "browser": "Chrome/158.0.8127.108"
+}

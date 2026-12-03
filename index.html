@@ -1747,6 +1747,7 @@ function updateBiomeLook(dt) {
 let BH = 18, CHUNK = 6, NCH = 6;
 const CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
 const CUSTOM_MAPS = [], CUSTOM_MAP_BY_ID = {};
+// map.chunk quantizes the authored board extent only; terrain render chunks use a fixed world grid.
 function setBoardScale(bh = 18, chunk = 6) {
   CHUNK = Math.max(4, Math.round(chunk / CELL) * CELL);
   NCH = Math.max(4, Math.round(2 * bh / CHUNK));
@@ -2136,10 +2137,91 @@ function initMaterials() {
   MAT.caster = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
 }
 
-function buildBoard(seed, index, customDef) {
+// Both drivers consume the same iterator in the same order. No partial board is playable.
+function buildBoard(...args) {
+  const task = boardSteps(...args);
+  let part; do { part = task.next(); } while (!part.done);
+  return part.value;
+}
+async function buildBoardBatched(seed, index, def, onSlice) {
+  const tuned = def.buildVariant === 'tuned';
+  const task = boardSteps(seed, index, def), start = performance.now();
+  // Strings introduce a schedulable operation. {op} markers refine attribution only:
+  // they do not introduce a scheduling boundary in the reference implementation.
+  let slices = 0, maxSlice = 0, active = 0, over50 = 0, operation = '编译地图布局';
+  const slowest = [];
+  for (;;) {
+    const t = performance.now(), costs = new Map(); let part, now = t;
+    do {
+      const from = now; part = task.next(); now = performance.now();
+      costs.set(operation, (costs.get(operation) || 0) + (now - from));
+      if (part.done) break;
+      operation = part.value.op || part.value;
+      if ((typeof part.value === 'string' || (tuned && part.value.fine)) && now-t >= 8) break;
+    } while (true);
+    const ms = now-t;
+    slices++; active += ms; maxSlice = Math.max(maxSlice, ms); if (ms>50) over50++;
+    if (slowest.length<5 || ms>slowest[4].ms) {
+      const [op,opMs] = [...costs].sort((a,b)=>b[1]-a[1])[0];
+      slowest.push({batch:slices,ms,op,opMs}); slowest.sort((a,b)=>b.ms-a.ms);slowest.length=Math.min(5,slowest.length);
+    }
+    if (part.done) {
+      part.value.loadTiming = { mode:def.buildVariant || 'batched', wallMs:performance.now()-start, activeMs:active, maxSliceMs:maxSlice, slices,over50,slowest };
+      return part.value;
+    }
+    onSlice(operation, slices);
+    // A new task (not a microtask) leaves room for input, painting and GC.
+    if (globalThis.scheduler && scheduler.yield) await scheduler.yield();
+    else await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+// Keep accumulated static vertices out of ever-growing JS number arrays. Positions and
+// surface values stay doubles through height/shadow tests; other attributes are final.
+const CHUNK_FIELDS = ['P','N','K','U','S'];
+function sealChunkPage(ch) {
+  if (ch.soup.verts < 8192) return;
+  const page=ch.soup;
+  for (const k of CHUNK_FIELDS) page[k]=new (k==='P'||k==='S'?Float64Array:Float32Array)(page[k]);
+  (ch.pages ||= []).push(page); ch.soup=new Soup();
+}
+function* joinChunkPages(ch) {
+  const tail=ch.soup, pages=ch.pages || [];
+  ch.solidPosLength=pages.reduce((n,p)=>n+p.P.length,tail.P.length);
+  // Outskirts render with the terrain but historically aren't in the height or caster grid.
+  if(ch.outSoup.verts) tail.merge(ch.outSoup,{ao:null});
+  ch.outSoup=null;
+  if(!pages.length)return;
+  pages.push(tail);const joined=new Soup();
+  for(const k of CHUNK_FIELDS){
+    yield '汇集地块属性 '+k;
+    const Type=k==='P'||k==='S'?Float64Array:Float32Array;
+    const a=new Type(pages.reduce((n,p)=>n+p[k].length,0));let at=0;
+    for(const p of pages){a.set(p[k],at);at+=p[k].length;p[k]=null;}
+    joined[k]=a;
+  }
+  ch.pages=null;ch.soup=joined;
+}
+// Render chunks, not layout sizing (map.chunk), terrain resolution or unit queries.
+// World origin is a grid intersection. Partial edge cells do not enlarge the board.
+const TERRAIN_CHUNK_SIZE = 16;
+function createTerrainGrid(halfExtent) {
+  const size = TERRAIN_CHUNK_SIZE, first = Math.floor(-halfExtent / size), last = Math.ceil(halfExtent / size) - 1;
+  const side = last - first + 1, chunks = [];
+  for (let j = first; j <= last; j++) for (let i = first; i <= last; i++) {
+    chunks.push({ i, j, cx: (i + .5) * size, cz: (j + .5) * size, soup: new Soup(),
+      outSoup: new Soup(), water: new Soup(), extras: [], kind: 'chunk' });
+  }
+  // Keep the former edge policy for geometry anchored exactly at/beyond a border.
+  const cell = v => clamp(Math.floor(v / size), first, last) - first;
+  const chunkAt = (x, z) => chunks[cell(z) * side + cell(x)];
+  return { size, first, last, side, chunks, chunkAt };
+}
+function* boardSteps(seed, index, customDef) {
+  const paged=customDef?.buildVariant==='tuned';
   let lay = null, ls = seed;
   if (customDef) {
     lay = compileCustomMap(customDef);
+    yield '边界与海岸距离场';
     seed = customDef.foliageSeed || seed;
   } else {
     setBoardScale(18, 6);
@@ -2274,6 +2356,7 @@ function buildBoard(seed, index, customDef) {
         for (let aIdx = 0; aIdx < bIdx; aIdx++) {
           const Aseg = roadSegs[aIdx];
           for (let ib = 0; ib < Bseg.n; ib++) {
+            if (!(ib % 64)) yield '路网';
             let best = 1e9, ia = 0;
             for (let j = 0; j < Aseg.n; j++) { const d = dist2(Bseg.px[ib], Bseg.pz[ib], Aseg.px[j], Aseg.pz[j]); if (d < best) { best = d; ia = j; } }
             if (best > .36) continue;
@@ -2307,6 +2390,7 @@ function buildBoard(seed, index, customDef) {
   { const R = Math.ceil(12 / DS);
     for (const rd of roadSegs) {
       for (let k = 0; k < rd.n; k++) {
+        if (!(k % 32)) yield '路网';
         const cx = rd.px[k], cz = rd.pz[k], cy = rd.py[k], gi = Math.round((cx + WBH) / DS), gj = Math.round((cz + WBH) / DS);
         const i0 = Math.max(0, gi - R), i1 = Math.min(DN - 1, gi + R), j0 = Math.max(0, gj - R), j1 = Math.min(DN - 1, gj + R);
         for (let j = j0; j <= j1; j++) {
@@ -2318,8 +2402,10 @@ function buildBoard(seed, index, customDef) {
         }
       }
     }
+    yield {op:'道路距离场开方',fine:true};
     for (let o = 0; o < dRoad.length; o++) dRoad[o] = Math.sqrt(dRoad[o]);
     for (let k = 0; k < sn; k++) {
+      if (!(k%32)) yield {op:'溪流距离场',fine:true};
       const cx = SP[k][0], cz = SP[k][1], gi = Math.round((cx + WBH) / DS), gj = Math.round((cz + WBH) / DS);
       const i0 = Math.max(0, gi - R), i1 = Math.min(DN - 1, gi + R), j0 = Math.max(0, gj - R), j1 = Math.min(DN - 1, gj + R);
       for (let j = j0; j <= j1; j++) {
@@ -2330,6 +2416,7 @@ function buildBoard(seed, index, customDef) {
         }
       }
     }
+    yield {op:'溪流距离场开方',fine:true};
     for (let o = 0; o < dStr.length; o++) dStr[o] = Math.sqrt(dStr[o]);
   }
   const dfAt = (arr, x, z) => {
@@ -2442,12 +2529,7 @@ function buildBoard(seed, index, customDef) {
     _cl = c; return yOut;
   };
 
-  const NSEC = customDef ? 8 : 6, S_SIZE = (2 * WBH) / NSEC;
-  const chunks = [];
-  for (let j = 0; j < NSEC; j++) for (let i = 0; i < NSEC; i++) {
-    chunks.push({ i, j, soup: new Soup(), outSoup: new Soup(), water: new Soup(), cx: -WBH + (i + .5) * S_SIZE, cz: -WBH + (j + .5) * S_SIZE, extras: [], kind: 'chunk' });
-  }
-  const chunkAt = (x, z) => chunks[clamp(Math.floor((z + WBH) / S_SIZE), 0, NSEC - 1) * NSEC + clamp(Math.floor((x + WBH) / S_SIZE), 0, NSEC - 1)];
+  const terrainGrid = createTerrainGrid(WBH), { chunks, chunkAt } = terrainGrid;
   const structs = [];
   const fires = [], glows = [];
 
@@ -2455,6 +2537,7 @@ function buildBoard(seed, index, customDef) {
   const NV = Math.round(2 * WBH / CELL) + 1, NM = Math.round(2 * WBH / MSIZE);
   const isFine = new Uint8Array(NM * NM);
   for (let mz = 0; mz < NM; mz++) {
+    yield '地形精度分区';
     const cz = -WBH + (mz + .5) * MSIZE;
     for (let mx = 0; mx < NM; mx++) {
       const cx = -WBH + (mx + .5) * MSIZE;
@@ -2480,8 +2563,12 @@ function buildBoard(seed, index, customDef) {
     VX[o] = x; VZ[o] = z; VY[o] = hAt(x, z); VC[o] = _cl;
   };
 
-  for (let j = 0; j < NV; j += MSTEP) for (let i = 0; i < NV; i += MSTEP) evalVert(i, j);
+  for (let j = 0; j < NV; j += MSTEP) {
+    yield {op:'地形粗网格高度采样',fine:true};
+    for (let i = 0; i < NV; i += MSTEP) evalVert(i, j);
+  }
   for (let mz = 0; mz < NM; mz++) {
+    yield '地形顶点采样';
     const j0 = mz * MSTEP;
     for (let mx = 0; mx < NM; mx++) {
       const i0 = mx * MSTEP, fine = isFine[mz * NM + mx];
@@ -2560,6 +2647,8 @@ function buildBoard(seed, index, customDef) {
   };
 
   for (let mz = 0; mz < NM; mz++) {
+    if(paged && !(mz%4)) for(const ch of chunks) sealChunkPage(ch);
+    yield '地表三角面';
     const j0 = mz * MSTEP, cz = -WBH + (mz + .5) * MSIZE;
     for (let mx = 0; mx < NM; mx++) {
       const i0 = mx * MSTEP, cx = -WBH + (mx + .5) * MSIZE;
@@ -2592,6 +2681,7 @@ function buildBoard(seed, index, customDef) {
     }
   }
 
+  yield {op:'道路贴面'};
   const OFF = [-1.62, -1.25, -.85, -.45, 0, .45, .85, 1.25, 1.62];
   const minDistToSeg = (seg, x, z) => {
     let best = 1e9;
@@ -2632,7 +2722,8 @@ function buildBoard(seed, index, customDef) {
       return [x, y, z, c, rough];
     };
     const rows = []; for (let i = 0; i < rn; i += 2) rows.push(i); if (rows[rows.length - 1] !== rn - 1) rows.push(rn - 1);
-    const rv = rows.map(i => OFF.map((_, k) => roadVert(i, k, 0)));
+    const rv = [];
+    for (const i of rows) { if (!(i % 32)) yield '铺路'; rv.push(OFF.map((_, k) => roadVert(i, k, 0))); }
     if (rd.toGate || roadSegs.length === 1) rv.push(OFF.map((_, k) => roadVert(rn - 1, k, 1.3)));
     for (let r = 0; r < rv.length - 1; r++) for (let k = 0; k < OFF.length - 1; k++) {
       const a = rv[r][k], b = rv[r][k + 1], c = rv[r + 1][k + 1], d = rv[r + 1][k];
@@ -2654,6 +2745,7 @@ function buildBoard(seed, index, customDef) {
     }
   }
 
+  yield {op:'水面与河流'};
   const waterV = (S, x, y, z, u, w, flow, rough, shore = 0) => S.v(x, y, z, 0, 1, 0, 1, 1, 1, u, w, 0, rough, flow, shore);
   { const puddleTarget = Math.round(bio.puddles * Math.max(1, roadSegs.length * .75));
     for (let q = 0, made = 0; q < 90 && made < puddleTarget; q++) {
@@ -2713,6 +2805,7 @@ function buildBoard(seed, index, customDef) {
   }
 
   if (hasSea) {
+    yield {op:'海面网格'};
     const seaDone = new Uint8Array(NM * NM);
     const shoreVal = (x, z) => {
       const sd2 = seaSdfAt(x, z);
@@ -2753,6 +2846,7 @@ function buildBoard(seed, index, customDef) {
     }
   }
 
+  yield {op:'拼接单位路线',fine:true};
   const routes = (lay.routes || [{ id: 0, pts: P, L, caveId: rawCaves[0].id, gateId: rawGates[0].id }]).map((rt, rIdx) => {
     if (!lay.routes && rIdx === 0) {
       return { id: 0, n: roadSegs[0].n, L: roadSegs[0].L, px: roadSegs[0].px, pz: roadSegs[0].pz, py: roadSegs[0].py, tx: roadSegs[0].tx, tz: roadSegs[0].tz, caveId: rt.caveId, gateId: rt.gateId };
@@ -2774,15 +2868,17 @@ function buildBoard(seed, index, customDef) {
     custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
     roadSegs, routes, rawGates, rawCaves, caves: [], gates: [], bridges: [],
     L: routes[0].L, n: routes[0].n, px: routes[0].px, pz: routes[0].pz, py: routes[0].py, tx: routes[0].tx, tz: routes[0].tz,
-    pads, kx, zc, keepY, heightAt, hAt, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
+    pads, kx, zc, keepY, heightAt, hAt, terrainGrid, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
     playGrid, PN, playSdfAt, seaSdfAt,
     dRoadAt: (x, z) => dfAt(dRoad, x, z), yRoadAt: (x, z) => dfAt(yRoad, x, z), dStrAt: (x, z) => dfAt(dStr, x, z),
     cross: lay.cross, ci0, wlc, swl, SP, fallAt: null, mirrored: customDef ? false : (index % 2) === 1,
-    put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
+    put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; const ch=chunkAt(x,z); if(paged) sealChunkPage(ch); ch.soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
     putOutskirt(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).outSoup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? null : o.ao }); },
   };
-  buildBridge(B); buildPads(B); buildKeep(B); buildCave(B); scatterProps(B);
-  finalizeBoard(B);
+  yield {op:'建造桥梁'}; buildBridge(B); yield '塔位'; buildPads(B); yield '城堡'; buildKeep(B); yield '洞穴'; buildCave(B);
+  yield* scatterProps(B);
+  if(paged) for(const ch of chunks) yield* joinChunkPages(ch);
+  yield* finalizeBoard(B);
   return B;
 }
 
@@ -2802,7 +2898,7 @@ function pathNear(B, x, z, s0, win = 14) {
   return { s, lat, i: bi };
 }
 
-function finalizeBoard(B) {
+function* finalizeBoard(B) {
   const mir = B.mirrored, bh = B.bh || BH, wbh = B.wbh || bh;
   const sw = o => { const t = o.x; o.x = o.z; o.z = t; };
   B.pieces = [];
@@ -2825,26 +2921,45 @@ function finalizeBoard(B) {
   }
 
   { const TN = Math.round(wbh * 2), raw = new Float32Array(TN * TN).fill(-99), top = new Float32Array(TN * TN);
-    const mark = S => { if (!S) return; const P = S.P; for (let i = 0; i < P.length; i += 3) { const ix = Math.floor(P[i] + wbh), iz = Math.floor(P[i + 2] + wbh); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
-    for (const ch of B.chunks) mark(ch.soup); for (const st of B.structs) mark(st.soup);
+    const mark = (S,limit=S?.P.length) => { if (!S) return; const P = S.P; for (let i = 0; i < limit; i += 3) { const ix = Math.floor(P[i] + wbh), iz = Math.floor(P[i + 2] + wbh); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
+    for (const ch of B.chunks) { yield '遮挡'; mark(ch.soup,ch.solidPosLength); } for (const st of B.structs) mark(st.soup);
+    yield {op:'遮挡高度膨胀'};
     for (let z = 0; z < TN; z++) for (let x = 0; x < TN; x++) { let m = -99; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, zz = z + dz; if (xx >= 0 && zz >= 0 && xx < TN && zz < TN && raw[zz * TN + xx] > m) m = raw[zz * TN + xx]; } top[z * TN + x] = m; }
     B.topAt = (x, z) => { if (mir) { const t = x; x = z; z = t; } return top[clamp(Math.floor(z + wbh), 0, TN - 1) * TN + clamp(Math.floor(x + wbh), 0, TN - 1)]; }; }
 
-  const mkPiece = (soup, cx, cy, cz, kind, water, extras) => {
+  const tuned = B.custom?.buildVariant === 'tuned';
+  function* geometry(soup) {
+    if (!tuned || soup.verts < 16000) return soup.build();
+    const g = new THREE.BufferGeometry();
+    for (const [name, data, size] of [['position',soup.P,3],['normal',soup.N,3],['color',soup.K,3],['uv',soup.U,2],['aSurf',soup.S,4]]) {
+      yield `打包网格属性 ${name}`;
+      const array = new Float32Array(data.length);
+      for (let from=0; from<data.length; from+=65536) {
+        if (from) yield `打包网格属性 ${name}`;
+        const end=Math.min(from+65536,data.length);
+        for (let i=from;i<end;i++) array[i]=data[i];
+      }
+      g.setAttribute(name,new THREE.BufferAttribute(array,size));
+    }
+    yield '计算网格包围球'; g.computeBoundingSphere();
+    yield '计算网格包围盒'; g.computeBoundingBox();
+    return g;
+  }
+  function* mkPiece(soup, cx, cy, cz, kind, water, extras) {
     if (!soup.verts && (!water || !water.verts)) return null;
     if (mir) { soup.mirrorXZ(); if (water && water.verts) water.mirrorXZ(); const t = cx; cx = cz; cz = t; }
     const P = soup.P; for (let i = 0; i < P.length; i += 3) { P[i] -= cx; P[i + 1] -= cy; P[i + 2] -= cz; }
-    const mesh = soup.verts ? new THREE.Mesh(soup.build(), MAT.world) : new THREE.Group();
+    const mesh = soup.verts ? new THREE.Mesh(yield* geometry(soup), MAT.world) : new THREE.Group();
     if (soup.verts) { mesh.castShadow = kind !== 'beaconTower' && kind !== 'keep' && kind !== 'chunk'; mesh.receiveShadow = true; }
     mesh.position.set(cx, cy, cz);
     if (water && water.verts) {
       const W = water.P; for (let i = 0; i < W.length; i += 3) { W[i] -= cx; W[i + 1] -= cy; W[i + 2] -= cz; }
-      const wm = new THREE.Mesh(water.build(), MAT.water); wm.receiveShadow = true; mesh.add(wm);
+      const wm = new THREE.Mesh(yield* geometry(water), MAT.water); wm.receiveShadow = true; mesh.add(wm);
     }
     for (const ex of extras || []) {
       if (mir) ex.soup.mirrorXZ();
       const E = ex.soup.P; for (let i = 0; i < E.length; i += 3) { E[i] -= cx; E[i + 1] -= cy; E[i + 2] -= cz; }
-      const em = new THREE.Mesh(ex.soup.build(), ex.mat); em.renderOrder = ex.order || 0; mesh.add(em);
+      const em = new THREE.Mesh(yield* geometry(ex.soup), ex.mat); em.renderOrder = ex.order || 0; mesh.add(em);
     }
     B.group.add(mesh);
     const piece = { mesh, cx, cy, cz, kind };
@@ -2853,10 +2968,11 @@ function finalizeBoard(B) {
 
   B.casters = [];
   for (const ch of B.chunks) {
-    const sp = ch.soup.P, ss = ch.soup.S, P = new Float32Array(sp.length);
+    yield '生成阴影网格';
+    const sp = ch.soup.P, ss = ch.soup.S, limit=ch.solidPosLength ?? sp.length, P = new Float32Array(limit);
     let o = 0;
     const cx = mir ? ch.cz : ch.cx, cz = mir ? ch.cx : ch.cz;
-    for (let i = 0; i < sp.length; i += 9) {
+    for (let i = 0; i < limit; i += 9) {
       const mx = (sp[i] + sp[i + 3] + sp[i + 6]) * .3333, mz = (sp[i + 2] + sp[i + 5] + sp[i + 8]) * .3333;
       if (B.playSdfAt(mx, mz) > 8.0) continue;
       const v = i / 3 * 4; if (ss[v] === L_PLAIN && Math.max(ss[v + 2], ss[v + 6], ss[v + 10]) >= .6) continue;
@@ -2870,12 +2986,24 @@ function finalizeBoard(B) {
   }
 
   for (const ch of B.chunks) {
+    yield '拼接外围装饰';
     if (ch.outSoup && ch.outSoup.verts) ch.soup.merge(ch.outSoup, { ao: null });
-    mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras);
+    yield {op:'地块几何缓冲与包围体'};
+    yield* mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras);
+    if (tuned) ch.soup = ch.outSoup = ch.water = null; // No later build step reads this chunk's source geometry.
   }
-  for (const st of B.structs) mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras);
+  yield {op:'建筑几何缓冲与包围体'};
+  for (const st of B.structs) yield* mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras);
 
   if (mir) {
+    // The meshes above are already mirrored. Transpose the row-major lookup and
+    // metadata once so chunkAt(worldX, worldZ) still refers to the rendered cell.
+    const { side, chunks } = B.terrainGrid;
+    for (let z = 0; z < side; z++) for (let x = 0; x < z; x++) {
+      const a = z * side + x, b = x * side + z;
+      [chunks[a], chunks[b]] = [chunks[b], chunks[a]];
+    }
+    for (const ch of chunks) { [ch.i, ch.j] = [ch.j, ch.i]; [ch.cx, ch.cz] = [ch.cz, ch.cx]; }
     const sa = (a, b) => { for (let i = 0; i < a.length; i++) { const t = a[i]; a[i] = b[i]; b[i] = t; } };
     for (const rt of B.routes) { sa(rt.px, rt.pz); sa(rt.tx, rt.tz); }
     for (const seg of B.roadSegs) { if (seg.px !== B.routes[0].px) { sa(seg.px, seg.pz); sa(seg.tx, seg.tz); } }
@@ -3895,6 +4023,36 @@ let _sTick = 1;
 const U_CELL = 2.5, U_MASK = 63, _uHead = new Int32Array(4096), _uStamp = new Int32Array(4096);
 let _uTick = 1;
 
+// Broad phase for monster/guard interception only. Store each guard in the cells
+// of possible attackers within GUARD_REACH, so each query reads just one list.
+// Append in G.men order: first-contact and equal-gap choices must not change.
+const GUARD_CELL = 8, GUARD_REACH = 4, GUARD_MASK = 63;
+const guardBuckets = new Array(4096), usedGuardBuckets = [], noGuards = [];
+function guardCellKey(cx, cz) { return (cx & GUARD_MASK) | ((cz & GUARD_MASK) << 6); }
+function indexRoadGuards(men) {
+  let maxRadius = 0;
+  for (const f of men) {
+    if (f.dead || !f.onRoad) continue;
+    maxRadius = Math.max(maxRadius, f.rad);
+    const x0 = Math.floor((f.x - GUARD_REACH) / GUARD_CELL), x1 = Math.floor((f.x + GUARD_REACH) / GUARD_CELL);
+    const z0 = Math.floor((f.z - GUARD_REACH) / GUARD_CELL), z1 = Math.floor((f.z + GUARD_REACH) / GUARD_CELL);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const key = guardCellKey(x, z), bucket = guardBuckets[key] || (guardBuckets[key] = []);
+      if (!bucket.length) usedGuardBuckets.push(bucket);
+      bucket.push(f);
+    }
+  }
+  return maxRadius;
+}
+function nearbyRoadGuards(m, tangent, maxRadius, men) {
+  // pathAt interpolates tangents; they need not have unit length. Only narrow the
+  // search if the complete original interception rectangle fits our world radius.
+  const along = 1.85 + m.rad, side = m.rad + maxRadius + (m.def.boss ? .95 : .35);
+  const norm2 = tangent.tx * tangent.tx + tangent.tz * tangent.tz;
+  if (!(along*along + side*side <= GUARD_REACH*GUARD_REACH * norm2)) return men;
+  return guardBuckets[guardCellKey(Math.floor(m.x/GUARD_CELL), Math.floor(m.z/GUARD_CELL))] || noGuards;
+}
+
 function updateUnits(dt) {
   R.stepDt = dt;
   const B = G.B, mons = G.mons, men = G.men, maxLatBase = ROAD_HALF + .04;
@@ -3912,6 +4070,8 @@ function updateUnits(dt) {
   for (const m of mons) { m.haste = 0; m.spdK = 1; m.hopMul = 1; if (!m.dead && !m.fly && !m.eth) addS(m); }
   for (const f of men) if (!f.dead && f.onRoad) addS(f);
   const nu = U.length;
+  const useGuardIndex = men.length >= 16 && mons.length >= 16;
+  let maxGuardRadius = null; // Build lazily, after guards move and only if a monster needs it.
   for (const m of mons) {
     if (m.dead) continue;
     m.flash = Math.max(0, m.flash - dt * 7); m.flinch = Math.max(0, m.flinch - dt * 4.2);
@@ -3933,7 +4093,12 @@ function updateUnits(dt) {
     const sb0 = Math.max(0, Math.floor(m.s / S_CELL));
     const pCur = pathAt(rt, m.s, _ap);
     if (!m.foe && !m.eth && !def.slip) {
-      for (const f of men) {
+      let candidates = men;
+      if (useGuardIndex) {
+        if (maxGuardRadius === null) maxGuardRadius = indexRoadGuards(men);
+        candidates = nearbyRoadGuards(m, pCur, maxGuardRadius, men);
+      }
+      for (const f of candidates) {
         if (f.dead || !f.onRoad || (!def.boss && f.foes >= 2)) continue;
         const dx = f.x - m.x, dz = f.z - m.z, along = dx * pCur.tx + dz * pCur.tz, side = Math.abs(-dx * pCur.tz + dz * pCur.tx);
         if (along > -.25 && along < 1.85 + m.rad && side < m.rad + f.rad + (def.boss ? .95 : .35)) {
@@ -3990,6 +4155,9 @@ function updateUnits(dt) {
     if (def.boss && v > .05) { const st = Math.floor(m.ph / PI); if (st !== m.step) { m.step = st; const p = pathAt(rt, m.s, _ap), sd = (st & 1) ? 1 : -1; const fxp = m.x - p.tz * sd * .5, fzp = m.z + p.tx * sd * .5; fxDust(fxp, m.y + .05, fzp, 7, 1.0, { speed: 2.2 }); FX.shake = Math.min(1.1, FX.shake + .4); sfx('bossStep', m.x, m.z, 1, .6); FX.decals.add(B.heightAt, fxp, fzp, .55, .02, .017, .015, .5, 9); } }
     if (m.s >= rL - .35) { leak(m); continue; }
   }
+  // Positions may change in the separation pass below. Retain storage, not units.
+  for (const bucket of usedGuardBuckets) bucket.length = 0;
+  usedGuardBuckets.length = 0;
   for (const u of U) if (u.isMan) u.foes = 0;
   for (const m of mons) if (!m.dead && m.foe) m.foe.foes++;
   for (const m of mons) { if (m.dead || m.fly) continue; const rt = m.route || B, p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
@@ -4159,11 +4327,17 @@ function updateWaves(dt) {
 }
 function callWaveEarly() { if (G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; return true; } return false; }
 
-function padCoverage(pad, range, air) {
+function padCoverage(pad, range) {
+  // Runtime pads and sampled roads are fixed after board finalization. A new board
+  // creates new pads, so cached values cannot leak across maps (including mirrors).
+  const byRange = pad.coverageByRange || (pad.coverageByRange = new Map());
+  const cached = byRange.get(range);
+  if (cached !== undefined) return cached; // Zero coverage is a valid hit.
   const B = G.B; let c = 0; const r2 = range * range;
   for (const seg of (B.roadSegs || [B])) {
     for (let i = 0; i < seg.n; i += 2) if (dist2(pad.x, pad.z, seg.px[i], seg.pz[i]) < r2) c += PATH_STEP * 2;
   }
+  byRange.set(range, c);
   return c;
 }
 function buildTower(pad, kind, byPlayer) {
@@ -4807,8 +4981,11 @@ const UI = (() => {
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
-    window.addEventListener('mousedown', e => { if (e.button === 2 || e.button === 1) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
-    window.addEventListener('pointerdown', e => {
+    // The HUD is painted over the canvas (pointer-events:none). Native DOM controls
+    // outside the canvas must keep their normal pointerdown/focus behavior.
+    const surface = R.canvas;
+    surface.addEventListener('mousedown', e => { if (e.button === 2 || e.button === 1) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
+    surface.addEventListener('pointerdown', e => {
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
       U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, btn: e.button });
       audioGesture();
@@ -4824,6 +5001,8 @@ const UI = (() => {
       const [x, y] = pos(e), p = U.ptrs.get(e.pointerId);
       if (e.pointerType === 'mouse' || p) { U.mx = x; U.my = y; U.inside = true; U.moved = 0; U.gp.active = false; }
       if (!p) return;
+      // A mouseup can be lost outside the window. Hover must never resume a drag.
+      if (e.pointerType === 'mouse' && e.buttons === 0) { finishPointer(e, false); return; }
       const g = U.gest;
       if (g && g.mode === 'orbit') {
         const dpr = D();
@@ -4838,13 +5017,15 @@ const UI = (() => {
       if (g && g.mode === 'pan') camPan(x - p.x, y - p.y);
       p.x = x; p.y = y;
     });
-    const up = e => {
+    const finishPointer = (e, allowTap) => {
       const p = U.ptrs.get(e.pointerId); if (!p) return; U.ptrs.delete(e.pointerId); audioGesture(); U.keepAwake();
       const g = U.gest;
-      if (U.ptrs.size === 0) { if (g && g.mode === 'tap' && e.type === 'pointerup') onTap(p.x, p.y, g.btn); U.gest = null; U.press = null; if (U.touch) U.inside = false; }
+      if (U.ptrs.size === 0) { if (g && g.mode === 'tap' && allowTap) onTap(p.x, p.y, g.btn); U.gest = null; U.press = null; if (U.touch) U.inside = false; }
       else if (g && g.mode === 'pinch') U.gest = { mode: 'pan' };
     };
-    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    // Finish a canvas gesture even when released over a control that stops bubbling.
+    window.addEventListener('pointerup', e => finishPointer(e, e.target === surface), true);
+    window.addEventListener('pointercancel', e => finishPointer(e, false), true);
     window.addEventListener('pointerleave', () => { if (!U.ptrs.size) U.inside = false; });
     document.addEventListener('mouseleave', () => { if (!U.ptrs.size) U.inside = false; });
     window.addEventListener('wheel', e => { const [x, y] = pos(e), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; camZoomTo(camZoomNow() * Math.exp(-clamp(d, -160, 160) * (e.ctrlKey ? .012 : .0024)), x, y, 16); e.preventDefault(); }, { passive: false });
@@ -4864,7 +5045,7 @@ const UI = (() => {
     } catch (e) {}
     window.addEventListener('keyup', e => { U.keys.delete(e.code); });
     window.addEventListener('blur', () => U.keys.clear());
-    window.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
+    surface.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
     window.addEventListener('keydown', e => {
       if ((PAN[e.code] || ROT[e.code]) && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
@@ -7084,7 +7265,7 @@ registerProps({
   },
 });
 
-function scatterProps(B) {
+function* scatterProps(B) {
   const rng = B.rng, placed = [], H = B.heightAt;
   const P_CELL = 4, P_MASK = 63, _pHead = new Int32Array(4096).fill(-1), _pNext = [];
   let _pSynced = 0, _maxPRad = 3.5;
@@ -7151,6 +7332,7 @@ function scatterProps(B) {
   };
   if (B.custom && B.custom.props) {
     for (const it of B.custom.props) {
+      yield '建筑';
       const x = it.x, z = it.z, ry = it.ry || 0, s = it.s;
       if (it.kind === 'graveyard') { putGraveyard(x, z, ry); continue; }
       _T.clear();
@@ -7205,12 +7387,16 @@ function scatterProps(B) {
     }
     for (let k = 0, cnt = Math.round(5 * areaMul); k < cnt; k++) drop(T => PROP.bones(T, rng, rng.int(3, 5)), .45, { ao: null });
     for (let k = 0, cnt = Math.round(3 * areaMul); k < cnt; k++) drop(T => PROP.cairn(T, rng), .5, {});
-    if (BIOME_DRESS[bio.key]) BIOME_DRESS[bio.key]({ B, rng, drop, find, beside, free, at, H, placed, slope });
+    if (BIOME_DRESS[bio.key]) {
+      const steps = BIOME_DRESS[bio.key]({ B, rng, drop, find, beside, free, at, H, placed, slope });
+      if (steps && typeof steps.next === 'function') yield* steps;
+    }
     const trees = [];
     for (const [kind, cnt0, h0, h1] of bio.trees) {
       const cnt = Math.round(cnt0 * areaMul);
-      for (let k = 0; k < cnt; k++) { const h = rng.range(h0, h1), p = drop(T => PROP[kind](T, rng, h), kind === 'tree' || kind === 'charred' ? .55 : .8, { far: 1.0, water: kind === 'palm' && k < 6 ? 5.5 : 0 }); if (p && kind === 'tree') trees.push([p, h]); }
+      for (let k = 0; k < cnt; k++) { yield '林木'; const h = rng.range(h0, h1), p = drop(T => PROP[kind](T, rng, h), kind === 'tree' || kind === 'charred' ? .55 : .8, { far: 1.0, water: kind === 'palm' && k < 6 ? 5.5 : 0 }); if (p && kind === 'tree') trees.push([p, h]); }
     }
+    yield {op:'蛛网、树桩与碎石'};
     const nWebs = Math.round(bio.webs * areaMul);
     for (let k = 0; k < nWebs && k < trees.length; k++) {
       const [p, h] = trees[k], y = H(p[0], p[1]), a = rng() * TAU; _T.clear();
@@ -7220,6 +7406,7 @@ function scatterProps(B) {
     for (let k = 0, cnt = Math.round(bio.stumps * areaMul); k < cnt; k++) drop(T => PROP.stump(T, rng), .4, {});
     for (let k = 0, cnt = Math.round(bio.rocks * areaMul); k < cnt; k++) { const r = rng() < .2 ? rng.range(.6, 1.25) : rng.range(.16, .5); drop(T => T.rock(r, 0, r * .28, 0, mixC(COL.stoneD, COL.stone, rng())), r * .8, { steep: true, roadMin: .25, ao: [0, r * .6, .6] }); }
     for (let k = 0, cnt = Math.round(bio.tufts * areaMul); k < cnt; k++) {
+      if (!(k % 8)) yield '植被';
       const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
       if (B.playSdfAt(x, z) > -.4 || B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
       if (Math.abs(x - B.kx) < 5.4 && z < keepOZ + .75) continue;
@@ -7235,6 +7422,7 @@ function scatterProps(B) {
   }
 
   // ── 海岸浅滩芦苇与礁石点缀（当关卡配有 seas 大水域时自动沿着浅岸布置） ──
+  yield {op:'浅滩与外围植被'};
   if (B.hasSea) {
     const wbh = B.wbh || BH;
     for (let k = 0, n = Math.round(52 * Math.sqrt(areaMul)); k < n; k++) {
@@ -7306,9 +7494,9 @@ registerBiome({
   wx: { n: [.06, .08], velA: [.08, .03, .06], swayA: [1.4, .5], sizeA: [.045, .08], colA: [1.4, 2.0, .55, 0], alA: [.95, 1.4, 0], yA: [.3, 3.8], velB: [.42, -.28, .22], swayB: [.75, .85], sizeB: [.035, .065], colB: [.55, .82, .45, 1], alB: [.55, 0, .15], yB: [-1, 10], amb: [.1, .2, .16] },
   mobs: { wolf: 1.8, spider: 1.8, ghoul: 1.4, drummer: 1.3, brood: 1.4 }, early: { wolf: 2, spider: 2, drummer: 5 }, boss: ['ogre', 'giant'], tints: { wisp: [.65, 1.45, .75] }, wispHex: 0x88ffb0,
   trees: [['pine', 14, 3.0, 5.6], ['tree', 11, 2.8, 4.8], ['willow', 4, 3.0, 4.4]], stumps: 8, rocks: 56, tufts: 360, webs: 3,
-  dress(X) {
+  *dress(X) {
     const { B, rng, drop } = X, sc = (BH / 18) * (BH / 18);
-    for (let k = 0, n = Math.round(28 * sc); k < n; k++) {
+    for (let k = 0, n = Math.round(28 * sc); k < n; k++) { if (!(k % 8)) yield '林地装饰';
       const u = rng.int(2, B.SP.length - 2), a = B.SP[u - 1], b = B.SP[u + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, off = rng.sign() * rng.range(.95, 1.85), x = B.SP[u][0] - dz / l * off, z = B.SP[u][1] + dx / l * off;
       if (Math.abs(x) > BH - .8 || Math.abs(z) > BH - .8 || B.dRoadAt(x, z) < ROAD_HALF + .9) continue;
       X.at(x, z, T => PROP.reeds(T, rng), 0);
@@ -7318,9 +7506,9 @@ registerBiome({
       for (let k = 0; k < 4; k++) { const a = rng() * TAU, d = q.r * rng.range(0, .55), T = new Soup(); PROP.lily(T, rng); B.put(T, q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, { y: q.y + .012, ao: null }); }
     }
     const sh = [];
-    for (let k = 0, n = Math.round(14 * sc); k < n; k++) { const p = drop(T => PROP.shroom(T, rng), .35, { ao: null }); if (p) sh.push(p); }
+    for (let k = 0, n = Math.round(14 * sc); k < n; k++) { if (!(k % 8)) yield '林地装饰'; const p = drop(T => PROP.shroom(T, rng), .35, { ao: null }); if (p) sh.push(p); }
     for (let k = 0; k < Math.min(2, sh.length); k++) B.env.push({ x: sh[k][0], y: X.H(sh[k][0], sh[k][1]) + .7, z: sh[k][1], c: 0x62f0a8, I: 5, d: 6.5 });
-    for (let k = 0, n = Math.round(6 * sc); k < n; k++) drop(T => PROP.log(T, rng), .9, { far: 1.2 });
+    for (let k = 0, n = Math.round(6 * sc); k < n; k++) { if (!(k % 8)) yield '林地装饰'; drop(T => PROP.log(T, rng), .9, { far: 1.2 }); }
   },
 });
 
@@ -8765,10 +8953,10 @@ function frame(now) {
   }
 }
 
-function boot() {
+async function boot() {
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !HASH.noscale) R.quality = .85;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) FX.shakeK = .25;
-  initRenderer(); initMaterials(); resizeRenderer(); initLights(); initFX(); initWeather(); initKits(); UI.init();
+  initRenderer(); initMaterials(); resizeRenderer(); initLights(); initFX(); initWeather(); initKits();
   KIT.marker = new PartBatch(S => {
     const gold = mulC(COL.gold, .85), amber = C(0xc9682a);
     S.box(.08, 1.15, .08, 0, .57, 0, COL.woodD, { l: L_WOOD, r: [0, 0, .05] }); S.cone(.07, .14, .03, 1.2, 0, COL.brass, { n: 4, l: L_METAL, emis: .05 });
@@ -8779,7 +8967,11 @@ function boot() {
   G.boardIndex = +(HASH.board || 0); G.level = +(HASH.level || 0);
   { const bi = HASH.biome === undefined ? -1 : BIOMES.findIndex(b => b.key === HASH.biome || b.name.toLowerCase() === String(HASH.biome).toLowerCase()); BIOME.start = (bi >= 0 ? bi : HASH.biome !== undefined && isFinite(+HASH.biome) ? +HASH.biome : HASH.seed ? 0 : Math.floor(Math.random() * BIOMES.length)) - G.boardIndex; }
   const initCustom = mapForLevel(G.level);
-  const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  const B = G.B = initCustom && initCustom.batchInitialBuild
+    ? await buildBoardBatched(G.boardSeed++, G.boardIndex++, initCustom, (stage, n) => {
+      const ld = document.getElementById('load'); if (ld) ld.textContent = `正在生成战场 · ${stage} · 第 ${n} 批`;
+    }) : buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  UI.init();
   DIRECTOR.bindStage(initCustom);
   R.scene.add(B.group); activateBoard(B, true);
   beginBattle(true);
@@ -8797,12 +8989,13 @@ function boot() {
   if (HASH.phase) setPhase(HASH.phase);
   if (HASH.cam) { const c = HASH.cam.split(',').map(Number); window.__cw.lock = c; }
   const ld = document.getElementById('load'); if (ld) ld.remove();
+  window.dispatchEvent(new Event('cw-ready'));
   if (HASH.manual) return;
   _last = performance.now();
   requestAnimationFrame(frame);
 }
-function start() {
-  try { boot(); }
+async function start() {
+  try { await boot(); }
   catch (e) { const ld = document.getElementById('load'); if (ld) ld.innerHTML = T('webglError'); throw e; }
 }
 if (HASH.manual || HASH.ff) start(); else requestAnimationFrame(() => setTimeout(start, 0));

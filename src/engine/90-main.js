@@ -239,10 +239,10 @@ function frame(now) {
   }
 }
 
-function boot() {
+async function boot() {
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !HASH.noscale) R.quality = .85;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) FX.shakeK = .25;
-  initRenderer(); initMaterials(); resizeRenderer(); initLights(); initFX(); initWeather(); initKits(); UI.init();
+  initRenderer(); initMaterials(); resizeRenderer(); initLights(); initFX(); initWeather(); initKits();
   KIT.marker = new PartBatch(S => {
     const gold = mulC(COL.gold, .85), amber = C(0xc9682a);
     S.box(.08, 1.15, .08, 0, .57, 0, COL.woodD, { l: L_WOOD, r: [0, 0, .05] }); S.cone(.07, .14, .03, 1.2, 0, COL.brass, { n: 4, l: L_METAL, emis: .05 });
@@ -253,7 +253,11 @@ function boot() {
   G.boardIndex = +(HASH.board || 0); G.level = +(HASH.level || 0);
   { const bi = HASH.biome === undefined ? -1 : BIOMES.findIndex(b => b.key === HASH.biome || b.name.toLowerCase() === String(HASH.biome).toLowerCase()); BIOME.start = (bi >= 0 ? bi : HASH.biome !== undefined && isFinite(+HASH.biome) ? +HASH.biome : HASH.seed ? 0 : Math.floor(Math.random() * BIOMES.length)) - G.boardIndex; }
   const initCustom = mapForLevel(G.level);
-  const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  const B = G.B = initCustom && initCustom.batchInitialBuild
+    ? await buildBoardBatched(G.boardSeed++, G.boardIndex++, initCustom, (stage, n) => {
+      const ld = document.getElementById('load'); if (ld) ld.textContent = `正在生成战场 · ${stage} · 第 ${n} 批`;
+    }) : buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  UI.init();
   DIRECTOR.bindStage(initCustom);
   R.scene.add(B.group); activateBoard(B, true);
   beginBattle(true);
@@ -271,12 +275,13 @@ function boot() {
   if (HASH.phase) setPhase(HASH.phase);
   if (HASH.cam) { const c = HASH.cam.split(',').map(Number); window.__cw.lock = c; }
   const ld = document.getElementById('load'); if (ld) ld.remove();
+  window.dispatchEvent(new Event('cw-ready'));
   if (HASH.manual) return;
   _last = performance.now();
   requestAnimationFrame(frame);
 }
-function start() {
-  try { boot(); }
+async function start() {
+  try { await boot(); }
   catch (e) { const ld = document.getElementById('load'); if (ld) ld.innerHTML = T('webglError'); throw e; }
 }
 if (HASH.manual || HASH.ff) start(); else requestAnimationFrame(() => setTimeout(start, 0));

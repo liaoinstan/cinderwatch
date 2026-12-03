@@ -9,10 +9,91 @@ function initMaterials() {
   MAT.caster = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
 }
 
-function buildBoard(seed, index, customDef) {
+// Both drivers consume the same iterator in the same order. No partial board is playable.
+function buildBoard(...args) {
+  const task = boardSteps(...args);
+  let part; do { part = task.next(); } while (!part.done);
+  return part.value;
+}
+async function buildBoardBatched(seed, index, def, onSlice) {
+  const tuned = def.buildVariant === 'tuned';
+  const task = boardSteps(seed, index, def), start = performance.now();
+  // Strings introduce a schedulable operation. {op} markers refine attribution only:
+  // they do not introduce a scheduling boundary in the reference implementation.
+  let slices = 0, maxSlice = 0, active = 0, over50 = 0, operation = '编译地图布局';
+  const slowest = [];
+  for (;;) {
+    const t = performance.now(), costs = new Map(); let part, now = t;
+    do {
+      const from = now; part = task.next(); now = performance.now();
+      costs.set(operation, (costs.get(operation) || 0) + (now - from));
+      if (part.done) break;
+      operation = part.value.op || part.value;
+      if ((typeof part.value === 'string' || (tuned && part.value.fine)) && now-t >= 8) break;
+    } while (true);
+    const ms = now-t;
+    slices++; active += ms; maxSlice = Math.max(maxSlice, ms); if (ms>50) over50++;
+    if (slowest.length<5 || ms>slowest[4].ms) {
+      const [op,opMs] = [...costs].sort((a,b)=>b[1]-a[1])[0];
+      slowest.push({batch:slices,ms,op,opMs}); slowest.sort((a,b)=>b.ms-a.ms);slowest.length=Math.min(5,slowest.length);
+    }
+    if (part.done) {
+      part.value.loadTiming = { mode:def.buildVariant || 'batched', wallMs:performance.now()-start, activeMs:active, maxSliceMs:maxSlice, slices,over50,slowest };
+      return part.value;
+    }
+    onSlice(operation, slices);
+    // A new task (not a microtask) leaves room for input, painting and GC.
+    if (globalThis.scheduler && scheduler.yield) await scheduler.yield();
+    else await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+// Keep accumulated static vertices out of ever-growing JS number arrays. Positions and
+// surface values stay doubles through height/shadow tests; other attributes are final.
+const CHUNK_FIELDS = ['P','N','K','U','S'];
+function sealChunkPage(ch) {
+  if (ch.soup.verts < 8192) return;
+  const page=ch.soup;
+  for (const k of CHUNK_FIELDS) page[k]=new (k==='P'||k==='S'?Float64Array:Float32Array)(page[k]);
+  (ch.pages ||= []).push(page); ch.soup=new Soup();
+}
+function* joinChunkPages(ch) {
+  const tail=ch.soup, pages=ch.pages || [];
+  ch.solidPosLength=pages.reduce((n,p)=>n+p.P.length,tail.P.length);
+  // Outskirts render with the terrain but historically aren't in the height or caster grid.
+  if(ch.outSoup.verts) tail.merge(ch.outSoup,{ao:null});
+  ch.outSoup=null;
+  if(!pages.length)return;
+  pages.push(tail);const joined=new Soup();
+  for(const k of CHUNK_FIELDS){
+    yield '汇集地块属性 '+k;
+    const Type=k==='P'||k==='S'?Float64Array:Float32Array;
+    const a=new Type(pages.reduce((n,p)=>n+p[k].length,0));let at=0;
+    for(const p of pages){a.set(p[k],at);at+=p[k].length;p[k]=null;}
+    joined[k]=a;
+  }
+  ch.pages=null;ch.soup=joined;
+}
+// Render chunks, not layout sizing (map.chunk), terrain resolution or unit queries.
+// World origin is a grid intersection. Partial edge cells do not enlarge the board.
+const TERRAIN_CHUNK_SIZE = 16;
+function createTerrainGrid(halfExtent) {
+  const size = TERRAIN_CHUNK_SIZE, first = Math.floor(-halfExtent / size), last = Math.ceil(halfExtent / size) - 1;
+  const side = last - first + 1, chunks = [];
+  for (let j = first; j <= last; j++) for (let i = first; i <= last; i++) {
+    chunks.push({ i, j, cx: (i + .5) * size, cz: (j + .5) * size, soup: new Soup(),
+      outSoup: new Soup(), water: new Soup(), extras: [], kind: 'chunk' });
+  }
+  // Keep the former edge policy for geometry anchored exactly at/beyond a border.
+  const cell = v => clamp(Math.floor(v / size), first, last) - first;
+  const chunkAt = (x, z) => chunks[cell(z) * side + cell(x)];
+  return { size, first, last, side, chunks, chunkAt };
+}
+function* boardSteps(seed, index, customDef) {
+  const paged=customDef?.buildVariant==='tuned';
   let lay = null, ls = seed;
   if (customDef) {
     lay = compileCustomMap(customDef);
+    yield '边界与海岸距离场';
     seed = customDef.foliageSeed || seed;
   } else {
     setBoardScale(18, 6);
@@ -147,6 +228,7 @@ function buildBoard(seed, index, customDef) {
         for (let aIdx = 0; aIdx < bIdx; aIdx++) {
           const Aseg = roadSegs[aIdx];
           for (let ib = 0; ib < Bseg.n; ib++) {
+            if (!(ib % 64)) yield '路网';
             let best = 1e9, ia = 0;
             for (let j = 0; j < Aseg.n; j++) { const d = dist2(Bseg.px[ib], Bseg.pz[ib], Aseg.px[j], Aseg.pz[j]); if (d < best) { best = d; ia = j; } }
             if (best > .36) continue;
@@ -180,6 +262,7 @@ function buildBoard(seed, index, customDef) {
   { const R = Math.ceil(12 / DS);
     for (const rd of roadSegs) {
       for (let k = 0; k < rd.n; k++) {
+        if (!(k % 32)) yield '路网';
         const cx = rd.px[k], cz = rd.pz[k], cy = rd.py[k], gi = Math.round((cx + WBH) / DS), gj = Math.round((cz + WBH) / DS);
         const i0 = Math.max(0, gi - R), i1 = Math.min(DN - 1, gi + R), j0 = Math.max(0, gj - R), j1 = Math.min(DN - 1, gj + R);
         for (let j = j0; j <= j1; j++) {
@@ -191,8 +274,10 @@ function buildBoard(seed, index, customDef) {
         }
       }
     }
+    yield {op:'道路距离场开方',fine:true};
     for (let o = 0; o < dRoad.length; o++) dRoad[o] = Math.sqrt(dRoad[o]);
     for (let k = 0; k < sn; k++) {
+      if (!(k%32)) yield {op:'溪流距离场',fine:true};
       const cx = SP[k][0], cz = SP[k][1], gi = Math.round((cx + WBH) / DS), gj = Math.round((cz + WBH) / DS);
       const i0 = Math.max(0, gi - R), i1 = Math.min(DN - 1, gi + R), j0 = Math.max(0, gj - R), j1 = Math.min(DN - 1, gj + R);
       for (let j = j0; j <= j1; j++) {
@@ -203,6 +288,7 @@ function buildBoard(seed, index, customDef) {
         }
       }
     }
+    yield {op:'溪流距离场开方',fine:true};
     for (let o = 0; o < dStr.length; o++) dStr[o] = Math.sqrt(dStr[o]);
   }
   const dfAt = (arr, x, z) => {
@@ -315,12 +401,7 @@ function buildBoard(seed, index, customDef) {
     _cl = c; return yOut;
   };
 
-  const NSEC = customDef ? 8 : 6, S_SIZE = (2 * WBH) / NSEC;
-  const chunks = [];
-  for (let j = 0; j < NSEC; j++) for (let i = 0; i < NSEC; i++) {
-    chunks.push({ i, j, soup: new Soup(), outSoup: new Soup(), water: new Soup(), cx: -WBH + (i + .5) * S_SIZE, cz: -WBH + (j + .5) * S_SIZE, extras: [], kind: 'chunk' });
-  }
-  const chunkAt = (x, z) => chunks[clamp(Math.floor((z + WBH) / S_SIZE), 0, NSEC - 1) * NSEC + clamp(Math.floor((x + WBH) / S_SIZE), 0, NSEC - 1)];
+  const terrainGrid = createTerrainGrid(WBH), { chunks, chunkAt } = terrainGrid;
   const structs = [];
   const fires = [], glows = [];
 
@@ -328,6 +409,7 @@ function buildBoard(seed, index, customDef) {
   const NV = Math.round(2 * WBH / CELL) + 1, NM = Math.round(2 * WBH / MSIZE);
   const isFine = new Uint8Array(NM * NM);
   for (let mz = 0; mz < NM; mz++) {
+    yield '地形精度分区';
     const cz = -WBH + (mz + .5) * MSIZE;
     for (let mx = 0; mx < NM; mx++) {
       const cx = -WBH + (mx + .5) * MSIZE;
@@ -353,8 +435,12 @@ function buildBoard(seed, index, customDef) {
     VX[o] = x; VZ[o] = z; VY[o] = hAt(x, z); VC[o] = _cl;
   };
 
-  for (let j = 0; j < NV; j += MSTEP) for (let i = 0; i < NV; i += MSTEP) evalVert(i, j);
+  for (let j = 0; j < NV; j += MSTEP) {
+    yield {op:'地形粗网格高度采样',fine:true};
+    for (let i = 0; i < NV; i += MSTEP) evalVert(i, j);
+  }
   for (let mz = 0; mz < NM; mz++) {
+    yield '地形顶点采样';
     const j0 = mz * MSTEP;
     for (let mx = 0; mx < NM; mx++) {
       const i0 = mx * MSTEP, fine = isFine[mz * NM + mx];
@@ -433,6 +519,8 @@ function buildBoard(seed, index, customDef) {
   };
 
   for (let mz = 0; mz < NM; mz++) {
+    if(paged && !(mz%4)) for(const ch of chunks) sealChunkPage(ch);
+    yield '地表三角面';
     const j0 = mz * MSTEP, cz = -WBH + (mz + .5) * MSIZE;
     for (let mx = 0; mx < NM; mx++) {
       const i0 = mx * MSTEP, cx = -WBH + (mx + .5) * MSIZE;
@@ -465,6 +553,7 @@ function buildBoard(seed, index, customDef) {
     }
   }
 
+  yield {op:'道路贴面'};
   const OFF = [-1.62, -1.25, -.85, -.45, 0, .45, .85, 1.25, 1.62];
   const minDistToSeg = (seg, x, z) => {
     let best = 1e9;
@@ -505,7 +594,8 @@ function buildBoard(seed, index, customDef) {
       return [x, y, z, c, rough];
     };
     const rows = []; for (let i = 0; i < rn; i += 2) rows.push(i); if (rows[rows.length - 1] !== rn - 1) rows.push(rn - 1);
-    const rv = rows.map(i => OFF.map((_, k) => roadVert(i, k, 0)));
+    const rv = [];
+    for (const i of rows) { if (!(i % 32)) yield '铺路'; rv.push(OFF.map((_, k) => roadVert(i, k, 0))); }
     if (rd.toGate || roadSegs.length === 1) rv.push(OFF.map((_, k) => roadVert(rn - 1, k, 1.3)));
     for (let r = 0; r < rv.length - 1; r++) for (let k = 0; k < OFF.length - 1; k++) {
       const a = rv[r][k], b = rv[r][k + 1], c = rv[r + 1][k + 1], d = rv[r + 1][k];
@@ -527,6 +617,7 @@ function buildBoard(seed, index, customDef) {
     }
   }
 
+  yield {op:'水面与河流'};
   const waterV = (S, x, y, z, u, w, flow, rough, shore = 0) => S.v(x, y, z, 0, 1, 0, 1, 1, 1, u, w, 0, rough, flow, shore);
   { const puddleTarget = Math.round(bio.puddles * Math.max(1, roadSegs.length * .75));
     for (let q = 0, made = 0; q < 90 && made < puddleTarget; q++) {
@@ -586,6 +677,7 @@ function buildBoard(seed, index, customDef) {
   }
 
   if (hasSea) {
+    yield {op:'海面网格'};
     const seaDone = new Uint8Array(NM * NM);
     const shoreVal = (x, z) => {
       const sd2 = seaSdfAt(x, z);
@@ -626,6 +718,7 @@ function buildBoard(seed, index, customDef) {
     }
   }
 
+  yield {op:'拼接单位路线',fine:true};
   const routes = (lay.routes || [{ id: 0, pts: P, L, caveId: rawCaves[0].id, gateId: rawGates[0].id }]).map((rt, rIdx) => {
     if (!lay.routes && rIdx === 0) {
       return { id: 0, n: roadSegs[0].n, L: roadSegs[0].L, px: roadSegs[0].px, pz: roadSegs[0].pz, py: roadSegs[0].py, tx: roadSegs[0].tx, tz: roadSegs[0].tz, caveId: rt.caveId, gateId: rt.gateId };
@@ -647,15 +740,17 @@ function buildBoard(seed, index, customDef) {
     custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
     roadSegs, routes, rawGates, rawCaves, caves: [], gates: [], bridges: [],
     L: routes[0].L, n: routes[0].n, px: routes[0].px, pz: routes[0].pz, py: routes[0].py, tx: routes[0].tx, tz: routes[0].tz,
-    pads, kx, zc, keepY, heightAt, hAt, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
+    pads, kx, zc, keepY, heightAt, hAt, terrainGrid, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
     playGrid, PN, playSdfAt, seaSdfAt,
     dRoadAt: (x, z) => dfAt(dRoad, x, z), yRoadAt: (x, z) => dfAt(yRoad, x, z), dStrAt: (x, z) => dfAt(dStr, x, z),
     cross: lay.cross, ci0, wlc, swl, SP, fallAt: null, mirrored: customDef ? false : (index % 2) === 1,
-    put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
+    put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; const ch=chunkAt(x,z); if(paged) sealChunkPage(ch); ch.soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
     putOutskirt(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).outSoup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? null : o.ao }); },
   };
-  buildBridge(B); buildPads(B); buildKeep(B); buildCave(B); scatterProps(B);
-  finalizeBoard(B);
+  yield {op:'建造桥梁'}; buildBridge(B); yield '塔位'; buildPads(B); yield '城堡'; buildKeep(B); yield '洞穴'; buildCave(B);
+  yield* scatterProps(B);
+  if(paged) for(const ch of chunks) yield* joinChunkPages(ch);
+  yield* finalizeBoard(B);
   return B;
 }
 
@@ -675,7 +770,7 @@ function pathNear(B, x, z, s0, win = 14) {
   return { s, lat, i: bi };
 }
 
-function finalizeBoard(B) {
+function* finalizeBoard(B) {
   const mir = B.mirrored, bh = B.bh || BH, wbh = B.wbh || bh;
   const sw = o => { const t = o.x; o.x = o.z; o.z = t; };
   B.pieces = [];
@@ -698,26 +793,45 @@ function finalizeBoard(B) {
   }
 
   { const TN = Math.round(wbh * 2), raw = new Float32Array(TN * TN).fill(-99), top = new Float32Array(TN * TN);
-    const mark = S => { if (!S) return; const P = S.P; for (let i = 0; i < P.length; i += 3) { const ix = Math.floor(P[i] + wbh), iz = Math.floor(P[i + 2] + wbh); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
-    for (const ch of B.chunks) mark(ch.soup); for (const st of B.structs) mark(st.soup);
+    const mark = (S,limit=S?.P.length) => { if (!S) return; const P = S.P; for (let i = 0; i < limit; i += 3) { const ix = Math.floor(P[i] + wbh), iz = Math.floor(P[i + 2] + wbh); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
+    for (const ch of B.chunks) { yield '遮挡'; mark(ch.soup,ch.solidPosLength); } for (const st of B.structs) mark(st.soup);
+    yield {op:'遮挡高度膨胀'};
     for (let z = 0; z < TN; z++) for (let x = 0; x < TN; x++) { let m = -99; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, zz = z + dz; if (xx >= 0 && zz >= 0 && xx < TN && zz < TN && raw[zz * TN + xx] > m) m = raw[zz * TN + xx]; } top[z * TN + x] = m; }
     B.topAt = (x, z) => { if (mir) { const t = x; x = z; z = t; } return top[clamp(Math.floor(z + wbh), 0, TN - 1) * TN + clamp(Math.floor(x + wbh), 0, TN - 1)]; }; }
 
-  const mkPiece = (soup, cx, cy, cz, kind, water, extras) => {
+  const tuned = B.custom?.buildVariant === 'tuned';
+  function* geometry(soup) {
+    if (!tuned || soup.verts < 16000) return soup.build();
+    const g = new THREE.BufferGeometry();
+    for (const [name, data, size] of [['position',soup.P,3],['normal',soup.N,3],['color',soup.K,3],['uv',soup.U,2],['aSurf',soup.S,4]]) {
+      yield `打包网格属性 ${name}`;
+      const array = new Float32Array(data.length);
+      for (let from=0; from<data.length; from+=65536) {
+        if (from) yield `打包网格属性 ${name}`;
+        const end=Math.min(from+65536,data.length);
+        for (let i=from;i<end;i++) array[i]=data[i];
+      }
+      g.setAttribute(name,new THREE.BufferAttribute(array,size));
+    }
+    yield '计算网格包围球'; g.computeBoundingSphere();
+    yield '计算网格包围盒'; g.computeBoundingBox();
+    return g;
+  }
+  function* mkPiece(soup, cx, cy, cz, kind, water, extras) {
     if (!soup.verts && (!water || !water.verts)) return null;
     if (mir) { soup.mirrorXZ(); if (water && water.verts) water.mirrorXZ(); const t = cx; cx = cz; cz = t; }
     const P = soup.P; for (let i = 0; i < P.length; i += 3) { P[i] -= cx; P[i + 1] -= cy; P[i + 2] -= cz; }
-    const mesh = soup.verts ? new THREE.Mesh(soup.build(), MAT.world) : new THREE.Group();
+    const mesh = soup.verts ? new THREE.Mesh(yield* geometry(soup), MAT.world) : new THREE.Group();
     if (soup.verts) { mesh.castShadow = kind !== 'beaconTower' && kind !== 'keep' && kind !== 'chunk'; mesh.receiveShadow = true; }
     mesh.position.set(cx, cy, cz);
     if (water && water.verts) {
       const W = water.P; for (let i = 0; i < W.length; i += 3) { W[i] -= cx; W[i + 1] -= cy; W[i + 2] -= cz; }
-      const wm = new THREE.Mesh(water.build(), MAT.water); wm.receiveShadow = true; mesh.add(wm);
+      const wm = new THREE.Mesh(yield* geometry(water), MAT.water); wm.receiveShadow = true; mesh.add(wm);
     }
     for (const ex of extras || []) {
       if (mir) ex.soup.mirrorXZ();
       const E = ex.soup.P; for (let i = 0; i < E.length; i += 3) { E[i] -= cx; E[i + 1] -= cy; E[i + 2] -= cz; }
-      const em = new THREE.Mesh(ex.soup.build(), ex.mat); em.renderOrder = ex.order || 0; mesh.add(em);
+      const em = new THREE.Mesh(yield* geometry(ex.soup), ex.mat); em.renderOrder = ex.order || 0; mesh.add(em);
     }
     B.group.add(mesh);
     const piece = { mesh, cx, cy, cz, kind };
@@ -726,10 +840,11 @@ function finalizeBoard(B) {
 
   B.casters = [];
   for (const ch of B.chunks) {
-    const sp = ch.soup.P, ss = ch.soup.S, P = new Float32Array(sp.length);
+    yield '生成阴影网格';
+    const sp = ch.soup.P, ss = ch.soup.S, limit=ch.solidPosLength ?? sp.length, P = new Float32Array(limit);
     let o = 0;
     const cx = mir ? ch.cz : ch.cx, cz = mir ? ch.cx : ch.cz;
-    for (let i = 0; i < sp.length; i += 9) {
+    for (let i = 0; i < limit; i += 9) {
       const mx = (sp[i] + sp[i + 3] + sp[i + 6]) * .3333, mz = (sp[i + 2] + sp[i + 5] + sp[i + 8]) * .3333;
       if (B.playSdfAt(mx, mz) > 8.0) continue;
       const v = i / 3 * 4; if (ss[v] === L_PLAIN && Math.max(ss[v + 2], ss[v + 6], ss[v + 10]) >= .6) continue;
@@ -743,12 +858,24 @@ function finalizeBoard(B) {
   }
 
   for (const ch of B.chunks) {
+    yield '拼接外围装饰';
     if (ch.outSoup && ch.outSoup.verts) ch.soup.merge(ch.outSoup, { ao: null });
-    mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras);
+    yield {op:'地块几何缓冲与包围体'};
+    yield* mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras);
+    if (tuned) ch.soup = ch.outSoup = ch.water = null; // No later build step reads this chunk's source geometry.
   }
-  for (const st of B.structs) mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras);
+  yield {op:'建筑几何缓冲与包围体'};
+  for (const st of B.structs) yield* mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras);
 
   if (mir) {
+    // The meshes above are already mirrored. Transpose the row-major lookup and
+    // metadata once so chunkAt(worldX, worldZ) still refers to the rendered cell.
+    const { side, chunks } = B.terrainGrid;
+    for (let z = 0; z < side; z++) for (let x = 0; x < z; x++) {
+      const a = z * side + x, b = x * side + z;
+      [chunks[a], chunks[b]] = [chunks[b], chunks[a]];
+    }
+    for (const ch of chunks) { [ch.i, ch.j] = [ch.j, ch.i]; [ch.cx, ch.cz] = [ch.cz, ch.cx]; }
     const sa = (a, b) => { for (let i = 0; i < a.length; i++) { const t = a[i]; a[i] = b[i]; b[i] = t; } };
     for (const rt of B.routes) { sa(rt.px, rt.pz); sa(rt.tx, rt.tz); }
     for (const seg of B.roadSegs) { if (seg.px !== B.routes[0].px) { sa(seg.px, seg.pz); sa(seg.tx, seg.tz); } }

@@ -221,6 +221,36 @@ let _sTick = 1;
 const U_CELL = 2.5, U_MASK = 63, _uHead = new Int32Array(4096), _uStamp = new Int32Array(4096);
 let _uTick = 1;
 
+// Broad phase for monster/guard interception only. Store each guard in the cells
+// of possible attackers within GUARD_REACH, so each query reads just one list.
+// Append in G.men order: first-contact and equal-gap choices must not change.
+const GUARD_CELL = 8, GUARD_REACH = 4, GUARD_MASK = 63;
+const guardBuckets = new Array(4096), usedGuardBuckets = [], noGuards = [];
+function guardCellKey(cx, cz) { return (cx & GUARD_MASK) | ((cz & GUARD_MASK) << 6); }
+function indexRoadGuards(men) {
+  let maxRadius = 0;
+  for (const f of men) {
+    if (f.dead || !f.onRoad) continue;
+    maxRadius = Math.max(maxRadius, f.rad);
+    const x0 = Math.floor((f.x - GUARD_REACH) / GUARD_CELL), x1 = Math.floor((f.x + GUARD_REACH) / GUARD_CELL);
+    const z0 = Math.floor((f.z - GUARD_REACH) / GUARD_CELL), z1 = Math.floor((f.z + GUARD_REACH) / GUARD_CELL);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const key = guardCellKey(x, z), bucket = guardBuckets[key] || (guardBuckets[key] = []);
+      if (!bucket.length) usedGuardBuckets.push(bucket);
+      bucket.push(f);
+    }
+  }
+  return maxRadius;
+}
+function nearbyRoadGuards(m, tangent, maxRadius, men) {
+  // pathAt interpolates tangents; they need not have unit length. Only narrow the
+  // search if the complete original interception rectangle fits our world radius.
+  const along = 1.85 + m.rad, side = m.rad + maxRadius + (m.def.boss ? .95 : .35);
+  const norm2 = tangent.tx * tangent.tx + tangent.tz * tangent.tz;
+  if (!(along*along + side*side <= GUARD_REACH*GUARD_REACH * norm2)) return men;
+  return guardBuckets[guardCellKey(Math.floor(m.x/GUARD_CELL), Math.floor(m.z/GUARD_CELL))] || noGuards;
+}
+
 function updateUnits(dt) {
   R.stepDt = dt;
   const B = G.B, mons = G.mons, men = G.men, maxLatBase = ROAD_HALF + .04;
@@ -238,6 +268,8 @@ function updateUnits(dt) {
   for (const m of mons) { m.haste = 0; m.spdK = 1; m.hopMul = 1; if (!m.dead && !m.fly && !m.eth) addS(m); }
   for (const f of men) if (!f.dead && f.onRoad) addS(f);
   const nu = U.length;
+  const useGuardIndex = men.length >= 16 && mons.length >= 16;
+  let maxGuardRadius = null; // Build lazily, after guards move and only if a monster needs it.
   for (const m of mons) {
     if (m.dead) continue;
     m.flash = Math.max(0, m.flash - dt * 7); m.flinch = Math.max(0, m.flinch - dt * 4.2);
@@ -259,7 +291,12 @@ function updateUnits(dt) {
     const sb0 = Math.max(0, Math.floor(m.s / S_CELL));
     const pCur = pathAt(rt, m.s, _ap);
     if (!m.foe && !m.eth && !def.slip) {
-      for (const f of men) {
+      let candidates = men;
+      if (useGuardIndex) {
+        if (maxGuardRadius === null) maxGuardRadius = indexRoadGuards(men);
+        candidates = nearbyRoadGuards(m, pCur, maxGuardRadius, men);
+      }
+      for (const f of candidates) {
         if (f.dead || !f.onRoad || (!def.boss && f.foes >= 2)) continue;
         const dx = f.x - m.x, dz = f.z - m.z, along = dx * pCur.tx + dz * pCur.tz, side = Math.abs(-dx * pCur.tz + dz * pCur.tx);
         if (along > -.25 && along < 1.85 + m.rad && side < m.rad + f.rad + (def.boss ? .95 : .35)) {
@@ -316,6 +353,9 @@ function updateUnits(dt) {
     if (def.boss && v > .05) { const st = Math.floor(m.ph / PI); if (st !== m.step) { m.step = st; const p = pathAt(rt, m.s, _ap), sd = (st & 1) ? 1 : -1; const fxp = m.x - p.tz * sd * .5, fzp = m.z + p.tx * sd * .5; fxDust(fxp, m.y + .05, fzp, 7, 1.0, { speed: 2.2 }); FX.shake = Math.min(1.1, FX.shake + .4); sfx('bossStep', m.x, m.z, 1, .6); FX.decals.add(B.heightAt, fxp, fzp, .55, .02, .017, .015, .5, 9); } }
     if (m.s >= rL - .35) { leak(m); continue; }
   }
+  // Positions may change in the separation pass below. Retain storage, not units.
+  for (const bucket of usedGuardBuckets) bucket.length = 0;
+  usedGuardBuckets.length = 0;
   for (const u of U) if (u.isMan) u.foes = 0;
   for (const m of mons) if (!m.dead && m.foe) m.foe.foes++;
   for (const m of mons) { if (m.dead || m.fly) continue; const rt = m.route || B, p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }

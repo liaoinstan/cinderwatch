@@ -1,0 +1,295 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "seed": 4,
+  "dt": 0.016666666666666666,
+  "warmup": 24,
+  "frames": 120,
+  "runs": [
+    {
+      "buildMs": 3697,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3697,
+        "activeMs": 3697,
+        "maxSliceMs": 3697,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 30.90000000037253,
+        "scatter": 1203.500000002794,
+        "finalize": 666.6999999973923
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    },
+    {
+      "buildMs": 4001.5,
+      "load": {
+        "mode": "batched",
+        "wallMs": 4001.5,
+        "activeMs": 3949.2000000011176,
+        "maxSliceMs": 169.79999999981374,
+        "slices": 302
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 29,
+        "scatter": 1289.800000006333,
+        "finalize": 851.2000000039116
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 1,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    },
+    {
+      "buildMs": 3610.7000000001863,
+      "load": {
+        "mode": "batched",
+        "wallMs": 3610.7000000001863,
+        "activeMs": 3567.9999999962747,
+        "maxSliceMs": 124.69999999925494,
+        "slices": 293
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 29.09999999962747,
+        "scatter": 1171.2999999988824,
+        "finalize": 614.0000000018626
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 2,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    },
+    {
+      "buildMs": 4001.2000000001863,
+      "load": {
+        "mode": "sync",
+        "wallMs": 4001.2000000001863,
+        "activeMs": 4001.2000000001863,
+        "maxSliceMs": 4001.2000000001863,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 30.5,
+        "scatter": 1651.8999999994412,
+        "finalize": 574.3000000007451
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 2,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    },
+    {
+      "buildMs": 3739,
+      "load": {
+        "mode": "sync",
+        "wallMs": 3739,
+        "activeMs": 3739,
+        "maxSliceMs": 3739,
+        "slices": 1
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 30.700000000186265,
+        "scatter": 1207.0999999986961,
+        "finalize": 605.9999999981374
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 3,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    },
+    {
+      "buildMs": 4198.699999999255,
+      "load": {
+        "mode": "batched",
+        "wallMs": 4198.699999999255,
+        "activeMs": 4147.199999997392,
+        "maxSliceMs": 158.1000000005588,
+        "slices": 306
+      },
+      "area": 66300,
+      "map": "bench20",
+      "stages": {
+        "layout": 27.699999999254942,
+        "scatter": 1503.5999999912456,
+        "finalize": 643.3999999957159
+      },
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "internal": [
+        640,
+        360
+      ],
+      "chunks": 64,
+      "roads": [
+        1132,
+        1086,
+        381,
+        455
+      ],
+      "pads": 22,
+      "webglLost": false,
+      "rep": 3,
+      "geometry": {
+        "vertices": 9234444,
+        "positionHash": "904c5959",
+        "routes": [
+          1132,
+          1086,
+          755,
+          1123
+        ],
+        "pads": 22
+      }
+    }
+  ],
+  "browser": "Chrome/158.0.8127.108"
+}
