@@ -40,20 +40,29 @@ const UI = (() => {
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
+    window.addEventListener('mousedown', e => { if (e.button === 2 || e.button === 1) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
     window.addEventListener('pointerdown', e => {
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
-      U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y });
+      U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, btn: e.button });
       audioGesture();
       CAM.za = null;
+      if (e.pointerType === 'mouse' && (e.button === 2 || e.button === 1 || (e.button === 0 && (e.altKey || e.shiftKey)))) {
+        U.gest = { mode: 'orbit' }; U.press = null; e.preventDefault(); e.stopImmediatePropagation(); return;
+      }
       if (U.ptrs.size === 1) { const b = btnAt(x, y); U.gest = { mode: 'tap', hud: !!b || hudAt(x, y), btn: b }; U.press = b ? b.id : null; }
       else if (U.ptrs.size === 2) { const [a, b] = [...U.ptrs.values()]; U.gest = { mode: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; U.press = null; }
       e.preventDefault();
-    }, { passive: false });
+    }, { capture: true, passive: false });
     window.addEventListener('pointermove', e => {
       const [x, y] = pos(e), p = U.ptrs.get(e.pointerId);
       if (e.pointerType === 'mouse' || p) { U.mx = x; U.my = y; U.inside = true; U.moved = 0; U.gp.active = false; }
       if (!p) return;
       const g = U.gest;
+      if (g && g.mode === 'orbit') {
+        const dpr = D();
+        camOrbit(-(x - p.x) / dpr * .007, (y - p.y) / dpr * .0055);
+        p.x = x; p.y = y; return;
+      }
       if (g && g.mode === 'pinch' && U.ptrs.size >= 2) {
         p.x = x; p.y = y; const [a, b] = [...U.ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
         camPan(cx - g.cx, cy - g.cy); camZoomAt(d / g.d, cx, cy); g.d = d; g.cx = cx; g.cy = cy; return;
@@ -83,9 +92,9 @@ const UI = (() => {
     try { if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true; G.best = +localStorage.getItem('cinderwatch.best') || 0; } catch (e) {}
     window.addEventListener('keyup', e => { U.keys.delete(e.code); });
     window.addEventListener('blur', () => U.keys.clear());
-    window.addEventListener('contextmenu', e => e.preventDefault());
+    window.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
     window.addEventListener('keydown', e => {
-      if (PAN[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
+      if ((PAN[e.code] || ROT[e.code]) && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
       if (k >= '1' && k <= '4') { pickKind(TOWER_KINDS[+k - 1]); e.preventDefault(); }
@@ -104,6 +113,7 @@ const UI = (() => {
     });
   }
   const PAN = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [1, 0], KeyD: [-1, 0], KeyW: [0, 1], KeyS: [0, -1] };
+  const ROT = { KeyQ: -1, KeyE: 1 };
   function togglePause() { G.paused = !G.paused; sfx('uiClick', CAM.x, CAM.z, .6); }
   function cycleSpeed() { G.speed = G.speed % 3 + 1; if (G.paused) G.paused = false; sfx('uiClick', CAM.x, CAM.z, .6); }
   function soundTap() { if (AU.ready && U.sndArmed) setMute(!AU.muted); }
@@ -209,9 +219,17 @@ const UI = (() => {
       const cm = Math.max(iw('helm') + 3 + PX.measure('AI commander'), PX.measure(U.touch ? 'Tap a pad to play' : 'Click a pad to take over')) + 12, minS = Math.max(2, Math.ceil(1.3 * dpr));
       while (sc > minS && (st + cm + 13) * sc + R.safe[0] + R.safe[2] > R.dw) sc--;
       U.s = sc; }
-    U.panning = !!(U.gest && U.gest.mode === 'pan');
+    U.panning = !!(U.gest && (U.gest.mode === 'pan' || U.gest.mode === 'orbit'));
     if (AU.ready && !U.ptrs.size) U.sndArmed = true;
-    if (U.keys.size) { let kx = 0, ky = 0; for (const k of U.keys) { kx += PAN[k][0]; ky += PAN[k][1]; } if (kx || ky) { CAM.za = null; camPan(kx * R.dh * .9 * dt, ky * R.dh * .9 * dt); } }
+    if (U.keys.size) {
+      let kx = 0, ky = 0, kr = 0;
+      for (const k of U.keys) {
+        if (PAN[k]) { kx += PAN[k][0]; ky += PAN[k][1]; }
+        if (ROT[k]) kr += ROT[k];
+      }
+      if (kx || ky) { CAM.za = null; camPan(kx * R.dh * .9 * dt, ky * R.dh * .9 * dt); }
+      if (kr) { CAM.za = null; camOrbit(kr * 1.8 * dt, 0); }
+    }
     if (U.tip) { U.tip.t += dt; if (U.tip.t > 5.2) U.tip = null; } else if (U.tips.length && U.titleT > 7.5) U.tip = { type: U.tips.shift(), t: 0 };
     if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > .02) fixPageZoom();
     pollGamepad(dt);
@@ -315,7 +333,7 @@ const UI = (() => {
     } else {
       const first = U.titleT < 16, a = tch ? sat(Math.min(U.titleT - 7.2, first ? 1 : 3 - U.moved, U.manual && !first ? 0 : 1, 62 - U.titleT)) : sat(Math.min(U.titleT - 7.2, 3 - Math.min(U.moved, U.idle > 20 ? U.moved : 0) + (U.titleT < 18 ? 8 : 0)));
       if (a > .02 && !U.menu && !G.paused) {
-        const parts = tch ? ['Tap a pad to build', 'Drag to look around', 'Pinch or double-tap to zoom'] : ['Click a pad to build', '1-4 pick a tower', 'Space calls the next wave', 'Wheel zooms, drag moves the view'];
+        const parts = tch ? ['Tap a pad to build', 'Drag to look around', 'Pinch or double-tap to zoom'] : ['Click a pad to build', '1-4 pick a tower', 'Space calls the next wave', 'Wheel zooms, drag pans, right-drag/QE rotates'];
         let lines = [parts.join(' · ')]; if (tw(lines[0]) + pad * 2 > boxW) { lines = parts.length > 3 ? [parts.slice(0, 2).join(' · '), parts.slice(2).join(' · ')] : parts; if (lines.some(l => tw(l) + pad * 2 > boxW)) lines = parts; }
         let w = 0; for (const l of lines) w = Math.max(w, tw(l)); w += pad * 2; const h = LH * lines.length + pad * 2 - s, hx = Math.round((iL + Wr - w) / 2), hy = yUp - h;
         if (w <= boxW) { c.globalAlpha = a; plate(hx, hy, w, h); lines.forEach((l, k) => text(l, hx + w / 2, hy + pad - s + k * LH, COLR.dim, { align: 'c' })); c.globalAlpha = 1; }

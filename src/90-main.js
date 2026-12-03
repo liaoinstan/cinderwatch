@@ -16,7 +16,7 @@ function applyCamera() {
   cam.position.copy(_ct).addScaledVector(_cd, CAM.dist); cam.up.set(0, 1, 0); cam.lookAt(_ct);
   cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   R.focusZ = CAM.dist;
-  R.dofD = (BH - _ct.x) * _cd.x - _ct.y * _cd.y + (BH - _ct.z) * _cd.z;
+  R.dofD = (BH * sy * 1.4142 - _ct.x) * _cd.x - _ct.y * _cd.y + (BH * cy * 1.4142 - _ct.z) * _cd.z;
 }
 function updateCamera(dt) {
   const B = G.B; let wx = 0, wz = 0, ws = 7, boss = false;
@@ -38,6 +38,8 @@ function updateCamera(dt) {
   if (CAM.man) { CAM.x = CAM.sx = CAM.mx; CAM.z = CAM.sz = CAM.mz; CAM.zoom = CAM.mzoom; }
   else {
     CAM.x = CAM.sx; CAM.z = CAM.sz;
+    CAM.yaw = angDamp(CAM.yaw, PI / 4, 2.5, dt);
+    CAM.elev = damp(CAM.elev, 38 * PI / 180, 2.5, dt);
     const zt = away ? .62 : (G.phase === 'defeat' ? .92 : (boss ? 1.14 : 1));
     CAM.zoom = damp(CAM.zoom, zt, zt < CAM.zoom ? 1.1 : .7, dt);
   }
@@ -51,6 +53,12 @@ function camPan(dx, dy) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
   camGrab(); const upp = CAM.base * CAM.aspect / CAM.mzoom / R.dw, se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), du = dx * upp, dv = -dy * upp;
   CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, -17, 17); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, -17, 17);
+}
+function camOrbit(dyaw, delev) {
+  if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
+  camGrab();
+  CAM.yaw = ((CAM.yaw + dyaw) % TAU + TAU) % TAU;
+  CAM.elev = clamp(CAM.elev + delev, 18 * PI / 180, 75 * PI / 180);
 }
 function camZoomAt(f, px, py) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
