@@ -1,0 +1,7 @@
+registerMonster({
+  id: 'giant', name: 'Bone Giant', boss: true,
+  i18n: { zh: { name: '骸骨巨人', tip: '缓慢而庞大的首领，倾泻全部火力拦下它！' }, en: { name: 'Bone Giant', tip: 'Slow and enormous. Hit it with everything.' } },
+  hp: 1250, spd: .88, rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.0, dmg: 46, atkT: 1.7,
+  eye: [5, .9, .2], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor',
+  model(m) { m.weapon = KIT.item.greatsword; m.wScale = 1.1; m.heavy = true; return rigHuman(KIT.giant, SPEC.skel, m); },
+});

@@ -1,0 +1,11 @@
+registerMonster({
+  id: 'colossus', name: 'Magma Colossus', boss: true,
+  i18n: { zh: { name: '熔岩巨像', tip: '生命垂危时会狂暴加速。' }, en: { name: 'Magma Colossus', tip: 'Speeds up when it is nearly dead.' } },
+  hp: 1250, spd: .7, rad: 1.05, mass: 60, bounty: 200, lives: 5, hitH: 2.2, top: 4.3, dmg: 60, atkT: 2.0,
+  eye: [4, 1.6, .3], eyePos: [.04, .1, .17, .05], scale: 3.0, armor: .85, slowRes: .3, death: 'rock', cat: 'armor', tint: [1.5, .5, .26],
+  traits: [TRAIT.armor(.85), TRAIT.enrage(.3, 1.25)],
+  onDraw(m) {
+    if (rnd() < (m.rage ? .5 : .12)) fxPart(m.x + rr(-.7, .7), m.y + rr(.6, 3), m.z + rr(-.7, .7), rr(-.3, .3), rr(.6, 1.8), rr(-.3, .3), rr(.6, 1.2), rr(.05, .08), 2.6, .9, .15, { drag: .3, wob: 1, rise: .3 });
+  },
+  model(m) { m.heavy = true; return rigHuman(KIT.golem, SPEC.golem, m); },
+});

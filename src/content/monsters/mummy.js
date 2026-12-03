@@ -1,0 +1,9 @@
+registerMonster({
+  id: 'mummy', name: 'Mummy',
+  i18n: { zh: { name: '木乃伊', tip: '倒下时会爆出一群圣甲虫。' }, en: { name: 'Mummy', tip: 'Bursts into scarabs when it falls.' } },
+  roster: [15, 1, 2, .9, 7, .9],
+  hp: 135, spd: .9, rad: .3, mass: 2, bounty: 14, lives: 1, hitH: .8, top: 1.55, dmg: 12, atkT: 1.1,
+  eye: [.6, 3.0, 2.6], eyePos: SKEL_EYE, scale: 1.1, death: 'bones', tint: [1.08, .95, .72],
+  traits: [TRAIT.splitOnDeath('scarab', 3)],
+  model(m) { m.shamble = true; m.wraps = true; return rigHuman(KIT.skel, SPEC.skel, m); },
+});

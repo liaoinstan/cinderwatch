@@ -1,0 +1,9 @@
+registerMonster({
+  id: 'necro', name: 'Necromancer',
+  i18n: { zh: { name: '死灵法师', tip: '行进途中会不断召唤骷髅兵助战。' }, en: { name: 'Necromancer', tip: 'Raises skeletons as it walks.' } },
+  roster: [18, 1, 1, 1.2, 7, .9],
+  hp: 105, spd: .85, rad: .3, mass: 1.6, bounty: 18, lives: 1, hitH: .8, top: 1.8, dmg: 5, atkT: 1.2,
+  eye: [.6, 3.4, 1.0], eyePos: SKEL_EYE, scale: 1.08, death: 'bones', tint: [.7, .74, .7],
+  traits: [TRAIT.summon('skel', 2, 7.5, 3, .6, [.4, 1.6, .6])],
+  model(m) { m.weapon = KIT.item.staff; m.staff = true; m.hood = true; m.robe = true; return rigHuman(KIT.skel, SPEC.skel, m); },
+});
