@@ -187,6 +187,8 @@ const UI = (() => {
     else { U.lastTap.t = now; U.lastTap.x = x; U.lastTap.y = y; }
   }
   function setRing(mesh, cx, cz, radius, width) {
+    if (mesh._B === G.B && mesh._cx === cx && mesh._cz === cz && mesh._r === radius && mesh._w === width) { mesh.visible = true; return; }
+    mesh._B = G.B; mesh._cx = cx; mesh._cz = cz; mesh._r = radius; mesh._w = width;
     const P = mesh.geometry.attributes.position, a = P.array, H = G.B.heightAt, n = mesh.seg;
     for (let i = 0; i <= n; i++) { const t = i / n * TAU, c = Math.cos(t), s = Math.sin(t); for (let k = 0; k < 2; k++) { const r = radius + (k ? width : 0), x = cx + c * r, z = cz + s * r, o = (i * 2 + k) * 3; a[o] = x; a[o + 1] = H(x, z) + .1; a[o + 2] = z; } }
     P.needsUpdate = true; mesh.visible = true;

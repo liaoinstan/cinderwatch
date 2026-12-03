@@ -319,6 +319,8 @@ function buildCave(B) {
 
 function scatterProps(B) {
   const rng = B.rng, placed = [], H = B.heightAt;
+  const P_CELL = 4, P_MASK = 63, _pHead = new Int32Array(4096).fill(-1), _pNext = [];
+  let _pSynced = 0, _maxPRad = 3.5;
   const free = (x, z, r, roadMin = .6) => {
     if (Math.abs(x) > BH - .7 - r || Math.abs(z) > BH - .7 - r) return false;
     if (B.dRoadAt(x, z) < ROAD_HALF + roadMin + r) return false;
@@ -327,7 +329,21 @@ function scatterProps(B) {
     if (Math.abs(x - B.kx) < 5.7 + r && z < -11.2 + r) return false;
     if (x < -12.4 && Math.abs(z - B.zc) < 3.4 + r) return false;
     for (const q of B.ponds) if (dist2(x, z, q.x, q.z) < (q.r * 1.25 + .9 + r) * (q.r * 1.25 + .9 + r)) return false;
-    for (const q of placed) if (dist2(x, z, q[0], q[1]) < (q[2] + r) * (q[2] + r)) return false;
+    while (_pSynced < placed.length) {
+      const idx = _pSynced++, q = placed[idx];
+      if (q[2] > _maxPRad) _maxPRad = q[2];
+      const b = (Math.floor(q[0] / P_CELL) & P_MASK) | ((Math.floor(q[1] / P_CELL) & P_MASK) << 6);
+      _pNext[idx] = _pHead[b]; _pHead[b] = idx;
+    }
+    const reach = r + _maxPRad, cx0 = Math.floor((x - reach) / P_CELL), cx1 = Math.floor((x + reach) / P_CELL), cz0 = Math.floor((z - reach) / P_CELL), cz1 = Math.floor((z + reach) / P_CELL);
+    for (let cz = cz0; cz <= cz1; cz++) {
+      const row = (cz & P_MASK) << 6;
+      for (let cx = cx0; cx <= cx1; cx++) {
+        for (let idx = _pHead[(cx & P_MASK) | row]; idx >= 0; idx = _pNext[idx]) {
+          const q = placed[idx]; if (dist2(x, z, q[0], q[1]) < (q[2] + r) * (q[2] + r)) return false;
+        }
+      }
+    }
     return true;
   };
   const waterD = (x, z) => { let d = B.dStrAt(x, z); for (const q of B.ponds) d = Math.min(d, Math.hypot(x - q.x, z - q.z) - q.r); return d; };
@@ -343,7 +359,8 @@ function scatterProps(B) {
     }
     return null;
   };
-  const drop = (build, r, o = {}) => { const p = o.at || find(r, o); if (!p) return null; const T = new Soup(); build(T); B.put(T, p[0], p[1], { ry: o.ry === undefined ? rng() * TAU : o.ry, s: o.s, r: o.r, dy: o.dy, ao: o.ao }); placed.push([p[0], p[1], r]); return p; };
+  const _T = new Soup();
+  const drop = (build, r, o = {}) => { const p = o.at || find(r, o); if (!p) return null; _T.clear(); build(_T); B.put(_T, p[0], p[1], { ry: o.ry === undefined ? rng() * TAU : o.ry, s: o.s, r: o.r, dy: o.dy, ao: o.ao }); placed.push([p[0], p[1], r]); return p; };
   const beside = (smin, smax, d, r) => {
     for (let t = 0; t < 40; t++) {
       const i = clamp(Math.round(rng.range(smin, smax) / PATH_STEP), 2, B.n - 3), side = rng.sign();
@@ -353,7 +370,7 @@ function scatterProps(B) {
     return null;
   };
   const bio = B.bio;
-  const at = (x, z, build, r, T0) => { if (Math.abs(x) > BH - .8 || Math.abs(z) > BH - .8) return; const T = T0 || new Soup(); if (!T0) build(T); B.put(T, x, z, { ry: rng() * TAU }); if (r) placed.push([x, z, r]); };
+  const at = (x, z, build, r, T0) => { if (Math.abs(x) > BH - .8 || Math.abs(z) > BH - .8) return; const T = T0 || _T.clear(); if (!T0) build(T); B.put(T, x, z, { ry: rng() * TAU }); if (r) placed.push([x, z, r]); };
   drop(T => PROP.towerRuin(T, rng), 2.9, { far: 3.6 });
   drop(T => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 });
   drop(T => PROP.statue(T, rng), 1.2, { near: 6, far: 2.4 });
@@ -361,9 +378,9 @@ function scatterProps(B) {
   for (let k = 0; k < 3; k++) { const len = rng.range(4, 7); drop(T => PROP.wallRun(T, rng, len, rng.range(1.8, 3.2)), len * .5, { far: 1.6 }); }
   { const g = find(3.2, { far: 3.4 }); if (g) {
       const ry = rng() * TAU, cs = Math.cos(ry), sn = Math.sin(ry);
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { if (rng() < .2) continue; const lx = (c - 1.5) * 1.15 + rng.range(-.15, .15), lz = (r - 1) * 1.5 + rng.range(-.15, .15), T = new Soup(); PROP.grave(T, rng); B.put(T, g[0] + lx * cs + lz * sn, g[1] - lx * sn + lz * cs, { ry: ry + rng.range(-.2, .2) }); }
-      for (const [lx, lz, a, len] of [[0, -2.5, 0, 4.6], [-2.8, -.2, HPI, 4.2], [2.8, .5, HPI, 3]]) { const T = new Soup(); PROP.fence(T, rng, len); B.put(T, g[0] + lx * cs + lz * sn, g[1] - lx * sn + lz * cs, { ry: ry + a }); }
-      const T = new Soup(); PROP.tree(T, rng, 3.6); B.put(T, g[0] + 2.3 * cs - 2.0 * sn, g[1] - 2.3 * sn - 2.0 * cs, {});
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { if (rng() < .2) continue; const lx = (c - 1.5) * 1.15 + rng.range(-.15, .15), lz = (r - 1) * 1.5 + rng.range(-.15, .15); _T.clear(); PROP.grave(_T, rng); B.put(_T, g[0] + lx * cs + lz * sn, g[1] - lx * sn + lz * cs, { ry: ry + rng.range(-.2, .2) }); }
+      for (const [lx, lz, a, len] of [[0, -2.5, 0, 4.6], [-2.8, -.2, HPI, 4.2], [2.8, .5, HPI, 3]]) { _T.clear(); PROP.fence(_T, rng, len); B.put(_T, g[0] + lx * cs + lz * sn, g[1] - lx * sn + lz * cs, { ry: ry + a }); }
+      _T.clear(); PROP.tree(_T, rng, 3.6); B.put(_T, g[0] + 2.3 * cs - 2.0 * sn, g[1] - 2.3 * sn - 2.0 * cs, {});
       placed.push([g[0], g[1], 3.2]);
     } }
   for (let k = 0; k < 2; k++) { const p = beside(10, B.L - 8, 1.25, 1.1); if (p) drop(T => PROP.cart(T, rng, k === 1), 1.1, { at: p, ry: -p[2] + rng.range(-.3, .3), r: k === 1 ? [0, -p[2] + .4, .22] : undefined }); }
@@ -376,8 +393,8 @@ function scatterProps(B) {
     if (rng() < .35) continue;
     const a = rng() * TAU, x = pad.x + Math.cos(a) * 2.25, z = pad.z + Math.sin(a) * 2.25;
     if (B.dRoadAt(x, z) < ROAD_HALF + .7 || B.dStrAt(x, z) < 1.8) continue;
-    const T = new Soup(); PROP.barrel(T, 0, 0, 0, 1, rng); if (rng() < .6) PROP.barrel(T, .5, 0, .15, .9, rng); if (rng() < .7) PROP.crate(T, -.1, 0, .55, .5, rng, rng()); if (rng() < .4) PROP.crate(T, -.12, .5, .55, .38, rng, rng());
-    B.put(T, x, z, { ry: rng() * TAU }); placed.push([x, z, .8]);
+    _T.clear(); PROP.barrel(_T, 0, 0, 0, 1, rng); if (rng() < .6) PROP.barrel(_T, .5, 0, .15, .9, rng); if (rng() < .7) PROP.crate(_T, -.1, 0, .55, .5, rng, rng()); if (rng() < .4) PROP.crate(_T, -.12, .5, .55, .38, rng, rng());
+    B.put(_T, x, z, { ry: rng() * TAU }); placed.push([x, z, .8]);
   }
   for (let k = 0; k < 6; k++) { const x = B.lay.cave.x + rng.range(1.8, 7), z = B.zc + rng.sign() * rng.range(1.9, 5); if (free(x, z, .4, .2)) drop(T => PROP.bones(T, rng, rng.int(4, 7)), .5, { at: [x, z], ao: null }); }
   for (let k = 0; k < 5; k++) drop(T => PROP.bones(T, rng, rng.int(3, 5)), .45, { ao: null });
@@ -386,9 +403,9 @@ function scatterProps(B) {
   const trees = [];
   for (const [kind, cnt, h0, h1] of bio.trees) for (let k = 0; k < cnt; k++) { const h = rng.range(h0, h1), p = drop(T => PROP[kind](T, rng, h), kind === 'tree' || kind === 'charred' ? .55 : .8, { far: 1.0, water: kind === 'palm' && k < 6 ? 5.5 : 0 }); if (p && kind === 'tree') trees.push([p, h]); }
   for (let k = 0; k < bio.webs && k < trees.length; k++) {
-    const [p, h] = trees[k], y = H(p[0], p[1]), a = rng() * TAU, T = new Soup();
-    PROP.web(T, [0, h * .42, 0], [Math.cos(a) * .9, h * .55, Math.sin(a) * .9], [Math.cos(a) * .7, h * .18, Math.sin(a) * .7]);
-    B.put(T, p[0], p[1], { y, ao: null });
+    const [p, h] = trees[k], y = H(p[0], p[1]), a = rng() * TAU; _T.clear();
+    PROP.web(_T, [0, h * .42, 0], [Math.cos(a) * .9, h * .55, Math.sin(a) * .9], [Math.cos(a) * .7, h * .18, Math.sin(a) * .7]);
+    B.put(_T, p[0], p[1], { y, ao: null });
   }
   for (let k = 0; k < bio.stumps; k++) drop(T => PROP.stump(T, rng), .4, {});
   for (let k = 0; k < bio.rocks; k++) { const r = rng() < .2 ? rng.range(.6, 1.25) : rng.range(.16, .5); drop(T => T.rock(r, 0, r * .28, 0, mixC(COL.stoneD, COL.stone, rng())), r * .8, { steep: true, roadMin: .25, ao: [0, r * .6, .6] }); }
@@ -396,11 +413,11 @@ function scatterProps(B) {
     const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
     if (B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
     if (Math.abs(x - B.kx) < 5.4 && z < -11.6) continue;
-    const T = new Soup(); PROP.tuft(T, rng); B.put(T, x, z, { ao: null, s: rng.range(.8, 1.5) });
+    _T.clear(); PROP.tuft(_T, rng); B.put(_T, x, z, { ao: null, s: rng.range(.8, 1.5) });
   }
   for (let k = 0; k < 60; k++) {
     const i = rng.int(16, B.n - 12), side = rng.sign(), d = ROAD_HALF + rng.range(.1, .45), x = B.px[i] - B.tz[i] * side * d, z = B.pz[i] + B.tx[i] * side * d;
     if (B.dStrAt(x, z) < 2.4) continue;
-    const r = rng.range(.08, .17), T = new Soup(); T.rock(r, 0, r * .3, 0, mixC(COL.roadD, COL.stone, rng())); B.put(T, x, z, { ao: null });
+    const r = rng.range(.08, .17); _T.clear(); _T.rock(r, 0, r * .3, 0, mixC(COL.roadD, COL.stone, rng())); B.put(_T, x, z, { ao: null });
   }
 }

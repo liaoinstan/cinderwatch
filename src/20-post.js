@@ -40,12 +40,21 @@ function initRenderer() {
   R.fsScene = new THREE.Scene(); R.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   R.fsMesh = new THREE.Mesh(g, null); R.fsMesh.frustumCulled = false; R.fsScene.add(R.fsMesh);
 
+  R.focusData = new Uint8Array(64 * 64 * 4);
+  R.focusU32 = new Uint32Array(R.focusData.buffer);
+  R.focusTex = new THREE.DataTexture(R.focusData, 64, 64, THREE.RGBAFormat, THREE.UnsignedByteType);
+  R.focusTex.minFilter = THREE.LinearFilter;
+  R.focusTex.magFilter = THREE.LinearFilter;
+  R.focusTex.wrapS = THREE.ClampToEdgeWrapping;
+  R.focusTex.wrapT = THREE.ClampToEdgeWrapping;
+  R.focusTex.needsUpdate = true;
+
   const M = R.mats;
   M.atmo = fsMat(`
 precision highp float;
 varying vec2 vUv;
-uniform sampler2D tColor; uniform sampler2D tDepth;
-uniform mat4 uInvVP; uniform vec3 uCamDir; uniform vec2 uPx; uniform float uTime;
+uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D uFocusMap;
+uniform mat4 uInvVP; uniform vec3 uCamDir; uniform vec2 uPx; uniform float uTime; uniform vec2 uFocusOrigin;
 uniform vec3 uLightPos[${R.NL}]; uniform vec3 uLightCol[${R.NL}];
 uniform vec3 uMistAmb; uniform vec4 uMist;
 uniform vec3 uAO;
@@ -55,10 +64,18 @@ vec3 wpos(vec2 uv, float d){ vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
 void main(){
-  vec3 col = texture2D(tColor, vUv).rgb;
+  vec4 cIn = texture2D(tColor, vUv);
+  vec3 col = cIn.rgb;
   float d = texture2D(tDepth, vUv).x;
+  vec2 qc = (vUv - 0.5) * vec2(1.0, 0.9);
+  float centerBlur = smoothstep(0.18, 0.42, length(qc));
+  float unitBlur = cIn.a < 0.5 ? 0.0 : 1.0;
   if (d < 0.9999) {
     vec3 P = wpos(vUv, d);
+    vec2 fuv = (P.xz - uFocusOrigin) / 64.0 + 0.5;
+    if (fuv.x >= 0.0 && fuv.x <= 1.0 && fuv.y >= 0.0 && fuv.y <= 1.0) {
+      unitBlur = min(unitBlur, 1.0 - smoothstep(0.08, 0.42, texture2D(uFocusMap, fuv).r));
+    }
     float dr = texture2D(tDepth, vUv + vec2(uPx.x, 0.0)).x, dl = texture2D(tDepth, vUv - vec2(uPx.x, 0.0)).x;
     float du = texture2D(tDepth, vUv + vec2(0.0, uPx.y)).x, dd = texture2D(tDepth, vUv - vec2(0.0, uPx.y)).x;
     vec3 ddx = abs(dr - d) < abs(d - dl) ? wpos(vUv + vec2(uPx.x, 0.0), dr) - P : P - wpos(vUv - vec2(uPx.x, 0.0), dl);
@@ -81,9 +98,9 @@ void main(){
     for (int i = 0; i < ${R.NL}; i++) { vec3 dv = uLightPos[i] - Pm; L += uLightCol[i] / (dot(dv, dv) + 2.0); }
     col = mix(col, L * uMist.w, f);
   }
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, centerBlur * unitBlur);
 }`, {
-    tColor: { value: null }, tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, uCamDir: { value: new THREE.Vector3() }, uPx: { value: new THREE.Vector2() }, uTime: SH.uTime,
+    tColor: { value: null }, tDepth: { value: null }, uFocusMap: { value: R.focusTex }, uFocusOrigin: { value: new THREE.Vector2() }, uInvVP: { value: new THREE.Matrix4() }, uCamDir: { value: new THREE.Vector3() }, uPx: { value: new THREE.Vector2() }, uTime: SH.uTime,
     uLightPos: { value: R.lightPos }, uLightCol: { value: R.lightCol }, uMistAmb: { value: new THREE.Vector3(0.05, 0.08, 0.14) }, uMist: { value: new THREE.Vector4(-0.3, 0.42, 0.75, 0.1) },
     uAO: { value: new THREE.Vector3(1.0, 18, 0.7) }, uDither: { value: R.ditherOfs }, uWind: { value: new THREE.Vector2() },
   });
@@ -97,13 +114,17 @@ uniform vec2 uDither;
 ${GLSL_BAYER}
 float cocAt(float d){ float z = d - uDof.x; return z > 0.0 ? clamp((z - uDof.y) / uDof.z, 0.0, 1.0) * uDof.w : clamp((-z - uNear.x) / uNear.y, 0.0, 1.0) * uDof.w * uNear.z; }
 void main(){
-  float dc = texture2D(tDepth, vUv).x, cc = cocAt(dc);
-  vec3 col = texture2D(tColor, vUv).rgb; float tot = 1.0;
+  vec4 c0 = texture2D(tColor, vUv);
+  float blurMask = c0.a;
+  float dc = texture2D(tDepth, vUv).x;
+  float cc = max(cocAt(dc), blurMask * uDof.w * 0.55) * blurMask;
+  vec3 col = c0.rgb; float tot = 1.0;
   if (cc < uNear.w) {
     float near = 0.0;
     for (int i = 0; i < 8; i++) {
       float a = float(i) * 0.7853982; vec2 o = vec2(cos(a), sin(a)) * uPx * uDof.w * (mod(float(i), 2.0) < 0.5 ? 0.95 : 0.5);
-      float sd = texture2D(tDepth, vUv + o).x; if (sd < dc) near = max(near, cocAt(sd));
+      float sd = texture2D(tDepth, vUv + o).x, sm = texture2D(tColor, vUv + o).a;
+      if (sd < dc) near = max(near, max(cocAt(sd), sm * uDof.w * 0.55) * sm);
     }
     if (near < 0.5) { gl_FragColor = vec4(col, 1.0); return; }
   }
@@ -111,10 +132,11 @@ void main(){
   for (int i = 0; i < 40; i++) {
     ang += 2.39996323;
     vec2 tc = vUv + vec2(cos(ang), sin(ang)) * uPx * rad;
-    float sd = texture2D(tDepth, tc).x, sc = cocAt(sd);
+    vec4 sCol = texture2D(tColor, tc);
+    float sd = texture2D(tDepth, tc).x, sc = max(cocAt(sd), sCol.a * uDof.w * 0.55) * sCol.a;
     if (sd > dc) sc = clamp(sc, 0.0, cc * 2.0);
     float m = smoothstep(rad - 0.5, rad + 0.5, sc);
-    col += mix(col / tot, texture2D(tColor, tc).rgb, m); tot += 1.0;
+    col += mix(col / tot, sCol.rgb, m); tot += 1.0;
     rad += 1.35 / rad; if (rad > uDof.w) break;
   }
   gl_FragColor = vec4(col / tot, 1.0);
@@ -214,15 +236,46 @@ function fsPass(mat, target) {
   R.fsMesh.material = mat; R.renderer.setRenderTarget(target); R.renderer.render(R.fsScene, R.fsCam);
 }
 
+function updateFocusMap() {
+  const data = R.focusData, u32 = R.focusU32;
+  if (!data || !u32) return;
+  u32.fill(0);
+  const ox = typeof CAM !== 'undefined' ? CAM.x : 0, oz = typeof CAM !== 'undefined' ? CAM.z : 0;
+  const stamp = (wx, wz, rad) => {
+    const gx = Math.round(wx - ox + 32), gz = Math.round(wz - oz + 32);
+    if (gx < -rad || gx >= 64 + rad || gz < -rad || gz >= 64 + rad) return;
+    const r2 = (rad + .6) * (rad + .6);
+    const z0 = Math.max(0, gz - rad), z1 = Math.min(63, gz + rad);
+    const x0 = Math.max(0, gx - rad), x1 = Math.min(63, gx + rad);
+    for (let z = z0; z <= z1; z++) {
+      const dz = z - gz, row = z * 64;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - gx, d2 = dx * dx + dz * dz;
+        if (d2 >= r2) continue;
+        const v = Math.round((1 - d2 / r2) * 255), idx = (row + x) * 4;
+        if (v > data[idx]) data[idx] = v;
+      }
+    }
+  };
+  if (typeof G !== 'undefined') {
+    for (const m of G.mons) if (!m.dead && m.vis) stamp(m.x, m.z, m.def.boss ? 5 : 4);
+    for (const f of G.men) if (!f.dead) stamp(f.x, f.z, 4);
+    for (const t of G.towers) if (t.alive && (t.kind === 'archer' || t.kind === 'guard')) stamp(t.x, t.z, 4);
+  }
+  R.focusTex.needsUpdate = true;
+}
+
 const _ivp = new THREE.Matrix4();
 function renderFrame() {
   const r = R.renderer, M = R.mats, T = R.rt, cam = R.cam;
   r.info.reset();
   scheduleShadows(G.phase === 'crumble' || G.phase === 'rise');
   r.setRenderTarget(T.scene); r.render(R.scene, cam);
+  updateFocusMap();
   const px = M.atmo.uniforms.uPx.value.set(1 / R.iw, 1 / R.ih);
   let u = M.atmo.uniforms;
   u.tColor.value = T.scene.texture; u.tDepth.value = T.scene.depthTexture;
+  u.uFocusOrigin.value.set(typeof CAM !== 'undefined' ? CAM.x : 0, typeof CAM !== 'undefined' ? CAM.z : 0);
   _ivp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); u.uInvVP.value.copy(_ivp);
   cam.getWorldDirection(u.uCamDir.value);
   u.uAO.value.y = 0.85 / R.px;

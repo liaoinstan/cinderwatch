@@ -70,14 +70,25 @@ function buildBoard(seed, index) {
   { const need = Math.max(.4, wlc + 1.0 - py[ci0]); for (let i = 0; i < n; i++) py[i] += need * smooth(3.6, .7, Math.abs(i - ci0) * PATH_STEP); }
   const keepY = py[n - 1];
 
-  const DN = 145, DS = .25, dRoad = new Float32Array(DN * DN), iRoad = new Uint16Array(DN * DN), dStr = new Float32Array(DN * DN), iStr = new Uint16Array(DN * DN);
-  for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++) {
-    const x = -BH + i * DS, z = -BH + j * DS; let b = 1e9, bi = 0;
-    for (let k = 0; k < n; k++) { const dx = px[k] - x, dz = pz[k] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = k; } }
-    dRoad[j * DN + i] = Math.sqrt(b); iRoad[j * DN + i] = bi; b = 1e9; bi = 0;
-    for (let k = 0; k < sn; k++) { const dx = SP[k][0] - x, dz = SP[k][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = k; } }
-    dStr[j * DN + i] = Math.sqrt(b); iStr[j * DN + i] = bi;
-  }
+  const DS = .25, DN = Math.round(2 * BH / DS) + 1, dRoad = new Float32Array(DN * DN), iRoad = new Uint16Array(DN * DN), dStr = new Float32Array(DN * DN), iStr = new Uint16Array(DN * DN);
+  dRoad.fill(144); dStr.fill(144);
+  const stampCurve = (pts, cnt, dArr, iArr, rad) => {
+    const R = Math.ceil(rad / DS), r2 = rad * rad;
+    for (let k = 0; k < cnt; k++) {
+      const cx = pts[k][0], cz = pts[k][1], gi = Math.round((cx + BH) / DS), gj = Math.round((cz + BH) / DS);
+      const i0 = Math.max(0, gi - R), i1 = Math.min(DN - 1, gi + R), j0 = Math.max(0, gj - R), j1 = Math.min(DN - 1, gj + R);
+      for (let j = j0; j <= j1; j++) {
+        const dz = -BH + j * DS - cz, dz2 = dz * dz, row = j * DN;
+        for (let i = i0; i <= i1; i++) {
+          const dx = -BH + i * DS - cx, d = dx * dx + dz2, o = row + i;
+          if (d < dArr[o]) { dArr[o] = d; iArr[o] = k; }
+        }
+      }
+    }
+    for (let o = 0; o < dArr.length; o++) dArr[o] = Math.sqrt(dArr[o]);
+  };
+  stampCurve(P, n, dRoad, iRoad, 12);
+  stampCurve(SP, sn, dStr, iStr, 12);
   const dfAt = (arr, x, z) => {
     const fx = clamp((x + BH) / DS, 0, DN - 1.001), fz = clamp((z + BH) / DS, 0, DN - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * DN + i;
     return (arr[o] * (1 - u) + arr[o + 1] * u) * (1 - v) + (arr[o + DN] * (1 - u) + arr[o + DN + 1] * u) * v;
@@ -367,17 +378,22 @@ function finalizeBoard(B) {
     const piece = { mesh, cx, cy, cz, kind, t: 0, delay: 0, spin: new THREE.Vector3(rr(-1, 1), rr(-1, 1), rr(-1, 1)) };
     B.pieces.push(piece); return piece;
   };
-  { let n = 0; for (const ch of B.chunks) n += ch.soup.P.length; const P = new Float32Array(n); let o = 0;
-    for (const ch of B.chunks) {
-      const sp = ch.soup.P, ss = ch.soup.S;
-      for (let i = 0; i < sp.length; i += 9) {
-        if (Math.max(sp[i + 1], sp[i + 4], sp[i + 7]) < -1.3) continue;
-        const v = i / 3 * 4; if (ss[v] === L_PLAIN && Math.max(ss[v + 2], ss[v + 6], ss[v + 10]) >= .6) continue;
-        if (mir) { for (const k of [0, 2, 1]) { P[o++] = sp[i + k * 3 + 2]; P[o++] = sp[i + k * 3 + 1]; P[o++] = sp[i + k * 3]; } } else { for (let k = 0; k < 9; k++) P[o++] = sp[i + k]; }
-      }
+  B.casters = [];
+  for (const ch of B.chunks) {
+    const sp = ch.soup.P, ss = ch.soup.S, P = new Float32Array(sp.length);
+    let o = 0;
+    const cx = mir ? ch.cz : ch.cx, cz = mir ? ch.cx : ch.cz;
+    for (let i = 0; i < sp.length; i += 9) {
+      if (Math.max(sp[i + 1], sp[i + 4], sp[i + 7]) < -1.3) continue;
+      const v = i / 3 * 4; if (ss[v] === L_PLAIN && Math.max(ss[v + 2], ss[v + 6], ss[v + 10]) >= .6) continue;
+      if (mir) { for (const k of [0, 2, 1]) { P[o++] = sp[i + k * 3 + 2] - cx; P[o++] = sp[i + k * 3 + 1]; P[o++] = sp[i + k * 3] - cz; } }
+      else { for (let k = 0; k < 3; k++) { P[o++] = sp[i + k * 3] - cx; P[o++] = sp[i + k * 3 + 1]; P[o++] = sp[i + k * 3 + 2] - cz; } }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P.subarray(0, o), 3)); g.computeBoundingSphere(); B.casterTris = o / 9; B.casterAll = n / 9;
-    B.caster = new THREE.Mesh(g, MAT.caster); B.caster.castShadow = true; B.caster.frustumCulled = false; B.group.add(B.caster); }
+    if (!o) continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P.subarray(0, o), 3)); g.computeBoundingSphere(); g.computeBoundingBox();
+    const cm = new THREE.Mesh(g, MAT.caster); cm.castShadow = true; cm.frustumCulled = true; cm.position.set(cx, 0, cz);
+    B.group.add(cm); B.casters.push(cm);
+  }
   for (const ch of B.chunks) mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras);
   for (const st of B.structs) mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras);
   if (mir) {
@@ -408,7 +424,10 @@ function finalizeBoard(B) {
   B.chunks.forEach(c => { c.soup = c.water = null; }); B.structs.forEach(s => { s.soup = null; });
 }
 
-function setBoardCasting(B, moving) { B.caster.visible = !moving; for (const p of B.pieces) if (p.kind === 'chunk' || p.kind === 'cave') p.mesh.castShadow = moving; }
+function setBoardCasting(B, moving) {
+  if (B.casters) for (const c of B.casters) c.visible = !moving;
+  for (const p of B.pieces) if (p.kind === 'chunk') p.mesh.castShadow = moving;
+}
 function disposeBoard(B) {
   B.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   if (B.group.parent) B.group.parent.remove(B.group);

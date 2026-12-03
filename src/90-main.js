@@ -17,6 +17,7 @@ function applyCamera() {
   cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   R.focusZ = CAM.dist;
   R.dofD = (BH * sy * 1.4142 - _ct.x) * _cd.x - _ct.y * _cd.y + (BH * cy * 1.4142 - _ct.z) * _cd.z;
+  if (typeof WX !== 'undefined' && WX.u && WX.u.uCam) WX.u.uCam.value.set(CAM.x, CAM.z, Math.max(48, (R.viewW || 40) * 1.25));
 }
 function updateCamera(dt) {
   const B = G.B; let wx = 0, wz = 0, ws = 7, boss = false;
@@ -71,10 +72,37 @@ function camZoomTo(z, px, py, rate) { CAM.za = { to: clamp(z, camZoomMin(), 3), 
 function camZoomNow() { return CAM.za ? CAM.za.to : CAM.man ? CAM.mzoom : CAM.zoom; }
 function camZoomBy(f) { camZoomTo(camZoomNow() * f); }
 
+let _vHalfW = 28, _vHalfH = 18, _vCrX = .7071, _vCrZ = -.7071, _vCuX = -.435, _vCuY = .788, _vCuZ = -.435;
+function updateViewBounds() {
+  const e = CAM.elev, sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
+  _vCrX = cy; _vCrZ = -sy;
+  _vCuX = -Math.sin(e) * sy; _vCuY = Math.cos(e); _vCuZ = -Math.sin(e) * cy;
+  const aspect = (R.dw / R.dh) || 1.6, base = CAM.base || 27, vh = base / (CAM.zoom || 1);
+  _vHalfW = vh * aspect * .5;
+  _vHalfH = vh * .5;
+}
+function inView(x, y, z, pad = 2.5) {
+  const dx = x - CAM.x, dy = y - CAM.y, dz = z - CAM.z;
+  const u = dx * _vCrX + dz * _vCrZ;
+  if (u < -_vHalfW - pad || u > _vHalfW + pad) return false;
+  const v = dx * _vCuX + dy * _vCuY + dz * _vCuZ;
+  return v >= -_vHalfH - pad && v <= _vHalfH + pad;
+}
+
+const _sfxLast = {};
+const _GLOBAL_SFX = { horn: 1, hornBoss: 1, roar: 1, bossDie: 1, bossStep: 1, beaconOut: 1, crumble: 1, rise: 1, leak: 1 };
 function sfx(name, x, z, gain = 1, p = 0) {
   if (!AU.ready) return;
+  const isGlobal = _GLOBAL_SFX[name] || name.startsWith('ui');
+  if (!isGlobal) {
+    if (!inView(x, CAM.y, z, 10.0)) return;
+    const now = performance.now();
+    if (now - (_sfxLast[name] || 0) < 28) return;
+    _sfxLast[name] = now;
+  }
   const dx = x - CAM.x, dz = z - CAM.z, u = dx * Math.cos(CAM.yaw) - dz * Math.sin(CAM.yaw);
-  AU.play(name, clamp(u / ((R.viewW || 40) * .5), -1, 1) * .75, gain * clamp(1.12 - Math.hypot(dx, dz) / 46, .4, 1) * (.72 + .28 * CAM.zoom), p);
+  const att = isGlobal ? clamp(1.12 - Math.hypot(dx, dz) / 46, .4, 1) : clamp(1.15 - Math.hypot(dx, dz) / 38, .08, 1);
+  AU.play(name, clamp(u / ((R.viewW || 40) * .5), -1, 1) * .75, gain * att * (.72 + .28 * CAM.zoom), p);
 }
 
 const _mm = new THREE.Matrix4(), _mq = new THREE.Quaternion(), _mv = new THREE.Vector3(), _ms = new THREE.Vector3(1, 1, 1), _torch = [];
@@ -83,17 +111,28 @@ function step(rdt) {
   const dt = rdt * (G.slowmo > 0 ? lerp(1, .32, sat(G.slowmo / .35)) : 1);
   G.t += dt; SH.uTime.value = G.t;
   const B = G.B;
+  updateViewBounds();
   beginParts(); G.hbars.length = 0;
   updateFX(dt, G.t);
   const live = G.phase === 'play' || G.phase === 'defeat' || G.phase === 'clear';
   if (live) {
     updateWaves(dt); aiThink(dt);
+    rebuildMonGrid();
     for (const t of G.towers) if (t.alive) t.update(dt);
     updateUnits(dt);
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i);
+    rebuildMonGrid();
     updateProjectiles(dt);
-    for (const m of G.mons) drawMonster(m, G.t);
-    for (const f of G.men) if (!f.dead) drawFootman(f);
+    let drawnMons = 0;
+    for (const m of G.mons) {
+      if (inView(m.x, m.y + 1, m.z, 2.8 + m.rad)) { drawMonster(m, G.t); drawnMons++; }
+      else if (m.torch && m.flame) { m.flame.x = m.x; m.flame.y = m.y + .9 * m.scale; m.flame.z = m.z; m.lx = m.x; m.ly = m.y + 1.1; m.lz = m.z; }
+    }
+    for (const f of G.men) if (!f.dead) {
+      if (inView(f.x, f.y + .8, f.z, 2.2)) drawFootman(f);
+      else if (f.torch && f.flame) { f.flame.x = f.x; f.flame.y = f.y + .9; f.flame.z = f.z; f.lx = f.x; f.ly = f.y + 1.1; f.lz = f.z; }
+    }
+    R.drawnMons = drawnMons;
     if (G.phase === 'play') {
       const k0 = (G.gold >= 70 ? 1 : .5) * (UI.manual ? 1.25 : 1);
       for (let i = 0; i < B.pads.length; i++) {
@@ -120,9 +159,9 @@ function step(rdt) {
   updateCamera(dt);
   updateLights(dt, G.t, CAM.x, CAM.z);
   _torch.length = 0;
-  for (const m of G.mons) if ((m.torch || m.glowL) && !m.dead && m.vis) _torch.push(m);
-  for (const f of G.men) if (f.torch && !f.dead) _torch.push(f);
-  for (const a of G.arrows) _torch.push(a);
+  for (const m of G.mons) if ((m.torch || m.glowL) && !m.dead && m.vis && inView(m.lx, m.ly, m.lz, 9.0)) _torch.push(m);
+  for (const f of G.men) if (f.torch && !f.dead && inView(f.lx, f.ly, f.lz, 9.0)) _torch.push(f);
+  for (const a of G.arrows) if (inView(a.lx, a.ly, a.lz, 9.0)) _torch.push(a);
   updateTorchLights(dt, _torch, CAM.x, CAM.z);
   collectMistLights();
   endParts(); endFX();
@@ -142,7 +181,7 @@ function frame(now) {
   _acc += raw; _frames++;
   if (_acc >= 2) {
     const ms = _acc / _frames * 1000;
-    R.fpsText = (1000 / ms).toFixed(0) + ' fps  ' + R.iw + 'x' + R.ih + '  calls ' + R.renderer.info.render.calls + '  mons ' + G.mons.length;
+    R.fpsText = (1000 / ms).toFixed(0) + ' fps  ' + R.iw + 'x' + R.ih + '  calls ' + R.renderer.info.render.calls + '  mons ' + (R.drawnMons || 0) + '/' + G.mons.length;
     if (ms > 22.5) { _slow++; _fast = 0; } else { _slow = 0; _fast = ms < 18.6 ? _fast + 1 : 0; }
     _hold -= _acc;
     if (!HASH.noscale) {

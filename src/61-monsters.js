@@ -74,24 +74,30 @@ function dropCoins(x, y, z, bounty, n) {
 }
 function blastAround(m, ex) {
   fxExplosion(m.x, m.y + .3, m.z, .62); sfx('explode', m.x, m.z, .8, rnd());
-  for (const o of G.mons) { if (o === m || o.dead || o.fly || o.hp <= 0) continue; const d = Math.hypot(o.x - m.x, o.z - m.z); if (d < ex.r + o.rad) hitMonster(o, ex.dmg * (1 - .5 * d / (ex.r + o.rad)), 'blast', (o.x - m.x) / (d || 1), (o.z - m.z) / (d || 1), null); }
+  const hitBuf = [];
+  forNearMons(m.x, m.z, ex.r + 1.2, o => {
+    if (o === m || o.dead || o.fly || o.hp <= 0) return;
+    const d = Math.hypot(o.x - m.x, o.z - m.z);
+    if (d < ex.r + o.rad) hitBuf.push([o, d]);
+  });
+  for (const [o, d] of hitBuf) hitMonster(o, ex.dmg * (1 - .5 * d / (ex.r + o.rad)), 'blast', (o.x - m.x) / (d || 1), (o.z - m.z) / (d || 1), null);
   for (const f of G.men) { if (f.dead) continue; const d = Math.hypot(f.x - m.x, f.z - m.z); if (d < ex.r) { f.hp -= ex.men * G.dmgMul * .6; f.flash = 1; f.flinch = 1; if (f.hp <= 0) killFootman(f, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1)); } }
 }
 function killMonster(m, kind, dx, dz, tower) {
   const B = G.B, def = m.def, t = m.type, dth = def.death; if (tower) tower.kills++;
   if (def.boss) { m.dying = 1.9; m.hp = 0; m.foe = null; G.slowmo = 1.4; sfx('roar', m.x, m.z, 1, 1); return; }
   G.slain++; G.waveKills++;
-  const ix = (dx || 0) * 2.2, iz = (dz || 0) * 2.2, up = kind === 'blast' ? 1.7 : 1, sc = m.scale;
-  if (dth === 'bones') { shatter(e => rigMonster(e), m, [ix, 1.2 * up, iz], { spread: kind === 'blast' ? 2.6 : 1.5, up }); sfx('boneRattle', m.x, m.z, .8, rnd()); fxDust(m.x, m.y + .1, m.z, 3, .6, { a: .35 }); }
-  else if (dth === 'fur') { shatter(e => rigMonster(e), m, [ix, 2.2 * up, iz], { spread: 1.2, life: .6 }); sfx('ratSqueal', m.x, m.z, .55, rnd()); fxDust(m.x, m.y + .1, m.z, 2, .4, { a: .3 }); }
-  else if (dth === 'bat') { shatter(e => rigMonster(e), m, [ix + m.vx * .5, .5, iz + m.vz * .5], { spread: 1.0, life: .7 }); sfx('batScreech', m.x, m.z, .6, rnd()); }
-  else if (dth === 'flesh') { shatter(e => rigMonster(e), m, [ix, 1.6 * up, iz], { spread: 1.5, life: .7, up }); sfx('squelch', m.x, m.z, .7, .5); fxDust(m.x, m.y + .1, m.z, 3 + Math.round(sc * 2), .5 * sc + .3, { a: .35 }); FX.decals.add(B.heightAt, m.x, m.z, .5 * sc + .3, .03, .012, .012, .6, 16); }
-  else if (dth === 'bug') { shatter(e => rigMonster(e), m, [ix, 1.8 * up, iz], { spread: 1.6, life: .55 }); sfx('squelch', m.x, m.z, .5, .9); FX.decals.add(B.heightAt, m.x, m.z, .35 * sc + .15, .02, .03, .012, .6, 14); for (let i = 0; i < 3; i++) fxSmoke(m.x, m.y + .15, m.z, rr(-1, 1), rr(.4, 1), rr(-1, 1), rr(.3, .6), .25 * sc, .4, .14, .22, .1, .45, { drag: 3 }); }
+  const ix = (dx || 0) * 2.2, iz = (dz || 0) * 2.2, up = kind === 'blast' ? 1.7 : 1, sc = m.scale, vis = inView(m.x, m.y + 1, m.z, 10.0);
+  if (dth === 'bones') { if (vis) shatter(e => rigMonster(e), m, [ix, 1.2 * up, iz], { spread: kind === 'blast' ? 2.6 : 1.5, up }); sfx('boneRattle', m.x, m.z, .8, rnd()); if (vis) fxDust(m.x, m.y + .1, m.z, 3, .6, { a: .35 }); }
+  else if (dth === 'fur') { if (vis) shatter(e => rigMonster(e), m, [ix, 2.2 * up, iz], { spread: 1.2, life: .6 }); sfx('ratSqueal', m.x, m.z, .55, rnd()); if (vis) fxDust(m.x, m.y + .1, m.z, 2, .4, { a: .3 }); }
+  else if (dth === 'bat') { if (vis) shatter(e => rigMonster(e), m, [ix + m.vx * .5, .5, iz + m.vz * .5], { spread: 1.0, life: .7 }); sfx('batScreech', m.x, m.z, .6, rnd()); }
+  else if (dth === 'flesh') { if (vis) shatter(e => rigMonster(e), m, [ix, 1.6 * up, iz], { spread: 1.5, life: .7, up }); sfx('squelch', m.x, m.z, .7, .5); if (vis) fxDust(m.x, m.y + .1, m.z, 3 + Math.round(sc * 2), .5 * sc + .3, { a: .35 }); FX.decals.add(B.heightAt, m.x, m.z, .5 * sc + .3, .03, .012, .012, .6, 16); }
+  else if (dth === 'bug') { if (vis) shatter(e => rigMonster(e), m, [ix, 1.8 * up, iz], { spread: 1.6, life: .55 }); sfx('squelch', m.x, m.z, .5, .9); FX.decals.add(B.heightAt, m.x, m.z, .35 * sc + .15, .02, .03, .012, .6, 14); if (vis) for (let i = 0; i < 3; i++) fxSmoke(m.x, m.y + .15, m.z, rr(-1, 1), rr(.4, 1), rr(-1, 1), rr(.3, .6), .25 * sc, .4, .14, .22, .1, .45, { drag: 3 }); }
   else if (dth === 'rock') {
-    shatter(e => rigMonster(e), m, [ix + m.vx * .4, 1.4 * up, iz + m.vz * .4], { spread: 1.8, life: .9 }); sfx('hammer', m.x, m.z, 1, rnd()); fxDust(m.x, m.y + .2, m.z, 6 + Math.round(sc * 3), .7 * sc, { speed: 2.4 });
-    for (let i = 0; i < 5; i++) { _tm.compose(_tv.set(m.x + rr(-.3, .3) * sc, m.y + rr(.2, 1) * sc, m.z + rr(-.3, .3) * sc), _tq.identity(), _ts.setScalar(rr(.6, 1.2))); addDebris(KIT.rubble, _tm, m.tint, rr(-2.5, 2.5) + ix, rr(2, 4.5), rr(-2.5, 2.5) + iz, rr(3, 9), rr(2.5, 4)); }
+    if (vis) shatter(e => rigMonster(e), m, [ix + m.vx * .4, 1.4 * up, iz + m.vz * .4], { spread: 1.8, life: .9 }); sfx('hammer', m.x, m.z, 1, rnd()); if (vis) fxDust(m.x, m.y + .2, m.z, 6 + Math.round(sc * 3), .7 * sc, { speed: 2.4 });
+    if (vis) for (let i = 0; i < 5; i++) { _tm.compose(_tv.set(m.x + rr(-.3, .3) * sc, m.y + rr(.2, 1) * sc, m.z + rr(-.3, .3) * sc), _tq.identity(), _ts.setScalar(rr(.6, 1.2))); addDebris(KIT.rubble, _tm, m.tint, rr(-2.5, 2.5) + ix, rr(2, 4.5), rr(-2.5, 2.5) + iz, rr(3, 9), rr(2.5, 4)); }
   }
-  else if (dth === 'ghost') { shatter(e => rigMonster(e), m, [ix * .4, 2.2, iz * .4], { spread: .8, life: .45 }); sfx('batScreech', m.x, m.z, .45, .1); fxTimed(5, m.x, m.y + .8, m.z, 2.4, 2.4, .5, 1.1, 2.2, .9, .3); for (let i = 0; i < 6; i++) fxSmoke(m.x + rr(-.2, .2), m.y + rr(.2, 1.2), m.z + rr(-.2, .2), rr(-.5, .5), rr(.6, 1.6), rr(-.5, .5), rr(.6, 1.1), .4, .7, .3, .42, .6, .4, { drag: 1.5, rise: .3 }); }
+  else if (dth === 'ghost') { if (vis) shatter(e => rigMonster(e), m, [ix * .4, 2.2, iz * .4], { spread: .8, life: .45 }); sfx('batScreech', m.x, m.z, .45, .1); if (vis) { fxTimed(5, m.x, m.y + .8, m.z, 2.4, 2.4, .5, 1.1, 2.2, .9, .3); for (let i = 0; i < 6; i++) fxSmoke(m.x + rr(-.2, .2), m.y + rr(.2, 1.2), m.z + rr(-.2, .2), rr(-.5, .5), rr(.6, 1.6), rr(-.5, .5), rr(.6, 1.1), .4, .7, .3, .42, .6, .4, { drag: 1.5, rise: .3 }); } }
   else if (dth === 'wisp') { const c = m.tint || [1, 1, 1]; fxTimed(5, m.x, m.y, m.z, 1.5, 1.5, c[0] * 2, c[1] * 2, c[2] * 2, .9, .22); fxSparks(m.x, m.y, m.z, 7, 3.2, c[0] * 2.4, c[1] * 2.4, c[2] * 2.4, { size: .05, grav: 2 }); sfx('ignite', m.x, m.z, .35, rnd()); }
   else {
     const big = t === 'slime', n = big ? 14 : 7;
@@ -143,6 +149,14 @@ const EYES = {
   ghoul: OGRE_EYE, brute: OGRE_EYE, jotun: OGRE_EYE, golem: [.04, .1, .17, .05], colossus: [.04, .1, .17, .05], necro: SKEL_EYE, drummer: SKEL_EYE, bomber: SKEL_EYE, mummy: SKEL_EYE, king: [.058, .185, .152, .075],
   spider: BUG_EYE, scarab: BUG_EYE, brood: [.05, .055, .19, .022], queen: [.05, .055, .19, .016], wolf: [.05, .27, .63, .04], wraith: [.045, 1.04, .17, .055], toad: [.125, .345, .285, .035], gargoyle: [.045, .15, .28, .045], wisp: null,
 };
+const _hbarPool = [];
+function pushHbar(x, y, z, f, boss, man, name) {
+  const i = G.hbars.length;
+  let b = _hbarPool[i];
+  if (!b) b = _hbarPool[i] = { x: 0, y: 0, z: 0, f: 0, boss: false, man: false, name: null };
+  b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name;
+  G.hbars.push(b);
+}
 function drawMonster(m, t) {
   const M = rigMonster(m), ey = EYES[m.type], c = m.def.eye, sc = m.scale, tw = .8 + .2 * Math.sin(t * 9 + m.lseed * 7), ty = m.type;
   if (ey) {
@@ -155,7 +169,7 @@ function drawMonster(m, t) {
   else if (ty === 'colossus' && rnd() < (m.rage ? .5 : .12)) fxPart(m.x + rr(-.7, .7), m.y + rr(.6, 3), m.z + rr(-.7, .7), rr(-.3, .3), rr(.6, 1.8), rr(-.3, .3), rr(.6, 1.2), rr(.05, .08), 2.6, .9, .15, { drag: .3, wob: 1, rise: .3 });
   if (m.torch && m.flame) { const p = RIGOUT.torch; m.flame.x = p.x; m.flame.y = p.y; m.flame.z = p.z; m.lx = p.x; m.ly = p.y + .2; m.lz = p.z; }
   if (m.slowT > 0 && rnd() < .2) { const a = rnd() * TAU; fxBolt([m.x, m.y + m.hitH, m.z], [m.x + Math.cos(a) * m.rad * 1.4, m.y + m.hitH + rr(-.3, .4), m.z + Math.sin(a) * m.rad * 1.4], .08, [.4, .65, 1.3], .028); }
-  if (m.vis || m.fly) G.hbars.push({ x: m.x, y: m.y + m.def.top * sc / m.def.scale + .22, z: m.z, f: sat(m.hp / m.maxHp), boss: !!m.def.boss, man: false, name: m.def.boss ? I18N.mon(m.type).name : null });
+  if (m.vis || m.fly) pushHbar(m.x, m.y + m.def.top * sc / m.def.scale + .22, m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
 }
 
 function spawnFootman(tower) {
@@ -191,7 +205,12 @@ function footmanThink(f, dt) {
   if (m && (m.dead || m.hp <= 0 || Math.abs(m.s - rs) > 3.0 || m.dying)) { if (m.foe === f) m.foe = null; m.men = Math.max(0, m.men - 1); m = f.target = null; }
   if (!m && f.state !== 'march') {
     let best = null, bd = 1e9;
-    for (const q of G.mons) { if (q.dead || q.fly || q.hp <= 0 || !q.vis || q.dying || q.def.ghost) continue; if (Math.abs(q.s - rs) > 2.5) continue; const d = dist2(f.x, f.z, q.x, q.z) + q.men * 6; if (d < bd) { bd = d; best = q; } }
+    forNearMons(f.x, f.z, 3.8, q => {
+      if (q.dead || q.fly || q.hp <= 0 || !q.vis || q.dying || q.def.ghost) return;
+      if (Math.abs(q.s - rs) > 2.5) return;
+      const d = dist2(f.x, f.z, q.x, q.z) + q.men * 6;
+      if (d < bd) { bd = d; best = q; }
+    });
     if (best) { m = f.target = best; best.men++; }
   }
   if (m) {
@@ -212,8 +231,11 @@ function footmanThink(f, dt) {
     if (f.atk >= 1) { f.atk = -1; f.cd = rr(.3, .5); }
   } else if (fighting && f.cd <= 0) { f.atk = 0; f.struck = false; }
   f.flash = Math.max(0, f.flash - dt * 7); f.flinch = Math.max(0, f.flinch - dt * 4.5);
-  const q = pathNear(B, f.x, f.z, f.s, 20); f.s = q.s; f.lat = q.lat; f.onRoad = Math.abs(q.lat) < ROAD_HALF + .3;
-  f.y = f.onRoad ? B.py[q.i] + .03 : B.heightAt(f.x, f.z);
+  if (f._px !== f.x || f._pz !== f.z) {
+    f._px = f.x; f._pz = f.z;
+    const q = pathNear(B, f.x, f.z, f.s, 20); f.s = q.s; f.lat = q.lat; f.onRoad = Math.abs(q.lat) < ROAD_HALF + .3;
+    f.y = f.onRoad ? B.py[q.i] + .03 : B.heightAt(f.x, f.z);
+  }
 }
 function strike(a, b, dmg, byMan) {
   const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, big = !!(a.def && a.def.boss);
@@ -237,18 +259,39 @@ function drawFootman(f) {
   f.weapon = KIT.item.blade; f.shield = f.torch ? null : KIT.item.shieldH; f.wScale = 1;
   rigHuman(KIT.foot, SPEC.foot, f);
   if (f.torch && f.flame) { const p = RIGOUT.torch; f.flame.x = p.x; f.flame.y = p.y; f.flame.z = p.z; f.lx = p.x; f.ly = p.y + .2; f.lz = p.z; }
-  if (f.hp < f.maxHp) G.hbars.push({ x: f.x, y: f.y + 1.55 * f.scale, z: f.z, f: sat(f.hp / f.maxHp), boss: false, man: true });
+  if (f.hp < f.maxHp) pushHbar(f.x, f.y + 1.55 * f.scale, f.z, sat(f.hp / f.maxHp), false, true, null);
 }
 
 const _units = [];
+const S_CELL = 2.5, S_MASK = 255, _sHead = new Int32Array(256), _sStamp = new Int32Array(256);
+let _sTick = 1;
+const U_CELL = 2.5, U_MASK = 63, _uHead = new Int32Array(4096), _uStamp = new Int32Array(4096);
+let _uTick = 1;
+
 function updateUnits(dt) {
   const B = G.B, mons = G.mons, men = G.men, L = B.L, maxLatBase = ROAD_HALF + .04;
   for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
   _units.length = 0;
-  for (const m of mons) { m.haste = 0; if (!m.dead && !m.fly && !m.def.ghost) _units.push(m); }
-  for (const d of mons) if (!d.dead && d.def.aura && d.vis && !d.dying) for (const m of mons) if (m !== d && !m.dead && !m.fly && !m.def.boss && Math.abs(m.s - d.s) < d.def.aura[0]) m.haste = d.def.aura[1];
-  for (const f of men) if (!f.dead && f.onRoad) _units.push(f);
-  const U = _units, nu = U.length;
+  _sTick = (_sTick + 1) | 0; if (_sTick <= 0) { _sStamp.fill(0); _sTick = 1; }
+  const U = _units;
+  const addS = u => {
+    const idx = U.length; U.push(u);
+    const sb = Math.max(0, Math.floor(u.s / S_CELL)) & S_MASK;
+    u._sNext = _sStamp[sb] === _sTick ? _sHead[sb] : -1;
+    _sHead[sb] = idx; _sStamp[sb] = _sTick;
+  };
+  for (const m of mons) { m.haste = 0; if (!m.dead && !m.fly && !m.def.ghost) addS(m); }
+  for (const d of mons) if (!d.dead && d.def.aura && d.vis && !d.dying) {
+    const r = d.def.aura[0], b0 = Math.max(0, Math.floor((d.s - r) / S_CELL)), b1 = Math.max(0, Math.floor((d.s + r) / S_CELL));
+    for (let sb = b0; sb <= b1; sb++) {
+      const bk = sb & S_MASK; if (_sStamp[bk] !== _sTick) continue;
+      for (let idx = _sHead[bk]; idx >= 0; idx = U[idx]._sNext) {
+        const m = U[idx]; if (m !== d && !m.isMan && !m.dead && !m.def.boss && Math.abs(m.s - d.s) < r) m.haste = d.def.aura[1];
+      }
+    }
+  }
+  for (const f of men) if (!f.dead && f.onRoad) addS(f);
+  const nu = U.length;
   for (const m of mons) {
     if (m.dead) continue;
     m.flash = Math.max(0, m.flash - dt * 7); m.flinch = Math.max(0, m.flinch - dt * 4.2);
@@ -286,15 +329,21 @@ function updateUnits(dt) {
     if (def.enrage && m.hp < m.maxHp * def.enrage[0]) { want *= def.enrage[1]; if (!m.rage) { m.rage = true; sfx('roar', m.x, m.z, 1, .9); fxEmbers(m.x, m.y + 2, m.z, 40, 1.2); FX.shake = Math.min(1.2, FX.shake + .6); } }
     if (def.hop) { if (!m.foe) m.hop = (m.hop + dt * def.hop[0] * (1 - m.slowF * .6)) % 1; hopMul = (m.hop > .22 && m.hop < .62) ? def.hop[1] : .1; }
     let v = want * hopMul, obstacle = null, og = 9;
+    const sb0 = Math.max(0, Math.floor(m.s / S_CELL));
     if (def.boss) {
       if (!m.foe) for (const f of men) if (!f.dead && f.onRoad && f.s > m.s - .3 && f.s - m.s < 1.9 && Math.abs(f.lat - m.lat) < 1.4) { m.foe = f; break; }
       if (m.foe) v *= .55;
     } else if (m.foe) v = 0;
-    else if (!def.ghost) for (let j = 0; j < nu; j++) {
-      const o = U[j]; if (o === m || (def.slip && o.isMan)) continue; const ds = o.s - m.s; if (ds <= 0 || ds > 1.7 + m.rad + o.rad) continue;
-      if (Math.abs(o.lat - m.lat) > (m.rad + o.rad) * .92) continue;
-      const gap = ds - (m.rad + o.rad), lim = Math.max(0, (o.vf || 0) + gap * 2.6);
-      if (lim < v) { v = lim; obstacle = o; og = gap; }
+    else if (!def.ghost) {
+      for (let sb = sb0; sb <= sb0 + 2; sb++) {
+        const bk = sb & S_MASK; if (_sStamp[bk] !== _sTick) continue;
+        for (let j = _sHead[bk]; j >= 0; j = U[j]._sNext) {
+          const o = U[j]; if (o === m || (def.slip && o.isMan)) continue; const ds = o.s - m.s; if (ds <= 0 || ds > 1.7 + m.rad + o.rad) continue;
+          if (Math.abs(o.lat - m.lat) > (m.rad + o.rad) * .92) continue;
+          const gap = ds - (m.rad + o.rad), lim = Math.max(0, (o.vf || 0) + gap * 2.6);
+          if (lim < v) { v = lim; obstacle = o; og = gap; }
+        }
+      }
     }
     if (!m.foe && obstacle && obstacle.isMan && og < .3 && obstacle.foes < 2) m.foe = obstacle;
     if (obstacle && v < want * .55 && !m.foe) {
@@ -302,7 +351,13 @@ function updateUnits(dt) {
         m.laneT = .35; const first = rnd() < .5 ? 1 : -1;
         for (const d of [first * .5, -first * .5, first * 1.0, -first * 1.0]) {
           const cand = clamp(m.lat + d, -maxLat, maxLat); if (Math.abs(cand - m.lat) < .2) continue; let free = true;
-          for (let j = 0; j < nu && free; j++) { const o = U[j]; if (o === m) continue; const ds = o.s - m.s; if (ds < -.5 - o.rad || ds > 1.3 + o.rad) continue; if (Math.abs(o.lat - cand) < (m.rad + o.rad) * .97) free = false; }
+          for (let sb = Math.max(0, sb0 - 1); sb <= sb0 + 1 && free; sb++) {
+            const bk = sb & S_MASK; if (_sStamp[bk] !== _sTick) continue;
+            for (let j = _sHead[bk]; j >= 0 && free; j = U[j]._sNext) {
+              const o = U[j]; if (o === m) continue; const ds = o.s - m.s; if (ds < -.5 - o.rad || ds > 1.3 + o.rad) continue;
+              if (Math.abs(o.lat - cand) < (m.rad + o.rad) * .97) free = false;
+            }
+          }
           if (free) { m.lane = cand; break; }
         }
       } else m.laneT -= dt;
@@ -325,13 +380,30 @@ function updateUnits(dt) {
   for (const u of U) if (u.isMan) u.foes = 0;
   for (const m of mons) if (!m.dead && m.foe) m.foe.foes++;
   for (const m of mons) { if (m.dead || m.fly) continue; const p = pathAt(B, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
+  _uTick = (_uTick + 1) | 0; if (_uTick <= 0) { _uStamp.fill(0); _uTick = 1; }
+  for (let i = 0; i < nu; i++) {
+    const u = U[i]; if (u.dead) continue;
+    const cx = Math.floor(u.x / U_CELL) & U_MASK, cz = Math.floor(u.z / U_CELL) & U_MASK, b = cx | (cz << 6);
+    u._uNext = _uStamp[b] === _uTick ? _uHead[b] : -1;
+    _uHead[b] = i; _uStamp[b] = _uTick;
+  }
   for (let i = 0; i < nu; i++) {
     const a = U[i]; if (a.dead) continue;
-    for (let j = i + 1; j < nu; j++) {
-      const b = U[j]; if (b.dead) continue; const dx = b.x - a.x, dz = b.z - a.z, rs = a.rad + b.rad, d2 = dx * dx + dz * dz;
-      if (d2 >= rs * rs || d2 < 1e-6) continue;
-      const d = Math.sqrt(d2), ov = (rs - d) * .6, ma = a.isMan ? (a.target ? 9 : 4) : a.mass, mb = b.isMan ? (b.target ? 9 : 4) : b.mass, wa = mb / (ma + mb), wb = ma / (ma + mb);
-      a.x -= dx / d * ov * wa; a.z -= dz / d * ov * wa; b.x += dx / d * ov * wb; b.z += dz / d * ov * wb;
+    const cx0 = Math.floor(a.x / U_CELL), cz0 = Math.floor(a.z / U_CELL);
+    for (let dzCell = -1; dzCell <= 1; dzCell++) {
+      const row = ((cz0 + dzCell) & U_MASK) << 6;
+      for (let dxCell = -1; dxCell <= 1; dxCell++) {
+        const bk = ((cx0 + dxCell) & U_MASK) | row;
+        if (_uStamp[bk] !== _uTick) continue;
+        for (let j = _uHead[bk]; j >= 0; j = U[j]._uNext) {
+          if (j <= i) continue;
+          const b = U[j]; if (b.dead) continue;
+          const dx = b.x - a.x, dz = b.z - a.z, rs = a.rad + b.rad, d2 = dx * dx + dz * dz;
+          if (d2 >= rs * rs || d2 < 1e-6) continue;
+          const d = Math.sqrt(d2), ov = (rs - d) * .6, ma = a.isMan ? (a.target ? 9 : 4) : a.mass, mb = b.isMan ? (b.target ? 9 : 4) : b.mass, wa = mb / (ma + mb), wb = ma / (ma + mb);
+          a.x -= dx / d * ov * wa; a.z -= dz / d * ov * wa; b.x += dx / d * ov * wb; b.z += dz / d * ov * wb;
+        }
+      }
     }
   }
   for (const m of mons) {

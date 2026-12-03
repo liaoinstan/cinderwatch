@@ -2,28 +2,45 @@
 let RIG_CAPTURE = null;
 class PartBatch {
   constructor(build, cap, o = {}) {
-    const S = new Soup(); build(S); const geo = S.build();
-    this.cap = cap; this.n = 0;
-    const m = this.mesh = new THREE.InstancedMesh(geo, MAT.inst, cap);
+    const S = new Soup(); build(S); this.geo = S.build();
+    this.cap = cap; this.n = 0; this.shadow = o.shadow !== false;
+    this.rad = o.rad || .1;
+    this.chunks = [];
+    this.addChunk();
+    this.mesh = this.chunks[0].mesh;
+    PartBatch.all.push(this);
+  }
+  addChunk() {
+    const cap = this.cap, first = this.chunks.length === 0;
+    const g = first ? this.geo : this.geo.clone();
+    const m = new THREE.InstancedMesh(g, MAT.inst, cap);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    this.flash = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); this.flash.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aFlash', this.flash);
-    m.frustumCulled = false; m.castShadow = o.shadow !== false; m.receiveShadow = true; m.count = 0;
-    this.rad = o.rad || .1;
-    R.scene.add(m); PartBatch.all.push(this);
+    const fl = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); fl.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aFlash', fl);
+    m.frustumCulled = false; m.castShadow = first ? this.shadow : this.mesh.castShadow; m.receiveShadow = true; m.count = 0;
+    R.scene.add(m);
+    const ch = { mesh: m, flash: fl };
+    this.chunks.push(ch);
+    return ch;
   }
   put(mat, flash = 0, tint = null) {
     if (RIG_CAPTURE) { RIG_CAPTURE(this, mat, tint); return; }
-    if (this.n >= this.cap) return; const i = this.n++;
-    mat.toArray(this.mesh.instanceMatrix.array, i * 16);
-    const c = this.mesh.instanceColor.array;
+    const ci = (this.n / this.cap) | 0, i = this.n - ci * this.cap;
+    this.n++;
+    const ch = ci < this.chunks.length ? this.chunks[ci] : this.addChunk(), m = ch.mesh;
+    mat.toArray(m.instanceMatrix.array, i * 16);
+    const c = m.instanceColor.array;
     if (tint) { c[i * 3] = tint[0]; c[i * 3 + 1] = tint[1]; c[i * 3 + 2] = tint[2]; } else { c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = 1; }
-    this.flash.array[i] = flash;
+    ch.flash.array[i] = flash;
   }
   end() {
-    const m = this.mesh; m.count = this.n; m.visible = this.n > 0;
-    if (this.n) {
-      for (const a of [m.instanceMatrix, m.instanceColor, this.flash]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * a.itemSize); a.needsUpdate = true; }
+    const cap = this.cap;
+    for (let ci = 0, len = this.chunks.length; ci < len; ci++) {
+      const ch = this.chunks[ci], m = ch.mesh, cnt = Math.max(0, Math.min(cap, this.n - ci * cap));
+      m.count = cnt; m.visible = cnt > 0;
+      if (cnt > 0) {
+        for (const a of [m.instanceMatrix, m.instanceColor, ch.flash]) { a.clearUpdateRanges(); a.addUpdateRange(0, cnt * a.itemSize); a.needsUpdate = true; }
+      }
     }
   }
 }
@@ -273,6 +290,7 @@ function updateDebris(dt, groundAt, onCoin) {
       }
     } else if (d.life < .9 && !d.coin) { d.p.y -= dt * .22; }
     if (d.coin && d.max - d.life > d.coin) { onCoin(d); swapRemove(DEB, i); continue; }
+    if (!inView(d.p.x, d.p.y, d.p.z, 1.8)) continue;
     let sc = 1; if (!d.coin && d.life < .5) sc = Math.max(.01, d.life / .5);
     _dm.compose(d.p, d.q, _ds.copy(d.s).multiplyScalar(sc));
     d.batch.put(_dm, d.flash, d.tint);

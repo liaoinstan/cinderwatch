@@ -26,7 +26,9 @@ function initLights() {
 function scheduleShadows(busy) {
   const f = LT.tick = (LT.tick + 1) % 3, all = LT.shadowsAt < 0 || !R.opt; LT.shadowsAt = 0;
   const set = (l, on) => { l.shadow.autoUpdate = false; l.shadow.needsUpdate = (on || all) && l.intensity > 0; };
-  set(LT.moon, busy || f === 0);
+  const moonOn = busy || f === 0 || LT._moonMoved;
+  set(LT.moon, moonOn);
+  if (moonOn) { LT._mLastU = LT._mU || 0; LT._mLastV = LT._mV || 0; LT._moonMoved = false; }
   if (f === 1 || all) LT.beacon.position.copy(LT.bp);
   set(LT.beacon, f === 1);
   set(LT.spots[0].l, f === 0); set(LT.spots[1].l, f === 2); set(LT.spots[2].l, f === 2);
@@ -36,7 +38,21 @@ function lightFlash(x, y, z, color, intensity, dur, range = 24) {
   for (const f of LT.flashes) { if (f.t >= 1) { best = f; break; } if (f.l.intensity < best.l.intensity) best = f; }
   best.l.position.set(x, y, z); best.l.color.set(color); best.l.distance = range; best.i0 = intensity; best.t = 0; best.dur = dur; best.l.intensity = intensity;
 }
+const _twActive = [], _topTorches = [];
 function updateLights(dt, t, focusX, focusZ) {
+  if (LT.moon) {
+    const mp = LT.moon.position, sc = LT.moon.shadow.camera, half = 31, mw = LT.moon.shadow.mapSize.x || 2048, step = (half * 2) / mw;
+    const dl = Math.hypot(mp.x, mp.y, mp.z) || 1, zx = mp.x / dl, zy = mp.y / dl, zz = mp.z / dl;
+    const rl = Math.hypot(zz, zx) || 1, rx = zz / rl, rz = -zx / rl;
+    const u = (focusX || 0) * rx + (focusZ || 0) * rz, v = (focusX || 0) * (zy * rz) - (focusZ || 0) * (zy * rx);
+    const uSnap = Math.round(u / step) * step, vSnap = Math.round(v / step) * step;
+    if (uSnap !== LT._mU || vSnap !== LT._mV) {
+      LT._mU = uSnap; LT._mV = vSnap;
+      sc.left = uSnap - half; sc.right = uSnap + half; sc.bottom = vSnap - half; sc.top = vSnap + half;
+      sc.updateProjectionMatrix();
+      if (Math.hypot(uSnap - (LT._mLastU || 0), vSnap - (LT._mLastV || 0)) > 1.5) LT._moonMoved = true;
+    }
+  }
   LT.beaconGutter = Math.max(0, LT.beaconGutter - dt * 1.6);
   const flick = .86 + .1 * n1(t * 6.3, 1) + .06 * n1(t * 17, 2);
   const lvl = LT.beaconLevel * LT.beaconOn * (1 - .55 * LT.beaconGutter * (0.6 + .4 * Math.sin(t * 40)));
@@ -69,9 +85,12 @@ function updateLights(dt, t, focusX, focusZ) {
     const l = LT.env[i], e = LT.envSrc[i];
     if (e && LT.envK > .01) { l.position.set(e.x, e.y, e.z); l.color.setHex(e.c); l.distance = e.d; l.intensity = e.I * LT.envK * (e.flick ? .82 + .18 * n1(t * 1.7 + i * 5, i + 11) : 1); } else l.intensity = 0;
   }
+  _twActive.length = 0;
+  for (let i = 0; i < LT.emitters.length; i++) { const e = LT.emitters[i]; if (e && e.alive) { e._d2 = dist2(e.x, e.z, focusX, focusZ); _twActive.push(e); } }
+  if (_twActive.length > LT.towers.length) _twActive.sort((a, b) => a._d2 - b._d2);
   for (let i = 0; i < LT.towers.length; i++) {
-    const l = LT.towers[i], e = LT.emitters[i];
-    if (e && e.alive) {
+    const l = LT.towers[i], e = _twActive[i];
+    if (e) {
       e.fl = .86 + .1 * n1(t * 7 + e.seed, e.seed) + .05 * n1(t * 19 + e.seed, e.seed + 1);
       l.position.set(e.x, e.y, e.z); l.color.setRGB(e.r, e.g, e.b); l.distance = e.range;
       l.intensity = e.I * e.on * e.fl * (1 - .68 * (e._spot || 0));
@@ -79,9 +98,17 @@ function updateLights(dt, t, focusX, focusZ) {
   }
 }
 function updateTorchLights(dt, cands, focusX, focusZ) {
-  for (const c of cands) c._ls = c.lI / (1 + dist2(c.lx, c.lz, focusX, focusZ) * .03);
-  cands.sort((a, b) => b._ls - a._ls);
-  const top = cands.slice(0, 9);
+  _topTorches.length = 0;
+  for (let i = 0, n = cands.length; i < n; i++) {
+    const c = cands[i]; c._ls = c.lI / (1 + dist2(c.lx, c.lz, focusX, focusZ) * .03);
+    let pos = _topTorches.length;
+    if (pos < 9 || c._ls > _topTorches[pos - 1]._ls) {
+      if (pos < 9) _topTorches.push(c); else pos = 8;
+      while (pos > 0 && _topTorches[pos - 1]._ls < c._ls) { _topTorches[pos] = _topTorches[pos - 1]; pos--; }
+      _topTorches[pos] = c;
+    }
+  }
+  const top = _topTorches;
   for (const s of LT.torches) if (s.owner && (!s.owner.alive || !top.includes(s.owner))) s.releasing = true;
   for (let i = 0; i < Math.min(5, top.length); i++) {
     const c = top[i]; if (LT.torches.some(s => s.owner === c)) continue;
@@ -197,8 +224,22 @@ class SpriteBatch {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = lit ? 3 : 4; this.geo = g;
   }
   begin() { this.n = 0; }
+  grow() {
+    const nc = this.cap * 2, g = this.geo;
+    const resizeAttr = (oldAttr, itemSize, name) => {
+      const na = new THREE.InstancedBufferAttribute(new Float32Array(nc * itemSize), itemSize);
+      na.setUsage(THREE.DynamicDrawUsage); na.array.set(oldAttr.array);
+      g.setAttribute(name, na); return na;
+    };
+    this.aPos = resizeAttr(this.aPos, 3, 'iPos');
+    this.aSize = resizeAttr(this.aSize, 4, 'iSize');
+    this.aCol = resizeAttr(this.aCol, 4, 'iCol');
+    this.aMisc = resizeAttr(this.aMisc, 4, 'iMisc');
+    this.cap = nc;
+  }
   push(x, y, z, w, h, rot, anchor, r, g, b, a, type, seed, age, ground) {
-    if (this.n >= this.cap) return; const i = this.n++;
+    if (this.n >= this.cap) this.grow();
+    const i = this.n++;
     const P = this.aPos.array, S = this.aSize.array, C = this.aCol.array, M = this.aMisc.array;
     P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; S[i * 4] = w; S[i * 4 + 1] = h; S[i * 4 + 2] = rot; S[i * 4 + 3] = anchor;
     C[i * 4] = r; C[i * 4 + 1] = g; C[i * 4 + 2] = b; C[i * 4 + 3] = a; M[i * 4] = type; M[i * 4 + 1] = seed; M[i * 4 + 2] = age; M[i * 4 + 3] = ground;
@@ -227,8 +268,21 @@ void main(){ vec4 a = viewMatrix * vec4(iA.xyz, 1.0), b = viewMatrix * vec4(iB.x
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.geo = g;
   }
   begin() { this.n = 0; }
+  grow() {
+    const nc = this.cap * 2, g = this.geo;
+    const resizeAttr = (oldAttr, name) => {
+      const na = new THREE.InstancedBufferAttribute(new Float32Array(nc * 4), 4);
+      na.setUsage(THREE.DynamicDrawUsage); na.array.set(oldAttr.array);
+      g.setAttribute(name, na); return na;
+    };
+    this.aA = resizeAttr(this.aA, 'iA');
+    this.aB = resizeAttr(this.aB, 'iB');
+    this.aCol = resizeAttr(this.aCol, 'iCol');
+    this.cap = nc;
+  }
   push(ax, ay, az, aw, bx, by, bz, bw, r, g, b, a) {
-    if (this.n >= this.cap) return; const i = this.n++ * 4;
+    if (this.n >= this.cap) this.grow();
+    const i = this.n++ * 4;
     const A = this.aA.array, Bq = this.aB.array, C = this.aCol.array;
     A[i] = ax; A[i + 1] = ay; A[i + 2] = az; A[i + 3] = aw; Bq[i] = bx; Bq[i + 1] = by; Bq[i + 2] = bz; Bq[i + 3] = bw; C[i] = r; C[i + 1] = g; C[i + 2] = b; C[i + 3] = a;
   }
@@ -289,11 +343,11 @@ function initFX() {
   R.scene.add(FX.add.mesh, FX.alpha.mesh, FX.segs.mesh, FX.decals.mesh);
 }
 function fxPart(x, y, z, vx, vy, vz, life, size, r, g, b, o) {
-  if (FX.parts.length > 1700) return;
+  if (FX.parts.length > 1700 || (typeof inView === 'function' && !inView(x, y, z, 8.0))) return;
   FX.parts.push({ x, y, z, vx, vy, vz, life, max: life, size, r, g, b, grav: o && o.grav || 0, drag: o && o.drag || 0, streak: o && o.streak || 0, rise: o && o.rise || 0, bounce: o && o.bounce || 0, seed: rnd() * 100, wob: o && o.wob || 0 });
 }
 function fxSmoke(x, y, z, vx, vy, vz, life, size, grow, r, g, b, a, o) {
-  if (FX.smokes.length > 640) return;
+  if (FX.smokes.length > 640 || (typeof inView === 'function' && !inView(x, y, z, 8.0))) return;
   FX.smokes.push({ x, y, z, vx, vy, vz, life, max: life, size, grow, r, g, b, a, drag: o && o.drag !== undefined ? o.drag : 1.2, seed: rnd() * 100, rise: o && o.rise || 0 });
 }
 function fxSparks(x, y, z, n, speed, r, g, b, o = {}) {
@@ -310,6 +364,7 @@ function fxDust(x, y, z, n, size, o = {}) {
   for (let i = 0; i < n; i++) { const a = rnd() * TAU, s = rr(.3, 1) * (o.speed || 1.3); fxSmoke(x + Math.cos(a) * size * .3, y + rr(0, .15), z + Math.sin(a) * size * .3, Math.cos(a) * s, rr(.2, .7) * (o.up || 1), Math.sin(a) * s, rr(.5, 1.1) * (o.life || 1), size * rr(.5, .9), size * 1.2, c[0], c[1], c[2], o.a || .5, { drag: 2.4 }); }
 }
 function fxTimed(type, x, y, z, w, h, r, g, b, a, life, o = {}) {
+  if (typeof inView === 'function' && !inView(x, y, z, 8.0)) return;
   FX.timed.push({ type, x, y, z, w, h, r, g, b, a, life, max: life, rot: o.rot || 0, ground: o.ground ? 1 : 0, grow: o.grow || 0, seed: rnd() * 50, anchor: o.anchor || 0 });
 }
 function fxExplosion(x, y, z, sc = 1) {
@@ -336,7 +391,7 @@ function updateFX(dt, t) {
   A.begin(); AL.begin(); SG.begin();
   const rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw), se = Math.sin(CAM.elev), ce = Math.cos(CAM.elev), ux = -se * Math.sin(CAM.yaw), uy = ce, uz = -se * Math.cos(CAM.yaw);
   for (const f of FX.flames) {
-    const on = f.on; if (on <= .01) continue;
+    const on = f.on; if (on <= .01 || !inView(f.x, f.y, f.z, 8.0)) continue;
     const s = f.size * (.9 + .1 * on), fl = .88 + .12 * n1(t * 8 + f.seed * 3, f.seed);
     for (let k = 0; k < f.layers; k++) {
       const kk = k / Math.max(1, f.layers), w = s * (1 - kk * .28) * (.92 + .08 * fl), h = s * (1.55 - kk * .2) * (.75 + .25 * on);
@@ -357,6 +412,7 @@ function updateFX(dt, t) {
     if (p.wob) { p.vx += n1(t * 1.7 + p.seed, p.seed) * dt * 1.4; p.vz += n1(t * 1.3 + p.seed * 2, p.seed + 3) * dt * 1.4; }
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     if (p.bounce) { const gy = groundAt(p.x, p.z) + .03; if (p.y < gy) { p.y = gy; p.vy = -p.vy * p.bounce; p.vx *= .6; p.vz *= .6; } }
+    if (!inView(p.x, p.y, p.z, 2.0)) continue;
     const k = p.life / p.max, fade = Math.min(1, k * 2.5) * (p.wob ? (.7 + .3 * Math.sin(t * 30 + p.seed)) : 1);
     if (p.streak) {
       const sx = p.vx * rx + p.vz * rz, sy = p.vx * ux + p.vy * uy + p.vz * uz, sp = Math.hypot(sx, sy);
@@ -369,12 +425,14 @@ function updateFX(dt, t) {
     const dr = Math.exp(-p.drag * dt); p.vx *= dr; p.vy = p.vy * dr + p.rise * dt; p.vz *= dr;
     p.x += (p.vx + .12) * dt; p.y += p.vy * dt; p.z += (p.vz + .05) * dt;
     const k = 1 - p.life / p.max, sz = p.size + p.grow * (1 - Math.exp(-k * 3));
+    if (!inView(p.x, p.y, p.z, sz + 2.0)) continue;
     AL.push(p.x, p.y, p.z, sz, sz, p.seed, 0, p.r, p.g, p.b, p.a * Math.min(1, k * 8) * (1 - k) * (1 - k * .3), 0, p.seed, k, 0);
   }
   const Tm = FX.timed;
   for (let i = Tm.length - 1; i >= 0; i--) {
     const s = Tm[i]; s.life -= dt; if (s.life <= 0) { swapRemove(Tm, i); continue; }
     const k = 1 - s.life / s.max, g = 1 + s.grow * (1 - Math.exp(-k * 4));
+    if (!inView(s.x, s.y, s.z, s.w * g + 2.0)) continue;
     A.push(s.x, s.y, s.z, s.w * g, s.h * g, s.rot, s.anchor, s.r, s.g, s.b, s.a, s.type, s.seed, k, s.ground);
   }
   const Bo = FX.bolts;
