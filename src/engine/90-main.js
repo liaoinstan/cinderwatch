@@ -31,7 +31,7 @@ function updateCamera(dt) {
     for (const t of G.towers) if (t.recent > 5) { const w = Math.min(4, t.recent / 20); wx += t.x * w; wz += t.z * w; ws += w; }
   }
   let tx = wx / ws, tz = wz / ws; const l = Math.hypot(tx, tz), lim = lerp(10.5, 6.5, smooth(.62, 1.15, CAM.aspect)) + Math.max(0, curBH - 18) * .72; if (l > lim) { tx *= lim / l; tz *= lim / l; }
-  const away = G.phase === 'clear' || G.phase === 'fogOut' || G.phase === 'fogIn';
+  const away = G.phase === 'clear' || G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn';
   if (away) { tx = 0; tz = 0; }
   CAM.fx = damp(CAM.fx, tx, .9, dt); CAM.fz = damp(CAM.fz, tz, .9, dt);
   CAM.sx = damp(CAM.sx, CAM.fx, .8, dt); CAM.sz = damp(CAM.sz, CAM.fz, .8, dt);
@@ -90,18 +90,18 @@ function clampCamPos(x, z, zoom) {
   CAM.mz = z;
 }
 function camPan(dx, dy) {
-  if (G.phase === 'fogOut' || G.phase === 'fogIn' || G.phase === 'clear') return;
+  if (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn' || G.phase === 'clear') return;
   camGrab(); const upp = CAM.base * CAM.aspect / CAM.mzoom / R.dw, se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), du = dx * upp, dv = -dy * upp;
   clampCamPos(CAM.mx - cy * du + sy * dv / se, CAM.mz + sy * du + cy * dv / se, CAM.mzoom);
 }
 function camOrbit(dyaw, delev) {
-  if (G.phase === 'fogOut' || G.phase === 'fogIn' || G.phase === 'clear') return;
+  if (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn' || G.phase === 'clear') return;
   camGrab();
   CAM.yaw = ((CAM.yaw + dyaw) % TAU + TAU) % TAU;
   CAM.elev = clamp(CAM.elev + delev, 18 * PI / 180, 75 * PI / 180);
 }
 function camZoomAt(f, px, py) {
-  if (G.phase === 'fogOut' || G.phase === 'fogIn' || G.phase === 'clear') return;
+  if (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn' || G.phase === 'clear') return;
   camGrab(); const z0 = CAM.mzoom, z1 = clamp(z0 * f, camZoomMin(), 3), k = 1 - z0 / z1, upp = CAM.base * CAM.aspect / z0 / R.dw;
   const a = (px - R.dw / 2) * upp * k, b = -(py - R.dh / 2) * upp * k / Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
   CAM.mzoom = z1;
@@ -208,7 +208,11 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (now - _last < 10.5) return;
   const raw = (now - _last) / 1000, rdt = Math.min(.05, Math.max(.001, raw)); _last = now; R.frameDt = rdt;
-  if (G.paused) { updateCamera(rdt); UI.update(rdt); } else for (let i = 0; i < G.speed; i++) step(rdt);
+  if (G.paused) { updateCamera(rdt); UI.update(rdt); }
+  else {
+    const nSteps = (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn') ? 1 : G.speed;
+    for (let i = 0; i < nSteps; i++) step(rdt);
+  }
   R.fade = Math.min(1, R.fade + rdt * 1.6);
   applyCamera(); renderFrame();
   if (!document.hidden && raw <= .25) {

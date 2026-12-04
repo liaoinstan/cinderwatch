@@ -23,8 +23,8 @@ registerBiome({
       for (let k = 0; k < 4; k++) { const a = rng() * TAU, d = q.r * rng.range(0, .55), T = new Soup(); PROP.lily(T, rng); B.put(T, q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, { y: q.y + .012, ao: null }); }
     }
     const sh = [];
-    for (let k = 0, n = Math.round(14 * sc); k < n; k++) { if (!(k % 8)) yield '林地装饰'; const p = drop(T => PROP.shroom(T, rng), .35, { ao: null }); if (p) sh.push(p); }
+    for (let k = 0, n = Math.round(14 * sc); k < n; k++) { if (!(k & 3)) yield '林地装饰'; const p = drop(T => PROP.shroom(T, rng), .35, { ao: null }); if (p) sh.push(p); }
     for (let k = 0; k < Math.min(2, sh.length); k++) B.env.push({ x: sh[k][0], y: X.H(sh[k][0], sh[k][1]) + .7, z: sh[k][1], c: 0x62f0a8, I: 5, d: 6.5 });
-    for (let k = 0, n = Math.round(6 * sc); k < n; k++) { if (!(k % 8)) yield '林地装饰'; drop(T => PROP.log(T, rng), .9, { far: 1.2 }); }
+    for (let k = 0, n = Math.round(6 * sc); k < n; k++) { if (!(k & 1)) yield '林地装饰'; drop(T => PROP.log(T, rng), .9, { far: 1.2 }); }
   },
 });

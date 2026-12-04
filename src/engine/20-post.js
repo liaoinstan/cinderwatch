@@ -72,9 +72,24 @@ uniform vec3 uAO;
 uniform vec2 uDither; uniform vec2 uWind;
 ${GLSL_BAYER}
 vec3 wpos(vec2 uv, float d){ vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+vec2 planeXZ(vec3 p, vec3 dir, float h){ return p.xz + dir.xz * ((h - p.y) / min(dir.y, -0.2)); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
+vec3 evalCloud(vec2 cloudXZ, out float cb){
+  float c1 = vn(cloudXZ * 0.065 + uWind * 1.35);
+  float c2 = vn(cloudXZ * 0.17 - uWind * 2.05);
+  float c3 = vn(cloudXZ * 0.38 + uWind * 3.1);
+  cb = c1 * 0.55 + c2 * 0.32 + c3 * 0.13;
+  return mix(uFogDeep * 0.95, uFogCol * (1.35 + 0.65 * cb), 0.35 + 0.65 * smoothstep(0.22, 0.82, cb));
+}
 void main(){
+  float cover = uFogP.z;
+  if (cover >= 0.96) {
+    float cb;
+    vec3 cloudCol = evalCloud(planeXZ(wpos(vUv, 0.5), uCamDir, 10.0), cb);
+    gl_FragColor = vec4(cloudCol, 0.0);
+    return;
+  }
   vec4 cIn = texture2D(tColor, vUv);
   vec3 col = cIn.rgb;
   float d = texture2D(tDepth, vUv).x;
@@ -111,33 +126,43 @@ void main(){
     for (int i = 0; i < ${R.NL}; i++) { vec3 dv = uLightPos[i] - Pm; L += uLightCol[i] / (dot(dv, dv) + 2.0); }
     col = mix(col, L * uMist.w, f);
   } else {
-    vec3 p0 = wpos(vUv, 0.1), p1 = wpos(vUv, 0.9);
-    float tRay = abs(p1.y - p0.y) > 1e-4 ? -p0.y / (p1.y - p0.y) : 0.0;
-    P = p0 + (p1 - p0) * tRay;
+    P = wpos(vUv, 0.5);
   }
-  vec2 puv = (P.xz - uPlayArea.xy) / uPlayArea.z + 0.5;
-  float outBox = max(abs(puv.x - 0.5), abs(puv.y - 0.5));
-  float sdf = texture2D(uPlayMap, clamp(puv, 0.004, 0.996)).r * 64.0 - 24.0;
+  vec2 groundXZ = planeXZ(P, uCamDir, 0.0);
+  vec2 mistXZ = planeXZ(P, uCamDir, 3.5);
+  vec2 puvS = (P.xz - uPlayArea.xy) / uPlayArea.z + 0.5;
+  vec2 puvG = (groundXZ - uPlayArea.xy) / uPlayArea.z + 0.5;
+  float outBox = max(max(abs(puvS.x - 0.5), abs(puvS.y - 0.5)), max(abs(puvG.x - 0.5), abs(puvG.y - 0.5)));
+  float sdfS = texture2D(uPlayMap, clamp(puvS, 0.004, 0.996)).r * 64.0 - 24.0;
+  float sdfG = texture2D(uPlayMap, clamp(puvG, 0.004, 0.996)).r * 64.0 - 24.0;
+  float sdf = mix(sdfS, max(sdfS, sdfG), smoothstep(uFogP.x, uFogP.x + 4.0, sdfS));
   if (outBox > 0.49) sdf += (outBox - 0.49) * uPlayArea.z;
-  float fn = vn(P.xz * 0.095 + uWind * 0.85) * 0.62 + vn(P.xz * 0.27 - uWind * 1.45) * 0.38;
-  float bFog = d >= 0.9999 ? 1.0 : smoothstep(uFogP.x, uFogP.y, sdf + (fn - 0.5) * 3.6);
+  float fn = vn(mistXZ * 0.095 + uWind * 0.85) * 0.62 + vn(mistXZ * 0.27 - uWind * 1.45) * 0.38;
+  float bFog = d >= 0.9999 ? 1.0 : smoothstep(uFogP.x, uFogP.y, sdf + (fn - 0.5) * 3.4);
   bFog = max(bFog, smoothstep(0.45, 0.495, outBox));
-  float edgeBlur = smoothstep(0.08, 0.72, bFog) * 0.72;
-  float cover = uFogP.z;
+  float cb = 0.5;
+  vec3 cloudCol = vec3(0.0);
   float tFog = 0.0;
+  if (cover > 0.001 || bFog > 0.4) cloudCol = evalCloud(planeXZ(P, uCamDir, 10.0), cb);
   if (cover > 0.001) {
     float rScreen = length((vUv - 0.5) * vec2(1.12, 1.0));
-    float sn = vn(vUv * 4.8 + uWind * 2.2) * 0.6 + vn(vUv * 10.5 - uWind * 3.1) * 0.4;
-    float waveIn = smoothstep(1.12 - cover * 1.55, 1.52 - cover * 1.55, rScreen + (sn - 0.5) * 0.32);
-    tFog = mix(waveIn, 1.0, smoothstep(0.84, 1.0, cover));
+    float bEdge = mix(1.22, -0.26, cover);
+    float waveIn = smoothstep(bEdge - 0.32, bEdge, rScreen + (cb - 0.5) * 0.30);
+    tFog = mix(waveIn, 1.0, smoothstep(0.90, 0.96, cover));
   }
   float fogK = max(bFog, tFog);
   if (fogK > 0.001) {
-    vec3 nearMist = uFogCol * (0.84 + 0.34 * fn) + (L - uMistAmb) * (0.045 * (1.0 - bFog * 0.8));
-    vec3 fogTarget = mix(nearMist, uFogDeep * (0.94 + 0.12 * fn), smoothstep(0.55, 1.0, bFog) * (1.0 - tFog * 0.65));
-    col = mix(col, fogTarget, fogK);
+    float lightLeak = (1.0 - fogK) * (1.0 - fogK);
+    vec3 nearMist = mix(uFogDeep * 0.95, uFogCol * (1.18 + 0.48 * fn), 0.45 + 0.55 * fn) + (L - uMistAmb) * (0.04 * lightLeak);
+    vec3 borderTarget = mix(nearMist, cloudCol, smoothstep(0.42, 0.95, bFog));
+    vec3 fogTarget = mix(borderTarget, cloudCol, smoothstep(0.05, 0.72, tFog));
+    float trans = lightLeak * (1.0 - 0.65 * fogK);
+    vec3 muffled = col / (1.0 + col * (fogK * fogK * 3.5));
+    col = mix(fogTarget, muffled, trans);
   }
-  gl_FragColor = vec4(col, max(centerBlur * unitBlur, edgeBlur));
+  float edgeBlur = smoothstep(0.08, 0.65, bFog) * 0.68;
+  float outBlur = max(centerBlur * unitBlur, edgeBlur) * (1.0 - smoothstep(0.55, 0.90, fogK));
+  gl_FragColor = vec4(col, outBlur);
 }`, {
     tColor: { value: null }, tDepth: { value: null }, uFocusMap: { value: R.focusTex }, uPlayMap: { value: R.playTex },
     uFocusOrigin: { value: new THREE.Vector3(0, 0, 64) }, uPlayArea: { value: R.playOrigin }, uFogP: { value: R.fogParams },
@@ -314,9 +339,13 @@ const _ivp = new THREE.Matrix4();
 function renderFrame() {
   const r = R.renderer, M = R.mats, T = R.rt, cam = R.cam;
   r.info.reset();
-  scheduleShadows(G.phase === 'fogIn');
-  r.setRenderTarget(T.scene); r.render(R.scene, cam);
-  updateFocusMap();
+  const fullFog = (R.fogCover || 0) >= 0.96;
+  if (!fullFog || R.forceSceneRender) {
+    scheduleShadows(false);
+    r.setRenderTarget(T.scene); r.render(R.scene, cam);
+    if (!fullFog) updateFocusMap();
+    R.forceSceneRender = 0;
+  }
   const px = M.atmo.uniforms.uPx.value.set(1 / R.iw, 1 / R.ih);
   let u = M.atmo.uniforms;
   u.tColor.value = T.scene.texture; u.tDepth.value = T.scene.depthTexture;
@@ -327,14 +356,18 @@ function renderFrame() {
   u.uAO.value.y = 0.85 / R.px;
   u.uWind.value.set(SH.uTime.value * 0.05, SH.uTime.value * 0.021);
   fsPass(M.atmo, T.atmo);
-  u = M.dof.uniforms; u.tColor.value = T.atmo.texture; u.tDepth.value = T.scene.depthTexture; u.uPx.value.copy(px);
-  const zr = cam.far - cam.near;
-  const dsc = R.dofScale || 1;
-  u.uDof.value.set((R.focusZ - cam.near) / zr, 3.2 * dsc / zr, 11.5 * dsc / zr, HASH.nodof || R.lite ? 0.6 : Math.max(2, Math.min(R.ih, R.iw * 1.6) * 0.0145));
-  const nd = R.dofD || 20;
-  u.uNear.value.set(Math.max(4 * dsc, 0.55 * nd) / zr, Math.max(6, nd) / zr, 0.6, R.opt ? 0.25 : -1);
-  fsPass(M.dof, T.dof);
-  u = M.bright.uniforms; u.tColor.value = T.dof.texture; u.uPx.value.copy(px); fsPass(M.bright, T.bA);
+  let postTex = T.atmo.texture;
+  if (!fullFog) {
+    u = M.dof.uniforms; u.tColor.value = T.atmo.texture; u.tDepth.value = T.scene.depthTexture; u.uPx.value.copy(px);
+    const zr = cam.far - cam.near;
+    const dsc = R.dofScale || 1;
+    u.uDof.value.set((R.focusZ - cam.near) / zr, 3.2 * dsc / zr, 11.5 * dsc / zr, HASH.nodof || R.lite ? 0.6 : Math.max(2, Math.min(R.ih, R.iw * 1.6) * 0.0145));
+    const nd = R.dofD || 20;
+    u.uNear.value.set(Math.max(4 * dsc, 0.55 * nd) / zr, Math.max(6, nd) / zr, 0.6, R.opt ? 0.25 : -1);
+    fsPass(M.dof, T.dof);
+    postTex = T.dof.texture;
+  }
+  u = M.bright.uniforms; u.tColor.value = postTex; u.uPx.value.copy(px); fsPass(M.bright, T.bA);
   u = M.blur.uniforms;
   u.tColor.value = T.bA.texture; u.uDir.value.set(1 / T.bA.width, 0); fsPass(M.blur, T.bA2);
   u.tColor.value = T.bA2.texture; u.uDir.value.set(0, 1 / T.bA.height); fsPass(M.blur, T.bA);
@@ -342,7 +375,7 @@ function renderFrame() {
   u.tColor.value = T.bB2.texture; u.uDir.value.set(0, 1 / T.bB.height); fsPass(M.blur, T.bB);
   u.tColor.value = T.bB.texture; u.uDir.value.set(1.6 / T.bB.width, 0); fsPass(M.blur, T.bB2);
   u.tColor.value = T.bB2.texture; u.uDir.value.set(0, 1.6 / T.bB.height); fsPass(M.blur, T.bB);
-  u = M.comp.uniforms; u.tColor.value = T.dof.texture; u.tBloomA.value = T.bA.texture; u.tBloomB.value = T.bB.texture;
+  u = M.comp.uniforms; u.tColor.value = postTex; u.tBloomA.value = T.bA.texture; u.tBloomB.value = T.bB.texture;
   u.uGrade.value.x = R.exposure; u.uGrade.value.w = R.fade; u.uRes.value.set(R.iw, R.ih);
   fsPass(M.comp, T.final);
   u = M.up.uniforms; u.tColor.value = T.final.texture; u.uTex.value.set(R.iw, R.ih); u.uOut.value.set(R.dw, R.dh); u.uSeed.value = (SH.uTime.value * 60 % 1000) * 7.13;

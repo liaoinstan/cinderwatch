@@ -198,10 +198,11 @@ function choosePads(rng, road, stream) {
   return pads;
 }
 
-function genLayout(seed) {
+function* genLayoutSteps(seed) {
   const rng = makeRng(seed * 7919 + 13);
   let best = null;
   for (let attempt = 0; attempt < 2500; attempt++) {
+    if (attempt > 0 && (attempt % 20) === 0) yield { op: '探勘随机路网', fine: true };
     const road = tryRoad(rng); if (!road) continue;
     const stream = tryStream(rng, road); if (!stream) continue;
     const pads = choosePads(rng, road, stream); if (!pads) continue;
@@ -219,6 +220,12 @@ function genLayout(seed) {
     seed, pts: road.poly, L: road.L, cave: { x: -14.6, z: road.zc }, gate: { x: road.kx, z: -11.4 }, kx: road.kx,
     stream: stream.pts, cross: stream.cross, streamFront: stream.front, pads, mirrored: false,
   };
+}
+
+function genLayout(seed) {
+  const it = genLayoutSteps(seed);
+  let r; do { r = it.next(); } while (!r.done);
+  return r.value;
 }
 
 function smoothPoly(pts, step, relaxIters = 6) {

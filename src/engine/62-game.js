@@ -7,7 +7,7 @@ Object.assign(G, {
   queue: [], waveT: 0, nextIn: 0, spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, seen: {},
 });
 
-function waveNumber() { return G.level * 5 + (G.phase === 'fogIn' ? 1 : Math.max(1, G.k)); }
+function waveNumber() { return G.level * 5 + ((G.phase === 'fogIn' || G.phase === 'fogBuild') ? 1 : Math.max(1, G.k)); }
 
 function waveMenu(k, level) {
   const w = level * 5 + k, bio = G.B.bio, menu = [];
@@ -166,11 +166,12 @@ function aiThink(dt) {
 
 function setPhase(p) {
   if (p === 'crumble') p = 'fogOut';
-  if (p === 'rise') p = 'fogIn';
+  if (p === 'rise') p = 'fogBuild';
   G.phase = p; G.phaseT = 0;
   if (p === 'clear') { G.advance = true; UI.banner(T('passHolds'), 3.2, false); UI.closeMenu(); DIRECTOR.emit('onVictory'); }
   if (p === 'defeat') { UI.banner(T('beaconOut'), 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 }); DIRECTOR.emit('onDefeat'); }
   if (p === 'fogOut') startFogOut();
+  if (p === 'fogBuild') startFogBuild();
   if (p === 'fogIn') startFogIn();
 }
 
@@ -191,19 +192,40 @@ function _clearBattleEntities() {
   G.towers.length = 0;
 }
 
-// 浓雾合拢转场（替代原有的沙盘碎裂动画，浓雾从四面漫卷遮蔽屏幕后无缝切图）
+// 浓雾合拢转场（fogOut 漫卷合拢 -> fogBuild 云海驻留分帧建图与渐进上传 -> fogIn 拨云见日）
 function startFogOut() {
   UI.closeMenu();
   R.fogCover = Math.max(R.fogCover || 0, 0.01);
 }
-function startFogIn() {
+function startFogBuild() {
+  UI.closeMenu();
+  R.fogCover = 1.0;
   _clearBattleEntities();
-  if (G.B) { for (const f of G.B.flames) removeFlame(f); G.B.flames.length = 0; clearDebris(); clearFX(); disposeBoard(G.B); }
+  if (G.B) {
+    if (G.B.flames) { for (const f of G.B.flames) removeFlame(f); G.B.flames.length = 0; }
+    G.B.beaconFlame = null;
+    clearDebris(); clearFX(); disposeBoard(G.B);
+  }
   for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null;
   const custom = mapForLevel(G.level);
-  const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, custom);
-  DIRECTOR.bindStage(custom);
-  R.scene.add(B.group); activateBoard(B, false);
+  G._nextCustom = custom;
+  G._buildTask = boardSteps(G.boardSeed++, G.boardIndex++, custom);
+  G._warmQueue = null;
+  G._warmIdx = 0;
+  G._boardPrepared = false;
+}
+function startFogIn() {
+  if (!G._boardPrepared) {
+    _clearBattleEntities();
+    if (G.B) { if (G.B.flames) { for (const f of G.B.flames) removeFlame(f); G.B.flames.length = 0; } clearDebris(); clearFX(); disposeBoard(G.B); }
+    for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null;
+    const custom = mapForLevel(G.level);
+    const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, custom);
+    DIRECTOR.bindStage(custom);
+    R.scene.add(B.group); activateBoard(B, false);
+  }
+  G._boardPrepared = false;
+  const B = G.B, custom = B.custom;
   R.fogCover = 1.0;
   B.lit = false;
   const stageTitle = (custom && custom.name) ? (custom.name[I18N.lang] || custom.name.zh || custom.name.en || I18N.biome(B.bio)) : I18N.biome(B.bio);
@@ -234,9 +256,11 @@ function beginBattle(first) {
 }
 function updatePhase(dt) {
   G.phaseT += dt; const B = G.B, t = G.phaseT;
-  updateBiomeLook(dt); LT.envK = damp(LT.envK, G.phase === 'fogOut' ? 0 : (G.phase === 'fogIn' && t < .4 ? 0 : 1), 2.2, dt); LT.beaconMul = damp(LT.beaconMul, B.bio.beacon || 1, 2, dt);
-  const want = G.phase === 'defeat' ? 0 : (G.phase === 'fogIn' ? (t > .45 ? 1 : 0) : 1);
-  LT.beaconOn = damp(LT.beaconOn, want, want ? 3.5 : 1.6, dt);
+  updateBiomeLook(dt);
+  const inFogHide = G.phase === 'fogOut' || G.phase === 'fogBuild' || (G.phase === 'fogIn' && t < .75);
+  LT.envK = damp(LT.envK, inFogHide ? 0 : 1, 2.2, dt); LT.beaconMul = damp(LT.beaconMul, B.bio.beacon || 1, 2, dt);
+  const want = G.phase === 'defeat' || G.phase === 'fogBuild' ? 0 : (G.phase === 'fogIn' ? (t > .85 ? 1 : 0) : 1);
+  LT.beaconOn = damp(LT.beaconOn, want, want ? 3.5 : 2.2, dt);
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt);
   if (B.beaconFlame) { const f = B.beaconFlame, lv = LT.beaconLevel; f.on = LT.beaconOn; f.size = 2.35 * (.42 + .58 * lv) * (1 - .32 * LT.beaconGutter); f.embers = 1 + 2 * lv + 6 * LT.beaconGutter; }
   for (let i = 1; i < B.flames.length; i++) B.flames[i].on = LT.beaconOn;
@@ -245,18 +269,55 @@ function updatePhase(dt) {
     for (const tw of G.towers) { tw.em.on = damp(tw.em.on, 0, 1.5 + tw.idx * .15, dt); if (tw.flame) tw.flame.on = tw.em.on; if (tw.flame2) tw.flame2.on = tw.em.on; }
     if (t > 4.2) { G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('fogOut'); }
   } else if (G.phase === 'fogOut') {
-    const u = sat(t / 1.2);
-    R.fogCover = u * u * (3 - 2 * u);
-    if (t >= 1.25) { if (G.advance) { G.level++; G.advance = false; } setPhase('fogIn'); }
+    const u = sat(t / 1.15);
+    R.fogCover = easeInOut(u);
+    if (t >= 1.18) { if (G.advance) { G.level++; G.advance = false; } setPhase('fogBuild'); }
+  } else if (G.phase === 'fogBuild') {
+    R.fogCover = 1.0;
+    if (G._buildTask) {
+      const t0 = performance.now();
+      do {
+        const r = G._buildTask.next();
+        if (r.done) {
+          const nb = G.B = r.value;
+          G._buildTask = null;
+          DIRECTOR.bindStage(G._nextCustom);
+          const meshes = [];
+          for (const ch of nb.group.children) { if (ch.visible) { ch.visible = false; meshes.push(ch); } }
+          R.scene.add(nb.group);
+          activateBoard(nb, false);
+          nb.lit = false;
+          G._warmQueue = meshes;
+          G._warmIdx = 0;
+          G._warmBatch = Math.max(6, Math.ceil(meshes.length / 6));
+          break;
+        }
+      } while ((performance.now() - t0) < 5.0);
+    } else if (G._warmQueue) {
+      const q = G._warmQueue;
+      if (G._warmIdx < q.length) {
+        const end = Math.min(q.length, G._warmIdx + G._warmBatch);
+        for (let i = G._warmIdx; i < end; i++) q[i].visible = true;
+        G._warmIdx = end;
+        R.forceSceneRender = 1;
+      } else {
+        setBoardCasting(G.B, false);
+        LT.shadowsAt = -1;
+        R.forceSceneRender = 1;
+        G._warmQueue = null;
+        G._boardPrepared = true;
+        setPhase('fogIn');
+      }
+    } else setPhase('fogIn');
   } else if (G.phase === 'fogIn') {
-    const u = sat(t / 1.45);
-    R.fogCover = 1 - easeOut(u);
-    if (t >= .45 && !B.lit) {
+    const u = sat((t - .12) / 1.45);
+    R.fogCover = 1 - easeInOut(u);
+    if (t >= .85 && !B.lit) {
       B.lit = true; sfx('ignite', B.beacon.x, B.beacon.z, 1.3, 1);
       lightFlash(B.beacon.x, B.beacon.y + 1, B.beacon.z, 0xffa050, 2600, .7, 60);
       fxEmbers(B.beacon.x, B.beacon.y, B.beacon.z, 50, .6); FX.shake = .35;
     }
-    if (t >= 1.48) { R.fogCover = 0; beginBattle(false); }
+    if (t >= 1.6) { R.fogCover = 0; beginBattle(false); }
   } else if (R.fogCover > 0) {
     R.fogCover = Math.max(0, R.fogCover - dt * 1.8);
   }

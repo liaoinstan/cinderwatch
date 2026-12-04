@@ -218,15 +218,15 @@ function* scatterProps(B) {
       if (_T.verts) { B.put(_T, x, z, { ry, s }); placed.push([x, z, rad]); }
     }
   } else {
-    drop(T => PROP.towerRuin(T, rng), 2.9, { far: 3.6 });
+    yield '遗迹'; drop(T => PROP.towerRuin(T, rng), 2.9, { far: 3.6 });
     drop(T => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 });
     drop(T => PROP.statue(T, rng), 1.2, { near: 6, far: 2.4 });
-    drop(T => PROP.ribcage(T, rng), 2.4, { far: 2.8 });
-    for (let k = 0; k < 3; k++) { const len = rng.range(4, 7); drop(T => PROP.wallRun(T, rng, len, rng.range(1.8, 3.2)), len * .5, { far: 1.6 }); }
-    { const g = find(3.2, { far: 3.4 }); if (g) putGraveyard(g[0], g[1]); }
-    for (let k = 0; k < 2; k++) { const p = beside(10, B.L - 8, 1.25, 1.1); if (p) drop(T => PROP.cart(T, rng, k === 1), 1.1, { at: p, ry: -p[2] + rng.range(-.3, .3), r: k === 1 ? [0, -p[2] + .4, .22] : undefined }); }
+    yield '遗迹'; drop(T => PROP.ribcage(T, rng), 2.4, { far: 2.8 });
+    for (let k = 0; k < 3; k++) { yield '残墙'; const len = rng.range(4, 7); drop(T => PROP.wallRun(T, rng, len, rng.range(1.8, 3.2)), len * .5, { far: 1.6 }); }
+    yield '墓园'; { const g = find(3.2, { far: 3.4 }); if (g) putGraveyard(g[0], g[1]); }
+    yield '路障'; for (let k = 0; k < 2; k++) { const p = beside(10, B.L - 8, 1.25, 1.1); if (p) drop(T => PROP.cart(T, rng, k === 1), 1.1, { at: p, ry: -p[2] + rng.range(-.3, .3), r: k === 1 ? [0, -p[2] + .4, .22] : undefined }); }
     for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 6, .75, .3); if (p) { const len = rng.range(2.6, 4.2); drop(T => PROP.palisade(T, rng, len), 1.0, { at: p, ry: -p[2] }); } }
-    for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 6, 1.0, .4); if (p) { const len = rng.range(2.5, 4.5); drop(T => PROP.fence(T, rng, len), 1.2, { at: p, ry: -p[2] + rng.range(-.15, .15) }); } }
+    yield '围栏'; for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 6, 1.0, .4); if (p) { const len = rng.range(2.5, 4.5); drop(T => PROP.fence(T, rng, len), 1.2, { at: p, ry: -p[2] + rng.range(-.15, .15) }); } }
     for (let k = 0; k < 4; k++) { const p = beside(8, B.L - 5, .8, .25); if (p) drop(T => PROP.banner(T, rng, k & 1 ? COL.clothR : COL.clothB), .3, { at: p, ry: -p[2] + HPI * p[3] }); }
     { const p = beside(B.L * .3, B.L * .7, .8, .3); if (p) drop(T => PROP.signpost(T, rng), .3, { at: p, ry: -p[2] }); }
     { const p = beside(12, B.L * .6, 1.3, .6); if (p) drop(T => PROP.gibbet(T, rng), .6, { at: p, ry: -p[2] + HPI }); }
@@ -266,16 +266,17 @@ function* scatterProps(B) {
       PROP.web(_T, [0, h * .42, 0], [Math.cos(a) * .9, h * .55, Math.sin(a) * .9], [Math.cos(a) * .7, h * .18, Math.sin(a) * .7]);
       B.put(_T, p[0], p[1], { y, ao: null });
     }
-    for (let k = 0, cnt = Math.round(bio.stumps * areaMul); k < cnt; k++) drop(T => PROP.stump(T, rng), .4, {});
-    for (let k = 0, cnt = Math.round(bio.rocks * areaMul); k < cnt; k++) { const r = rng() < .2 ? rng.range(.6, 1.25) : rng.range(.16, .5); drop(T => T.rock(r, 0, r * .28, 0, mixC(COL.stoneD, COL.stone, rng())), r * .8, { steep: true, roadMin: .25, ao: [0, r * .6, .6] }); }
+    for (let k = 0, cnt = Math.round(bio.stumps * areaMul); k < cnt; k++) { if (!(k & 7)) yield '树桩'; drop(T => PROP.stump(T, rng), .4, {}); }
+    for (let k = 0, cnt = Math.round(bio.rocks * areaMul); k < cnt; k++) { if (!(k & 7)) yield '碎石'; const r = rng() < .2 ? rng.range(.6, 1.25) : rng.range(.16, .5); drop(T => T.rock(r, 0, r * .28, 0, mixC(COL.stoneD, COL.stone, rng())), r * .8, { steep: true, roadMin: .25, ao: [0, r * .6, .6] }); }
     for (let k = 0, cnt = Math.round(bio.tufts * areaMul); k < cnt; k++) {
-      if (!(k % 8)) yield '植被';
+      if (!(k & 15)) yield '植被';
       const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
       if (B.playSdfAt(x, z) > -.4 || B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
       if (Math.abs(x - B.kx) < 5.4 && z < keepOZ + .75) continue;
       _T.clear(); PROP.tuft(_T, rng); B.put(_T, x, z, { ao: null, s: rng.range(.8, 1.5) });
     }
     for (let k = 0, cnt = Math.round(60 * Math.sqrt(areaMul)); k < cnt; k++) {
+      if (!(k & 15)) yield '路边碎石';
       const rd = B.roadSegs[rng.int(0, B.roadSegs.length - 1)];
       if (rd.n < 30) continue;
       const i = rng.int(14, rd.n - 12), side = rng.sign(), d = ROAD_HALF + rng.range(.1, .45), x = rd.px[i] - rd.tz[i] * side * d, z = rd.pz[i] + rd.tx[i] * side * d;
@@ -289,6 +290,7 @@ function* scatterProps(B) {
   if (B.hasSea) {
     const wbh = B.wbh || BH;
     for (let k = 0, n = Math.round(52 * Math.sqrt(areaMul)); k < n; k++) {
+      if (!(k & 15)) yield '浅滩';
       const x = rng.range(-wbh + 4, wbh - 4), z = rng.range(-wbh + 4, wbh - 4);
       if (B.playSdfAt(x, z) > 12 || B.dRoadAt(x, z) < ROAD_HALF + 1.2) continue;
       const sd = B.seaSdfAt(x, z);
@@ -306,6 +308,7 @@ function* scatterProps(B) {
     const outCfg = (B.custom && B.custom.outskirts) || {}, wbh = B.wbh || BH, fogLim = (B.fogEnd || 15) - .5;
     if (outCfg.landmarks) {
       for (const it of outCfg.landmarks) {
+        yield '外围地标';
         _T.clear();
         if (it.kind === 'house') PROP.house(_T, rng, !!it.tall);
         else if (it.kind === 'watchtower') PROP.watchtower(_T, rng);
@@ -320,6 +323,7 @@ function* scatterProps(B) {
     if (dens > 0 && bio.trees && bio.trees.length) {
       const nOutTrees = Math.round(48 * Math.sqrt(areaMul) * dens);
       for (let t = 0, made = 0; t < nOutTrees * 5 && made < nOutTrees; t++) {
+        if (!(t & 3)) yield '外围林木';
         const x = rng.range(-wbh + 3, wbh - 3), z = rng.range(-wbh + 3, wbh - 3);
         const ps = B.playSdfAt(x, z);
         if (ps < 1.4 || ps > fogLim) continue;
@@ -332,6 +336,7 @@ function* scatterProps(B) {
       }
       const nOutRocks = Math.round(22 * Math.sqrt(areaMul) * dens);
       for (let t = 0, made = 0; t < nOutRocks * 4 && made < nOutRocks; t++) {
+        if (!(t & 15)) yield '外围山石';
         const x = rng.range(-wbh + 3, wbh - 3), z = rng.range(-wbh + 3, wbh - 3);
         const ps = B.playSdfAt(x, z);
         if (ps < 1.6 || ps > fogLim || B.seaSdfAt(x, z) < .8 || B.dRoadAt(x, z) < ROAD_HALF + 2.0) continue;

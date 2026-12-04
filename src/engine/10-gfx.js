@@ -358,14 +358,34 @@ class Soup {
   }
   build() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.P), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.N), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.K), 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.U), 2));
-    g.setAttribute('aSurf', new THREE.BufferAttribute(new Float32Array(this.S), 4));
-    g.computeBoundingSphere(); g.computeBoundingBox();
-    return g;
+    const pos = this.P instanceof Float32Array ? this.P : new Float32Array(this.P);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.N instanceof Float32Array ? this.N : new Float32Array(this.N), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(this.K instanceof Float32Array ? this.K : new Float32Array(this.K), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(this.U instanceof Float32Array ? this.U : new Float32Array(this.U), 2));
+    g.setAttribute('aSurf', new THREE.BufferAttribute(this.S instanceof Float32Array ? this.S : new Float32Array(this.S), 4));
+    return fastBounds(g, pos);
   }
+}
+
+function fastBounds(g, P) {
+  let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+  for (let i = 0, n = P.length; i < n; i += 3) {
+    const x = P[i], y = P[i + 1], z = P[i + 2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (y < y0) y0 = y; if (y > y1) y1 = y;
+    if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  if (x0 > x1) x0 = y0 = z0 = x1 = y1 = z1 = 0;
+  g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+  const cx = (x0 + x1) * .5, cy = (y0 + y1) * .5, cz = (z0 + z1) * .5;
+  let r2 = 0;
+  for (let i = 0, n = P.length; i < n; i += 3) {
+    const dx = P[i] - cx, dy = P[i + 1] - cy, dz = P[i + 2] - cz, d = dx * dx + dy * dy + dz * dz;
+    if (d > r2) r2 = d;
+  }
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(r2));
+  return g;
 }
 
 const COL = {

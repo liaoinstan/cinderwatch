@@ -16,7 +16,7 @@ function buildBoard(...args) {
   return part.value;
 }
 async function buildBoardBatched(seed, index, def, onSlice) {
-  const tuned = def.buildVariant === 'tuned';
+  const tuned = !def || def.buildVariant !== 'legacy';
   const task = boardSteps(seed, index, def), start = performance.now();
   // Strings introduce a schedulable operation. {op} markers refine attribution only:
   // they do not introduce a scheduling boundary in the reference implementation.
@@ -88,8 +88,66 @@ function createTerrainGrid(halfExtent) {
   const chunkAt = (x, z) => chunks[cell(z) * side + cell(x)];
   return { size, first, last, side, chunks, chunkAt };
 }
+// One-world-unit cells, local to the weld stage. X/Z never change between height passes.
+const ROAD_WELD_RADIUS = .6;
+function* indexRoadWeldSamples(seg) {
+  const rows = new Map();
+  for (let j = 0; j < seg.n; j++) {
+    if (j && j % 512 === 0) yield '路网';
+    const cx = Math.floor(seg.px[j]), cz = Math.floor(seg.pz[j]);
+    let row = rows.get(cz); if (!row) rows.set(cz, row = new Map());
+    let cell = row.get(cx); if (!cell) row.set(cx, cell = []);
+    cell.push(j);
+  }
+  return (x, z) => {
+    const r = ROAD_WELD_RADIUS, x0 = Math.floor(x - r), x1 = Math.floor(x + r);
+    const z0 = Math.floor(z - r), z1 = Math.floor(z + r);
+    let best = Infinity, ia = -1;
+    for (let cz = z0; cz <= z1; cz++) {
+      const row = rows.get(cz); if (!row) continue;
+      for (let cx = x0; cx <= x1; cx++) {
+        const cell = row.get(cx); if (!cell) continue;
+        for (const j of cell) {
+          const d = dist2(x, z, seg.px[j], seg.pz[j]);
+          // Cell traversal is not sample order: the old scan picked the first equal distance.
+          if (d < best || (d === best && j < ia)) { best = d; ia = j; }
+        }
+      }
+    }
+    return best <= r * r ? ia : -1;
+  };
+}
+
+function* weldRoadHeights(roadSegs) {
+  if (roadSegs.length < 2) return;
+  const indices = [];
+  for (let a = 0; a < roadSegs.length - 1; a++) indices.push(yield* indexRoadWeldSamples(roadSegs[a]));
+  for (let pass = 0; pass < 2; pass++) {
+    for (let bIdx = 1; bIdx < roadSegs.length; bIdx++) {
+      const Bseg = roadSegs[bIdx];
+      for (let aIdx = 0; aIdx < bIdx; aIdx++) {
+        const Aseg = roadSegs[aIdx], nearest = indices[aIdx];
+        for (let ib = 0; ib < Bseg.n; ib++) {
+          if (!(ib % 64)) yield '路网';
+          const x = Bseg.px[ib], z = Bseg.pz[ib], ia = nearest(x, z);
+          if (ia < 0) continue;
+          const best = dist2(x, z, Aseg.px[ia], Aseg.pz[ia]);
+          const prevD = ib > 0 ? dist2(Bseg.px[ib - 1], Bseg.pz[ib - 1], Aseg.px[ia], Aseg.pz[ia]) : 1e9;
+          const nextD = ib < Bseg.n - 1 ? dist2(Bseg.px[ib + 1], Bseg.pz[ib + 1], Aseg.px[ia], Aseg.pz[ia]) : 1e9;
+          if (best <= prevD && best <= nextD) {
+            const diff = Aseg.py[ia] - Bseg.py[ib];
+            if (Math.abs(diff) > 1e-4) {
+              for (let k = 0; k < Bseg.n; k++) Bseg.py[k] += diff * smooth(7.0, 0.0, Math.abs(k - ib) * PATH_STEP);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 function* boardSteps(seed, index, customDef) {
-  const paged=customDef?.buildVariant==='tuned';
+  const paged = !customDef || customDef.buildVariant !== 'legacy';
   let lay = null, ls = seed;
   if (customDef) {
     lay = compileCustomMap(customDef);
@@ -97,7 +155,7 @@ function* boardSteps(seed, index, customDef) {
     seed = customDef.foliageSeed || seed;
   } else {
     setBoardScale(18, 6);
-    while (!lay) { lay = genLayout(ls); ls += 101; }
+    while (!lay) { lay = yield* genLayoutSteps(ls); ls += 101; }
   }
   const bio = customDef && customDef.biome ? biomeByKey(customDef.biome) : biomeFor(index), RL = bio.relief; applyBiomePalette(bio);
   const rng = makeRng(seed * 9176 + 11); soupRng = makeRng(seed * 131 + 5);
@@ -118,6 +176,7 @@ function* boardSteps(seed, index, customDef) {
   };
   const PN = 128, PS = (2 * WBH) / (PN - 1), playGrid = new Float32Array(PN * PN);
   for (let j = 0; j < PN; j++) {
+    if (!(j & 7)) yield '边界距离场';
     const z = -WBH + j * PS, row = j * PN;
     for (let i = 0; i < PN; i++) playGrid[row + i] = playSdfRaw(-WBH + i * PS, z);
   }
@@ -137,6 +196,7 @@ function* boardSteps(seed, index, customDef) {
   if (hasSea) {
     const SN = 160, SS = (2 * WBH) / (SN - 1), seaGrid = new Float32Array(SN * SN);
     for (let j = 0; j < SN; j++) {
+      if (!(j & 3)) yield '海岸距离场';
       const z = -WBH + j * SS, row = j * SN;
       for (let i = 0; i < SN; i++) {
         const x = -WBH + i * SS;
@@ -221,30 +281,7 @@ function* boardSteps(seed, index, customDef) {
   }
 
   // 多路交叉口与分叉口高度无缝焊接（消除台阶断层）
-  if (roadSegs.length > 1) {
-    for (let pass = 0; pass < 2; pass++) {
-      for (let bIdx = 1; bIdx < roadSegs.length; bIdx++) {
-        const Bseg = roadSegs[bIdx];
-        for (let aIdx = 0; aIdx < bIdx; aIdx++) {
-          const Aseg = roadSegs[aIdx];
-          for (let ib = 0; ib < Bseg.n; ib++) {
-            if (!(ib % 64)) yield '路网';
-            let best = 1e9, ia = 0;
-            for (let j = 0; j < Aseg.n; j++) { const d = dist2(Bseg.px[ib], Bseg.pz[ib], Aseg.px[j], Aseg.pz[j]); if (d < best) { best = d; ia = j; } }
-            if (best > .36) continue;
-            const prevD = ib > 0 ? dist2(Bseg.px[ib - 1], Bseg.pz[ib - 1], Aseg.px[ia], Aseg.pz[ia]) : 1e9;
-            const nextD = ib < Bseg.n - 1 ? dist2(Bseg.px[ib + 1], Bseg.pz[ib + 1], Aseg.px[ia], Aseg.pz[ia]) : 1e9;
-            if (best <= prevD && best <= nextD) {
-              const diff = Aseg.py[ia] - Bseg.py[ib];
-              if (Math.abs(diff) > 1e-4) {
-                for (let k = 0; k < Bseg.n; k++) Bseg.py[k] += diff * smooth(7.0, 0.0, Math.abs(k - ib) * PATH_STEP);
-              }
-            }
-          }
-        }
-      }
-    }
-  }
+  yield* weldRoadHeights(roadSegs);
 
   const px = roadSegs[0].px, pz = roadSegs[0].pz, py = roadSegs[0].py, tx = roadSegs[0].tx, tz = roadSegs[0].tz;
   const ci0 = roadSegs[0].bridges[0] ? roadSegs[0].bridges[0].i : Math.round(lay.cross.s / PATH_STEP);
@@ -440,9 +477,9 @@ function* boardSteps(seed, index, customDef) {
     for (let i = 0; i < NV; i += MSTEP) evalVert(i, j);
   }
   for (let mz = 0; mz < NM; mz++) {
-    yield '地形顶点采样';
     const j0 = mz * MSTEP;
     for (let mx = 0; mx < NM; mx++) {
+      if (!(mx & 15)) yield '地形顶点采样';
       const i0 = mx * MSTEP, fine = isFine[mz * NM + mx];
       if (fine) {
         for (let dj = 0; dj <= MSTEP; dj++) for (let di = 0; di <= MSTEP; di++) evalVert(i0 + di, j0 + dj);
@@ -520,9 +557,9 @@ function* boardSteps(seed, index, customDef) {
 
   for (let mz = 0; mz < NM; mz++) {
     if(paged && !(mz%4)) for(const ch of chunks) sealChunkPage(ch);
-    yield '地表三角面';
     const j0 = mz * MSTEP, cz = -WBH + (mz + .5) * MSIZE;
     for (let mx = 0; mx < NM; mx++) {
+      if (!(mx & 15)) yield '地表三角面';
       const i0 = mx * MSTEP, cx = -WBH + (mx + .5) * MSIZE;
       const S = chunkAt(cx, cz).soup;
       if (isFine[mz * NM + mx]) {
@@ -747,9 +784,9 @@ function* boardSteps(seed, index, customDef) {
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; const ch=chunkAt(x,z); if(paged) sealChunkPage(ch); ch.soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
     putOutskirt(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).outSoup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? null : o.ao }); },
   };
-  yield {op:'建造桥梁'}; buildBridge(B); yield '塔位'; buildPads(B); yield '城堡'; buildKeep(B); yield '洞穴'; buildCave(B);
+  yield {op:'建造桥梁'}; buildBridge(B); yield* buildPads(B); yield '城堡'; buildKeep(B); yield '洞穴'; buildCave(B);
   yield* scatterProps(B);
-  if(paged) for(const ch of chunks) yield* joinChunkPages(ch);
+  if (paged) for (const ch of chunks) { if (ch.outSoup.verts || ch.pages) yield '汇集区块'; yield* joinChunkPages(ch); }
   yield* finalizeBoard(B);
   return B;
 }
@@ -799,23 +836,29 @@ function* finalizeBoard(B) {
     for (let z = 0; z < TN; z++) for (let x = 0; x < TN; x++) { let m = -99; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, zz = z + dz; if (xx >= 0 && zz >= 0 && xx < TN && zz < TN && raw[zz * TN + xx] > m) m = raw[zz * TN + xx]; } top[z * TN + x] = m; }
     B.topAt = (x, z) => { if (mir) { const t = x; x = z; z = t; } return top[clamp(Math.floor(z + wbh), 0, TN - 1) * TN + clamp(Math.floor(x + wbh), 0, TN - 1)]; }; }
 
-  const tuned = B.custom?.buildVariant === 'tuned';
+  const tuned = !B.custom || B.custom.buildVariant !== 'legacy';
   function* geometry(soup) {
     if (!tuned || soup.verts < 16000) return soup.build();
     const g = new THREE.BufferGeometry();
+    let posArr = null;
     for (const [name, data, size] of [['position',soup.P,3],['normal',soup.N,3],['color',soup.K,3],['uv',soup.U,2],['aSurf',soup.S,4]]) {
       yield `打包网格属性 ${name}`;
+      if (data instanceof Float32Array) {
+        if (name === 'position') posArr = data;
+        g.setAttribute(name, new THREE.BufferAttribute(data, size));
+        continue;
+      }
       const array = new Float32Array(data.length);
       for (let from=0; from<data.length; from+=65536) {
         if (from) yield `打包网格属性 ${name}`;
         const end=Math.min(from+65536,data.length);
         for (let i=from;i<end;i++) array[i]=data[i];
       }
+      if (name === 'position') posArr = array;
       g.setAttribute(name,new THREE.BufferAttribute(array,size));
     }
-    yield '计算网格包围球'; g.computeBoundingSphere();
-    yield '计算网格包围盒'; g.computeBoundingBox();
-    return g;
+    yield '计算网格包围体';
+    return fastBounds(g, posArr);
   }
   function* mkPiece(soup, cx, cy, cz, kind, water, extras) {
     if (!soup.verts && (!water || !water.verts)) return null;
@@ -840,19 +883,27 @@ function* finalizeBoard(B) {
 
   B.casters = [];
   for (const ch of B.chunks) {
+    const chSdf = B.playSdfAt(ch.cx, ch.cz);
+    if (chSdf > 20.5) continue;
     yield '生成阴影网格';
-    const sp = ch.soup.P, ss = ch.soup.S, limit=ch.solidPosLength ?? sp.length, P = new Float32Array(limit);
+    const sp = ch.soup.P, ss = ch.soup.S, limit = ch.solidPosLength ?? sp.length, P = new Float32Array(limit);
+    const checkSdf = chSdf > -4.0;
     let o = 0;
     const cx = mir ? ch.cz : ch.cx, cz = mir ? ch.cx : ch.cz;
     for (let i = 0; i < limit; i += 9) {
-      const mx = (sp[i] + sp[i + 3] + sp[i + 6]) * .3333, mz = (sp[i + 2] + sp[i + 5] + sp[i + 8]) * .3333;
-      if (B.playSdfAt(mx, mz) > 8.0) continue;
+      if (i > 0 && (i % 45000) === 0) yield '生成阴影网格';
+      if (checkSdf) {
+        const mx = (sp[i] + sp[i + 3] + sp[i + 6]) * .3333, mz = (sp[i + 2] + sp[i + 5] + sp[i + 8]) * .3333;
+        if (B.playSdfAt(mx, mz) > 8.0) continue;
+      }
       const v = i / 3 * 4; if (ss[v] === L_PLAIN && Math.max(ss[v + 2], ss[v + 6], ss[v + 10]) >= .6) continue;
       if (mir) { for (const k of [0, 2, 1]) { P[o++] = sp[i + k * 3 + 2] - cx; P[o++] = sp[i + k * 3 + 1]; P[o++] = sp[i + k * 3] - cz; } }
       else { for (let k = 0; k < 3; k++) { P[o++] = sp[i + k * 3] - cx; P[o++] = sp[i + k * 3 + 1]; P[o++] = sp[i + k * 3 + 2] - cz; } }
     }
     if (!o) continue;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P.subarray(0, o), 3)); g.computeBoundingSphere(); g.computeBoundingBox();
+    const sub = P.subarray(0, o), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(sub, 3));
+    fastBounds(g, sub);
     const cm = new THREE.Mesh(g, MAT.caster); cm.castShadow = true; cm.frustumCulled = true; cm.position.set(cx, 0, cz);
     B.group.add(cm); B.casters.push(cm);
   }
@@ -865,7 +916,7 @@ function* finalizeBoard(B) {
     if (tuned) ch.soup = ch.outSoup = ch.water = null; // No later build step reads this chunk's source geometry.
   }
   yield {op:'建筑几何缓冲与包围体'};
-  for (const st of B.structs) yield* mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras);
+  for (const st of B.structs) { yield '建筑缓冲'; yield* mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras); }
 
   if (mir) {
     // The meshes above are already mirrored. Transpose the row-major lookup and

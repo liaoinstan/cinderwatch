@@ -174,9 +174,11 @@ function buildBridge(B) {
   B.bridge = B.bridges[0] || { x: B.px[B.ci0], z: B.pz[B.ci0], y: B.py[B.ci0] };
 }
 
-function buildPads(B) {
+function* buildPads(B) {
   const bright = B.bio.key === 'frost' || B.bio.key === 'dunes', top = bright ? C(0x5a6070) : C(0x8e929e), rim = bright ? C(0x363a46) : C(0x565a66), brass = mulC(COL.brass, bright ? 1.7 : 1.25);
+  let pi = 0;
   for (const p of B.pads) {
+    if (!(pi++ & 3)) yield '塔位';
     const T = new Soup(), rng = B.rng;
     T.cyl(1.36, .34, 0, .12, 0, mulC(rim, .8), { n: 8, l: L_MASON, r: [0, PI / 8, 0] });
     T.cyl(1.2, .05, 0, .3, 0, top, { n: 8, l: L_MASON, r: [0, PI / 8, 0], emis: .03 });
