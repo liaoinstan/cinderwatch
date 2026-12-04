@@ -1,4 +1,14 @@
 
+// ============================================================================
+// engine/90-main.js — 相机系统（含不规则边界 SDF 软限制）、主循环调度与启动入口 (boot)
+//
+// 【核心流程】
+// - applyCamera / updateCamera : 正交微缩相机平滑追踪战场重心，亚像素对齐防抖动，并沿 playablePolygon 距离场软阻尼限位；
+// - step(rdt)                  : 推进波次、AI、防御塔、怪物寻路碰撞、弹道、视锥裁剪角色绘制、粒子与动态光源池分配；
+// - frame(now)                 : 驱动逻辑步进、3D 渲染管线、2D HUD 绘制及自适应分辨率调节；
+// - boot()                     : 按序初始化渲染器 -> 材质 -> 灯光 -> 特效 -> 骨骼库 (initKits) -> 首关战场 -> 暴露 window.__cw。
+// ============================================================================
+
 const CAM = { yaw: PI / 4, elev: 38 * PI / 180, dist: 90, x: 0, y: 0, z: 0, zoom: 1, fx: 0, fz: 0, sx: 0, sz: 0, man: false, mx: 0, mz: 0, mzoom: 1, base: 27, aspect: 1.6, za: null };
 const _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cd = new THREE.Vector3(), _ct = new THREE.Vector3();
 function applyCamera() {

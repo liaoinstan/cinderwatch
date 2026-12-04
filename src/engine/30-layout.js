@@ -1,4 +1,16 @@
 
+// ============================================================================
+// engine/30-layout.js — 随机战场生成 (genLayoutSteps) 与手工关卡多路网编译 (compileCustomMap)
+//
+// 【手工关卡 registerStage / registerMap 配置结构（详见 src/stages/01-stonebound-forest.js）】
+// - playablePolygon : [[x, z], ...] 定义任意不规则可游玩区多边形（生成 128×128 有符号距离场）
+// - outskirts       : { width, fogStart, fogEnd, ridge, density, landmarks } 外围低模迷雾区与远景叙事地标
+// - seas            : [{ level, depth, shoreWidth, coastNoise, polygon }] 大型边缘海域/湖泊
+// - entrances       : [{ id, kind: 'cave' | 'fog', x, z, ry }] 支持实体山洞与直通外围浓雾的古道入口
+// - gates           : [{ id, x, z, keep, ry }] 支持主城要塞 (keep: true) 与副城门
+// - roads / routes  : 支持多主干道十字交叉与分叉支路 (fromRoad / toRoad)，自动吸附焊平高程并架设溪桥
+// ============================================================================
+
 let BH = 18, CHUNK = 6, NCH = 6;
 const CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
 const CUSTOM_MAPS = [], CUSTOM_MAP_BY_ID = {};

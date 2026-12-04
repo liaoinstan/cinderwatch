@@ -1,4 +1,15 @@
 
+// ============================================================================
+// engine/10-gfx.js — 程序化材质贴图阵列 (DataArrayTexture)、通用 PBR 着色器与 Soup 静态建模器
+//
+// 【建模架构说明】
+// 游戏中没有任何外部模型文件，所有静态建筑、防御塔、树木与地形均通过 Soup 类拼装：
+// - Soup 提供 box / cyl / cone / ico / sph / rock / seg / tri / quad / merge 等基础几何原语；
+// - 每个顶点除位置、法线、颜色、UV 外，还携带 aSurf = [材质层 L_*, 粗糙度, 风吹摇曳权重, 自发光]；
+// - 拼装完成后调用 soup.build() 生成带紧致包围体 (fastBounds) 的 THREE.BufferGeometry。
+// （注：高频动态移动的角色/怪物肢体不使用静态 Mesh，而是通过 kits/10-rig-base.js 的 PartBatch 实例化渲染）
+// ============================================================================
+
 const L_DIRT = 0, L_ROCK = 1, L_MASON = 2, L_WOOD = 3, L_COBBLE = 4, L_METAL = 5, L_SLATE = 6, L_CLOTH = 7, L_PLAIN = 8, L_BONE = 9, L_THATCH = 10;
 const TEX_LAYERS = 11, TEX_N = 64;
 

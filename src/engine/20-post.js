@@ -1,4 +1,15 @@
 
+// ============================================================================
+// engine/20-post.js — 屏幕空间后处理管线 (SSAO + 云海/边界浓雾 + 移轴景深 + Bloom + 调色)
+//
+// 【渲染管线顺序 (renderFrame)】
+// 1. T.scene : 内部分辨率的 HDR 场景颜色 + 深度。满雾时通常跳过；换图预热通过 R.forceSceneRender 强制提交场景，景深仍跳过。
+// 2. M.atmo  : 屏幕空间环境光遮蔽 (SSAO) + 低洼地面流雾 + 不规则边界距离场浓雾 (uPlayMap) + 高空云平面转场 (evalCloud)
+// 3. M.dof   : 基于单位焦点图 (uFocusMap) 的微缩移轴散景模糊（保护战斗单位与防御塔清晰度）
+// 4. M.bright / M.blur : 双金字塔泛光 (Bloom)
+// 5. M.comp / M.up     : Filmic 色调映射、暗角、8×8 Bayer 有序抖动与亚像素锐利上采样
+// ============================================================================
+
 const R = {
   renderer: null, scene: null, cam: null, canvas: null,
   dw: 2, dh: 2, iw: 2, ih: 2, maxIH: 620, maxPix: 690000, quality: 1, cssW: 2, cssH: 2, safe: [0, 0, 0, 0], lite: 0, opt: !HASH.noopt,

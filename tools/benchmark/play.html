@@ -878,6 +878,17 @@ const I18N = (() => {
 const T = I18N.t;
 
 
+// ============================================================================
+// engine/10-gfx.js — 程序化材质贴图阵列 (DataArrayTexture)、通用 PBR 着色器与 Soup 静态建模器
+//
+// 【建模架构说明】
+// 游戏中没有任何外部模型文件，所有静态建筑、防御塔、树木与地形均通过 Soup 类拼装：
+// - Soup 提供 box / cyl / cone / ico / sph / rock / seg / tri / quad / merge 等基础几何原语；
+// - 每个顶点除位置、法线、颜色、UV 外，还携带 aSurf = [材质层 L_*, 粗糙度, 风吹摇曳权重, 自发光]；
+// - 拼装完成后调用 soup.build() 生成带紧致包围体 (fastBounds) 的 THREE.BufferGeometry。
+// （注：高频动态移动的角色/怪物肢体不使用静态 Mesh，而是通过 kits/10-rig-base.js 的 PartBatch 实例化渲染）
+// ============================================================================
+
 const L_DIRT = 0, L_ROCK = 1, L_MASON = 2, L_WOOD = 3, L_COBBLE = 4, L_METAL = 5, L_SLATE = 6, L_CLOTH = 7, L_PLAIN = 8, L_BONE = 9, L_THATCH = 10;
 const TEX_LAYERS = 11, TEX_N = 64;
 
@@ -1280,6 +1291,17 @@ const COL = {
 };
 
 
+// ============================================================================
+// engine/20-post.js — 屏幕空间后处理管线 (SSAO + 云海/边界浓雾 + 移轴景深 + Bloom + 调色)
+//
+// 【渲染管线顺序 (renderFrame)】
+// 1. T.scene : 内部分辨率的 HDR 场景颜色 + 深度。满雾时通常跳过；换图预热通过 R.forceSceneRender 强制提交场景，景深仍跳过。
+// 2. M.atmo  : 屏幕空间环境光遮蔽 (SSAO) + 低洼地面流雾 + 不规则边界距离场浓雾 (uPlayMap) + 高空云平面转场 (evalCloud)
+// 3. M.dof   : 基于单位焦点图 (uFocusMap) 的微缩移轴散景模糊（保护战斗单位与防御塔清晰度）
+// 4. M.bright / M.blur : 双金字塔泛光 (Bloom)
+// 5. M.comp / M.up     : Filmic 色调映射、暗角、8×8 Bayer 有序抖动与亚像素锐利上采样
+// ============================================================================
+
 const R = {
   renderer: null, scene: null, cam: null, canvas: null,
   dw: 2, dh: 2, iw: 2, ih: 2, maxIH: 620, maxPix: 690000, quality: 1, cssW: 2, cssH: 2, safe: [0, 0, 0, 0], lite: 0, opt: !HASH.noopt,
@@ -1665,7 +1687,22 @@ function renderFrame() {
 
 // ============================================================================
 // engine/25-registry.js — 插件化实体注册中心与战场语义工具箱 (CTX)
-// 让怪物、防御塔、建筑、生态与关卡完全解耦为独立可热插拔文件
+// 按 ID 注册内容；召唤、波次与测试夹具可能引用这些 ID。
+//
+// 【注册契约速查】
+// 1. registerMonster(def)  -> 见 src/content/monsters/*.js
+//    - id, i18n: { zh: { name, tip }, en: ... }
+//    - hp, spd, rad, mass, bounty, lives, hitH, top, dmg, atkT, scale, death
+//    - eye: [r, g, b]（发光眼颜色） | eyePos: [x, y, z, size]（头部局部偏移，如 SKEL_EYE）
+//    - roster: [cost, min, max, gap, unlockWave, weight]（省略则不进常规波次刷怪池）
+//    - initKit()：用于延迟创建专属 PartBatch；注册时渲染资源还没就绪
+//    - model(m)：每帧拼装该单位的骨骼矩阵并返回头部/主躯干矩阵供眼睛发光点挂载
+//    - traits: [TRAIT.xxx(...)] + 可选生命周期钩子 onSpawn/onTick/onHurt/onAttack/onDraw/onDeath
+//
+// 2. registerTower(def)    -> 见 src/content/towers/*.js
+//    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
+//    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
+//    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
 // ============================================================================
 
 const PROP = {};
@@ -1813,6 +1850,18 @@ function updateBiomeLook(dt) {
   applyLook(a); WX.fade = Math.min(1, WX.fade + dt * .5); WX.u.uFade.value = WX.fade;
 }
 
+
+// ============================================================================
+// engine/30-layout.js — 随机战场生成 (genLayoutSteps) 与手工关卡多路网编译 (compileCustomMap)
+//
+// 【手工关卡 registerStage / registerMap 配置结构（详见 src/stages/01-stonebound-forest.js）】
+// - playablePolygon : [[x, z], ...] 定义任意不规则可游玩区多边形（生成 128×128 有符号距离场）
+// - outskirts       : { width, fogStart, fogEnd, ridge, density, landmarks } 外围低模迷雾区与远景叙事地标
+// - seas            : [{ level, depth, shoreWidth, coastNoise, polygon }] 大型边缘海域/湖泊
+// - entrances       : [{ id, kind: 'cave' | 'fog', x, z, ry }] 支持实体山洞与直通外围浓雾的古道入口
+// - gates           : [{ id, x, z, keep, ry }] 支持主城要塞 (keep: true) 与副城门
+// - roads / routes  : 支持多主干道十字交叉与分叉支路 (fromRoad / toRoad)，自动吸附焊平高程并架设溪桥
+// ============================================================================
 
 let BH = 18, CHUNK = 6, NCH = 6;
 const CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
@@ -2203,6 +2252,15 @@ function compileCustomMap(def) {
   };
 }
 
+
+// ============================================================================
+// engine/31-terrain.js — 分帧地形构建器 (boardSteps)、自适应粗细网格与海域生成
+//
+// boardSteps 同时供同步和分批建图路径消费。换图时 fogBuild 只在 next() 返回后检查预算，
+// 不能中断尚未 yield 的操作。调切片时分别看最长阻塞和总建图时间，两者未必同时改善。
+// isFine 决定局部采样精度，粗细网格在边缘缝合；渲染分块则按世界坐标归属，两者不是同一个网格。
+// 静态几何与阴影代理分别生成；修改地块归属时还要验证边界物件及遮挡高度。
+// ============================================================================
 
 const MAT = {};
 function initMaterials() {
@@ -4693,6 +4751,23 @@ function updatePhase(dt) {
 // ============================================================================
 // engine/65-director.js — 故事演出与镜头导演编排系统 (Story & Cutscene Director)
 // 让关卡脚本 (src/stages/*.js) 可以用极简的 async/语义化接口表达剧情、运镜与特殊事件
+//
+// 【关卡 story 可用事件钩子】
+// - onStart(dir, first)     : 关卡战斗正式打响时触发
+// - onWaveStart(dir, globalWave, waveInStage) : 号角响起时触发；第二个参数是全局波次，第三个是关内波次（当前为 1..5）
+// - onBossSpawn(dir, boss)  : 首领单位生成登场时触发
+// - onLeak(dir, mon, gate)  : 魔物突破某座城门时触发
+// - onVictory(dir)          : 击败关底首领守住防线时触发
+// - onDefeat(dir)           : 烽火熄灭防守失败时触发
+//
+// 故事内部可用 await 串联演出；emit 不等待钩子返回的 Promise，战斗仍继续。
+// 【导演工具 dir 可用方法】
+// - await dir.say(speaker, text, dur)       : 弹出底部带角色名的剧情字幕框
+// - await dir.focusCam(x, z, { dur, zoom }) : 平滑推镜聚焦到指定世界坐标
+// - dir.releaseCam()                        : 提前交回镜头控制权
+// - await dir.wait(sec)                     : 协程等待指定秒数
+// - dir.shake(amt) / dir.slowmo(sec)        : 屏幕震动 / 慢动作特写
+// - dir.spawnSquad(type, { cave, count })   : 从指定洞口/路线额外刷出一支剧情伏兵
 // ============================================================================
 
 const DIRECTOR = (() => {
@@ -6258,6 +6333,12 @@ const AU = (function () {
 
 // ============================================================================
 // kits/10-rig-base.js — 分块实例化渲染池 (PartBatch)、物理碎块与通用角色骨架库
+//
+// 【动态角色渲染原理】
+// - 每个身体部件（头、胸、上下肢、盾、剑、蜘蛛腿等）对应一个 PartBatch；
+// - PartBatch 内部采用固定容量 InstancedMesh 块数组 (this.chunks) 链式扩容，超过上限时直接新增块而非翻倍拷贝数组；
+// - 每帧在 beginParts() 后，各单位通过 xf() 计算关节局部->世界矩阵并调用 part.put(mat, flash, tint)，帧末 endParts() 批量提交 GPU；
+// - 当单位死亡调用 shatter() 时，设置全局钩子 RIG_CAPTURE 拦截一次该单位的 put() 调用，即可自动将其全身零件原地转化为带抛物线弹跳的物理碎块 (DEBRIS)！
 // ============================================================================
 
 let RIG_CAPTURE = null;
@@ -9248,6 +9329,16 @@ if (useBenchPanel) {
   },{once:true});
 }
 
+
+// ============================================================================
+// engine/90-main.js — 相机系统（含不规则边界 SDF 软限制）、主循环调度与启动入口 (boot)
+//
+// 【核心流程】
+// - applyCamera / updateCamera : 正交微缩相机平滑追踪战场重心，亚像素对齐防抖动，并沿 playablePolygon 距离场软阻尼限位；
+// - step(rdt)                  : 推进波次、AI、防御塔、怪物寻路碰撞、弹道、视锥裁剪角色绘制、粒子与动态光源池分配；
+// - frame(now)                 : 驱动逻辑步进、3D 渲染管线、2D HUD 绘制及自适应分辨率调节；
+// - boot()                     : 按序初始化渲染器 -> 材质 -> 灯光 -> 特效 -> 骨骼库 (initKits) -> 首关战场 -> 暴露 window.__cw。
+// ============================================================================
 
 const CAM = { yaw: PI / 4, elev: 38 * PI / 180, dist: 90, x: 0, y: 0, z: 0, zoom: 1, fx: 0, fz: 0, sx: 0, sz: 0, man: false, mx: 0, mz: 0, mzoom: 1, base: 27, aspect: 1.6, za: null };
 const _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cd = new THREE.Vector3(), _ct = new THREE.Vector3();

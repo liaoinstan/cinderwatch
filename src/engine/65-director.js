@@ -1,6 +1,23 @@
 // ============================================================================
 // engine/65-director.js — 故事演出与镜头导演编排系统 (Story & Cutscene Director)
 // 让关卡脚本 (src/stages/*.js) 可以用极简的 async/语义化接口表达剧情、运镜与特殊事件
+//
+// 【关卡 story 可用事件钩子】
+// - onStart(dir, first)     : 关卡战斗正式打响时触发
+// - onWaveStart(dir, globalWave, waveInStage) : 号角响起时触发；第二个参数是全局波次，第三个是关内波次（当前为 1..5）
+// - onBossSpawn(dir, boss)  : 首领单位生成登场时触发
+// - onLeak(dir, mon, gate)  : 魔物突破某座城门时触发
+// - onVictory(dir)          : 击败关底首领守住防线时触发
+// - onDefeat(dir)           : 烽火熄灭防守失败时触发
+//
+// 故事内部可用 await 串联演出；emit 不等待钩子返回的 Promise，战斗仍继续。
+// 【导演工具 dir 可用方法】
+// - await dir.say(speaker, text, dur)       : 弹出底部带角色名的剧情字幕框
+// - await dir.focusCam(x, z, { dur, zoom }) : 平滑推镜聚焦到指定世界坐标
+// - dir.releaseCam()                        : 提前交回镜头控制权
+// - await dir.wait(sec)                     : 协程等待指定秒数
+// - dir.shake(amt) / dir.slowmo(sec)        : 屏幕震动 / 慢动作特写
+// - dir.spawnSquad(type, { cave, count })   : 从指定洞口/路线额外刷出一支剧情伏兵
 // ============================================================================
 
 const DIRECTOR = (() => {

@@ -1,6 +1,21 @@
 // ============================================================================
 // engine/25-registry.js — 插件化实体注册中心与战场语义工具箱 (CTX)
-// 让怪物、防御塔、建筑、生态与关卡完全解耦为独立可热插拔文件
+// 按 ID 注册内容；召唤、波次与测试夹具可能引用这些 ID。
+//
+// 【注册契约速查】
+// 1. registerMonster(def)  -> 见 src/content/monsters/*.js
+//    - id, i18n: { zh: { name, tip }, en: ... }
+//    - hp, spd, rad, mass, bounty, lives, hitH, top, dmg, atkT, scale, death
+//    - eye: [r, g, b]（发光眼颜色） | eyePos: [x, y, z, size]（头部局部偏移，如 SKEL_EYE）
+//    - roster: [cost, min, max, gap, unlockWave, weight]（省略则不进常规波次刷怪池）
+//    - initKit()：用于延迟创建专属 PartBatch；注册时渲染资源还没就绪
+//    - model(m)：每帧拼装该单位的骨骼矩阵并返回头部/主躯干矩阵供眼睛发光点挂载
+//    - traits: [TRAIT.xxx(...)] + 可选生命周期钩子 onSpawn/onTick/onHurt/onAttack/onDraw/onDeath
+//
+// 2. registerTower(def)    -> 见 src/content/towers/*.js
+//    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
+//    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
+//    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
 // ============================================================================
 
 const PROP = {};
