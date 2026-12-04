@@ -31,7 +31,7 @@ function createModelStudio(redraw) {
   function build() {
     const d = entry.data, id = entry.id, rng = makeRng(37);
     if (entry.kind === 'actor') {
-      actor = {x:0,y:0,z:0,yaw:0,scale:d.scale || 1,tint:d.tint,lseed:.4,ph:0,mv:0,atk:-1,def:d,type:id};
+      actor = {x:0,y:0,z:0,yaw:0,scale:d.scaleAtLevel?.(0) ?? d.scale ?? 1,tint:d.tint,lseed:.4,ph:0,mv:0,atk:-1,def:d,type:id,...entry.pose};
       if (d.eyePos && d.eye) {
         const geo = new THREE.SphereGeometry(d.eyePos[3]*actor.scale*.5,8,6), mat = new THREE.MeshBasicMaterial({color:new THREE.Color(...d.eye)});
         eyes = [-1,1].map(() => {const m = new THREE.Mesh(geo,mat); root.add(m); return m;});
@@ -59,7 +59,7 @@ function createModelStudio(redraw) {
   function poseTower() {
     const t = tower, p = sat(age), strike = action === 'attack', k = strike ? Math.max(0,1-Math.abs(p-.45)*4) : 0;
     for (const a of t.archers) {
-      const e=a.e; [e.x,e.y,e.z] = a.l; e.yaw = strike ? 0 : Math.sin(clock*.5+a.l[0]*3)*.5; e.draw = strike ? Math.sin(p*PI)**.6 : 0; rigHuman(KIT.foot,SPEC.foot,e);
+      const e=a.e; [e.x,e.y,e.z] = a.l; e.yaw = strike ? 0 : Math.sin(clock*.5+a.l[0]*3)*.5; e.draw = strike ? Math.sin(p*PI)**.6 : 0; a.soldier.model(e);
     }
     if (t.barrel) {t.barrel.position.z = -.3*k*k; t.barrel.rotation.x = -.42-.1*k*k;}
     if (t.crystal) {
@@ -101,7 +101,7 @@ function createModelStudio(redraw) {
     const out={idle:'待机'};
     if (actor) {
       out.walk=entry.data.fly?'飞行':entry.data.death==='goo'||entry.id==='toad'?'跳跃':'行走';
-      if (entry.data.dmg > 0) out.attack = entry.id==='bowman'?'拉弓攻击':hasLunge()?'扑击示意':'攻击';
+      if (entry.data.dmg > 0 || entry.data.attackPose) out.attack = entry.data.attackPose==='bow'?'拉弓攻击':hasLunge()?'扑击示意':'攻击';
       if (entry.id==='drummer') out.beat='击鼓'; if (entry.id==='necro') out.cast='施法';
       out.hit='受击'; out.death='死亡';
     } else if (tower?.archers.length || tower?.barrel || tower?.crystal) out.attack = tower.crystal?'蓄能':'攻击';
@@ -135,7 +135,7 @@ function createModelStudio(redraw) {
     } catch (e) { clear(); failure=true; info.dataset.state='error'; info.textContent=`${entry.source} (${entry.id})：${e.message}`; redraw(); }
   }
   for (const group of new Set(entries.map(e=>e.category))) category.add(new Option(group,group));
-  const lastChoice = new Map([['怪物','skel']]);
+  const lastChoice = new Map([['怪物','skel'],['友方人物','foot']]);
   category.onchange=() => {
     if (entry) lastChoice.set(entry.category,entry.id);
     select.replaceChildren();

@@ -27,7 +27,7 @@ src/
 ├── build.py     # 正式游戏打包入口：python -B src/build.py → 根目录 index.html
 ├── engine/      # 引擎（渲染、后处理云雾、多路网编译、分帧地形、光照粒子、UI、导演系统）
 ├── kits/        # 通用骨骼批次 PartBatch、武器挂件池、TRAIT 可组合怪物特性库
-├── content/     # 实体定义：props/、biomes/(6种)、towers/(4种)、monsters/(27种)
+├── content/     # 实体定义：props/、biomes/(6种)、soldiers/（步兵、驻塔弓手）、towers/(4种)、monsters/(27种)
 ├── stages/      # 手工关卡地图与 story 剧情演出脚本（如 01-stonebound-forest.js）
 └── shell.html   # 单文件 HTML 外壳模板
 tools/
@@ -36,7 +36,7 @@ tools/
 ```
 
 ### 开发工具
-设计地图时，双击[地图预览器](tools/map-preview/index.html)，点「选择地图 ▾」浏览 `src/stages/`，或将单份 JS 从文件管理器拖入。默认播放环境动画，右键拖动可旋转。保存后点「重新加载」；新增关卡重新展开列表即可，不必打包。同页的「模型预览」无需打开地图，可按分类查看怪物、防御塔、树木、装备等，360° 环视并点播人物动作。新增或改动模型后执行 `python -B tools/map-preview/build.py` 并刷新。[使用与对照验证](tools/map-preview/README.md)。
+设计地图时，双击[地图预览器](tools/map-preview/index.html)，点「选择地图 ▾」浏览 `src/stages/`，或将单份 JS 从文件管理器拖入。默认播放环境动画，右键拖动可旋转。保存后点「重新加载」；新增关卡重新展开列表即可，不必打包。同页的「模型预览」无需打开地图，可按分类查看怪物、士兵、防御塔、树木、装备等，360° 环视并点播人物动作。新增或改动模型后执行 `python -B tools/map-preview/build.py` 并刷新。[使用与对照验证](tools/map-preview/README.md)。
 
 正式页、预览页和压测页都是生成物；按 [AGENTS.md](AGENTS.md) 的构建表选择命令。`tools/` 只含可选开发工具；整个目录都可以移除，不影响正式游戏打包或游玩。
 

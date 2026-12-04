@@ -103,11 +103,12 @@ def model_check(c):
     result = c.evaluate("""(() => {
       const $=id=>document.getElementById(id), group=$('model-category'), model=$('model-id'), tier=$('model-tier');
       const change=(el,v)=>{el.value=v; el.dispatchEvent(new Event('change'));};
-      const counts={}, errors=[];
+      const counts={}, errors=[], soldiers={};
       for(const g of group.options) {
         change(group,g.value); counts[g.value]=model.options.length;
         for(const opt of Array.from(model.options)) {
           change(model,opt.value);
+          if(g.value==='友方人物') soldiers[opt.value]=[$('model-info').textContent,$('model-actions').querySelector('[value=attack]')?.textContent];
           for(const lvl of ($('tier-label').hidden?[null]:['0','1','2'])) {
             if(lvl!==null) change(tier,lvl);
             if($('model-info').dataset.state==='error' || !(__mapPreview.model.radius>0)) errors.push($('model-info').textContent);
@@ -115,10 +116,13 @@ def model_check(c):
         }
       }
       change(group,'友方人物'); change(model,'foot');
-      return {counts,errors};
+      return {counts,errors,soldiers};
     })()""")
     assert not result['errors'], result['errors']
     assert len(result['counts']) >= 8 and result['counts']['防御塔'] >= 4, result
+    for unit, file, action in [('foot','footman','攻击'), ('torchbearer','footman','攻击'), ('bowman','bowman','拉弓攻击')]:
+        info, label = result['soldiers'][unit]
+        assert f'src/content/soldiers/{file}.js' in info and label == action, (info, label)
     q = "document.querySelector"
     for action in ['walk','attack','hit','death','death','idle']:
         c.evaluate(f"{q}('#model-actions [value={action}]').click()")

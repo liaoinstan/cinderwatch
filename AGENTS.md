@@ -9,7 +9,7 @@
 
   | 改了什么 | 重建什么 |
   | --- | --- |
-  | 地图或模型预览共用的输入（地形、生态、怪物/塔/道具模型、角色骨架、内嵌字体、Three.js 等） | 所有使用它的页面，通常是下面三条命令 |
+  | 地图或模型预览共用的输入（地形、生态、怪物/士兵/塔/道具模型、角色骨架、内嵌字体、Three.js 等） | 所有使用它的页面，通常是下面三条命令 |
   | 手工关卡 `src/stages/*.js`，或只接入正式战斗的代码 | 正式页和压测页（前两条）；预览器运行时读取关卡，无需重打 |
   | 只改压测夹具/面板，或只改预览工具 | 只重建对应工具（第二条或第三条） |
   | 只改 Markdown、离线检查或结果 JSON | 不需要重建页面 |
@@ -20,7 +20,7 @@
   python -B tools/map-preview/build.py
   ```
 
-- [打包脚本](src/build.py)目前把游戏 JS 拼入同一个 IIFE。顺序是 `engine/`（除 `90-main.js`）→ `kits/` → `content/` 下的 `props/`、`biomes/`、`towers/`、`monsters/` → `stages/` → `90-main.js`；每组按文件名排序。[压测构建](tools/benchmark/run.py)在启动入口之前插入测试脚本。新增文件时，注意**顶层执行**所依赖的定义是否已加载；塔的注册顺序也影响菜单和数字快捷键。
+- [打包脚本](src/build.py)目前把游戏 JS 拼入同一个 IIFE。顺序是 `engine/`（除 `90-main.js`）→ `kits/` → `content/` 下的 `props/`、`biomes/`、`soldiers/`、`towers/`、`monsters/` → `stages/` → `90-main.js`；每组按文件名排序。[压测构建](tools/benchmark/run.py)在启动入口之前插入测试脚本。新增文件时，注意**顶层执行**所依赖的定义是否已加载；塔的注册顺序也影响菜单和数字快捷键。
 - 内容脚本加载时可以注册定义，但此时 `R.scene` 和 `MAT.inst` 还没就绪。专属 `PartBatch` 等渲染资源留到 `initKit()` 或其他渲染器就绪后的路径创建，不在内容文件顶层实例化。原因见[启动顺序](src/engine/90-main.js)和[实例批次构造](src/kits/10-rig-base.js)。
 
 ## 默认做法：从哪里改
@@ -29,6 +29,7 @@
 | --- | --- |
 | 怪物、塔与生态 | 定义放在 `src/content/` 的对应目录，通过[注册中心](src/engine/25-registry.js)接入。实体专属行为优先留在定义旁，可复用的机制优先组合 [TRAIT](src/kits/30-traits.js)。原型不必先抽象；删除或改名 ID 时检查波次、生态、召唤和压测夹具的引用。 |
 | 怪物模型与刷怪 | `eye` 是发光颜色 `[r,g,b]`，`eyePos` 是头部局部偏移与大小 `[x,y,z,size]`，无眼睛可填 `null`。普通波次从 `roster` 取候选；模型、召唤与波次配置示例见[死灵法师](src/content/monsters/necro.js)。 |
+| 士兵模型 | `src/content/soldiers/` 通过 `registerSoldier` 定义兵种外观。[步兵](src/content/soldiers/footman.js)的盾与火把是同一兵种的两种外观；[驻塔弓手](src/content/soldiers/bowman.js)单独定义。战斗绘制、步兵死亡碎裂和预览共用 `model(e)`。骨架和装备仍在 `kits/`；出兵、索敌、射击留在战斗或塔代码。 |
 | 防御塔 | 从[箭塔](src/content/towers/01-archer.js)看等级数据、图标、`blueprint` 挂点和攻击钩子；通用索敌及弹道在 [60-towers-core.js](src/engine/60-towers-core.js)。 |
 | 地图与故事 | [手工首图](src/stages/01-stonebound-forest.js)示范 `registerStage({ id, name, story, map })`、多边形边界、湖海、入口和路网。手工地图编译与随机布局在 [30-layout.js](src/engine/30-layout.js)，地形建造在 [31-terrain.js](src/engine/31-terrain.js)。 |
 | 剧情触发 | `onWaveStart(dir, globalWave, waveInStage)` 的第二个参数是全局波次；要在**每关第三波**触发，用 `waveInStage === 3`。故事内部可 `await dir.say(...)`、`await dir.wait(...)` 串联演出；[导演](src/engine/65-director.js)派发事件不等待故事返回的 Promise，战斗不会因此暂停。 |

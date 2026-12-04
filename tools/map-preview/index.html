@@ -932,6 +932,8 @@ function renderFrame() {
 //    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
 //    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
 //    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
+// 3. registerSoldier(def) -> src/content/soldiers/；model(e) 负责组装外观，不接管战斗。
+//    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
 const PROP = {};
@@ -939,6 +941,7 @@ const BIOMES = [];
 const BIOME_DRESS = {};
 const TOWER = {};
 const TOWER_KINDS = [];
+const SOLDIER = {};
 const MON = {};
 const ROSTER = {};
 const RIGS = {};
@@ -973,6 +976,12 @@ function registerTower(def) {
   if (def.iconGrid && typeof PX !== 'undefined' && PX.registerIcon) PX.registerIcon(def.icon, def.iconGrid);
   if (def.initKit) registerKit(def.initKit);
   if (def.i18n && typeof I18N !== 'undefined' && I18N.extend) I18N.extend('towers', def.id, def.i18n);
+}
+
+function registerSoldier(def) {
+  if (!def || !def.id || typeof def.model !== 'function') return;
+  SOLDIER[def.id] = def;
+  if (def.initKit) registerKit(def.initKit);
 }
 
 function _compileHooks(def) {
@@ -3134,15 +3143,12 @@ const modelLabels = {
 };
 function makeModelCatalog() {
   const all = [];
-  function add(category, kind, id, source, data, name) {
-    all.push({category, kind, id, source, data, name:name || data?.i18n?.zh?.name || modelLabels[id] || id});
+  function add(category, kind, id, source, data, name, pose) {
+    all.push({category, kind, id, source, data, pose, name:name || data?.i18n?.zh?.name || modelLabels[id] || id});
   }
   for (const [id, d] of Object.entries(MON)) if (d.model) add(d.boss ? '首领' : '怪物', 'actor', id, modelOrigins.get(d), d);
-  for (const [id, name] of [['foot','持盾步兵'],['torchbearer','火把步兵'],['bowman','驻塔弓手']]) {
-    add('友方人物','actor',id,'src/kits/10-rig-base.js', { dmg:1, scale:id === 'bowman' ? .82 : 1, model(e) {
-      e.bow = id === 'bowman'; e.torch = id === 'torchbearer'; e.weapon = e.bow ? null : KIT.item.blade; e.shield = id === 'foot' ? KIT.item.shieldH : null;
-      return rigHuman(KIT.foot, SPEC.foot, e);
-    } },name);
+  for (const d of Object.values(SOLDIER)) {
+    for (const look of d.variants || [d]) add('友方人物','actor',look.id,modelOrigins.get(d),d,look.name,look.pose);
   }
   for (const [id, d] of Object.entries(TOWER)) add('防御塔','tower',id,modelOrigins.get(d),d);
   const propGroups = {'30-flora.js':'树木与植被','10-town.js':'城镇物件','20-ruins.js':'遗迹与自然物'};
@@ -4775,6 +4781,30 @@ registerBiome({
 });
 
 
+registerSoldier({
+  id: 'bowman', name: '驻塔弓手', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
+  model(e) {
+    e.bow = true;
+    return rigHuman(KIT.foot, SPEC.foot, e);
+  },
+});
+
+recordModelOrigins(SOLDIER, "src/content/soldiers/bowman.js");
+// 兵营决定派哪名步兵；持盾与持火把只是同一兵种的两种外观。
+registerSoldier({
+  id: 'footman', attackPose: 'melee',
+  variants: [
+    { id: 'foot', name: '持盾步兵', pose: { torch: false } },
+    { id: 'torchbearer', name: '火把步兵', pose: { torch: true } },
+  ],
+  scaleAtLevel(lvl) { return .9 + lvl * .05; },
+  model(e) {
+    e.weapon = KIT.item.blade; e.shield = e.torch ? null : KIT.item.shieldH; e.wScale = 1;
+    return rigHuman(KIT.foot, SPEC.foot, e);
+  },
+});
+
+recordModelOrigins(SOLDIER, "src/content/soldiers/footman.js");
 // ============================================================================
 // content/towers/01-archer.js — 箭塔（独立可插拔防御塔模块：数值 + 图标 + 1~3级建模 + 射击行为）
 // ============================================================================
@@ -4867,16 +4897,17 @@ registerTower({
   },
 
   onFinish(tw, mt) {
+    const soldier = SOLDIER.bowman;
     mt.archers.forEach((a, i) => tw.archers.push({
-      l: a, yaw: tw.yaw, draw: 0, cool: .4 + i * .3,
-      e: { scale: .82, ph: 0, mv: 0, atk: -1, bow: true, draw: 0, pitch: 0, tint: [1, .9, .7], x: 0, y: 0, z: 0, yaw: 0, flash: 0 },
+      l: a, yaw: tw.yaw, draw: 0, cool: .4 + i * .3, soldier,
+      e: { scale: soldier.scale, ph: 0, mv: 0, atk: -1, draw: 0, pitch: 0, tint: soldier.tint, x: 0, y: 0, z: 0, yaw: 0, flash: 0 },
     }));
   },
 
   onUpdate(tw, dt, d, lvl) {
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true);
     for (const a of tw.archers) {
-      const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = .82 * (.3 + .7 * tw.appear);
+      const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = a.soldier.scale * (.3 + .7 * tw.appear);
       a.cool -= dt;
       if (tgt) {
         const T = clamp(Math.hypot(tgt.x - p.x, tgt.z - p.z) / 14, .22, .62), q = aimPoint(tgt, T, _ap2);
@@ -4890,7 +4921,7 @@ registerTower({
         }
       } else { a.draw = Math.max(0, a.draw - dt * 3); a.yaw = angDamp(a.yaw, tw.yaw + Math.sin(G.t * .5 + a.l[0] * 3) * .5, 2, dt); e.pitch = damp(e.pitch, 0, 4, dt); if (a.cool < .3) a.cool = .3; }
       e.yaw = a.yaw; e.draw = a.draw;
-      if (inView(e.x, e.y + .8, e.z, 2.2)) rigHuman(KIT.foot, SPEC.foot, e);
+      if (inView(e.x, e.y + .8, e.z, 2.2)) a.soldier.model(e);
     }
   },
 });
@@ -5799,7 +5830,7 @@ function createModelStudio(redraw) {
   function build() {
     const d = entry.data, id = entry.id, rng = makeRng(37);
     if (entry.kind === 'actor') {
-      actor = {x:0,y:0,z:0,yaw:0,scale:d.scale || 1,tint:d.tint,lseed:.4,ph:0,mv:0,atk:-1,def:d,type:id};
+      actor = {x:0,y:0,z:0,yaw:0,scale:d.scaleAtLevel?.(0) ?? d.scale ?? 1,tint:d.tint,lseed:.4,ph:0,mv:0,atk:-1,def:d,type:id,...entry.pose};
       if (d.eyePos && d.eye) {
         const geo = new THREE.SphereGeometry(d.eyePos[3]*actor.scale*.5,8,6), mat = new THREE.MeshBasicMaterial({color:new THREE.Color(...d.eye)});
         eyes = [-1,1].map(() => {const m = new THREE.Mesh(geo,mat); root.add(m); return m;});
@@ -5827,7 +5858,7 @@ function createModelStudio(redraw) {
   function poseTower() {
     const t = tower, p = sat(age), strike = action === 'attack', k = strike ? Math.max(0,1-Math.abs(p-.45)*4) : 0;
     for (const a of t.archers) {
-      const e=a.e; [e.x,e.y,e.z] = a.l; e.yaw = strike ? 0 : Math.sin(clock*.5+a.l[0]*3)*.5; e.draw = strike ? Math.sin(p*PI)**.6 : 0; rigHuman(KIT.foot,SPEC.foot,e);
+      const e=a.e; [e.x,e.y,e.z] = a.l; e.yaw = strike ? 0 : Math.sin(clock*.5+a.l[0]*3)*.5; e.draw = strike ? Math.sin(p*PI)**.6 : 0; a.soldier.model(e);
     }
     if (t.barrel) {t.barrel.position.z = -.3*k*k; t.barrel.rotation.x = -.42-.1*k*k;}
     if (t.crystal) {
@@ -5869,7 +5900,7 @@ function createModelStudio(redraw) {
     const out={idle:'待机'};
     if (actor) {
       out.walk=entry.data.fly?'飞行':entry.data.death==='goo'||entry.id==='toad'?'跳跃':'行走';
-      if (entry.data.dmg > 0) out.attack = entry.id==='bowman'?'拉弓攻击':hasLunge()?'扑击示意':'攻击';
+      if (entry.data.dmg > 0 || entry.data.attackPose) out.attack = entry.data.attackPose==='bow'?'拉弓攻击':hasLunge()?'扑击示意':'攻击';
       if (entry.id==='drummer') out.beat='击鼓'; if (entry.id==='necro') out.cast='施法';
       out.hit='受击'; out.death='死亡';
     } else if (tower?.archers.length || tower?.barrel || tower?.crystal) out.attack = tower.crystal?'蓄能':'攻击';
@@ -5903,7 +5934,7 @@ function createModelStudio(redraw) {
     } catch (e) { clear(); failure=true; info.dataset.state='error'; info.textContent=`${entry.source} (${entry.id})：${e.message}`; redraw(); }
   }
   for (const group of new Set(entries.map(e=>e.category))) category.add(new Option(group,group));
-  const lastChoice = new Map([['怪物','skel']]);
+  const lastChoice = new Map([['怪物','skel'],['友方人物','foot']]);
   category.onchange=() => {
     if (entry) lastChoice.set(entry.category,entry.id);
     select.replaceChildren();

@@ -90,16 +90,17 @@ registerTower({
   },
 
   onFinish(tw, mt) {
+    const soldier = SOLDIER.bowman;
     mt.archers.forEach((a, i) => tw.archers.push({
-      l: a, yaw: tw.yaw, draw: 0, cool: .4 + i * .3,
-      e: { scale: .82, ph: 0, mv: 0, atk: -1, bow: true, draw: 0, pitch: 0, tint: [1, .9, .7], x: 0, y: 0, z: 0, yaw: 0, flash: 0 },
+      l: a, yaw: tw.yaw, draw: 0, cool: .4 + i * .3, soldier,
+      e: { scale: soldier.scale, ph: 0, mv: 0, atk: -1, draw: 0, pitch: 0, tint: soldier.tint, x: 0, y: 0, z: 0, yaw: 0, flash: 0 },
     }));
   },
 
   onUpdate(tw, dt, d, lvl) {
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true);
     for (const a of tw.archers) {
-      const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = .82 * (.3 + .7 * tw.appear);
+      const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = a.soldier.scale * (.3 + .7 * tw.appear);
       a.cool -= dt;
       if (tgt) {
         const T = clamp(Math.hypot(tgt.x - p.x, tgt.z - p.z) / 14, .22, .62), q = aimPoint(tgt, T, _ap2);
@@ -113,7 +114,7 @@ registerTower({
         }
       } else { a.draw = Math.max(0, a.draw - dt * 3); a.yaw = angDamp(a.yaw, tw.yaw + Math.sin(G.t * .5 + a.l[0] * 3) * .5, 2, dt); e.pitch = damp(e.pitch, 0, 4, dt); if (a.cool < .3) a.cool = .3; }
       e.yaw = a.yaw; e.draw = a.draw;
-      if (inView(e.x, e.y + .8, e.z, 2.2)) rigHuman(KIT.foot, SPEC.foot, e);
+      if (inView(e.x, e.y + .8, e.z, 2.2)) a.soldier.model(e);
     }
   },
 });

@@ -11,15 +11,12 @@ const modelLabels = {
 };
 function makeModelCatalog() {
   const all = [];
-  function add(category, kind, id, source, data, name) {
-    all.push({category, kind, id, source, data, name:name || data?.i18n?.zh?.name || modelLabels[id] || id});
+  function add(category, kind, id, source, data, name, pose) {
+    all.push({category, kind, id, source, data, pose, name:name || data?.i18n?.zh?.name || modelLabels[id] || id});
   }
   for (const [id, d] of Object.entries(MON)) if (d.model) add(d.boss ? '首领' : '怪物', 'actor', id, modelOrigins.get(d), d);
-  for (const [id, name] of [['foot','持盾步兵'],['torchbearer','火把步兵'],['bowman','驻塔弓手']]) {
-    add('友方人物','actor',id,'src/kits/10-rig-base.js', { dmg:1, scale:id === 'bowman' ? .82 : 1, model(e) {
-      e.bow = id === 'bowman'; e.torch = id === 'torchbearer'; e.weapon = e.bow ? null : KIT.item.blade; e.shield = id === 'foot' ? KIT.item.shieldH : null;
-      return rigHuman(KIT.foot, SPEC.foot, e);
-    } },name);
+  for (const d of Object.values(SOLDIER)) {
+    for (const look of d.variants || [d]) add('友方人物','actor',look.id,modelOrigins.get(d),d,look.name,look.pose);
   }
   for (const [id, d] of Object.entries(TOWER)) add('防御塔','tower',id,modelOrigins.get(d),d);
   const propGroups = {'30-flora.js':'树木与植被','10-town.js':'城镇物件','20-ruins.js':'遗迹与自然物'};

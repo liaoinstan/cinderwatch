@@ -49,6 +49,7 @@ def game(extra_sources=()):
         ('kits',),
         ('content', 'props'),
         ('content', 'biomes'),
+        ('content', 'soldiers'),
         ('content', 'towers'),
         ('content', 'monsters'),
         ('stages',),

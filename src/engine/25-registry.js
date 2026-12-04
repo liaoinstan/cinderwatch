@@ -16,6 +16,8 @@
 //    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
 //    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
 //    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
+// 3. registerSoldier(def) -> src/content/soldiers/；model(e) 负责组装外观，不接管战斗。
+//    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
 const PROP = {};
@@ -23,6 +25,7 @@ const BIOMES = [];
 const BIOME_DRESS = {};
 const TOWER = {};
 const TOWER_KINDS = [];
+const SOLDIER = {};
 const MON = {};
 const ROSTER = {};
 const RIGS = {};
@@ -57,6 +60,12 @@ function registerTower(def) {
   if (def.iconGrid && typeof PX !== 'undefined' && PX.registerIcon) PX.registerIcon(def.icon, def.iconGrid);
   if (def.initKit) registerKit(def.initKit);
   if (def.i18n && typeof I18N !== 'undefined' && I18N.extend) I18N.extend('towers', def.id, def.i18n);
+}
+
+function registerSoldier(def) {
+  if (!def || !def.id || typeof def.model !== 'function') return;
+  SOLDIER[def.id] = def;
+  if (def.initKit) registerKit(def.initKit);
 }
 
 function _compileHooks(def) {

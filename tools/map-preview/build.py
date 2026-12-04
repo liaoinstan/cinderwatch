@@ -16,12 +16,12 @@ def main():
     sources = [src / 'engine' / (name + '.js') for name in engine]
     sources.append(HERE / 'model-catalog.js')
     sources.extend(sorted((src / 'kits').glob('*.js')))
-    for group in ('props', 'biomes', 'towers', 'monsters'):
+    for group in ('props', 'biomes', 'soldiers', 'towers', 'monsters'):
         sources.extend(sorted((src / 'content' / group).glob('*.js')))
     sources.extend([HERE / 'stage-loader.js', HERE / 'file-browser.js', HERE / 'model-studio.js', HERE / 'main.js'])
     # Attribute actual registrations to their defining file; one file may register many IDs.
     def model_origins(p):
-        registry = {'monsters': 'MON', 'towers': 'TOWER', 'props': 'PROP'}.get(p.parent.name)
+        registry = {'monsters': 'MON', 'soldiers': 'SOLDIER', 'towers': 'TOWER', 'props': 'PROP'}.get(p.parent.name)
         if registry:
             path = json.dumps(p.relative_to(src.parent).as_posix())
             return f'recordModelOrigins({registry}, {path});'
