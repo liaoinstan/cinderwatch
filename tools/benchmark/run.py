@@ -65,6 +65,45 @@ def browser_profile():
                 time.sleep(.25)
 
 
+def campaign_check(c, html, screenshot):
+    # Do not pass map/seed: exercise the default campaign, not a pinned fixture.
+    c.call('Page.navigate', url=html.as_uri()+'#batch=1&manual=1&lang=zh')
+    end=time.monotonic()+90
+    while not c.evaluate('Boolean(window.__cw)'):
+        if time.monotonic()>end: raise RuntimeError('Campaign boot timed out')
+        time.sleep(.1)
+    assert c.evaluate("__cw.G.B.custom.id==='stonebound_forest'")
+
+    def click_hud(key):
+        x,y=c.evaluate("""(()=>{const {UI,R}=__cw;UI.draw();const b=UI.hud.find(b=>b.id===%s);
+          return [(b.x+b.w/2)/R.dpr,(b.y+b.h/2)/R.dpr]})()""" % json.dumps(key))
+        for event in ('mousePressed','mouseReleased'):
+            c.call('Input.dispatchMouseEvent',type=event,x=x,y=y,button='left',clickCount=1)
+
+    click_hud('pause');assert c.evaluate('__cw.G.paused')
+    for level in (1,2):
+        click_hud('testWin')
+        assert c.evaluate("__cw.G.phase==='clear' && !__cw.G.paused && (__cw.UI.draw(), !__cw.UI.hud.some(b=>b.id==='testWin'))")
+        assert c.evaluate("""(()=>{const {G,step}=__cw;for(let i=0;i<2400 && G.phase!=='play';i++) step(1/30);
+          return G.phase==='play' && G.level===%d})()""" % level)
+        if level==1:
+            lake=c.evaluate("""(()=>{const b=__cw.G.B, d=b.seaSdfAt;
+              return {map:b.custom.id, biome:b.bio.key, routes:b.routes.length, bridges:b.bridges.length,
+                lakeCenter:d(0,0), shores:b.custom.seas[0].polygon.every(([x,z])=>b.playSdfAt(x,z)<-3),
+                dryRoutes:b.routes.every(r=>r.px.every((x,i)=>d(x,r.pz[i])>2)),
+                dryPads:b.pads.every(p=>d(p.x,p.z)>1.6)};})()""")
+            assert (lake['map'],lake['biome'],lake['routes'],lake['bridges'])==('crescent_oasis','dunes',2,1),lake
+            assert lake['lakeCenter']<-2 and lake['shores'] and lake['dryRoutes'] and lake['dryPads'],lake
+            c.evaluate("for(let i=0;i<60;i++) __cw.step(1/30); __cw.tick(1/30,true)")
+            assert c.evaluate("__cw.G.k===1 && !__cw.R.renderer.getContext().isContextLost() && !localStorage.getItem('cinderwatch.best')")
+            if screenshot:
+                import base64
+                screenshot.write_bytes(base64.b64decode(c.call('Page.captureScreenshot',format='png')['data']))
+        else:
+            assert c.evaluate('__cw.G.B.custom===null')  # not bench20
+    return lake
+
+
 def run(args, output, html):
     import websocket
     chrome = os.environ.get('CHROME') or shutil.which('google-chrome') or shutil.which('chromium') or 'C:/Program Files/Google/Chrome/Application/chrome.exe'
@@ -85,8 +124,12 @@ def run(args, output, html):
             ws = websocket.create_connection(url, timeout=240, suppress_origin=True)
             c = CDP(ws); output['browser'] = c.call('Browser.getVersion')['product']
             c.call('Emulation.setDeviceMetricsOverride', width=1280,height=720,deviceScaleFactor=1,mobile=False)
+            if args.campaign_check:
+                lake=campaign_check(c,html,args.screenshot)
+                save(args,{'browser':output['browser'],'runs':[lake]});print('Campaign check passed');return
             if args.chunk_check:
-                prior=json.loads((HERE/'loading-validation.json').read_text(encoding='utf8'))['runs'][0]['geometry']
+                samples=json.loads((HERE/'world-chunks.json').read_text(encoding='utf8'))['runs']
+                prior=next(r['geometry'] for r in samples if r['map']=='bench20')
                 for key,board,loader in [('stonebound_forest',0,'sync'),('bench20',0,'batched'),('random',1,'sync')]:
                     c.call('Page.navigate',url='about:blank')
                     c.call('Page.navigate',url=html.as_uri()+f'#batch=1&manual=1&seed=4&map={key}&board={board}&loader={loader}')
@@ -266,11 +309,12 @@ if __name__=='__main__':
     p.add_argument('--frames',type=int,default=120);p.add_argument('--warmup',type=int,default=24);p.add_argument('--repeat',type=int,default=1)
     p.add_argument('--output',type=Path,default=HERE/'latest.json');p.add_argument('--build-only',type=Path,metavar='HTML')
     p.add_argument('--load-modes',nargs='+',choices=['sync','batched','tuned'],default=['batched','tuned'])
+    p.add_argument('--campaign-check',action='store_true',help='click through the campaign and validate the oasis')
     p.add_argument('--chunk-check',action='store_true',help='validate world-aligned terrain grids and edge ownership')
     p.add_argument('--guard-check',action='store_true',help='compare guard behavior with/without ally separation in temporary pages')
     p.add_argument('--combat-ab',action='store_true',help='compare dense control vs tower/casualty combat on bench20, at 1x and 3x')
     p.add_argument('--build-ab',action='store_true',help='compare selected first-load modes')
-    p.add_argument('--screenshot',type=Path,help='save the completed default 200-unit UI smoke scene')
+    p.add_argument('--screenshot',type=Path,help='save the UI smoke scene or the campaign check oasis')
     p.add_argument('--population-smoke',action='store_true',help='exercise the 500/1000-unit presets in Chromium')
     p.add_argument('--ui-smoke',action='store_true',help='check the no-argument staff workflow in Chromium')
     args=p.parse_args()

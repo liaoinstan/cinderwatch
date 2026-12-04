@@ -54,6 +54,7 @@ const I18N = (() => {
         king: { name: '埋骨古王', tip: '不断召唤木乃伊护卫随行。' },
       },
       ui: {
+        testWin: '测试：一键获胜',
         wave: '第 {n} 波',
         waveBoss: '第 {n} 波 · {boss}',
         tapToCall: '点击提前迎敌 · +{gold}',
@@ -166,6 +167,7 @@ const I18N = (() => {
         king: { name: 'The Buried King', tip: 'Summons mummies to walk with him.' },
       },
       ui: {
+        testWin: 'Test: win stage',
         wave: 'Wave {n}',
         waveBoss: 'Wave {n} · {boss}',
         tapToCall: 'Tap to call · +{gold}',
@@ -271,6 +273,7 @@ const I18N = (() => {
         king: { name: '埋骨古王', tip: '不斷召喚木乃伊護衛隨行。' },
       },
       ui: {
+        testWin: '測試：一鍵獲勝',
         wave: '第 {n} 波', waveBoss: '第 {n} 波 · {boss}', tapToCall: '點擊提前迎敵 · +{gold}', callNow: '立即迎敵 · +{gold}',
         nextWaveIn: '下波倒計時 {sec}秒', onTheRoad: '路上有 {n} 隻敵軍', fireDied: '烽火已熄滅', bossDefeated: '首領已被擊敗',
         newPassAwaits: '前往下一座邊陲界碑', passHolds: '成功守住界碑鎮！', beaconOut: '界碑鎮已陷落', youCommand: '玩家指揮中',
@@ -331,6 +334,7 @@ const I18N = (() => {
         king: { name: '埋葬されし古王', tip: 'マミーの護衛を次々と召喚する。' },
       },
       ui: {
+        testWin: 'テスト：勝利',
         wave: 'ウェーブ {n}', waveBoss: 'ウェーブ {n} · {boss}', tapToCall: 'タップで早期迎撃 · +{gold}', callNow: '今すぐ迎撃 · +{gold}',
         nextWaveIn: '次の波まで {sec}秒', onTheRoad: '敵残り {n} 体', fireDied: '篝火は消えた', bossDefeated: 'ボス撃破',
         newPassAwaits: '新たな峠が現れる', passHolds: '峠を守り抜いた！', beaconOut: '篝火台が陥落した', youCommand: 'プレイヤー指揮',
@@ -391,6 +395,7 @@ const I18N = (() => {
         king: { name: '묻힌 고대 왕', tip: '미라 호위병을 계속 소환합니다.' },
       },
       ui: {
+        testWin: '테스트: 승리',
         wave: '웨이브 {n}', waveBoss: '웨이브 {n} · {boss}', tapToCall: '탭하여 조기 호출 · +{gold}', callNow: '즉시 호출 · +{gold}',
         nextWaveIn: '다음 웨이브 {sec}초', onTheRoad: '적 {n}마리 진군 중', fireDied: '불꽃이 꺼졌습니다', bossDefeated: '보스 처치 완료',
         newPassAwaits: '새로운 관문이 열립니다', passHolds: '관문을 지켜냈습니다!', beaconOut: '봉화가 꺼졌습니다', youCommand: '직접 지휘 중',
@@ -451,6 +456,7 @@ const I18N = (() => {
         king: { name: 'El Rey Sepultado', tip: 'Invoca momias para escoltarlo.' },
       },
       ui: {
+        testWin: 'Prueba: ganar',
         wave: 'Oleada {n}', waveBoss: 'Oleada {n} · {boss}', tapToCall: 'Toca para llamar · +{gold}', callNow: 'Llamar ya · +{gold}',
         nextWaveIn: 'Siguiente en {sec}s', onTheRoad: '{n} en el camino', fireDied: 'El fuego se apagó', bossDefeated: 'Jefe derrotado',
         newPassAwaits: 'Un nuevo paso aguarda', passHolds: '¡El paso resiste!', beaconOut: 'El faro se ha apagado', youCommand: 'Tú mandas',
@@ -511,6 +517,7 @@ const I18N = (() => {
         king: { name: 'Le Roi Enseveli', tip: 'Invoque des momies pour l’escorter.' },
       },
       ui: {
+        testWin: 'Test : gagner',
         wave: 'Vague {n}', waveBoss: 'Vague {n} · {boss}', tapToCall: 'Toucher pour appeler · +{gold}', callNow: 'Appeler · +{gold}',
         nextWaveIn: 'Prochaine dans {sec}s', onTheRoad: '{n} sur la route', fireDied: 'Le feu s’est éteint', bossDefeated: 'Boss vaincu',
         newPassAwaits: 'Un nouveau col vous attend', passHolds: 'Le col tient bon !', beaconOut: 'Le fanal est éteint', youCommand: 'Vous commandez',
@@ -571,6 +578,7 @@ const I18N = (() => {
         king: { name: 'Der Begrabene König', tip: 'Beschwört Mumien als Leibwache.' },
       },
       ui: {
+        testWin: 'Test: Sieg',
         wave: 'Welle {n}', waveBoss: 'Welle {n} · {boss}', tapToCall: 'Tippen für Welle · +{gold}', callNow: 'Jetzt rufen · +{gold}',
         nextWaveIn: 'Nächste in {sec}s', onTheRoad: '{n} auf dem Weg', fireDied: 'Das Feuer ist erloschen', bossDefeated: 'Boss besiegt',
         newPassAwaits: 'Ein neuer Pass wartet', passHolds: 'Der Pass hält stand!', beaconOut: 'Das Leuchtfeuer ist aus', youCommand: 'Du befiehlst',
@@ -631,6 +639,7 @@ const I18N = (() => {
         king: { name: 'Погребённый король', tip: 'Призывает мумий в свою свиту.' },
       },
       ui: {
+        testWin: 'Тест: победа',
         wave: 'Волна {n}', waveBoss: 'Волна {n} · {boss}', tapToCall: 'Нажмите для вызова · +{gold}', callNow: 'Вызвать · +{gold}',
         nextWaveIn: 'След. волна: {sec}с', onTheRoad: '{n} на дороге', fireDied: 'Огонь погас', bossDefeated: 'Босс повержен',
         newPassAwaits: 'Впереди новый перевал', passHolds: 'Перевал выстоял!', beaconOut: 'Маяк погас', youCommand: 'Вы командуете',

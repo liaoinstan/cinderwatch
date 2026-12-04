@@ -128,7 +128,8 @@ function* indexRoadWeldSamples(seg) {
 }
 
 function* weldRoadHeights(roadSegs) {
-  if (roadSegs.length < 2) return;
+  const junctions = [];
+  if (roadSegs.length < 2) return junctions;
   const indices = [];
   for (let a = 0; a < roadSegs.length - 1; a++) indices.push(yield* indexRoadWeldSamples(roadSegs[a]));
   for (let pass = 0; pass < 2; pass++) {
@@ -144,6 +145,8 @@ function* weldRoadHeights(roadSegs) {
           const prevD = ib > 0 ? dist2(Bseg.px[ib - 1], Bseg.pz[ib - 1], Aseg.px[ia], Aseg.pz[ia]) : 1e9;
           const nextD = ib < Bseg.n - 1 ? dist2(Bseg.px[ib + 1], Bseg.pz[ib + 1], Aseg.px[ia], Aseg.pz[ia]) : 1e9;
           if (best <= prevD && best <= nextD) {
+            // X/Z contacts are the same on both passes, including already-level crossings.
+            if (pass === 0) junctions.push({ x: (x + Aseg.px[ia]) * .5, z: (z + Aseg.pz[ia]) * .5 });
             const diff = Aseg.py[ia] - Bseg.py[ib];
             if (Math.abs(diff) > 1e-4) {
               for (let k = 0; k < Bseg.n; k++) Bseg.py[k] += diff * smooth(7.0, 0.0, Math.abs(k - ib) * PATH_STEP);
@@ -153,6 +156,51 @@ function* weldRoadHeights(roadSegs) {
       }
     }
   }
+  return junctions;
+}
+
+// Sample physical roads (not routes, which can share stretches). All distances are in world units.
+function* pickRoadPuddles(roads, junctions, spacing, override, rng) {
+  const requested = Number.isFinite(override) ? Math.max(0, Math.floor(override)) : null;
+  if (requested === 0 || (requested === null && !(spacing > 0))) return [];
+  const gap = 6, cells = new Map();
+  // Store each exclusion disc in the few cells it overlaps. Test the offset center, even across roads.
+  function exclude(x, z, radius) {
+    const disc = { x, z, r2: radius * radius };
+    for (let j = Math.floor((z - radius) / gap); j <= Math.floor((z + radius) / gap); j++) {
+      for (let i = Math.floor((x - radius) / gap); i <= Math.floor((x + radius) / gap); i++) {
+        const key = i + ',' + j;
+        let cell = cells.get(key); if (!cell) cells.set(key, cell = []);
+        cell.push(disc);
+      }
+    }
+  }
+  function clearAt(x, z) {
+    const cell = cells.get(Math.floor(x / gap) + ',' + Math.floor(z / gap));
+    return !cell || !cell.some(p => dist2(x, z, p.x, p.z) < p.r2);
+  }
+  for (const p of junctions) exclude(p.x, p.z, 3.5);
+  for (const rd of roads) for (const br of rd.bridges) exclude(br.x, br.z, 4.5);
+  const candidates = [], placed = [];
+  for (const rd of roads) {
+    // Omit the approaches to entrances and gates; each remaining sample represents PATH_STEP of road.
+    for (let i = 18; i <= rd.n - 14; i++) {
+      if (!(i % 512)) yield '路面水洼';
+      const off = rng.sign() * rng.range(.25, .78);
+      const cx = rd.px[i] - rd.tz[i] * off, cz = rd.pz[i] + rd.tx[i] * off;
+      if (clearAt(cx, cz)) candidates.push({ rd, i, cx, cz });
+    }
+  }
+  const target = requested ?? Math.round(candidates.length * PATH_STEP / spacing);
+  // Draw without replacement; a crowded map may legitimately run out before reaching the target.
+  while (placed.length < target && candidates.length) {
+    if (!(candidates.length % 512)) yield '路面水洼';
+    const j = rng.int(0, candidates.length - 1), p = candidates[j];
+    candidates[j] = candidates[candidates.length - 1]; candidates.pop();
+    if (!clearAt(p.cx, p.cz)) continue;
+    placed.push(p); exclude(p.cx, p.cz, gap);
+  }
+  return placed;
 }
 
 function* boardSteps(seed, index, customDef) {
@@ -290,7 +338,9 @@ function* boardSteps(seed, index, customDef) {
   }
 
   // 多路交叉口与分叉口高度无缝焊接（消除台阶断层）
-  yield* weldRoadHeights(roadSegs);
+  const junctions = yield* weldRoadHeights(roadSegs);
+  const puddleRng = makeRng(seed * 9176 + 0x5044554c);
+  const puddles = yield* pickRoadPuddles(roadSegs, junctions, bio.puddleSpacing, customDef?.roadPuddles, puddleRng);
 
   const px = roadSegs[0].px, pz = roadSegs[0].pz, py = roadSegs[0].py, tx = roadSegs[0].tx, tz = roadSegs[0].tz;
   const ci0 = roadSegs[0].bridges[0] ? roadSegs[0].bridges[0].i : Math.round(lay.cross.s / PATH_STEP);
@@ -665,22 +715,17 @@ function* boardSteps(seed, index, customDef) {
 
   yield {op:'水面与河流'};
   const waterV = (S, x, y, z, u, w, flow, rough, shore = 0) => S.v(x, y, z, 0, 1, 0, 1, 1, 1, u, w, 0, rough, flow, shore);
-  { const puddleTarget = Math.round(bio.puddles * Math.max(1, roadSegs.length * .75));
-    for (let q = 0, made = 0; q < 90 && made < puddleTarget; q++) {
-      const rd = roadSegs[rng.int(0, roadSegs.length - 1)];
-      if (rd.n < 36) continue;
-      const i = rng.int(18, rd.n - 14); if (rd.bridges.some(br => Math.abs(i - br.i) * PATH_STEP < 4.5)) continue;
-      const off = rng.sign() * rng.range(.25, .78), cx = rd.px[i] - rd.tz[i] * off, cz = rd.pz[i] + rd.tx[i] * off, r = rng.range(.36, .78), y = rd.py[i] + .042, ph = rng() * 9, el = rng.range(.6, 1), ang = Math.atan2(rd.tz[i], rd.tx[i]);
-      const ring = []; for (let k = 0; k < 11; k++) { const a = k / 11 * TAU, rr2 = r * (.72 + .5 * vnoise(Math.cos(a) * 1.4 + ph, Math.sin(a) * 1.4, sd)); const lx = Math.cos(a) * rr2, lz = Math.sin(a) * rr2 * el; ring.push([cx + lx * Math.cos(ang) - lz * Math.sin(ang), cz + lx * Math.sin(ang) + lz * Math.cos(ang)]); }
-      const ch = chunkAt(cx, cz), mudc = mulC(COL.mud, .55);
-      for (let k = 0; k < 11; k++) {
-        const p = ring[k], q2 = ring[(k + 1) % 11];
-        waterV(ch.water, cx, y, cz, cx, cz, 0, .16); waterV(ch.water, q2[0], y, q2[1], q2[0], q2[1], 0, .16); waterV(ch.water, p[0], y, p[1], p[0], p[1], 0, .16);
-        const e = 1.28, m1 = [cx + (p[0] - cx) * e, y - .006, cz + (p[1] - cz) * e], m2 = [cx + (q2[0] - cx) * e, y - .006, cz + (q2[1] - cz) * e];
-        for (const v of [[cx, y - .006, cz], m2, m1]) ch.soup.v(v[0], v[1], v[2], 0, 1, 0, mudc[0], mudc[1], mudc[2], v[0] * .25, v[2] * .25, L_COBBLE, .28);
-      }
-      made++;
-    } }
+  for (const { rd, i, cx, cz } of puddles) {
+    const r = puddleRng.range(.36, .78), y = rd.py[i] + .042, ph = puddleRng() * 9, el = puddleRng.range(.6, 1), ang = Math.atan2(rd.tz[i], rd.tx[i]);
+    const ring = []; for (let k = 0; k < 11; k++) { const a = k / 11 * TAU, rr2 = r * (.72 + .5 * vnoise(Math.cos(a) * 1.4 + ph, Math.sin(a) * 1.4, sd)); const lx = Math.cos(a) * rr2, lz = Math.sin(a) * rr2 * el; ring.push([cx + lx * Math.cos(ang) - lz * Math.sin(ang), cz + lx * Math.sin(ang) + lz * Math.cos(ang)]); }
+    const ch = chunkAt(cx, cz), mudc = mulC(COL.mud, .55);
+    for (let k = 0; k < 11; k++) {
+      const p = ring[k], q2 = ring[(k + 1) % 11];
+      waterV(ch.water, cx, y, cz, cx, cz, 0, .16); waterV(ch.water, q2[0], y, q2[1], q2[0], q2[1], 0, .16); waterV(ch.water, p[0], y, p[1], p[0], p[1], 0, .16);
+      const e = 1.28, m1 = [cx + (p[0] - cx) * e, y - .006, cz + (p[1] - cz) * e], m2 = [cx + (q2[0] - cx) * e, y - .006, cz + (q2[1] - cz) * e];
+      for (const v of [[cx, y - .006, cz], m2, m1]) ch.soup.v(v[0], v[1], v[2], 0, 1, 0, mudc[0], mudc[1], mudc[2], v[0] * .25, v[2] * .25, L_COBBLE, .28);
+    }
+  }
   for (const q of ponds) {
     const R2 = q.r + .5, x0 = Math.floor(q.x - R2), x1 = Math.ceil(q.x + R2), z0 = Math.floor(q.z - R2), z1 = Math.ceil(q.z + R2);
     for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {

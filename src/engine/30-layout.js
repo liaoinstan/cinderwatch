@@ -8,12 +8,13 @@
 // - seas            : [{ level, depth, shoreWidth, coastNoise, polygon }] 大型边缘海域/湖泊
 // - entrances       : [{ id, kind: 'cave' | 'fog', x, z, ry }] 支持实体山洞与直通外围浓雾的古道入口
 // - gates           : [{ id, x, z, keep, ry }] 支持主城要塞 (keep: true) 与副城门
+// - roadPuddles     : 可选的路面水洼目标数；省略时按生态及可用路长，0 关闭。避让与间距优先，不影响 ponds。
 // - roads / routes  : 支持多主干道十字交叉与分叉支路 (fromRoad / toRoad)，自动吸附焊平高程并架设溪桥
 // ============================================================================
 
 let BH = 18, CHUNK = 6, NCH = 6;
 const CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
-const CUSTOM_MAPS = [], CUSTOM_MAP_BY_ID = {};
+const CUSTOM_MAPS = [], CUSTOM_MAP_BY_ID = {}, CAMPAIGN_STAGES = [];
 // map.chunk quantizes the authored board extent only; terrain render chunks use a fixed world grid.
 function setBoardScale(bh = 18, chunk = 6) {
   CHUNK = Math.max(4, Math.round(chunk / CELL) * CELL);
@@ -25,8 +26,10 @@ function registerMap(def) {
   if (def && def.story && !mapDef.story) mapDef.story = def.story;
   CUSTOM_MAPS.push(mapDef);
   if (mapDef && mapDef.id) CUSTOM_MAP_BY_ID[mapDef.id] = mapDef;
+  return mapDef;
 }
-const registerStage = registerMap;
+// Standalone maps (e.g. benchmark fixtures) remain addressable without entering the campaign.
+function registerStage(def) { CAMPAIGN_STAGES.push(registerMap(def)); }
 
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;

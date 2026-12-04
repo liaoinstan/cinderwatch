@@ -16,16 +16,16 @@
       "side": 8,
       "chunks": 64,
       "geometry": {
-        "vertices": 1354836,
-        "positionHash": "475a9255",
+        "vertices": 1359450,
+        "positionHash": "47c23e85",
         "attributeHashes": {
-          "position": "475a9255",
-          "normal": "bca64a06",
-          "color": "249dc30",
-          "uv": "26b3ec8a",
-          "aSurf": "ee7ca15a"
+          "position": "47c23e85",
+          "normal": "7c812776",
+          "color": "9b380c92",
+          "uv": "cac449e4",
+          "aSurf": "1a918be2"
         },
-        "occlusionHash": "a929fb83",
+        "occlusionHash": "85e3497f",
         "routes": [
           254,
           280,
@@ -43,16 +43,16 @@
       "side": 24,
       "chunks": 576,
       "geometry": {
-        "vertices": 9234444,
-        "positionHash": "df195262",
+        "vertices": 9241062,
+        "positionHash": "8f42ecdd",
         "attributeHashes": {
-          "position": "df195262",
-          "normal": "cf218df8",
-          "color": "9834d2c5",
-          "uv": "a8fdf93a",
-          "aSurf": "42064b8e"
+          "position": "8f42ecdd",
+          "normal": "158c9ec0",
+          "color": "faaab8c5",
+          "uv": "30e3a306",
+          "aSurf": "d99485e6"
         },
-        "occlusionHash": "11d07b94",
+        "occlusionHash": "e85600ec",
         "routes": [
           1132,
           1086,
@@ -70,16 +70,16 @@
       "side": 6,
       "chunks": 36,
       "geometry": {
-        "vertices": 540708,
-        "positionHash": "a107b632",
+        "vertices": 539724,
+        "positionHash": "fcb06f0f",
         "attributeHashes": {
-          "position": "a107b632",
-          "normal": "4b9406f",
-          "color": "54f6e439",
-          "uv": "71b19c",
-          "aSurf": "289980de"
+          "position": "fcb06f0f",
+          "normal": "42895507",
+          "color": "d7282498",
+          "uv": "d86a0124",
+          "aSurf": "cbc4666"
         },
-        "occlusionHash": "c2759109",
+        "occlusionHash": "61700ae",
         "routes": [
           216
         ],
@@ -87,5 +87,5 @@
       }
     }
   ],
-  "browser": "Chrome/158.0.8127.108"
+  "browser": "Chrome/158.0.8127.37"
 }

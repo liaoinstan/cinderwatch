@@ -7,7 +7,7 @@ registerBiome({
   clear: [.003, .0065, .008], mistAmb: [.04, .095, .085], mist: [-.25, .48, .72, .1], sky: [.014, .038, .042], lift: [.009, .018, .022], sat: .96, expo: .98, sprAmb: [.05, .085, .075],
   cover: [.55, .72, .85, .45], coverCol: [.11, .21, .08], coverP: [.88, .35, .3, 0],
   wat: [0, 1.1, 1.1, 0], watA: [.01, .036, .034], watB: [.22, .38, .36], fall: [0, 1, .95, 0], fallA: [.018, .045, .042], fallB: [.22, .34, .34], spray: 'water',
-  relief: [1.55, .45, .95, 0], puddles: 9, ponds: 2, sway: .95, wind: .85,
+  relief: [1.55, .45, .95, 0], puddleSpacing: 36, ponds: 2, sway: .95, wind: .85,
   wx: { n: [.06, .08], velA: [.08, .03, .06], swayA: [1.4, .5], sizeA: [.045, .08], colA: [1.4, 2.0, .55, 0], alA: [.95, 1.4, 0], yA: [.3, 3.8], velB: [.42, -.28, .22], swayB: [.75, .85], sizeB: [.035, .065], colB: [.55, .82, .45, 1], alB: [.55, 0, .15], yB: [-1, 10], amb: [.1, .2, .16] },
   mobs: { wolf: 1.8, spider: 1.8, ghoul: 1.4, drummer: 1.3, brood: 1.4 }, early: { wolf: 2, spider: 2, drummer: 5 }, boss: ['ogre', 'giant'], tints: { wisp: [.65, 1.45, .75] }, wispHex: 0x88ffb0,
   trees: [['pine', 14, 3.0, 5.6], ['tree', 11, 2.8, 4.8], ['willow', 4, 3.0, 4.4]], stumps: 8, rocks: 56, tufts: 360, webs: 3,

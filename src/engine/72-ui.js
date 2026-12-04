@@ -330,9 +330,9 @@ const UI = (() => {
     plate(xc, yc, cW, hW, hotC ? { bd: COLR.bdHi, bg: COLR.bg2 } : you ? { bd: COLR.bdHi } : {});
     PX.icon(c, ic, xc + pad, yc + pad + Math.round((LH - ich0 * s) / 2), s); text(ct, xc + pad + icw + 3 * s, yc + pad, you ? COLR.amber : COLR.tx); text(cs, xc + pad, yc + pad + LH + s, COLR.dim);
     const dpr = R.dpr || 1, hB = LH + pad * 2, zb = tch ? Math.max(22 * s, Math.round(40 * dpr)) : hB, yB = Hb - zb - 5 * s; let tipB = null;
-    const sq = (id, x, w, fn, tip, icon, on) => {
-      const r = { id, x, y: yB, w, h: zb, fn, hud: true }, hot = over(x, yB, w, zb), down = U.press === id, dy = down ? s : 0; U.hud.push(r); if (hot) { U.hudHot = true; tipB = { x: x + w / 2, tip }; }
-      plate(x, yB + dy, w, zb, hot || down ? { bd: COLR.bdHi, bg: COLR.bg2 } : on ? { bd: '#8a6a3a' } : {}); icon(x, yB + dy, hot || down); return r;
+    const sq = (id, x, w, fn, tip, icon, on, rowY = yB) => {
+      const r = { id, x, y: rowY, w, h: zb, fn, hud: true }, hot = over(x, rowY, w, zb), down = U.press === id, dy = down ? s : 0; U.hud.push(r); if (hot) { U.hudHot = true; if (tip) tipB = { x: x + w / 2, tip }; }
+      plate(x, rowY + dy, w, zb, hot || down ? { bd: COLR.bdHi, bg: COLR.bg2 } : on ? { bd: '#8a6a3a' } : {}); icon(x, rowY + dy, hot || down); return r;
     };
     const signIcon = (plus, col) => (x, y) => {
       const arm = Math.max(2 * s, Math.round(zb * .21)) * 2, th = Math.max(s, Math.round(zb / 11)) * 2;
@@ -364,6 +364,15 @@ const UI = (() => {
       plate(xf2, yf, w, hB, hotF ? { bd: COLR.bdHi, bg: COLR.bg2 } : { bd: '#8a6a3a' }); text(lbl, xf2 + pad, yf + Math.round((hB - LH) / 2), COLR.tx);
       U.followRect = { id: 'follow', x: xf2, y: yf, w, h: hB, hot: hotF, fn: () => { camReset(); sfx('uiClick', CAM.x, CAM.z, .6); }, hud: true }; U.hud.push(U.followRect); if (hotF) U.hudHot = true; if (!fits) yUp = yf - g3;
     } else U.followRect = null;
+    if (G.phase === 'play' && !U.langOpen && !U.menu) {
+      const caption = T('testWin'), w = tw(caption) + pad * 2;
+      const rightEdge = U.followRect && U.followRect.y >= yB ? U.followRect.x : xr;
+      const fits = xl + w + g3 <= rightEdge, x = fits ? xl : x0, y = fits ? yB : yUp - zb;
+      sq('testWin', x, w, winStageForTest, null, (bx, by) => {
+        text(caption, bx + w / 2, by + Math.round((zb - LH) / 2), COLR.dim, { align: 'c' });
+      }, false, y);
+      if (!fits) yUp = y - g3;
+    }
     const wrap = (str, maxW) => {
       const out = []; let cur2 = '';
       const tokens = str.includes(' ') ? str.split(' ').map((w, i) => (i ? ' ' + w : w)) : Array.from(str);

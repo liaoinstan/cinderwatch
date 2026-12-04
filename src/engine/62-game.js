@@ -4,7 +4,7 @@
 
 Object.assign(G, {
   press: 1, bountyMul: 1, dmgMul: 1, waveKills: 0, waveLeaks: 0, leaks: 0, leakTypes: {}, slowmo: 0, bossDown: false,
-  queue: [], waveT: 0, nextIn: 0, spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, seen: {},
+  queue: [], waveT: 0, nextIn: 0, spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, testRun: false, seen: {},
 });
 
 function waveNumber() { return G.level * 5 + ((G.phase === 'fogIn' || G.phase === 'fogBuild') ? 1 : Math.max(1, G.k)); }
@@ -46,7 +46,7 @@ function buildWave(k, level) {
   return q;
 }
 function startWave() {
-  G.k = G.k % 5 + 1; G.queue = buildWave(G.k, G.level); if (waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} } G.waveT = 0; G.spawning = true; G.bossWave = G.k === 5; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
+  G.k = G.k % 5 + 1; G.queue = buildWave(G.k, G.level); if (!G.testRun && waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} } G.waveT = 0; G.spawning = true; G.bossWave = G.k === 5; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
   for (const cv of (G.B.caves || [G.B.cave])) sfx(G.bossWave ? 'hornBoss' : 'horn', cv.x, cv.z, 1.1);
   UI.banner(G.bossWave ? T('waveBoss', { n: waveNumber(), boss: I18N.mon(bossType()).name }) : T('wave', { n: waveNumber() }), G.bossWave ? 3.6 : 2.2, G.bossWave);
   DIRECTOR.emit('onWaveStart', waveNumber(), G.k);
@@ -175,10 +175,17 @@ function setPhase(p) {
   if (p === 'fogIn') startFogIn();
 }
 
+function winStageForTest() {
+  if (G.phase !== 'play') return;
+  G.testRun = true; // Skipped waves must not raise the personal best for this run.
+  G.paused = false;
+  setPhase('clear');
+}
+
 function mapForLevel(level) {
   if (HASH.map !== undefined) return HASH.map === 'random' ? null : (CUSTOM_MAP_BY_ID[HASH.map] || CUSTOM_MAPS[+HASH.map] || null);
   if (HASH.seed !== undefined || HASH.biome !== undefined) return null;
-  return level === 0 && CUSTOM_MAPS.length ? CUSTOM_MAPS[0] : null;
+  return CAMPAIGN_STAGES[level] || null;
 }
 
 function _clearBattleEntities() {
@@ -267,7 +274,7 @@ function updatePhase(dt) {
   if (G.phase === 'clear') { if (t > 2.4) setPhase('fogOut'); }
   else if (G.phase === 'defeat') {
     for (const tw of G.towers) { tw.em.on = damp(tw.em.on, 0, 1.5 + tw.idx * .15, dt); if (tw.flame) tw.flame.on = tw.em.on; if (tw.flame2) tw.flame2.on = tw.em.on; }
-    if (t > 4.2) { G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('fogOut'); }
+    if (t > 4.2) { G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++; G.testRun = false; setPhase('fogOut'); }
   } else if (G.phase === 'fogOut') {
     const u = sat(t / 1.15);
     R.fogCover = easeInOut(u);
