@@ -16,16 +16,16 @@
       "side": 8,
       "chunks": 64,
       "geometry": {
-        "vertices": 1359450,
-        "positionHash": "47c23e85",
+        "vertices": 1354500,
+        "positionHash": "2c268f3c",
         "attributeHashes": {
-          "position": "47c23e85",
-          "normal": "7c812776",
-          "color": "9b380c92",
-          "uv": "cac449e4",
-          "aSurf": "1a918be2"
+          "position": "2c268f3c",
+          "normal": "ef65ac34",
+          "color": "c2cb6079",
+          "uv": "1886484c",
+          "aSurf": "208e71da"
         },
-        "occlusionHash": "85e3497f",
+        "occlusionHash": "1aabab4c",
         "routes": [
           254,
           280,
@@ -43,16 +43,16 @@
       "side": 24,
       "chunks": 576,
       "geometry": {
-        "vertices": 9241062,
-        "positionHash": "8f42ecdd",
+        "vertices": 9240216,
+        "positionHash": "1782bf8",
         "attributeHashes": {
-          "position": "8f42ecdd",
-          "normal": "158c9ec0",
-          "color": "faaab8c5",
-          "uv": "30e3a306",
-          "aSurf": "d99485e6"
+          "position": "1782bf8",
+          "normal": "203680f9",
+          "color": "42ca759f",
+          "uv": "7db9eb06",
+          "aSurf": "358aabe"
         },
-        "occlusionHash": "e85600ec",
+        "occlusionHash": "7b85f29e",
         "routes": [
           1132,
           1086,
@@ -70,16 +70,16 @@
       "side": 6,
       "chunks": 36,
       "geometry": {
-        "vertices": 539724,
-        "positionHash": "fcb06f0f",
+        "vertices": 557358,
+        "positionHash": "828eadf6",
         "attributeHashes": {
-          "position": "fcb06f0f",
-          "normal": "42895507",
-          "color": "d7282498",
-          "uv": "d86a0124",
-          "aSurf": "cbc4666"
+          "position": "828eadf6",
+          "normal": "8c5c3560",
+          "color": "3bdf5984",
+          "uv": "e54c2373",
+          "aSurf": "5b1f6bde"
         },
-        "occlusionHash": "61700ae",
+        "occlusionHash": "2f27bc72",
         "routes": [
           216
         ],

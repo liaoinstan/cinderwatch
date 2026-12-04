@@ -97,6 +97,11 @@ registerProps({
     }
     if (rng() < .4) S.ico(.06, 0, hh + .1, 0, C(0xe86a8a), { d: 0, emis: .03 });
   },
+  shoreRock(S, rng) {
+    const c = mixC(COL.stoneD, COL.stone, rng.range(.2, .8));
+    S.rock(.85, 0, .17, 0, c, { d: 0, sq: .60 });
+    S.rock(.41, .68, .08, .24, mulC(c, .84), { d: 0, sq: .53 });
+  },
   reeds(S, rng) {
     for (let k = 0, n = rng.int(5, 9); k < n; k++) {
       const x = rng.range(-.3, .3), z = rng.range(-.3, .3), hh = rng.range(.6, 1.35), lx = rng.range(-.18, .18), lz = rng.range(-.18, .18), c = mulC(mixC(COL.tuftA, COL.tuftB, rng()), .8 + .4 * rng());
@@ -128,18 +133,51 @@ registerProps({
   },
 });
 
+// Sample the painted strip, not the whole board. Resolve overlaps after landmarks but before background scatter.
+function* plantLandscapeBands(B, free, placed, T) {
+  const counts = [];
+  for (const band of B.custom.landscapeBands) {
+    const build = PROP[band.kind];
+    if (!build || !band.points || band.points.length < 2) throw new Error('Invalid landscape band: ' + band.kind);
+    const rng = makeRng(B.seed + band.seed), spine = resample(band.points, 1);
+    let made = 0;
+    for (let i = 0; i < band.count * 18 && made < band.count && spine.length > 1; i++) {
+      if (!(i % 8)) yield '景观带';
+      const j = rng.int(1, spine.length - 1), a = spine[j-1], b = spine[j];
+      const dx = b[0]-a[0], dz = b[1]-a[1], len = Math.hypot(dx,dz), t = rng(), off = rng.range(-band.width,band.width);
+      if (!len) continue;
+      const x = a[0] + dx*t - dz/len*off, z = a[1] + dz*t + dx/len*off;
+      const s = rng.range(...band.scale), r = band.radius * s;
+      if (!free(x, z, r, 1, band.habitat)) continue;
+      T.clear(); build(T, rng, band.height);
+      B.put(T, x, z, { ry: rng() * TAU, s }); placed.push([x,z,r]); made++;
+    }
+    counts.push(made);
+  }
+  B.landscapeCounts = counts; // Counts only; do not retain per-plant state after baking the chunks.
+}
+
 function* scatterProps(B) {
   const rng = B.rng, placed = [], H = B.heightAt;
   const P_CELL = 4, P_MASK = 63, _pHead = new Int32Array(4096).fill(-1), _pNext = [];
   let _pSynced = 0, _maxPRad = 3.5;
   const keepOZ = B.keepOZ !== undefined ? B.keepOZ : -BH + 5.65;
-  const free = (x, z, r, roadMin = .6) => {
-    if (B.playSdfAt(x, z) > -.6 - r) return false;
-    if (B.seaSdfAt(x, z) < .85 + r) return false;
+  // Foundation extends 6 units back; only the short front wall wings extend beyond it in X (buildKeep).
+  const inKeep = (x, z, r) => {
+    const dx = x - B.kx, dz = z - keepOZ;
+    return (Math.abs(dx) < 5.7+r && dz > -6.3-r && dz < 1.15+r) ||
+      (dx > -10.5-r && dx < 7.7+r && dz > -1.8-r && dz < .1+r);
+  };
+  const free = (x, z, r, roadMin = .6, habitat) => {
+    if (B.playSdfAt(x, z) > (habitat === 'ridge' ? 8 : -.6 - r)) return false;
+    const sea = B.seaSdfAt(x, z), stream = B.dStrAt(x, z);
+    if (habitat === 'bank') {
+      // Only shallow shore or the sides of the channel, never deep water or the river centreline.
+      if (sea < -.35 || stream < 1.25 || Math.min(sea, stream) > 2.6) return false;
+    } else if (sea < .85 + r || stream < 1.5 + r) return false;
     if (B.dRoadAt(x, z) < ROAD_HALF + roadMin + r) return false;
-    if (B.dStrAt(x, z) < 1.5 + r) return false;
     for (const p of B.pads) if (dist2(x, z, p.x, p.z) < (2.15 + r) * (2.15 + r)) return false;
-    if (Math.abs(x - B.kx) < 5.7 + r && z < keepOZ + 1.15 + r) return false;
+    if (inKeep(x, z, r)) return false;
     for (let gi = 1; gi < B.gates.length; gi++) { const g = B.gates[gi]; if (Math.abs(x - g.x) < 4.5 + r && Math.abs(z - (g.z - 1.6)) < 3.4 + r) return false; }
     for (const cv of B.caves) if (cv.kind !== 'fog' && Math.hypot(x - cv.x, z - cv.z) < 4.6 + r) return false;
     for (const q of B.ponds) if (dist2(x, z, q.x, q.z) < (q.r * 1.25 + .9 + r) * (q.r * 1.25 + .9 + r)) return false;
@@ -237,6 +275,7 @@ function* scatterProps(B) {
     { const p = beside(B.L * .3, B.L * .7, .8, .3); if (p) drop(T => PROP.signpost(T, rng), .3, { at: p, ry: -p[2] }); }
     { const p = beside(12, B.L * .6, 1.3, .6); if (p) drop(T => PROP.gibbet(T, rng), .6, { at: p, ry: -p[2] + HPI }); }
   }
+  if (B.custom?.landscapeBands) yield* plantLandscapeBands(B, free, placed, _T);
   if (!B.custom || B.custom.autoFoliage !== false) {
     for (const pad of B.pads) {
       if (rng() < .35) continue;
@@ -278,7 +317,7 @@ function* scatterProps(B) {
       if (!(k & 15)) yield '植被';
       const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
       if (B.playSdfAt(x, z) > -.4 || B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
-      if (Math.abs(x - B.kx) < 5.4 && z < keepOZ + .75) continue;
+      if (inKeep(x, z, 0)) continue;
       _T.clear(); PROP.tuft(_T, rng); B.put(_T, x, z, { ao: null, s: rng.range(.8, 1.5) });
     }
     for (let k = 0, cnt = Math.round(60 * Math.sqrt(areaMul)); k < cnt; k++) {

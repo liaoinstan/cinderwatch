@@ -10,7 +10,7 @@
 
 ![A bone giant falls apart between the towers](media/screenshot.jpg)
 
-[查看第三关镇区实景：山湖关门、镇街石桥和白礁灯塔](media/lakevale-pass.jpg)
+[查看第三关镇区实景](media/lakevale-pass.jpg)：桥后主街分为两支，一支通往内堡，另一支沿画面左下方的林缘出镇，消失在谷地的雾中。只有通向内堡的路是敌军路线。
 
 ## 核心特性
 

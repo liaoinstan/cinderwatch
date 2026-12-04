@@ -107,19 +107,25 @@ def campaign_check(c, html, screenshot):
               const benchmark=__cw.CUSTOM_MAPS.find(m=>m.id==='bench20');
               const prop=k=>m.props.find(p=>p.kind===k), entry=prop('valeGate'), island=prop('valeIsleBeacon');
               const bridge=b.bridges[0], passes=(r,p)=>r.px.some((x,i)=>Math.hypot(x-p.x,r.pz[i]-p.z)<.6);
+              const exit=b.roadSegs.find(r=>r.id==='valley_exit'), fork={x:exit.px[0],z:exit.pz[0]},
+                end={x:exit.px.at(-1),z:exit.pz.at(-1)}, dx=end.x-fork.x, dz=end.z-fork.z;
               let wet=0,total=0; for(let z=-b.bh+.5;z<b.bh;z++) for(let x=-b.bh+.5;x<b.bh;x++) {
                 if(b.playSdfAt(x,z)<0){total++;if(d(x,z)<0)wet++;}}
               return {map:m.id, bh:b.bh, area:area(m.playablePolygon), benchmarkArea:area(benchmark.playablePolygon),
                 lakeFraction:wet/total, openLake:d(b.bh,70)<0 && d(0,b.bh)<0, island:d(island.x,island.z)<-5,
                 inlets:new Set(b.routes.map(r=>r.caveId)).size, bridges:b.bridges.length,
                 pass:b.gates.length===1 && b.routes.every(r=>r.gate===b.gates[0] && passes(r,entry) && passes(r,bridge)),
+                civilExit:passes(b.roadSegs[0],fork) && fork.z>bridge.z && dx-dz<0 && dx+dz>0 &&
+                  b.playSdfAt(end.x,end.z)>b.fogEnd && !m.routes.some(r=>r.via.includes(exit.id)) &&
+                  exit.px.every((x,i)=>d(x,exit.pz[i])>2 && b.dStrAt(x,exit.pz[i])>2),
+                bands:b.landscapeCounts, planted:m.landscapeBands.every((band,i)=>b.landscapeCounts[i]>0 && b.landscapeCounts[i]<=band.count),
                 realCrossing:b.dStrAt(bridge.x,bridge.z)<1 && d(...b.SP[b.SP.length-1])<0,
                 openMouth:b.SP.every(([x,z],i)=>Math.abs(d(x,z))>2 || b.heightAt(x,z)<b.swl[i]-.08),
                 dryRoutes:b.routes.every(r=>r.px.every((x,i)=>d(x,r.pz[i])>2)),
                 dryPads:b.pads.every(p=>d(p.x,p.z)>2 && b.dStrAt(p.x,p.z)>2.5 && b.playSdfAt(p.x,p.z)<-1)};})()""")
             assert (vale['map'],vale['bh'],vale['inlets'],vale['bridges'])==('lakevale_pass',162,3,1),vale
             assert abs(vale['area']-vale['benchmarkArea'])<1 and .24<vale['lakeFraction']<.26,vale
-            assert all(vale[k] for k in ('openLake','island','pass','realCrossing','openMouth','dryRoutes','dryPads')),vale
+            assert all(vale[k] for k in ('openLake','island','pass','civilExit','planted','realCrossing','openMouth','dryRoutes','dryPads')),vale
             checked.append(vale)
         else:
             assert c.evaluate('__cw.G.B.custom===null')  # not bench20

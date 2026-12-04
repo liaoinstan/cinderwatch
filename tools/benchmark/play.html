@@ -7672,6 +7672,11 @@ registerProps({
     }
     if (rng() < .4) S.ico(.06, 0, hh + .1, 0, C(0xe86a8a), { d: 0, emis: .03 });
   },
+  shoreRock(S, rng) {
+    const c = mixC(COL.stoneD, COL.stone, rng.range(.2, .8));
+    S.rock(.85, 0, .17, 0, c, { d: 0, sq: .60 });
+    S.rock(.41, .68, .08, .24, mulC(c, .84), { d: 0, sq: .53 });
+  },
   reeds(S, rng) {
     for (let k = 0, n = rng.int(5, 9); k < n; k++) {
       const x = rng.range(-.3, .3), z = rng.range(-.3, .3), hh = rng.range(.6, 1.35), lx = rng.range(-.18, .18), lz = rng.range(-.18, .18), c = mulC(mixC(COL.tuftA, COL.tuftB, rng()), .8 + .4 * rng());
@@ -7703,18 +7708,51 @@ registerProps({
   },
 });
 
+// Sample the painted strip, not the whole board. Resolve overlaps after landmarks but before background scatter.
+function* plantLandscapeBands(B, free, placed, T) {
+  const counts = [];
+  for (const band of B.custom.landscapeBands) {
+    const build = PROP[band.kind];
+    if (!build || !band.points || band.points.length < 2) throw new Error('Invalid landscape band: ' + band.kind);
+    const rng = makeRng(B.seed + band.seed), spine = resample(band.points, 1);
+    let made = 0;
+    for (let i = 0; i < band.count * 18 && made < band.count && spine.length > 1; i++) {
+      if (!(i % 8)) yield '景观带';
+      const j = rng.int(1, spine.length - 1), a = spine[j-1], b = spine[j];
+      const dx = b[0]-a[0], dz = b[1]-a[1], len = Math.hypot(dx,dz), t = rng(), off = rng.range(-band.width,band.width);
+      if (!len) continue;
+      const x = a[0] + dx*t - dz/len*off, z = a[1] + dz*t + dx/len*off;
+      const s = rng.range(...band.scale), r = band.radius * s;
+      if (!free(x, z, r, 1, band.habitat)) continue;
+      T.clear(); build(T, rng, band.height);
+      B.put(T, x, z, { ry: rng() * TAU, s }); placed.push([x,z,r]); made++;
+    }
+    counts.push(made);
+  }
+  B.landscapeCounts = counts; // Counts only; do not retain per-plant state after baking the chunks.
+}
+
 function* scatterProps(B) {
   const rng = B.rng, placed = [], H = B.heightAt;
   const P_CELL = 4, P_MASK = 63, _pHead = new Int32Array(4096).fill(-1), _pNext = [];
   let _pSynced = 0, _maxPRad = 3.5;
   const keepOZ = B.keepOZ !== undefined ? B.keepOZ : -BH + 5.65;
-  const free = (x, z, r, roadMin = .6) => {
-    if (B.playSdfAt(x, z) > -.6 - r) return false;
-    if (B.seaSdfAt(x, z) < .85 + r) return false;
+  // Foundation extends 6 units back; only the short front wall wings extend beyond it in X (buildKeep).
+  const inKeep = (x, z, r) => {
+    const dx = x - B.kx, dz = z - keepOZ;
+    return (Math.abs(dx) < 5.7+r && dz > -6.3-r && dz < 1.15+r) ||
+      (dx > -10.5-r && dx < 7.7+r && dz > -1.8-r && dz < .1+r);
+  };
+  const free = (x, z, r, roadMin = .6, habitat) => {
+    if (B.playSdfAt(x, z) > (habitat === 'ridge' ? 8 : -.6 - r)) return false;
+    const sea = B.seaSdfAt(x, z), stream = B.dStrAt(x, z);
+    if (habitat === 'bank') {
+      // Only shallow shore or the sides of the channel, never deep water or the river centreline.
+      if (sea < -.35 || stream < 1.25 || Math.min(sea, stream) > 2.6) return false;
+    } else if (sea < .85 + r || stream < 1.5 + r) return false;
     if (B.dRoadAt(x, z) < ROAD_HALF + roadMin + r) return false;
-    if (B.dStrAt(x, z) < 1.5 + r) return false;
     for (const p of B.pads) if (dist2(x, z, p.x, p.z) < (2.15 + r) * (2.15 + r)) return false;
-    if (Math.abs(x - B.kx) < 5.7 + r && z < keepOZ + 1.15 + r) return false;
+    if (inKeep(x, z, r)) return false;
     for (let gi = 1; gi < B.gates.length; gi++) { const g = B.gates[gi]; if (Math.abs(x - g.x) < 4.5 + r && Math.abs(z - (g.z - 1.6)) < 3.4 + r) return false; }
     for (const cv of B.caves) if (cv.kind !== 'fog' && Math.hypot(x - cv.x, z - cv.z) < 4.6 + r) return false;
     for (const q of B.ponds) if (dist2(x, z, q.x, q.z) < (q.r * 1.25 + .9 + r) * (q.r * 1.25 + .9 + r)) return false;
@@ -7812,6 +7850,7 @@ function* scatterProps(B) {
     { const p = beside(B.L * .3, B.L * .7, .8, .3); if (p) drop(T => PROP.signpost(T, rng), .3, { at: p, ry: -p[2] }); }
     { const p = beside(12, B.L * .6, 1.3, .6); if (p) drop(T => PROP.gibbet(T, rng), .6, { at: p, ry: -p[2] + HPI }); }
   }
+  if (B.custom?.landscapeBands) yield* plantLandscapeBands(B, free, placed, _T);
   if (!B.custom || B.custom.autoFoliage !== false) {
     for (const pad of B.pads) {
       if (rng() < .35) continue;
@@ -7853,7 +7892,7 @@ function* scatterProps(B) {
       if (!(k & 15)) yield '植被';
       const x = rng.range(-BH + .8, BH - .8), z = rng.range(-BH + .8, BH - .8);
       if (B.playSdfAt(x, z) > -.4 || B.dRoadAt(x, z) < ROAD_HALF + .35 || waterD(x, z) < 1.1 || slope(x, z) > .5) continue;
-      if (Math.abs(x - B.kx) < 5.4 && z < keepOZ + .75) continue;
+      if (inKeep(x, z, 0)) continue;
       _T.clear(); PROP.tuft(_T, rng); B.put(_T, x, z, { ao: null, s: rng.range(.8, 1.5) });
     }
     for (let k = 0, cnt = Math.round(60 * Math.sqrt(areaMul)); k < cnt; k++) {
@@ -9561,6 +9600,13 @@ registerStage({
 {
   const p = (kind, x, z, ry = 0, s = 1) => ({ kind, x, z, ry, s });
   const house = (x, z, ry, tall = false) => ({ kind: 'house', x, z, ry, tall });
+  // 用折线画出林带/岸带；width 是中心线两侧的半宽。独立种子可单独重画一带，不打乱全图。
+  const grove = (seed, points, width, count, height, habitat = 'land') =>
+    ({ seed, points, width, count, height, habitat, kind: 'pine', scale: [.70,1.18], radius: height*.32 });
+  const bank = (seed, points, width, count, kind = 'reeds') =>
+    ({ seed, points, width, count, kind, habitat: 'bank', scale: [.65,1.4], radius: kind === 'reeds' ? .46 : .90 });
+  const northCove = [[-39,55],[-26,57],[-14,58],[-6,56],[9,49],[24,40],[36,37]];
+  const eastCove = [[45,41],[49,42],[60,38],[66,26],[74,17]];
   registerStage({
     id: 'lakevale_pass',
     name: { zh: '白礁湖 · 锁谷镇', en: 'Whitecap Lake: The Narrows' },
@@ -9597,6 +9643,10 @@ registerStage({
         { id: 'salt_way', fromCave: 'salt', toRoad: 'quarry_way',
           pts: [[150,-56],[129,-55],[108,-45],[92,-29],[87,-10],[76,3],[60,9],[41,14],
             [26,10],[9,14],[-2,25],[-21,31],[-42,32],[-53,35],[-61,42]] },
+        // 桥后的主街一支折返内堡，一支经镇西南的驿亭进入山谷深处。是实体道路，不加入刷怪 routes。
+        { id: 'valley_exit', fromRoad: 'quarry_way',
+          pts: [[-76,110],[-79.5,111],[-82.5,114],[-84.2,120],[-83.5,126],[-85,133],
+            [-89,141],[-87,151],[-90,166]] },
       ],
       routes: [{ cave: 'quarry', gate: 'citadel', via: ['quarry_way'] },
         { cave: 'pilgrims', gate: 'citadel', via: ['priory_way','quarry_way'] },
@@ -9611,6 +9661,28 @@ registerStage({
         [121,-56],[94,-26],[83,-10],[72,1],[64,12],[39,10],[25,14],[10,10],[-5,22],[-23,35],[-43,28],
         [-51,28.5],[-61,32],[-64,40],[-57,44],[-68,53],[-61.5,58],[-68.5,73],[-63.5,78],
         [-70,92],[-60,93.5],[-58,101.5],[-68,104],[-74,113.5],[-84.5,106]],
+      landscapeBands: [
+        // 西侧层叠的松脊；靠城墙、炮位的一侧保留空坡。北段延伸到矿场，南段框住出谷路。
+        grove(11,[[-122,-80],[-117,-60],[-120,-38],[-111,-20],[-120,4]],9,92,6.5),
+        grove(12,[[-131,16],[-115,37],[-94,46],[-81,55],[-80,65]],6,82,6.8,'ridge'),
+        grove(13,[[-105,83],[-106,97],[-107,108],[-102,120],[-96,130]],6,52,5.3,'ridge'),
+        grove(14,[[-72,120],[-67,128],[-70,137]],4,22,4),
+        // 北线：修院背坡留一片金色树冠，向古道两侧逐渐变为疏林，不围死修院前院。
+        { seed: 21, kind: 'valeAmberGinkgo', points: [[-31,-78],[-22,-72],[-17,-60],[-17,-48]],
+          width: 6, count: 16, scale: [.53,.88], radius: 3.6 },
+        grove(22,[[-45,-101],[-38,-88],[-33,-74],[-38,-57]],9,45,5.2),
+        grove(23,[[13,-86],[22,-74],[23,-57],[16,-39]],8,46,4.6),
+        grove(24,[[-66,-36],[-56,-20],[-51,-2],[-58,10]],8,46,5.1),
+        // 远端盐道也有林缘，以较低的树丛衬托岬角；港口—灯塔之间不画林带。
+        grove(31,[[112,-62],[106,-51],[95,-44],[84,-35]],6,51,5.5),
+        grove(32,[[64,-22],[55,-16],[51,-4],[39,2]],7,37,4.2),
+        bank(41,northCove,2.3,57), bank(42,eastCove,2.5,36,'shoreRock'),
+        bank(43,[[48,42],[60,38],[66,26]],2.0,27),
+        // 在河岸两侧落笔，留出磨轮、桥孔和码头；河口中央仍是通航的开水面。
+        bank(44,[[-96,84],[-88,87],[-80,90],[-73,88]],3,22),
+        bank(45,[[-61,84],[-56,85],[-50,87],[-45,89]],2.8,15),
+        bank(46,[[-53,114],[-50,119],[-45,127],[-39,134]],2.6,27,'shoreRock'),
+      ],
       props: [
         // 镇北：山嘴—角楼—双塔关—临水角楼。门下才有路，墙的两翼没有第二条入谷通道。
         p('valeGate',-65,67), p('valeWall',-70,67), p('valeWall',-74,67), p('valeWall',-78,67),
@@ -9627,6 +9699,7 @@ registerStage({
         p('well',-64,101,.3), house(-65,114,.2), house(-71,118,-.13,true), p('valeHerbGarden',-78,116,.42),
         house(-89,104,-.24), house(-90,110,.31,true), p('valeWindPine',-98,98,-.32),
         p('valeStarCourt',-89,119,-.6), p('valeAmberGinkgo',-96,115,.2,.85),
+        p('signpost',-85.5,113,.65), p('valeTrailPost',-78.8,130,.34,.85), p('cairn',-88.7,133),
 
         // 西线 · 采石军堡（最大）。营堡、成排的石屋和箭楼抱着一个院落，车队从院前上路。
         p('valeGarrison',-92,-14,-.55), p('watchtower',-100,-25,.3), house(-99,-17,.88,true),
