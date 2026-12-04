@@ -6,6 +6,7 @@
 // - playablePolygon : [[x, z], ...] 定义任意不规则可游玩区多边形（生成 128×128 有符号距离场）
 // - outskirts       : { width, fogStart, fogEnd, ridge, density, landmarks } 外围低模迷雾区与远景叙事地标
 // - seas            : [{ level, depth, shoreWidth, coastNoise, polygon }] 大型边缘海域/湖泊
+// - openStreamMouth : 河流末端进入湖内时，在最后一段岸线上保留河槽并淡出拍岸泡沫；默认沿用原岸线
 // - entrances       : [{ id, kind: 'cave' | 'fog', x, z, ry }] 支持实体山洞与直通外围浓雾的古道入口
 // - gates           : [{ id, x, z, keep, ry }] 支持主城要塞 (keep: true) 与副城门
 // - roadPuddles     : 可选的路面水洼目标数；省略时按生态及可用路长，0 关闭。避让与间距优先，不影响 ponds。

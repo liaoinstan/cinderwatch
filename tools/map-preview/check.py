@@ -143,7 +143,8 @@ def model_check(c):
 
 
 def check(c):
-    stages = [('stonebound_forest', '01-stonebound-forest.js'), ('crescent_oasis', '02-crescent-oasis.js')]
+    stages = [('stonebound_forest', '01-stonebound-forest.js'), ('crescent_oasis', '02-crescent-oasis.js'),
+              ('lakevale_pass', '03-lakevale-pass.js')]
     refs = {}
     for key, _ in stages:
         c.call('Page.navigate', url='about:blank')

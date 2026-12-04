@@ -81,7 +81,8 @@ def campaign_check(c, html, screenshot):
             c.call('Input.dispatchMouseEvent',type=event,x=x,y=y,button='left',clickCount=1)
 
     click_hud('pause');assert c.evaluate('__cw.G.paused')
-    for level in (1,2):
+    checked = []
+    for level in (1,2,3):
         click_hud('testWin')
         assert c.evaluate("__cw.G.phase==='clear' && !__cw.G.paused && (__cw.UI.draw(), !__cw.UI.hud.some(b=>b.id==='testWin'))")
         assert c.evaluate("""(()=>{const {G,step}=__cw;for(let i=0;i<2400 && G.phase!=='play';i++) step(1/30);
@@ -96,12 +97,33 @@ def campaign_check(c, html, screenshot):
             assert lake['lakeCenter']<-2 and lake['shores'] and lake['dryRoutes'] and lake['dryPads'],lake
             c.evaluate("for(let i=0;i<60;i++) __cw.step(1/30); __cw.tick(1/30,true)")
             assert c.evaluate("__cw.G.k===1 && !__cw.R.renderer.getContext().isContextLost() && !localStorage.getItem('cinderwatch.best')")
+            checked.append(lake)
             if screenshot:
                 import base64
                 screenshot.write_bytes(base64.b64decode(c.call('Page.captureScreenshot',format='png')['data']))
+        elif level==2:
+            vale=c.evaluate("""(()=>{const b=__cw.G.B, m=b.custom, d=b.seaSdfAt;
+              const area=p=>Math.abs(p.reduce((s,[x,z],i)=>{const [u,v]=p[(i+1)%p.length];return s+x*v-z*u},0))/2;
+              const benchmark=__cw.CUSTOM_MAPS.find(m=>m.id==='bench20');
+              const prop=k=>m.props.find(p=>p.kind===k), entry=prop('valeGate'), island=prop('valeIsleBeacon');
+              const bridge=b.bridges[0], passes=(r,p)=>r.px.some((x,i)=>Math.hypot(x-p.x,r.pz[i]-p.z)<.6);
+              let wet=0,total=0; for(let z=-b.bh+.5;z<b.bh;z++) for(let x=-b.bh+.5;x<b.bh;x++) {
+                if(b.playSdfAt(x,z)<0){total++;if(d(x,z)<0)wet++;}}
+              return {map:m.id, bh:b.bh, area:area(m.playablePolygon), benchmarkArea:area(benchmark.playablePolygon),
+                lakeFraction:wet/total, openLake:d(b.bh,70)<0 && d(0,b.bh)<0, island:d(island.x,island.z)<-5,
+                inlets:new Set(b.routes.map(r=>r.caveId)).size, bridges:b.bridges.length,
+                pass:b.gates.length===1 && b.routes.every(r=>r.gate===b.gates[0] && passes(r,entry) && passes(r,bridge)),
+                realCrossing:b.dStrAt(bridge.x,bridge.z)<1 && d(...b.SP[b.SP.length-1])<0,
+                openMouth:b.SP.every(([x,z],i)=>Math.abs(d(x,z))>2 || b.heightAt(x,z)<b.swl[i]-.08),
+                dryRoutes:b.routes.every(r=>r.px.every((x,i)=>d(x,r.pz[i])>2)),
+                dryPads:b.pads.every(p=>d(p.x,p.z)>2 && b.dStrAt(p.x,p.z)>2.5 && b.playSdfAt(p.x,p.z)<-1)};})()""")
+            assert (vale['map'],vale['bh'],vale['inlets'],vale['bridges'])==('lakevale_pass',162,3,1),vale
+            assert abs(vale['area']-vale['benchmarkArea'])<1 and .24<vale['lakeFraction']<.26,vale
+            assert all(vale[k] for k in ('openLake','island','pass','realCrossing','openMouth','dryRoutes','dryPads')),vale
+            checked.append(vale)
         else:
             assert c.evaluate('__cw.G.B.custom===null')  # not bench20
-    return lake
+    return checked
 
 
 @contextmanager
@@ -137,8 +159,8 @@ def run(args, output, html):
             output['browser'] = c.call('Browser.getVersion')['product']
             c.call('Emulation.setDeviceMetricsOverride', width=1280,height=720,deviceScaleFactor=1,mobile=False)
             if args.campaign_check:
-                lake=campaign_check(c,html,args.screenshot)
-                save(args,{'browser':output['browser'],'runs':[lake]});print('Campaign check passed');return
+                checked=campaign_check(c,html,args.screenshot)
+                save(args,{'browser':output['browser'],'runs':checked});print('Campaign check passed');return
             if args.chunk_check:
                 samples=json.loads((HERE/'world-chunks.json').read_text(encoding='utf8'))['runs']
                 prior=next(r['geometry'] for r in samples if r['map']=='bench20')
@@ -315,7 +337,7 @@ if __name__=='__main__':
     p.add_argument('--frames',type=int,default=120);p.add_argument('--warmup',type=int,default=24);p.add_argument('--repeat',type=int,default=1)
     p.add_argument('--output',type=Path,default=HERE/'latest.json');p.add_argument('--build-only',type=Path,metavar='HTML')
     p.add_argument('--load-modes',nargs='+',choices=['sync','batched','tuned'],default=['batched','tuned'])
-    p.add_argument('--campaign-check',action='store_true',help='click through the campaign and validate the oasis')
+    p.add_argument('--campaign-check',action='store_true',help='click through the campaign and validate the authored lakes')
     p.add_argument('--chunk-check',action='store_true',help='validate world-aligned terrain grids and edge ownership')
     p.add_argument('--guard-check',action='store_true',help='compare guard behavior with/without ally separation in temporary pages')
     p.add_argument('--combat-ab',action='store_true',help='compare dense control vs tower/casualty combat on bench20, at 1x and 3x')

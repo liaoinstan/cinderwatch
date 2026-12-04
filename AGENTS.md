@@ -43,4 +43,4 @@
 - **同屏战斗**：调整实例批次、裁剪、灯光或单位索引时，用同硬件、同视口、同人数和倍速对照帧时间 P95/P99 和慢帧数。若目标是只提速、不改模拟，同时核对伤亡、漏怪等结果。场景、依赖与指标口径见[压测说明](tools/benchmark/README.md)。
 - **启动与交互**：改共享入口后确认正式页能开战，压测页能进入“已就绪”。手工复现可用 `#map=<id>` 或 `#map=random&seed=4` 固定场景；`#manual=1` 便于用 `window.__cw.tick(dt, render)` 手动步进。
 
-- **离线地图与模型预览**：双击[预览页](tools/map-preview/index.html)，选择或拖入一份可信的关卡 JS，或直接切到「模型预览」，按分类查看模型与动作。改共享渲染后，可运行 `python -B tools/map-preview/check.py` 对照两张正式地图的静态几何、路线、桥和塔位，并检查模型目录、动作及同页切换，见[工具说明](tools/map-preview/README.md)。
+- **离线地图与模型预览**：双击[预览页](tools/map-preview/index.html)，选择或拖入一份可信的关卡 JS，或直接切到「模型预览」，按分类查看模型与动作。改共享渲染后，可运行 `python -B tools/map-preview/check.py` 对照自带手工关卡的静态几何、路线、桥和塔位，并检查模型目录、动作及同页切换，见[工具说明](tools/map-preview/README.md)。

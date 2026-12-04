@@ -19,9 +19,9 @@ function makeModelCatalog() {
     for (const look of d.variants || [d]) add('友方人物','actor',look.id,modelOrigins.get(d),d,look.name,look.pose);
   }
   for (const [id, d] of Object.entries(TOWER)) add('防御塔','tower',id,modelOrigins.get(d),d);
-  const propGroups = {'30-flora.js':'树木与植被','10-town.js':'城镇物件','20-ruins.js':'遗迹与自然物'};
+  const propGroups = {'30-flora.js':'树木与植被','10-town.js':'城镇物件','20-ruins.js':'遗迹与自然物','40-lakevale.js':'湖谷镇与据点','41-lakevale-landmarks.js':'湖谷高大地标'};
   for (const [id, fn] of Object.entries(PROP)) {
-    const source = modelOrigins.get(fn); add(propGroups[source.split('/').pop()] || '场景物件','prop',id,source,fn);
+    const source = modelOrigins.get(fn); add(propGroups[source.split('/').pop()] || '场景物件','prop',id,source,fn,fn.displayName);
   }
   for (const [id, part] of Object.entries(KIT.item)) add('武器与装备','part',id,'src/kits/20-items.js',part);
   for (const [id, part] of Object.entries(KIT)) if (part instanceof PartBatch && id !== 'marker') add('弹药与掉落物','part',id,'src/kits/20-items.js',part);

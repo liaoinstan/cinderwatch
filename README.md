@@ -6,9 +6,11 @@
 
 直接用浏览器打开 [游戏页面](index.html)，无需本地服务器。也可以先看一段[实机录像](media/gameplay-20s.mp4)。
 
-默认前两关依次是「镜月湖畔」和沙原内陆湖[「月牙泉 · 双岸驿站」](media/crescent-oasis.jpg)，之后进入随机地图。战斗时点击底部 **测试：一键获胜** 会走正常通关转场（暂停时也可用）；使用后本轮不再刷新最高波次。直接体验第二关用 `index.html#level=1`；`#map=<id>` 是锁定地图复测，不会按此顺序换图。
+战役依次经过「镜月湖畔」、沙原内陆湖[「月牙泉 · 双岸驿站」](media/crescent-oasis.jpg)和[「白礁湖 · 锁谷镇」](src/stages/03-lakevale-pass.js)，之后进入随机地图。锁谷镇与二十倍压测图等面积：三路敌军从外围据点汇入山湖隘口，穿过小镇与石桥，抵达内堡。直接体验第二关用 `index.html#level=1`，第三关用 `index.html#level=2`。战斗时点击底部 **测试：一键获胜** 会走正常通关转场（暂停时也可用）；使用后本轮不再刷新最高波次。`#map=<id>` 是锁定地图复测，不会按此顺序换图。
 
 ![A bone giant falls apart between the towers](media/screenshot.jpg)
+
+[查看第三关镇区实景：山湖关门、镇街石桥和白礁灯塔](media/lakevale-pass.jpg)
 
 ## 核心特性
 

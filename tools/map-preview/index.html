@@ -1098,6 +1098,7 @@ function updateBiomeLook(dt) {
 // - playablePolygon : [[x, z], ...] 定义任意不规则可游玩区多边形（生成 128×128 有符号距离场）
 // - outskirts       : { width, fogStart, fogEnd, ridge, density, landmarks } 外围低模迷雾区与远景叙事地标
 // - seas            : [{ level, depth, shoreWidth, coastNoise, polygon }] 大型边缘海域/湖泊
+// - openStreamMouth : 河流末端进入湖内时，在最后一段岸线上保留河槽并淡出拍岸泡沫；默认沿用原岸线
 // - entrances       : [{ id, kind: 'cave' | 'fog', x, z, ry }] 支持实体山洞与直通外围浓雾的古道入口
 // - gates           : [{ id, x, z, keep, ry }] 支持主城要塞 (keep: true) 与副城门
 // - roadPuddles     : 可选的路面水洼目标数；省略时按生态及可用路长，0 关闭。避让与间距优先，不影响 ponds。
@@ -1792,6 +1793,11 @@ function* boardSteps(seed, index, customDef) {
     }
   }
   const sn = SP.length, swl = new Float32Array(sn);
+  // Optional open estuary: only the final approach to the lake, not another stretch skirting its shore.
+  let mouthStart = sn;
+  if (customDef?.openStreamMouth && hasSea && seaSdfAt(...SP[sn - 1]) < 0) {
+    while (mouthStart > 0 && seaSdfAt(...SP[mouthStart - 1]) < seaShore + 1) mouthStart--;
+  }
 
   const ridgeCfg = outCfg.ridge || null;
   const hBase = (x, z) => {
@@ -1992,6 +1998,11 @@ function* boardSteps(seed, index, customDef) {
         const deepT = smooth(0, -5.8, sdSea);
         const bedRip = (fbm(x * .18 + 4, z * .18 - 3, sd + 91, 2) - .5) * .22;
         seaY = seaLevel + .03 - seaDepth * deepT + bedRip * deepT;
+      }
+      // The raised beach lip would otherwise cover the last strip of river water. Keep dry banks and roads intact.
+      if (mouthStart < sn && ds < 2.2 && sdSea > -3) {
+        const u = idxAt(iStr, x, z);
+        if (u >= mouthStart) seaY = lerp(seaY, Math.min(seaY, swl[u] - .34), smooth(2.2, .65, ds));
       }
       yOut = lerp(dfAt(yRoad, x, z), seaY, roadKeep);
       c *= smooth(1.0, seaShore, sdSea);
@@ -2274,7 +2285,9 @@ function* boardSteps(seed, index, customDef) {
     const seaDone = new Uint8Array(NM * NM);
     const shoreVal = (x, z) => {
       const sd2 = seaSdfAt(x, z);
-      return clamp(1 + sd2 / 2.2, 0, 1) * smooth(.65, -.05, sd2);
+      let foam = clamp(1 + sd2 / 2.2, 0, 1) * smooth(.65, -.05, sd2);
+      if (foam && mouthStart < sn && idxAt(iStr, x, z) >= mouthStart) foam *= smooth(.65, 2.2, dfAt(dStr, x, z));
+      return foam;
     };
     const emitWaterQuad = (x0, z0, step) => {
       const S = chunkAt(x0 + step * .5, z0 + step * .5).water;
@@ -3151,9 +3164,9 @@ function makeModelCatalog() {
     for (const look of d.variants || [d]) add('友方人物','actor',look.id,modelOrigins.get(d),d,look.name,look.pose);
   }
   for (const [id, d] of Object.entries(TOWER)) add('防御塔','tower',id,modelOrigins.get(d),d);
-  const propGroups = {'30-flora.js':'树木与植被','10-town.js':'城镇物件','20-ruins.js':'遗迹与自然物'};
+  const propGroups = {'30-flora.js':'树木与植被','10-town.js':'城镇物件','20-ruins.js':'遗迹与自然物','40-lakevale.js':'湖谷镇与据点','41-lakevale-landmarks.js':'湖谷高大地标'};
   for (const [id, fn] of Object.entries(PROP)) {
-    const source = modelOrigins.get(fn); add(propGroups[source.split('/').pop()] || '场景物件','prop',id,source,fn);
+    const source = modelOrigins.get(fn); add(propGroups[source.split('/').pop()] || '场景物件','prop',id,source,fn,fn.displayName);
   }
   for (const [id, part] of Object.entries(KIT.item)) add('武器与装备','part',id,'src/kits/20-items.js',part);
   for (const [id, part] of Object.entries(KIT)) if (part instanceof PartBatch && id !== 'marker') add('弹药与掉落物','part',id,'src/kits/20-items.js',part);
@@ -4485,8 +4498,14 @@ function* scatterProps(B) {
       else if (it.kind === 'banner') { PROP.banner(_T, rng, it.blue ? COL.clothB : COL.clothR); rad = .4; }
       else if (it.kind === 'signpost') { PROP.signpost(_T, rng); rad = .4; }
       else if (it.kind === 'cairn') { PROP.cairn(_T, rng); rad = .6; }
-      else if (PROP[it.kind]) { PROP[it.kind](_T, rng); }
-      if (_T.verts) { B.put(_T, x, z, { ry, s }); placed.push([x, z, rad]); }
+      else if (PROP[it.kind]) {
+        const build = PROP[it.kind]; build(_T, rng);
+        if (build.placementRadius != null) rad = it.r ?? build.placementRadius * Math.abs(s ?? 1);
+      }
+      if (_T.verts) {
+        const atLake = PROP[it.kind]?.placementSurface === 'lake' && B.hasSea && B.seaSdfAt(x, z) < 0;
+        B.put(_T, x, z, { ry, s, y: atLake ? B.seaLevel : undefined }); placed.push([x, z, rad]);
+      }
     }
   } else {
     yield '遗迹'; drop(T => PROP.towerRuin(T, rng), 2.9, { far: 3.6 });
@@ -4621,6 +4640,345 @@ function* scatterProps(B) {
 }
 
 recordModelOrigins(PROP, "src/content/props/30-flora.js");
+// 湖谷镇：局部原点是地面中心，建筑正面朝 +Z。静态 Soup 道具，不创建逐帧更新或独立灯光。
+{
+  // radius 是原尺寸的植被避让半径，不是道路碰撞体。颜色在造型时读取，以沿用当前生态的石木色。
+  const prop = (displayName, placementRadius, build) => Object.assign(build, { displayName, placementRadius });
+  const lime = C(0xd6bea0), tile = C(0x995044), copper = C(0x548985), honey = C(0xffbd62);
+  function box(S, w,h,d, x,y,z, col, layer, rot) {
+    S.box(w,h,d,x,y,z,col,{ l:layer, r:rot });
+  }
+  function beam(S, a,b, radius, col = COL.woodD) { S.seg(a,b,radius,radius,col,{ n:4, l:L_WOOD }); }
+  // Ridge along X. Two closed gables and two roof boards, also readable from the back.
+  function roof(S, x,y,z, w,d,rise, col, layer = L_SLATE) {
+    const run = d / 2, angle = Math.atan2(rise,run);
+    for (const side of [-1,1]) {
+      box(S,w,.13,Math.hypot(run,rise)+.06,x,y+rise/2,z+side*run/2,col,layer,[side*angle,0,0]);
+      const gx = x + side*(w/2-.12), lo = [gx,y,z-side*run], hi = [gx,y,z+side*run];
+      S.tri(lo,[gx,y+rise,z],hi,COL.wood,L_WOOD,.92);
+    }
+    box(S,w+.06,.13,.15,x,y+rise,z,COL.woodD,L_WOOD);
+  }
+  function windowLight(S,x,y,z) {
+    box(S,.48,.57,.10,x,y,z,COL.woodD,L_WOOD);
+    S.box(.35,.43,.06,x,y,z+.05,honey,{emis:.28,jit:0});
+    box(S,.055,.44,.07,x,y,z+.08,COL.woodD,L_WOOD);
+  }
+  function lodge(S,x,z,w,d,h,col) {
+    box(S,w+.14,.42,d+.14,x,.10,z,COL.stone,L_MASON);
+    box(S,w,h,d,x,.29+h/2,z,lime,L_MASON);
+    for (const side of [-1,1]) {
+      for (const end of [-1,1]) box(S,.13,h,.13,x+side*w/2,.29+h/2,z+end*d/2,COL.woodD,L_WOOD);
+      box(S,w+.11,.10,.08,x,.29+h*.72,z+side*d/2,COL.wood,L_WOOD);
+    }
+    box(S,.57,1.02,.11,x,.80,z+d/2,COL.woodD,L_WOOD);
+    for (const side of [-1,1]) windowLight(S,x+side*w*.32,.29+h*.56,z+d/2);
+    roof(S,x,.29+h,z,w+.42,d+.38,d*.38,col);
+  }
+  function pennant(S,x,z,y,h,rng) {
+    beam(S,[x,y,z],[x,y+h,z],.045);
+    beam(S,[x-.04,y+h-.05,z],[x+.73,y+h-.05,z],.028);
+    clothPanel(S,{x0:x+.06,x1:x+.70,yTop:y+h-.06,len:.72,z,col:copper,col2:COL.gold,rng,rag:0,nx:4,ny:4});
+  }
+  function battlement(S,x,z,h) {
+    box(S,1.68,h+.13,1.68,x,h/2-.065,z,COL.stone,L_MASON);
+    box(S,1.84,.19,1.84,x,h,z,COL.stoneL,L_MASON);
+    for (const dx of [-.66,.66]) for (const dz of [-.66,.66]) box(S,.40,.50,.40,x+dx,h+.28,z+dz,COL.stoneL,L_MASON);
+    for (const side of [-1,1]) box(S,.12,.56,.04,x,h*.64,z+side*.85,COL.black,L_PLAIN);
+  }
+  // A semicircle of individual through-stones; leave the passage actually open on both sides.
+  function arch(S,r,y,depth) {
+    for (let i=0;i<9;i++) {
+      const a=i*PI/9, b=(i+1)*PI/9, outer=r+(i===4?.44:.34);
+      const pt=(rad,t,z)=>[rad*Math.cos(t),y+rad*Math.sin(t),z];
+      const face=z=>[pt(r,a,z),pt(outer,a,z),pt(outer,b,z),pt(r,b,z)];
+      const f=face(depth/2), k=face(-depth/2), col=i%2?COL.stoneL:lime;
+      S.quad(...f,col,L_MASON,.9); S.quad(k[3],k[2],k[1],k[0],col,L_MASON,.9);
+      for (let j=0;j<4;j++) { const n=(j+1)%4; S.quad(f[n],f[j],k[j],k[n],col,L_MASON,.9); }
+    }
+  }
+
+  registerProps({
+    valeBellHall: prop('谷镇议事钟楼',3.1,(S,rng) => {
+      lodge(S,-.42,.0,3.4,2.25,1.83,tile);
+      const x=1.35,z=-.27;
+      box(S,1.38,3.0,1.38,x,1.45,z,COL.stone,L_MASON);
+      box(S,1.56,.17,1.56,x,2.97,z,COL.stoneL,L_MASON);
+      for (const dx of [-.57,.57]) for (const dz of [-.57,.57]) box(S,.14,1.15,.14,x+dx,3.53,z+dz,COL.woodD,L_WOOD);
+      beam(S,[x-.61,3.96,z],[x+.61,3.96,z],.085);
+      S.cyl(.32,.46,x,3.67,z,COL.brass,{n:10,rt:.52,l:L_METAL});
+      S.cyl(.36,.07,x,3.44,z,COL.gold,{n:10,l:L_METAL}); S.ico(.09,x,3.36,z,COL.iron,{d:0});
+      S.cone(1.18,.95,x,4.54,z,copper,{n:4,l:L_METAL,r:[0,PI/4,0]});
+      pennant(S,x,z,4.96,.86,rng);
+    }),
+    valeWatermill: prop('河湾水磨坊',3.1,(S,rng) => {
+      lodge(S,-.40,0,2.78,2.1,1.63,COL.slate);
+      const x=1.47,y=1.07,z=.02,r=1.13;
+      S.seg([.90,y,z],[x+.35,y,z],.115,.115,COL.iron,{n:8,l:L_METAL});
+      // Both rims face the river (+X); broad scoops and spokes read at battle-camera scale.
+      for (const side of [-1,1]) S.add(gTorus(12,.075,4),{s:r,p:[x+side*.22,y,z],r:[0,HPI,0],c:COL.woodD,l:L_WOOD});
+      for (let i=0;i<12;i++) {
+        const a=i*TAU/12, dy=Math.cos(a),dz=Math.sin(a);
+        box(S,.63,.10,.32,x,y+r*dy,z+r*dz,COL.woodL,L_WOOD,[a,0,0]);
+        if (!(i%2)) beam(S,[x,y,z],[x,y+dy*r,z+dz*r],.075,COL.wood);
+      }
+      PROP.barrel(S,-1.52,0,1.36,.94,rng);
+    }),
+    valeFerry: prop('系舟渡口',3.4,(S,rng) => {
+      // Place on the bank, +Z pointing into the lake; piles extend below the deck.
+      for (let i=0;i<13;i++) box(S,1.78,.13,.25,-.46,.34,-1.65+i*.26,COL.woodL,L_WOOD);
+      for (const x of [-1.24,.32]) for (const z of [-1.65,-.12,1.55]) S.cyl(.105,1.52,x,-.04,z,COL.woodD,{n:7,l:L_WOOD});
+      beam(S,[-1.24,.67,-1.65],[-1.24,.67,1.55],.05);
+      PROP.crate(S,-.85,.41,-1.30,.45,rng);
+      const x=1.03; // Open clinker skiff, taper the bow and stern. Three transverse thwarts.
+      for (const side of [-1,1]) {
+        const stations=[[-1.35,.04,.51],[-.82,.40,.37],[.67,.44,.37],[1.40,.06,.54]];
+        for (let i=1;i<stations.length;i++) {
+          const [za,wa,ha]=stations[i-1], [zb,wb,hb]=stations[i];
+          const p=[x,0,za], q=[x,0,zb], a=[x+side*wa,ha,za], b=[x+side*wb,hb,zb];
+          S.quad(p,a,b,q,COL.wood,L_WOOD,.92); S.quad(q,b,a,p,COL.wood,L_WOOD,.92);
+          beam(S,a,b,.045,COL.woodL);
+        }
+      }
+      for (const z of [-.64,.04,.64]) box(S,.76,.065,.16,x,.30,z,COL.woodL,L_WOOD);
+      beam(S,[.32,.68,1.55],[x,.54,1.40],.027,COL.rope);
+    }),
+    valeFishMarket: prop('湖鱼集市',2.6,(S,rng) => {
+      for (const x of [-1.24,1.24]) for (const z of [-.70,.70]) beam(S,[x,-.05,z],[x,z<0?2.10:1.82,z],.074);
+      // Alternating sailcloth strips and a scalloped valance instead of a house roof.
+      for (let i=0;i<7;i++) {
+        const x=(i-3)*.42, col=i%2?lime:copper;
+        box(S,.423,.07,1.83,x,1.98,0,col,L_CLOTH,[.20,0,0]);
+        box(S,.418,.18,.055,x,1.72,.88,col,L_CLOTH);
+      }
+      box(S,2.68,.78,.79,0,.39,.23,COL.wood,L_WOOD); box(S,2.84,.13,.93,0,.83,.23,COL.woodL,L_WOOD);
+      for (const x of [-.83,-.22,.42]) {
+        S.ico(.24,x,.99,.23,COL.steel,{d:0,sc:[1,.34,.55]}); S.cone(.12,.21,x+.26,.99,.23,copper,{n:3,r:[0,0,HPI]});
+      }
+      PROP.barrel(S,1.57,0,-.38,1.05,rng);
+    }),
+    valeWall: prop('谷口城墙 · 直段',2.2,S => {
+      // Four units along X, including coping. Put straight modules 4 units apart.
+      box(S,4,1.8,.74,0,.78,0,COL.stone,L_MASON); box(S,4,.19,.90,0,1.72,0,COL.stoneL,L_MASON);
+      for (const x of [-1.5,-.5,.5,1.5]) box(S,.55,.42,.78,x,1.99,0,COL.stoneL,L_MASON);
+      for (const x of [-1,1]) box(S,.29,1.64,.94,x,.76,0,COL.stoneD,L_MASON);
+    }),
+    valeCornerTower: prop('谷口城墙 · 角楼',1.5,S => {
+      battlement(S,0,0,2.84);
+      box(S,.62,.88,.08,0,.45,.86,COL.woodD,L_WOOD);
+    }),
+    valeGate: prop('谷口双塔关门',3.5,(S,rng) => {
+      for (const x of [-2.34,2.34]) battlement(S,x,0,3.02);
+      arch(S,1.50,1.31,1.12);
+      box(S,3.18,.19,1.31,0,3.15,0,COL.stoneD,L_MASON);
+      for (const x of [-1.15,-.58,0,.58,1.15]) box(S,.31,.33,.42,x,3.37,.43,COL.stoneL,L_MASON);
+      pennant(S,-2.34,0,3.05,1.66,rng);
+    }),
+    valeHerbGarden: prop('花廊药圃',2.9,S => {
+      box(S,3.5,.18,2.95,0,.03,0,COL.stone,L_MASON);
+      for (const x of [-1.08,1.08]) {
+        box(S,1.03,.28,2.48,x,.22,0,COL.stoneL,L_MASON); box(S,.85,.10,2.29,x,.37,0,COL.earthD,L_DIRT);
+        for (let i=0;i<5;i++) {
+          const z=(i-2)*.43; S.ico(.31,x,.54,z,COL.leafL,{d:0,sc:[1.19,.88,1]});
+          for (const side of [-1,1]) S.ico(.11,x+side*.17,.72,z+side*.07,i%2?honey:C(0xb581b4),{d:0});
+        }
+      }
+      for (const x of [-.64,.64]) for (const z of [.37,1.32]) beam(S,[x,.08,z],[x,1.59,z],.069);
+      for (const z of [.36,.70,1.03,1.33]) box(S,1.76,.12,.13,0,1.60,z,COL.woodL,L_WOOD);
+      for (let i=0;i<5;i++) S.ico(.24,-.68+i*.30,1.69,1.26-i*.16,COL.leaf,{d:0,sc:[1.35,.78,1]});
+    }),
+    valeFerryman: prop('守湖人提灯像',1.45,S => {
+      S.cyl(1.06,.20,0,.07,0,COL.stoneD,{n:8,l:L_MASON}); S.cyl(.77,.58,0,.44,0,lime,{n:8,l:L_MASON,rt:.84});
+      box(S,.37,.22,.06,0,.44,.65,COL.brass,L_METAL);
+      const patina=copper;
+      S.cyl(.44,1.16,0,1.29,0,patina,{n:7,rt:.59,l:L_METAL});
+      S.ico(.31,0,1.92,0,patina,{d:1,sc:[1.18,.85,.76]}); S.ico(.23,0,2.32,.04,patina,{d:1,sc:[.89,1.18,.91]});
+      S.cone(.32,.32,0,2.53,-.02,patina,{n:7,l:L_METAL});
+      S.seg([-.24,1.98,0],[-.57,2.22,.22],.14,.085,patina); S.seg([.24,1.98,0],[.53,1.68,.13],.14,.083,patina);
+      beam(S,[.35,.78,.14],[.77,2.51,.14],.050,COL.bronze); box(S,.19,.52,.08,.39,.98,.14,patina,L_METAL,[0,0,-.24]);
+      beam(S,[-.57,2.22,.22],[-.57,2.05,.22],.031,COL.iron);
+      S.box(.21,.28,.21,-.57,1.91,.22,honey,{emis:.46});
+      for (const y of [1.75,2.06]) box(S,.29,.07,.29,-.57,y,.22,COL.bronze,L_METAL);
+    }),
+    valeTrailPost: prop('巡路小哨棚',2.8,(S,rng) => {
+      for (const x of [-.97,.97]) for (const z of [-.69,.69]) beam(S,[x,-.10,z],[x,z<0?1.14:1.72,z],.09);
+      box(S,2.38,.14,1.84,0,1.44,0,COL.thatch,L_THATCH,[-.39,0,0]);
+      box(S,2.0,.96,.10,0,.49,-.69,COL.wood,L_WOOD);
+      box(S,1.30,.17,.42,-.18,.43,-.21,COL.woodL,L_WOOD);
+      for (const x of [-.69,.35]) box(S,.16,.44,.36,x,.20,-.21,COL.woodD,L_WOOD);
+      PROP.crate(S,-1.27,0,.67,.53,rng); pennant(S,1.32,.60,0,2.35,rng);
+    }),
+    valeGarrison: prop('山道屯兵堡',5.2,(S,rng) => {
+      box(S,6.7,.24,4.96,0,.01,0,COL.roadD,L_COBBLE);
+      lodge(S,-.80,-.88,3.46,1.92,1.45,COL.slate);
+      battlement(S,2.15,-1.13,2.91); pennant(S,2.15,-1.13,2.98,1.48,rng);
+      for (const side of [-1,1]) {
+        box(S,.42,1.18,4.65,side*3.04,.65,0,COL.stone,L_MASON);
+        box(S,1.92,1.18,.42,side*2.29,.65,2.12,COL.stone,L_MASON);
+        for (const z of [-1.7,-.85,0,.85,1.7]) box(S,.48,.33,.48,side*3.04,1.37,z,COL.stoneL,L_MASON);
+        for (const x of [1.65,2.54]) box(S,.51,.33,.48,side*x,1.37,2.12,COL.stoneL,L_MASON);
+      }
+      box(S,5.95,1.18,.42,0,.65,-2.14,COL.stone,L_MASON);
+      PROP.crate(S,-2.14,.13,.80,.61,rng); PROP.barrel(S,-1.54,.13,.90,.93,rng);
+    }),
+  });
+}
+
+recordModelOrigins(PROP, "src/content/props/40-lakevale.js");
+// 湖谷远景地标。与普通 props 相同：只往传入的 Soup 写几何，不创灯光、材质或独立更新循环。
+{
+  const landmark = (displayName, placementRadius, build) => Object.assign(build, {displayName, placementRadius});
+  const cream=C(0xd6c6a4), red=C(0xa64a39), verdigris=C(0x507f79), amber=C(0xffbc54);
+  const stone=(S,w,h,d,x,y,z,c=COL.stone)=>S.box(w,h,d,x,y,z,c,{l:L_MASON});
+  const timber=(S,a,b,r,t=r,c=COL.woodD)=>S.seg(a,b,r,t,c,{l:L_WOOD,n:6});
+  function drum(S,r0,r1,lo,hi,x,z,c,n=12,l=L_MASON) {
+    S.cyl(r0,hi-lo,x,(lo+hi)/2,z,c,{n,rt:r1/r0,l});
+  }
+  function hoop(S,x,y,z,r,t,rotation,c) {
+    S.add(gTorus(20,t/r,5),{s:r,p:[x,y,z],r:rotation,c,l:L_METAL,rough:.55});
+  }
+  function roots(S,rng,count,spread,height,col) {
+    for(let i=0;i<count;i++) {
+      const a=(i+rng.range(-.18,.18))*TAU/count, dx=Math.cos(a),dz=Math.sin(a);
+      timber(S,[dx*.18,height*rng.range(.65,1),dz*.18],[dx*.83,.34,dz*.83],.31,.23,col);
+      timber(S,[dx*.83,.34,dz*.83],[dx*spread,-.05,dz*spread],.23,.055,col);
+    }
+  }
+  // One ring of exposed, irregular bedrock at water level; no substitute water plane.
+  function skerry(S,rng) {
+    const n=12, rim=[],foot=[],cap=[];
+    for(let i=0;i<n;i++) {
+      const a=i*TAU/n,k=rng.range(.88,1.08),x=Math.cos(a)*3.2*k,z=Math.sin(a)*2.45*k;
+      foot.push([x*1.09,-.68,z*1.09]); rim.push([x,rng.range(.27,.56),z]); cap.push([x*.75,.94,z*.75]);
+    }
+    for(let i=0;i<n;i++) { const j=(i+1)%n;
+      S.quad(foot[i],rim[i],rim[j],foot[j],COL.basalt,L_ROCK,.95);
+      S.quad(rim[i],cap[i],cap[j],rim[j],i%3?COL.stoneD:COL.stone,L_ROCK,.93);
+      S.tri([0,.94,0],cap[j],cap[i],i%4?COL.moss:COL.stone,L_ROCK,.94);
+    }
+  }
+  // A free-standing voussoir in the XY plane; finished faces on both sides of the ruin.
+  function wedge(S,x,y,z,r,R,a,b,depth,c) {
+    const dz=depth/2, p=(rad,ang,side)=>[x+rad*Math.cos(ang),y+rad*Math.sin(ang),z+side*dz];
+    const face=s=>[p(r,a,s),p(R,a,s),p(R,b,s),p(r,b,s)], f=face(1),k=face(-1);
+    S.quad(...f,c,L_MASON,.91); S.quad(k[3],k[2],k[1],k[0],c,L_MASON,.91);
+    for(let i=0;i<4;i++){const j=(i+1)%4;S.quad(f[j],f[i],k[i],k[j],c,L_MASON,.91);}
+  }
+
+  const lighthouse=landmark('白礁岛引航灯塔',4.4,(S,rng)=>{
+    skerry(S,rng);
+    const z=-.27; drum(S,1.34,1.23,.91,1.38,0,z,COL.stoneD);
+    // Stripes are actual tapered masonry courses; the light is an emissive lens in an open cage.
+    for(const [lo,hi,c] of [[1.35,3.0,cream],[3,3.55,red],[3.55,5.72,cream],[5.72,6.28,red],[6.28,7.23,cream]]) {
+      const radius=y=>1.15-(y-1.35)*.071; drum(S,radius(lo),radius(hi),lo,hi,0,z,c);
+    }
+    stone(S,.54,.95,.12,0,1.82,z+1.13,COL.woodD);
+    for(let k=0;k<3;k++) {const a=k*1.9+.45,y=2.59+1.57*k,r=1.16-(y-1.35)*.071;
+      S.box(.21,.44,.07,Math.sin(a)*r,y,z+Math.cos(a)*r,COL.black,{r:[0,a,0]});}
+    drum(S,.79,1.19,7.20,7.47,0,z,COL.stoneL); drum(S,1.22,1.22,7.46,7.60,0,z,COL.iron,12,L_METAL);
+    for(let i=0;i<8;i++){const a=i*TAU/8,x=Math.sin(a),zz=Math.cos(a);
+      S.cyl(.032,.45,x*1.13,7.81,z+zz*1.13,COL.iron,{n:5,l:L_METAL});
+      S.cyl(.055,1.25,x*.69,8.20,z+zz*.69,verdigris,{n:6,l:L_METAL});}
+    hoop(S,0,8.02,z,1.13,.04,[HPI,0,0],COL.iron);
+    S.ico(.40,0,8.21,z,amber,{d:1,sc:[1,1.22,1],emis:1.05,jit:0});
+    for(const y of [7.96,8.18,8.40]) hoop(S,0,y,z,.40,.027,[HPI,0,0],COL.brass);
+    S.cone(.99,.78,0,9.13,z,verdigris,{n:8,l:L_METAL}); S.cone(.095,.52,0,9.69,z,COL.brass,{n:6,l:L_METAL});
+    for(let i=0;i<5;i++) stone(S,.88,.18,.38,0,.92-i*.145,.99+i*.27,COL.stoneL);
+    for(let i=0;i<7;i++) S.box(1.03,.12,.16,0,.26,2.39+i*.165,COL.woodL,{l:L_WOOD});
+    for(const x of [-.43,.43]) timber(S,[x,-.68,3.30],[x,.55,3.30],.072);
+  });
+  // On a lake the origin is the waterline, not the lakebed; on land it is the usual ground contact.
+  lighthouse.placementSurface='lake';
+
+  registerProps({
+    valeIsleBeacon:lighthouse,
+    valeStarCourt:landmark('黄铜星环观象台',3.2,S=>{
+      drum(S,2.55,2.44,-.15,.39,0,0,COL.stoneD,8); drum(S,2.18,1.78,.38,3.62,0,0,cream,8);
+      for(let i=0;i<8;i++){const a=i*TAU/8,x=Math.sin(a),z=Math.cos(a);
+        S.seg([2.05*x,.26,2.05*z],[1.77*x,3.65,1.77*z],.25,.15,COL.stone,{n:5,l:L_MASON});}
+      drum(S,1.89,2.12,3.55,3.87,0,0,COL.stoneL,8);
+      for(let i=0;i<8;i++){const a=(i+.5)*TAU/8,x=1.46*Math.sin(a),z=1.46*Math.cos(a);
+        drum(S,.17,.14,3.84,5.32,x,z,cream,8); drum(S,.23,.24,5.20,5.4,x,z,COL.stoneL,8);}
+      drum(S,2.05,1.77,5.36,5.68,0,0,verdigris,8,L_METAL); drum(S,.55,.35,5.65,6.39,0,0,COL.brass,8,L_METAL);
+      const y=7.67; for(const [r,t,rot,c] of [[1.62,.098,[.15,.38,.23],COL.gold],[1.46,.088,[.28,1.87,.16],COL.brass],[1.69,.068,[1.03,.32,.06],verdigris]]) hoop(S,0,y,0,r,t,rot,c);
+      S.seg([-.54,y-1.52,0],[.54,y+1.52,0],.059,.059,COL.brass,{l:L_METAL}); S.ico(.46,0,y,0,COL.gold,{d:1,l:L_METAL});
+      S.ico(.19,.57,y+1.57,0,amber,{d:1,emis:.30});
+    }),
+    valeCraneLoft:landmark('云梁吊运栈楼',3.9,S=>{
+      // Stone feet, open cross-braced trestle, enclosed granary and a projecting hoist.
+      for(const x of [-1.50,1.50])for(const z of [-1.03,1.03]){
+        stone(S,.83,.83,.83,x,.32,z); timber(S,[x,.69,z],[x,5.77,z],.21,.17);}
+      for(const side of [-1,1]){
+        timber(S,[-1.5,.82,side*1.03],[1.5,3.90,side*1.03],.13);timber(S,[1.5,.82,side*1.03],[-1.5,3.90,side*1.03],.13);
+        timber(S,[side*1.5,.87,-1.03],[side*1.5,3.90,1.03],.13);}
+      S.box(3.91,.23,3.08,0,3.97,0,COL.woodD,{l:L_WOOD}); stone(S,3.12,1.86,2.19,0,4.99,0,cream);
+      for(const s of [-1,1]){for(const x of [-1.46,0,1.46])S.box(.14,1.9,.14,x,5.0,s*1.10,COL.woodD,{l:L_WOOD});
+        S.box(3.21,.14,.15,0,5.59,s*1.10,COL.wood,{l:L_WOOD});}
+      for(const s of [-1,1]){
+        S.box(3.99,.17,1.87,0,6.30,s*.72,red,{l:L_SLATE,r:[s*.60,0,0]});
+        const x=s*1.57; S.tri([x,5.90,-s*1.21],[x,6.81,0],[x,5.90,s*1.21],COL.wood,L_WOOD,.94);}
+      S.box(4.06,.22,.18,0,6.83,0,COL.woodD,{l:L_WOOD});
+      timber(S,[1.27,3.99,.67],[1.27,7.48,.67],.14);timber(S,[1.27,7.34,.67],[1.27,8.10,2.98],.14,.10);
+      timber(S,[1.27,6.19,.67],[1.27,7.98,2.63],.085); S.cyl(.22,.19,1.27,8.05,2.91,COL.iron,{n:10,r:[0,0,HPI],l:L_METAL});
+      S.seg([1.27,8.03,2.95],[1.27,4.91,2.95],.039,.039,COL.rope);S.ico(.46,1.27,4.55,2.95,COL.thatch,{d:1,sc:[.85,1.07,.83]});
+    }),
+    valeWindPine:landmark('崖顶卧云松',5.3,(S,rng)=>{
+      const bark=mulC(COL.bark,1.32), leaf=mixC(COL.leaf,C(0x42756d),.57);
+      roots(S,rng,7,1.95,1.65,bark);
+      const spine=[[0,-.1,0],[-.65,2.72,.18],[-.28,4.73,-.11],[1.0,6.25,.04],[1.56,7.53,-.21],[2.06,8.18,-.34]];
+      for(let i=1;i<spine.length;i++)timber(S,spine[i-1],spine[i],.70-i*.10,.60-i*.10,bark);
+      // Stepped, windswept pads with visible gaps instead of scaling up the forest pine.
+      for(const [idx,x,y,z,r] of [[2,-2.45,4.71,.60,1.54],[2,1.48,5.28,1.43,1.52],[3,-.82,6.22,-1.58,1.65],[3,2.69,6.65,.83,1.64],[4,.04,7.54,.64,1.33],[5,2.16,8.23,-.37,1.49]]){
+        const a=spine[idx],k=[(a[0]+x)*.5,y-.42,(a[2]+z)*.5]; timber(S,a,k,.185,.126,bark);timber(S,k,[x,y,z],.13,.061,bark);
+        for(let i=0;i<3;i++){const t=i*TAU/3+rng.range(-.15,.15);
+          S.ico(r*.79,x+r*.43*Math.cos(t),y+.17+i*.06,z+r*.37*Math.sin(t),mulC(leaf,.85+i*.13),{d:1,sc:[1.08,.34,.86],sway:.32});}}
+    }),
+    valeAmberGinkgo:landmark('金扇古银杏',4.6,(S,rng)=>{
+      const bark=mixC(COL.bark,COL.woodL,.48),gold=C(0xe5ac44),shade=C(0xb17429);
+      roots(S,rng,8,2.18,2.04,bark);timber(S,[0,-.18,0],[-.16,4.24,.14],.82,.55,bark);timber(S,[-.16,4.2,.14],[.26,8.61,-.32],.53,.18,bark);
+      for(let i=0;i<10;i++){
+        const a=i*2.4+rng.range(-.16,.16), u=i/9, reach=2.52-1.27*u,x=Math.cos(a)*reach,z=Math.sin(a)*reach,y=5.25+4.05*u;
+        const fork=[x*.56,y-.86,z*.56];timber(S,[0,2.70+4.71*u,0],fork,.32-.15*u,.16,bark);timber(S,fork,[x,y,z],.17,.08,bark);
+        S.ico(1.26-.31*u,x,y+.29,z,mixC(shade,gold,rng.range(.24,.67)),{d:1,sc:[1.16,.83,1.09],sway:.25});
+        S.ico(1.02-.24*u,x+.17,y+.85,z+.11,mulC(gold,rng.range(.89,1.14)),{d:1,sc:[1.20,.74,1.11],sway:.42});}
+      S.ico(1.23,.10,9.74,-.24,gold,{d:1,sc:[1.14,1.08,1.03],sway:.44});
+    }),
+    valeAqueduct:landmark('断流高架引水渠',4.8,(S,rng)=>{
+      const x=-1.28,y=3.48,r=1.52,R=1.93;
+      for(const cx of [x-1.73,x+1.73]){
+        stone(S,1.17,.49,1.56,cx,.14,0,COL.stoneD); stone(S,.83,3.06,1.23,cx,1.89,0);stone(S,1.05,.24,1.46,cx,3.43,0,COL.stoneL);}
+      for(let i=0;i<11;i++){
+        const a=i*PI/11,b=(i+1)*PI/11,c=i%3?COL.stoneL:cream;
+        wedge(S,x,y,0,r,R,a,b,1.24,c);
+        // The outer ring supports the trough; fill to its underside without closing the arch.
+        const l=x+R*Math.cos(b),h=x+R*Math.cos(a),top=y+R,bt=y+R*Math.min(Math.sin(a),Math.sin(b));
+        stone(S,h-l+.01,top-bt,(1.24-.14),(l+h)/2,(top+bt)/2,0,COL.stone);
+        if(i>=7)wedge(S,x+3.46,y,0,r,R,a,b,1.24,c);
+      }
+      stone(S,4.06,.21,1.47,x,5.47,0,COL.stoneD);
+      for(const s of [-1,1]){stone(S,3.96,.57,.24,x,5.82,s*.60);stone(S,4.03,.14,.31,x,6.12,s*.60,COL.stoneL);}
+      for(let i=0;i<6;i++)S.rock(.25+i*.045,.8+i*.43,.10,rng.range(-.83,.55),COL.stoneD,{d:0});
+    }),
+    valeRoseRuin:landmark('月窗修院遗址',3.75,(S,rng)=>{
+      const y=5.48;
+      for(const [x,h] of [[-1.91,7.14],[1.91,5.55]]){
+        stone(S,1.10,h,1.01,x,h*.5-.09,0);stone(S,1.36,.41,1.36,x,.18,0,COL.stoneD);
+        for(let k=1;k<h/1.65;k++)stone(S,1.17,.15,1.13,x,k*1.65,0,COL.stoneL);
+        stone(S,.78,.48,.86,x+.10,h+.10,-.03);}
+      // Open oculus with stone tracery; missing roof and unequal side returns make it a ruin from behind too.
+      for(let i=0;i<16;i++)wedge(S,0,y,0,1.39,1.72,i*TAU/16,(i+1)*TAU/16,.64,i%3?COL.stoneL:cream);
+      for(let i=0;i<8;i++){const a=i*TAU/8;S.seg([.30*Math.cos(a),y+.30*Math.sin(a),0],[1.41*Math.cos(a),y+1.41*Math.sin(a),0],.071,.10,cream,{n:6,l:L_MASON});}
+      for(let i=0;i<8;i++)wedge(S,0,y,0,.23,.36,i*TAU/8,(i+1)*TAU/8,.27,cream);
+      for(let i=0;i<9;i++)wedge(S,0,2.0,0,1.25,1.60,i*PI/9,(i+1)*PI/9,.77,COL.stone);
+      stone(S,3.48,.31,.82,0,3.79,0,COL.stoneL);
+      for(const [z,h] of [[-.72,4.38],[-1.42,2.92],[-2.09,1.35]])stone(S,.73,h,.78,-1.91,h/2,z);
+      S.cone(.67,1.38,-1.91,8.06,0,COL.slate,{n:4,l:L_SLATE,r:[0,PI/4,0]});
+      for(let i=0;i<5;i++)S.rock(.26+i*.038,.25+i*.38,.12,rng.range(-1.75,-.6),COL.stone,{d:0});
+    }),
+  });
+}
+
+recordModelOrigins(PROP, "src/content/props/41-lakevale-landmarks.js");
 registerBiome({
   key: 'forest', name: 'Verdant Wilds',
   i18n: { zh: '幽林边陲', en: 'Verdant Wilds' },

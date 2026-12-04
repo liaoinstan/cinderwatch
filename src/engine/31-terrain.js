@@ -290,6 +290,11 @@ function* boardSteps(seed, index, customDef) {
     }
   }
   const sn = SP.length, swl = new Float32Array(sn);
+  // Optional open estuary: only the final approach to the lake, not another stretch skirting its shore.
+  let mouthStart = sn;
+  if (customDef?.openStreamMouth && hasSea && seaSdfAt(...SP[sn - 1]) < 0) {
+    while (mouthStart > 0 && seaSdfAt(...SP[mouthStart - 1]) < seaShore + 1) mouthStart--;
+  }
 
   const ridgeCfg = outCfg.ridge || null;
   const hBase = (x, z) => {
@@ -490,6 +495,11 @@ function* boardSteps(seed, index, customDef) {
         const deepT = smooth(0, -5.8, sdSea);
         const bedRip = (fbm(x * .18 + 4, z * .18 - 3, sd + 91, 2) - .5) * .22;
         seaY = seaLevel + .03 - seaDepth * deepT + bedRip * deepT;
+      }
+      // The raised beach lip would otherwise cover the last strip of river water. Keep dry banks and roads intact.
+      if (mouthStart < sn && ds < 2.2 && sdSea > -3) {
+        const u = idxAt(iStr, x, z);
+        if (u >= mouthStart) seaY = lerp(seaY, Math.min(seaY, swl[u] - .34), smooth(2.2, .65, ds));
       }
       yOut = lerp(dfAt(yRoad, x, z), seaY, roadKeep);
       c *= smooth(1.0, seaShore, sdSea);
@@ -772,7 +782,9 @@ function* boardSteps(seed, index, customDef) {
     const seaDone = new Uint8Array(NM * NM);
     const shoreVal = (x, z) => {
       const sd2 = seaSdfAt(x, z);
-      return clamp(1 + sd2 / 2.2, 0, 1) * smooth(.65, -.05, sd2);
+      let foam = clamp(1 + sd2 / 2.2, 0, 1) * smooth(.65, -.05, sd2);
+      if (foam && mouthStart < sn && idxAt(iStr, x, z) >= mouthStart) foam *= smooth(.65, 2.2, dfAt(dStr, x, z));
+      return foam;
     };
     const emitWaterQuad = (x0, z0, step) => {
       const S = chunkAt(x0 + step * .5, z0 + step * .5).water;

@@ -12,7 +12,7 @@
 
 ## 战役跳关检查
 
-从仓库根目录运行 `python -B tools/benchmark/run.py --campaign-check`：真实点击暂停和获胜按钮，验证首图 → 沙原内陆湖 → 随机图，检查环湖道路、塔位与石桥。可加 `--screenshot <文件.png>` 保存第二关开场。
+从仓库根目录运行 `python -B tools/benchmark/run.py --campaign-check`：真实点击暂停和获胜按钮，验证首图 → 沙原内陆湖 → 白礁湖山谷 → 随机图，检查道路、塔位与石桥，以及第三关的入谷通道和湖面占比。可加 `--screenshot <文件.png>` 保存第二关开场。
 
 ## 当前地形分块：固定世界坐标
 

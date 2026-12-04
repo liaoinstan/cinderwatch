@@ -214,8 +214,14 @@ function* scatterProps(B) {
       else if (it.kind === 'banner') { PROP.banner(_T, rng, it.blue ? COL.clothB : COL.clothR); rad = .4; }
       else if (it.kind === 'signpost') { PROP.signpost(_T, rng); rad = .4; }
       else if (it.kind === 'cairn') { PROP.cairn(_T, rng); rad = .6; }
-      else if (PROP[it.kind]) { PROP[it.kind](_T, rng); }
-      if (_T.verts) { B.put(_T, x, z, { ry, s }); placed.push([x, z, rad]); }
+      else if (PROP[it.kind]) {
+        const build = PROP[it.kind]; build(_T, rng);
+        if (build.placementRadius != null) rad = it.r ?? build.placementRadius * Math.abs(s ?? 1);
+      }
+      if (_T.verts) {
+        const atLake = PROP[it.kind]?.placementSurface === 'lake' && B.hasSea && B.seaSdfAt(x, z) < 0;
+        B.put(_T, x, z, { ry, s, y: atLake ? B.seaLevel : undefined }); placed.push([x, z, rad]);
+      }
     }
   } else {
     yield '遗迹'; drop(T => PROP.towerRuin(T, rng), 2.9, { far: 3.6 });
