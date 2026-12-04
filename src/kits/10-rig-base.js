@@ -14,6 +14,7 @@ class PartBatch {
     const S = new Soup(); build(S); this.geo = S.build();
     this.cap = cap; this.n = 0; this.shadow = o.shadow !== false;
     this.rad = o.rad || .1;
+    this.scene = R.scene; // All overflow chunks belong to the same scene as the first.
     this.chunks = [];
     this.addChunk();
     this.mesh = this.chunks[0].mesh;
@@ -27,7 +28,7 @@ class PartBatch {
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     const fl = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); fl.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aFlash', fl);
     m.frustumCulled = false; m.castShadow = first ? this.shadow : this.mesh.castShadow; m.receiveShadow = true; m.count = 0;
-    R.scene.add(m);
+    this.scene.add(m);
     const ch = { mesh: m, flash: fl };
     this.chunks.push(ch);
     return ch;
@@ -285,7 +286,7 @@ function shatter(rigFn, e, impulse, o = {}) {
   RIG_CAPTURE = (batch, mat, tint) => { addDebris(batch, mat, tint, ix + rr(-spread, spread), iy + rr(.4, 2.2) * (o.up || 1), iz + rr(-spread, spread), rr(3, 11), rr(3.2, 5.5) * (o.life || 1), { hold: o.hold ? rr(0, o.hold) : 0 }); };
   try { rigFn(e); } finally { RIG_CAPTURE = null; }
 }
-function updateDebris(dt, groundAt, onCoin) {
+function updateDebris(dt, groundAt, onCoin, visible = inView) {
   for (let i = DEB.length - 1; i >= 0; i--) {
     const d = DEB[i]; d.life -= dt;
     if (d.life <= 0) { swapRemove(DEB, i); continue; }
@@ -302,7 +303,7 @@ function updateDebris(dt, groundAt, onCoin) {
       }
     } else if (d.life < .9 && !d.coin) { d.p.y -= dt * .22; }
     if (d.coin && d.max - d.life > d.coin) { onCoin(d); swapRemove(DEB, i); continue; }
-    if (!inView(d.p.x, d.p.y, d.p.z, 1.8)) continue;
+    if (!visible(d.p.x, d.p.y, d.p.z, 1.8)) continue;
     let sc = 1; if (!d.coin && d.life < .5) sc = Math.max(.01, d.life / .5);
     _dm.compose(d.p, d.q, _ds.copy(d.s).multiplyScalar(sc));
     d.batch.put(_dm, d.flash, d.tint);

@@ -9,27 +9,7 @@
 // - boot()                     : 按序初始化渲染器 -> 材质 -> 灯光 -> 特效 -> 骨骼库 (initKits) -> 首关战场 -> 暴露 window.__cw。
 // ============================================================================
 
-const CAM = { yaw: PI / 4, elev: 38 * PI / 180, dist: 90, x: 0, y: 0, z: 0, zoom: 1, fx: 0, fz: 0, sx: 0, sz: 0, man: false, mx: 0, mz: 0, mzoom: 1, base: 27, aspect: 1.6, za: null };
-const _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cd = new THREE.Vector3(), _ct = new THREE.Vector3();
-function applyCamera() {
-  const cam = R.cam, e = CAM.elev, sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
-  _cd.set(Math.cos(e) * sy, Math.sin(e), Math.cos(e) * cy); _cr.set(cy, 0, -sy); _cu.set(-Math.sin(e) * sy, Math.cos(e), -Math.sin(e) * cy);
-  const aspect = R.dw / R.dh, base = Math.max(R.viewH, lerp(R.fitTall, R.fitW, smooth(.62, 1.15, aspect)) / aspect), vh = base / CAM.zoom;
-  CAM.base = base; CAM.aspect = aspect;
-  R.px = vh / R.ih; R.viewW = vh * aspect; R.dofScale = base / R.viewH / CAM.zoom;
-  _ct.set(CAM.x, CAM.y, CAM.z).addScaledVector(_cr, FX.shakeX).addScaledVector(_cu, FX.shakeY - R.shiftY + (R.hudTop || 0) / R.dh * vh * .5);
-  const u = _ct.dot(_cr), v = _ct.dot(_cu), us = Math.round(u / R.px) * R.px, vs = Math.round(v / R.px) * R.px;
-  R.sub.set((u - us) / R.px, (v - vs) / R.px);
-  R.ditherOfs.set(((Math.round(us / R.px) % 8) + 8) % 8, ((Math.round(vs / R.px) % 8) + 8) % 8);
-  _ct.addScaledVector(_cr, us - u).addScaledVector(_cu, vs - v);
-  cam.left = -vh * aspect / 2; cam.right = vh * aspect / 2; cam.top = vh / 2; cam.bottom = -vh / 2; cam.near = 1; cam.far = 280;
-  cam.position.copy(_ct).addScaledVector(_cd, CAM.dist); cam.up.set(0, 1, 0); cam.lookAt(_ct);
-  cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-  R.focusZ = CAM.dist;
-  const curBH = G.B && G.B.bh ? G.B.bh : BH;
-  R.dofD = (curBH * sy * 1.4142 - _ct.x) * _cd.x - _ct.y * _cd.y + (curBH * cy * 1.4142 - _ct.z) * _cd.z;
-  if (typeof WX !== 'undefined' && WX.u && WX.u.uCam) WX.u.uCam.value.set(CAM.x, CAM.z, Math.max(48, (R.viewW || 40) * 1.25));
-}
+function applyCamera() { projectBoardCamera(G.B); }
 function updateCamera(dt) {
   const B = G.B, curBH = B && B.bh ? B.bh : 18; let wx = 0, wz = 0, ws = 7, boss = false;
   if (G.phase === 'play' || G.phase === 'defeat') {
@@ -122,23 +102,6 @@ function camZoomTo(z, px, py, rate) { CAM.za = { to: clamp(z, camZoomMin(), 3), 
 function camZoomNow() { return CAM.za ? CAM.za.to : CAM.man ? CAM.mzoom : CAM.zoom; }
 function camZoomBy(f) { camZoomTo(camZoomNow() * f); }
 
-let _vHalfW = 28, _vHalfH = 18, _vCrX = .7071, _vCrZ = -.7071, _vCuX = -.435, _vCuY = .788, _vCuZ = -.435;
-function updateViewBounds() {
-  const e = CAM.elev, sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
-  _vCrX = cy; _vCrZ = -sy;
-  _vCuX = -Math.sin(e) * sy; _vCuY = Math.cos(e); _vCuZ = -Math.sin(e) * cy;
-  const aspect = (R.dw / R.dh) || 1.6, base = CAM.base || 27, vh = base / (CAM.zoom || 1);
-  _vHalfW = vh * aspect * .5;
-  _vHalfH = vh * .5;
-}
-function inView(x, y, z, pad = 2.5) {
-  const dx = x - CAM.x, dy = y - CAM.y, dz = z - CAM.z;
-  const u = dx * _vCrX + dz * _vCrZ;
-  if (u < -_vHalfW - pad || u > _vHalfW + pad) return false;
-  const v = dx * _vCuX + dy * _vCuY + dz * _vCuZ;
-  return v >= -_vHalfH - pad && v <= _vHalfH + pad;
-}
-
 const _sfxLast = {};
 const _GLOBAL_SFX = { horn: 1, hornBoss: 1, roar: 1, bossDie: 1, bossStep: 1, beaconOut: 1, crumble: 1, rise: 1, leak: 1 };
 function sfx(name, x, z, gain = 1, p = 0) {
@@ -155,7 +118,7 @@ function sfx(name, x, z, gain = 1, p = 0) {
   AU.play(name, clamp(u / ((R.viewW || 40) * .5), -1, 1) * .75, gain * att * (.72 + .28 * CAM.zoom), p);
 }
 
-const _mm = new THREE.Matrix4(), _mq = new THREE.Quaternion(), _mv = new THREE.Vector3(), _ms = new THREE.Vector3(1, 1, 1), _torch = [];
+const _torch = [];
 function step(rdt) {
   G.slowmo = Math.max(0, G.slowmo - rdt);
   const dt = rdt * (G.slowmo > 0 ? lerp(1, .32, sat(G.slowmo / .35)) : 1);
@@ -185,12 +148,7 @@ function step(rdt) {
     R.drawnMons = drawnMons;
     if (G.phase === 'play') {
       const k0 = (G.gold >= 70 ? 1 : .5) * (UI.manual ? 1.25 : 1);
-      for (let i = 0; i < B.pads.length; i++) {
-        const p = B.pads[i]; if (p.tower) continue;
-        _mm.compose(_mv.set(p.x, p.y, p.z), _mq.setFromAxisAngle(_upv, p.face + Math.sin(G.t * 1.3 + i * 2.1) * .3), _ms); KIT.marker.put(_mm, 0, null);
-        const w = .5 + .5 * Math.sin(G.t * 2.1 + i * 1.7), sz = 3.7 + .25 * w, a = (.55 + .45 * w) * k0;
-        FX.add.push(p.x, p.y + .07, p.z, sz, sz, 0, 0, 2.6, 1.6, .55, a, 4, 0, .52, 1);
-      }
+      drawPadMarkers(B, G.t, k0);
     }
   }
   updateDebris(dt, FX.groundAt, d => { UI.coinFrom(d.p.x, d.p.y, d.p.z, d.value || 0); fxTimed(5, d.p.x, d.p.y, d.p.z, .5, .5, 2.4, 1.8, .6, .8, .12); });
@@ -256,13 +214,8 @@ function frame(now) {
 async function boot() {
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !HASH.noscale) R.quality = .85;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) FX.shakeK = .25;
-  initRenderer(); initMaterials(); resizeRenderer(); initLights(); initFX(); initWeather(); initKits();
-  KIT.marker = new PartBatch(S => {
-    const gold = mulC(COL.gold, .85), amber = C(0xc9682a);
-    S.box(.08, 1.15, .08, 0, .57, 0, COL.woodD, { l: L_WOOD, r: [0, 0, .05] }); S.cone(.07, .14, .03, 1.2, 0, COL.brass, { n: 4, l: L_METAL, emis: .05 });
-    for (const [order, nz] of [[[0, 1, 2, 0, 2, 3], 1], [[0, 3, 2, 0, 2, 1], -1]]) { const q = [[.06, 1.1, 0], [.06, .68, 0], [.44, .78, 0], [.62, .89, 0]], cols = [gold, amber, amber, gold]; for (const k of order) S.v(q[k][0], q[k][1], q[k][2], 0, 0, nz, cols[k][0], cols[k][1], cols[k][2], q[k][0] * .5, q[k][1] * .5, L_CLOTH, .9, 0, .05); }
-    S.rock(.12, -.2, .04, .15, C(0x767b88), {}); S.rock(.09, .22, .03, -.12, C(0x4c505c), {});
-  }, 14, { rad: .1 });
+  initBoardRenderer(); initKits();
+  initPadMarker();
   G.boardSeed = HASH.seed ? +HASH.seed : 1 + Math.floor(Math.random() * 9000);
   G.boardIndex = +(HASH.board || 0); G.level = +(HASH.level || 0);
   { const bi = HASH.biome === undefined ? -1 : BIOMES.findIndex(b => b.key === HASH.biome || b.name.toLowerCase() === String(HASH.biome).toLowerCase()); BIOME.start = (bi >= 0 ? bi : HASH.biome !== undefined && isFinite(+HASH.biome) ? +HASH.biome : HASH.seed ? 0 : Math.floor(Math.random() * BIOMES.length)) - G.boardIndex; }

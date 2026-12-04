@@ -21,9 +21,13 @@ function setBoardScale(bh = 18, chunk = 6) {
   NCH = Math.max(4, Math.round(2 * bh / CHUNK));
   BH = CHUNK * NCH / 2;
 }
-function registerMap(def) {
+function stageMapDefinition(def) {
   const mapDef = def && def.map ? Object.assign({ id: def.id, name: def.name, story: def.story }, def.map) : def;
   if (def && def.story && !mapDef.story) mapDef.story = def.story;
+  return mapDef;
+}
+function registerMap(def) {
+  const mapDef = stageMapDefinition(def);
   CUSTOM_MAPS.push(mapDef);
   if (mapDef && mapDef.id) CUSTOM_MAP_BY_ID[mapDef.id] = mapDef;
   return mapDef;

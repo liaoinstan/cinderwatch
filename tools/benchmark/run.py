@@ -12,8 +12,8 @@ import time
 from urllib.request import urlopen
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-import build
+sys.path.insert(0, str(HERE.parents[1]))
+from src import build
 
 
 def page(path):
@@ -104,25 +104,37 @@ def campaign_check(c, html, screenshot):
     return lake
 
 
-def run(args, output, html):
+@contextmanager
+def chromium_page(temp):
     import websocket
     chrome = os.environ.get('CHROME') or shutil.which('google-chrome') or shutil.which('chromium') or 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+    flags = ['--headless=new','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
+             '--user-data-dir='+temp,'--no-first-run','--no-default-browser-check','--mute-audio','about:blank']
+    proc = subprocess.Popen([chrome, *flags], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    ws = None
+    try:
+        for _ in range(150):
+            if proc.poll() is not None: raise RuntimeError('Browser exited: '+str(proc.returncode))
+            try:
+                port = (Path(temp)/'DevToolsActivePort').read_text().splitlines()[0]
+                targets = json.load(urlopen('http://127.0.0.1:'+port+'/json/list', timeout=1))
+                url = next(t['webSocketDebuggerUrl'] for t in targets if t['type']=='page'); break
+            except (OSError, IndexError, StopIteration): time.sleep(.1)
+        else: raise RuntimeError('Browser startup timed out')
+        ws = websocket.create_connection(url, timeout=240, suppress_origin=True)
+        yield CDP(ws)
+    finally:
+        if ws:
+            try: ws.send(json.dumps({'id':999999,'method':'Browser.close'}));ws.close(timeout=1)
+            except Exception: pass
+        try: proc.wait(timeout=12)
+        except subprocess.TimeoutExpired: proc.terminate();proc.wait(timeout=10)
+
+
+def run(args, output, html):
     with browser_profile() as temp:
-        flags = ['--headless=new','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
-                 '--user-data-dir='+temp,'--no-first-run','--no-default-browser-check','--mute-audio','about:blank']
-        proc = subprocess.Popen([chrome, *flags], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        ws = None
-        try:
-            for _ in range(150):
-                if proc.poll() is not None: raise RuntimeError('Browser exited: '+str(proc.returncode))
-                try:
-                    port = (Path(temp)/'DevToolsActivePort').read_text().splitlines()[0]
-                    targets = json.load(urlopen('http://127.0.0.1:'+port+'/json/list', timeout=1))
-                    url = next(t['webSocketDebuggerUrl'] for t in targets if t['type']=='page'); break
-                except (OSError, IndexError, StopIteration): time.sleep(.1)
-            else: raise RuntimeError('Browser startup timed out')
-            ws = websocket.create_connection(url, timeout=240, suppress_origin=True)
-            c = CDP(ws); output['browser'] = c.call('Browser.getVersion')['product']
+        with chromium_page(temp) as c:
+            output['browser'] = c.call('Browser.getVersion')['product']
             c.call('Emulation.setDeviceMetricsOverride', width=1280,height=720,deviceScaleFactor=1,mobile=False)
             if args.campaign_check:
                 lake=campaign_check(c,html,args.screenshot)
@@ -292,12 +304,6 @@ def run(args, output, html):
                     for mode,speed in [('local',1),('overview',1),('spread',1),('dense',1),('dense',3)]:
                         r=c.evaluate('baseline.run(%s,%d,%d,%d)'%(json.dumps(mode),speed,args.frames,args.warmup)); row['cases'].append(r)
                         print(mode,speed,'interval',r['interval'],'step',r['step'],'triangles',r['triangles']['p50'],flush=True);save(args,output)
-        finally:
-            if ws:
-                try: ws.send(json.dumps({'id':999999,'method':'Browser.close'}));ws.close(timeout=1)
-                except Exception: pass
-            try: proc.wait(timeout=12)
-            except subprocess.TimeoutExpired: proc.terminate();proc.wait(timeout=10)
 
 
 def save(args,data):

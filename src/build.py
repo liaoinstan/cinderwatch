@@ -57,19 +57,32 @@ def game(extra_sources=()):
     ordered.extend(extra_sources)  # Optional fixtures for a separate benchmark build.
     if os.path.exists(boot_file):
         ordered.append(boot_file)
-    parts = [open(p, encoding='utf-8').read() for p in ordered]
+    return bundle(ordered)
+
+
+def bundle(sources, after_source=None):
+    parts = []
+    for p in sources:
+        with open(p, encoding='utf-8') as f:
+            parts.append(f.read())
+        if after_source:
+            parts.append(after_source(p))
     code = "(function(){\n'use strict';\n" + '\n'.join(parts) + '\n})();'
     assert '</script' not in code
     return code
 
 
-def main():
-    shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read()
-    html = (
+def single_page(shell, script):
+    return (
         shell.replace('/*__FONT__*/', font_css())
         .replace('/*__THREE__*/', three_classic())
-        .replace('/*__GAME__*/', game())
+        .replace('/*__GAME__*/', script)
     )
+
+
+def main():
+    shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read()
+    html = single_page(shell, game())
     outs = [os.path.join(ROOT, 'index.html')] + [a for a in sys.argv[1:] if not a.startswith('--')]
     for out in outs:
         with open(out, 'w', encoding='utf-8') as f:

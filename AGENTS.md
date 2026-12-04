@@ -4,20 +4,23 @@
 
 ## 当前契约：构建与启动
 
-- 不手改 `index.html` 和 `tools/benchmark/play.html`。两者都是随仓库交付的生成物：前者给玩家，后者供测试人员直接双击。修改源文件，提交前从仓库根目录按影响范围重建：
+- **`tools/` 是可选开发工具目录。** 删除其中任意文件，甚至整个目录，都不得影响正式游戏从源码打包、启动或游玩。正式游戏必需的代码（含打包入口 `src/build.py`）放在 `src/`；构建或运行必需的资源也不能放在 `tools/`。依赖只能从工具指向游戏，不能反过来。删除工具可以影响预览、压测及其自身的验证。
+- 不手改根目录 `index.html`、`tools/benchmark/play.html`、`tools/map-preview/index.html`。它们是独立交付的单文件页面；从仓库根目录按实际输入重建，不必先打包正式游戏才能构建工具。
 
   | 改了什么 | 重建什么 |
   | --- | --- |
-  | 两页共用的输入（`src/`、内嵌字体、Three.js 或共享打包逻辑） | 运行下面两条命令 |
-  | 只改压测页的输入（例如 `map.js`、`fixture.js`、`panel.html`） | 只运行第二条 |
+  | 地图或模型预览共用的输入（地形、生态、怪物/塔/道具模型、角色骨架、内嵌字体、Three.js 等） | 所有使用它的页面，通常是下面三条命令 |
+  | 手工关卡 `src/stages/*.js`，或只接入正式战斗的代码 | 正式页和压测页（前两条）；预览器运行时读取关卡，无需重打 |
+  | 只改压测夹具/面板，或只改预览工具 | 只重建对应工具（第二条或第三条） |
   | 只改 Markdown、离线检查或结果 JSON | 不需要重建页面 |
 
   ```bash
-  python -B tools/build.py
+  python -B src/build.py
   python -B tools/benchmark/run.py --build-only tools/benchmark/play.html
+  python -B tools/map-preview/build.py
   ```
 
-- [打包脚本](tools/build.py)目前把游戏 JS 拼入同一个 IIFE。顺序是 `engine/`（除 `90-main.js`）→ `kits/` → `content/` 下的 `props/`、`biomes/`、`towers/`、`monsters/` → `stages/` → `90-main.js`；每组按文件名排序。[压测构建](tools/benchmark/run.py)在启动入口之前插入测试脚本。新增文件时，注意**顶层执行**所依赖的定义是否已加载；塔的注册顺序也影响菜单和数字快捷键。
+- [打包脚本](src/build.py)目前把游戏 JS 拼入同一个 IIFE。顺序是 `engine/`（除 `90-main.js`）→ `kits/` → `content/` 下的 `props/`、`biomes/`、`towers/`、`monsters/` → `stages/` → `90-main.js`；每组按文件名排序。[压测构建](tools/benchmark/run.py)在启动入口之前插入测试脚本。新增文件时，注意**顶层执行**所依赖的定义是否已加载；塔的注册顺序也影响菜单和数字快捷键。
 - 内容脚本加载时可以注册定义，但此时 `R.scene` 和 `MAT.inst` 还没就绪。专属 `PartBatch` 等渲染资源留到 `initKit()` 或其他渲染器就绪后的路径创建，不在内容文件顶层实例化。原因见[启动顺序](src/engine/90-main.js)和[实例批次构造](src/kits/10-rig-base.js)。
 
 ## 默认做法：从哪里改
@@ -38,3 +41,5 @@
 - **建图与切图**：`fogBuild` 当前约用 5 ms 推进建图，计时在生成器交还控制后检查，不是单次切片或整帧的上限。新增重循环时优先减少重复计算，再考虑增加让出点。比较同图同种子的总耗时和最长切片，并走一次真实换图：满雾时通常跳过场景，但预热帧可强制提交，注意揭雾首帧是否卡顿或闪变。
 - **同屏战斗**：调整实例批次、裁剪、灯光或单位索引时，用同硬件、同视口、同人数和倍速对照帧时间 P95/P99 和慢帧数。若目标是只提速、不改模拟，同时核对伤亡、漏怪等结果。场景、依赖与指标口径见[压测说明](tools/benchmark/README.md)。
 - **启动与交互**：改共享入口后确认正式页能开战，压测页能进入“已就绪”。手工复现可用 `#map=<id>` 或 `#map=random&seed=4` 固定场景；`#manual=1` 便于用 `window.__cw.tick(dt, render)` 手动步进。
+
+- **离线地图与模型预览**：双击[预览页](tools/map-preview/index.html)，选择或拖入一份可信的关卡 JS，或直接切到「模型预览」，按分类查看模型与动作。改共享渲染后，可运行 `python -B tools/map-preview/check.py` 对照两张正式地图的静态几何、路线、桥和塔位，并检查模型目录、动作及同页切换，见[工具说明](tools/map-preview/README.md)。

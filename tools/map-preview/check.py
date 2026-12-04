@@ -1,0 +1,218 @@
+"""Compare the two shipped file:// pages in Chromium (same dependencies as benchmark/run.py)."""
+import json
+from pathlib import Path
+import sys
+import time
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE.parent / 'benchmark'))
+from run import browser_profile, chromium_page
+
+# Include vertex attributes (also colors/water), piece transforms, and route heights, not just counts.
+SIGNATURE = '''b => {
+  let mesh = 2166136261, route = 2166136261, vertices = 0;
+  function hash(h, a) {
+    const words = new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4);
+    for (const w of words) h = Math.imul(h ^ w, 16777619); return h >>> 0;
+  }
+  b.group.updateMatrixWorld(true);
+  b.group.traverse(o => { if (o.geometry) {
+    vertices += o.geometry.attributes.position.count; mesh = hash(mesh, Float32Array.from(o.matrixWorld.elements));
+    for (const a of Object.values(o.geometry.attributes)) mesh = hash(mesh, a.array);
+  }});
+  for (const r of b.routes) for (const a of [r.px, r.py, r.pz]) route = hash(route, a);
+  return {id:b.custom.id, seed:b.seed, biome:b.bio.key, mesh, vertices, route,
+    pads:b.pads.map(p=>[p.x,p.y,p.z,p.face]), bridges:b.bridges};
+}'''
+
+
+def wait(c, expr, check_status=True):
+    end = time.monotonic() + 90
+    while not c.evaluate(expr):
+        error = c.evaluate("document.querySelector('output[data-state=error]')?.textContent")
+        if (check_status and error) or time.monotonic() > end:
+            raise AssertionError(error or ('Timed out: ' + expr))
+        time.sleep(.1)
+
+
+def drop(c, text):
+    c.evaluate('''(text => {const dt = new DataTransfer(); dt.items.add(new File([text], 'edited.js'));
+      window.dispatchEvent(new DragEvent('drop', {dataTransfer:dt}));})(%s)''' % json.dumps(text))
+
+
+def disk_drop(c, path, x=20, y=20):
+    # Browser-level drag with an actual OS file, including hit testing on the toolbar or canvas.
+    for event in ('dragEnter', 'dragOver', 'drop'):
+        c.call('Input.dispatchDragEvent', type=event, x=x, y=y,
+               data=dict(items=[], files=[str(path)], dragOperationsMask=1))
+
+
+def directory_check(c, folder, stage):
+    # Only stand in for the OS picker: receive a real external directory handle from
+    # trusted browser drag data, then exercise the actual file:// menu, scans and reads.
+    source = stage.read_text(encoding='utf8')
+    path = folder / '01-sample.js'
+    path.write_text(source, encoding='utf8'); (folder / 'ignore.txt').touch()
+    c.evaluate("""window.addEventListener('drop', e => {
+      window.dirPromise=e.dataTransfer.items[0].getAsFileSystemHandle();
+    }, {capture:true,once:true});""")
+    disk_drop(c, folder)
+    assert c.evaluate("""(async()=>{window.testDir=await Promise.race([dirPromise,
+      new Promise(r=>setTimeout(()=>r(null),5000))]);return testDir?.kind})()""") == 'directory'
+    c.evaluate("window.showDirectoryPicker=async opts=>{window.dirOpts=opts;window.picks=(window.picks||0)+1;return testDir}; document.querySelector('#maps').click()")
+    listing = "Array.from(document.querySelectorAll('#entries button'),b=>b.textContent).join(',')"
+    wait(c, listing+"==='01-sample.js'", check_status=False)
+    c.evaluate("document.querySelector('#entries button').click()")
+    wait(c, "document.querySelector('#status').dataset.state==='ready' && __mapPreview.board.custom.id==='crescent_oasis'")
+    # Simulate an editor's atomic save. Reload must read the replacement, not an old File snapshot.
+    edited = source.replace("id: 'crescent_oasis'", "id: 'reloaded'")
+    replacement = folder / 'save.tmp'; replacement.write_text(edited, encoding='utf8'); replacement.replace(path)
+    c.evaluate("document.querySelector('#reload').click()")
+    wait(c, "__mapPreview.board?.custom.id==='reloaded'")
+    path.rename(folder / '02-renamed.js'); added = folder / '03-added.js'
+    added.write_text(source.replace("id: 'crescent_oasis'", "id: 'added'"), encoding='utf8')
+    c.evaluate("document.querySelector('#maps').click()")
+    wait(c, listing+"==='02-renamed.js,03-added.js'")
+    assert c.evaluate('window.picks===1')
+    c.evaluate("document.querySelector('#entries button:last-child').click()")
+    wait(c, "__mapPreview.board?.custom.id==='added'")
+    # Check the start location passed to both native dialogs, not the OS dialog UI.
+    c.evaluate("document.querySelector('#maps').click()")
+    wait(c, listing+"==='02-renamed.js,03-added.js'")
+    c.evaluate("document.querySelector('#change-dir').click()")
+    wait(c, 'window.picks===2 && dirOpts.startIn===testDir')
+    c.evaluate("window.showOpenFilePicker=async opts=>{window.fileOpts=opts;return [await testDir.getFileHandle('02-renamed.js')]};document.querySelector('#open').click()")
+    wait(c, "__mapPreview.board?.custom.id==='reloaded'")
+    assert c.evaluate('fileOpts.startIn===testDir && fileOpts.id===dirOpts.id')
+    # Some drag sources only expose a handle. Keep the normal protected-data timing:
+    # requesting it later, outside dispatch, must not work.
+    c.evaluate("""(async()=>{const h=await testDir.getFileHandle('02-renamed.js');
+      const e=new Event('drop',{bubbles:true,cancelable:true});
+      let active=true; e.dataTransfer={files:[],items:[{kind:'file',getAsFile:()=>null,
+        getAsFileSystemHandle:()=>active?Promise.resolve(h):Promise.reject(Error('drop expired'))}]};
+      document.querySelector('#gl').dispatchEvent(e); active=false;})()""")
+    wait(c, "__mapPreview.board?.custom.id==='reloaded' && document.querySelector('#status').dataset.state==='ready'")
+
+
+def model_check(c):
+    c.evaluate("document.querySelector('#show-model').click()")
+    wait(c, 'Boolean(__mapPreview.model)')
+    # Exercise the actual UI for every registered model and every tower tier, before opening a map.
+    result = c.evaluate("""(() => {
+      const $=id=>document.getElementById(id), group=$('model-category'), model=$('model-id'), tier=$('model-tier');
+      const change=(el,v)=>{el.value=v; el.dispatchEvent(new Event('change'));};
+      const counts={}, errors=[];
+      for(const g of group.options) {
+        change(group,g.value); counts[g.value]=model.options.length;
+        for(const opt of Array.from(model.options)) {
+          change(model,opt.value);
+          for(const lvl of ($('tier-label').hidden?[null]:['0','1','2'])) {
+            if(lvl!==null) change(tier,lvl);
+            if($('model-info').dataset.state==='error' || !(__mapPreview.model.radius>0)) errors.push($('model-info').textContent);
+          }
+        }
+      }
+      change(group,'友方人物'); change(model,'foot');
+      return {counts,errors};
+    })()""")
+    assert not result['errors'], result['errors']
+    assert len(result['counts']) >= 8 and result['counts']['防御塔'] >= 4, result
+    q = "document.querySelector"
+    for action in ['walk','attack','hit','death','death','idle']:
+        c.evaluate(f"{q}('#model-actions [value={action}]').click()")
+        wait(c, f"__mapPreview.model.action==='{action}' && __mapPreview.model.age>0 && __mapPreview.model.parts>0")
+    c.evaluate(f"{q}('#model-motion').click()")
+    original = c.evaluate('__mapPreview.model')
+    x,y = c.evaluate('[innerWidth*.6,innerHeight*.8]')
+    for event, xx, yy, buttons in [('mousePressed',x,y,1),('mouseMoved',x+50,y-16,1),('mouseReleased',x+50,y-16,0)]:
+        c.call('Input.dispatchMouseEvent',type=event,x=xx,y=yy,button='left',buttons=buttons)
+    c.call('Input.dispatchMouseEvent', type='mouseWheel', x=x,y=y,deltaX=0,deltaY=-180)
+    wait(c, f"__mapPreview.model.yaw!=={original['yaw']} && __mapPreview.model.zoom>1")
+    assert c.evaluate('__mapPreview.model.age') == original['age']
+    c.evaluate(f"{q}('#model-fit').click()")
+    wait(c, f"__mapPreview.model.yaw==={original['yaw']} && __mapPreview.model.zoom===1")
+    assert c.evaluate('!window.__cw && !__mapPreview.board')
+    c.evaluate(f"{q}('#show-map').click()")
+    print('Standalone models and tower tiers, character actions, orbit/zoom/reset:',result['counts'],flush=True)
+
+
+def check(c):
+    stages = [('stonebound_forest', '01-stonebound-forest.js'), ('crescent_oasis', '02-crescent-oasis.js')]
+    refs = {}
+    for key, _ in stages:
+        c.call('Page.navigate', url='about:blank')
+        c.call('Page.navigate', url=(ROOT / 'index.html').as_uri() + '#manual=1&seed=4&map=' + key)
+        wait(c, 'Boolean(window.__cw)')
+        c.evaluate('__cw.tick(1/60,true)')
+        refs[key] = c.evaluate('(%s)(__cw.G.B)' % SIGNATURE)
+    c.call('Page.navigate', url=(HERE / 'index.html').as_uri() + '#inspect=1&seed=4')
+    wait(c, 'Boolean(window.__mapPreview)')
+    assert c.evaluate('!window.__cw && __mapPreview.board === null')
+    model_check(c)
+    doc = c.call('DOM.getDocument')['root']['nodeId']
+    node = c.call('DOM.querySelector', nodeId=doc, selector='#file')['nodeId']
+    for i, (key, name) in enumerate([*stages, stages[0]]):
+        c.evaluate('void(window.oldGroup = __mapPreview.board?.group)')
+        path = ROOT / 'src/stages' / name
+        if i == 0: c.call('DOM.setFileInputFiles', nodeId=node, files=[str(path)])
+        else: disk_drop(c, path, x=20 if i==1 else 480, y=20 if i==1 else 320)
+        wait(c, "__mapPreview.board?.custom.id === %s && document.querySelector('#status').dataset.state==='ready'" % json.dumps(key))
+        assert c.evaluate('!window.__cw && !window.oldGroup?.parent && __mapPreview.board.group.parent.isScene')
+        sig = c.evaluate('(%s)(__mapPreview.board)' % SIGNATURE)
+        assert sig == refs[key], (key, [k for k in sig if sig[k] != refs[key][k]])
+        print(key, sig['vertices'], 'vertices; mesh, routes, pads and bridges match', flush=True)
+    clock = c.evaluate('__mapPreview.time'); wait(c, '__mapPreview.time > ' + str(clock))
+    c.evaluate("document.querySelector('#motion').click()")
+    frozen = c.evaluate('__mapPreview.time')
+    # Verify that the camera moves on real input and returns exactly to the overview.
+    before = c.evaluate("document.querySelector('#gl').getBoundingClientRect().width")
+    x, y = before * .6, c.evaluate("innerHeight * .6")
+    camera = "__mapPreview.board.group.parent.children.find(o=>o.isCamera)"
+    span = c.evaluate(camera + '.top')
+    c.call('Input.dispatchMouseEvent', type='mouseWheel', x=x, y=y, deltaX=0, deltaY=-300)
+    wait(c, camera + '.top < ' + str(span))
+    old_x = c.evaluate(camera + '.position.x')
+    c.call('Input.dispatchMouseEvent', type='mousePressed', x=x, y=y, button='left', buttons=1, clickCount=1)
+    c.call('Input.dispatchMouseEvent', type='mouseMoved', x=x+25, y=y+12, buttons=1)
+    c.call('Input.dispatchMouseEvent', type='mouseReleased', x=x+25, y=y+12, button='left', clickCount=1)
+    wait(c, camera + '.position.x !== ' + str(old_x))
+    c.evaluate("document.querySelector('#fit').click()")
+    wait(c, camera + '.top === ' + str(span))
+    pose = c.evaluate(camera + '.position.toArray()')
+    for event, xx, yy, button, buttons in [('mousePressed',x,y,'right',2), ('mouseMoved',x+40,y+25,'none',2), ('mouseReleased',x+40,y+25,'right',0)]:
+        c.call('Input.dispatchMouseEvent', type=event, x=xx, y=yy, button=button, buttons=buttons)
+    wait(c, camera + '.position.y !== ' + str(pose[1]))
+    # Switching scenes must not reset a panned/rotated board, restart its paused clock,
+    # or leave the model using the board's off-centre camera to cull its debris.
+    turned = c.evaluate(camera + '.position.toArray()')
+    c.evaluate("document.querySelector('#show-model').click(); document.querySelector('#model-actions [value=death]').click()")
+    wait(c, "__mapPreview.model.age>.15 && __mapPreview.model.parts>0")
+    c.evaluate("document.querySelector('#show-map').click()")
+    assert c.evaluate(camera + '.position.toArray()') == turned
+    assert c.evaluate('__mapPreview.time') == frozen
+    c.evaluate("document.querySelector('#fit').click()")
+    wait(c, 'JSON.stringify('+camera+'.position.toArray())===JSON.stringify('+json.dumps(pose)+')')
+    c.evaluate("document.querySelector('#motion').click()")
+    wait(c, '__mapPreview.time > ' + str(frozen))
+    drop(c, 'not valid JS!')
+    wait(c, "document.querySelector('#status').dataset.state==='error'")
+    # Simulate saving and re-dropping the same stage, with a new ID, pad list and a story trap.
+    source = (ROOT / 'src/stages' / stages[1][1]).read_text(encoding='utf8')
+    source = source.replace("id: 'crescent_oasis'", "id: 'edited'").replace('pads: [[-21,15],', 'pads: [')
+    drop(c, source.replace('dir.focusCam', "(() => {window.storyRan=true;})"))
+    wait(c, "__mapPreview.board?.custom.id==='edited' && document.querySelector('#status').dataset.state==='ready'")
+    assert c.evaluate('!window.storyRan && __mapPreview.board.pads.length===17')
+    c.evaluate("const dt = new DataTransfer();dt.setData('text/plain','file:///path.js');window.dispatchEvent(new DragEvent('drop',{dataTransfer:dt}))")
+    assert c.evaluate("document.querySelector('#status').textContent.includes('没有收到可读文件')")
+    # Chromium treats the OS temp tree as sensitive; use an isolated sibling of this test.
+    with tempfile.TemporaryDirectory(prefix='cw-stages-check-', dir=HERE) as tmp:
+        folder = Path(tmp).resolve(); assert folder.parent == HERE
+        directory_check(c, folder, ROOT / 'src/stages' / stages[1][1])
+    print('Native file drops, dynamic directory, disk reload, animation/pause, orbit, recovery and no story: OK')
+
+
+if __name__ == '__main__':
+    with browser_profile() as temp, chromium_page(temp) as browser:
+        check(browser)
