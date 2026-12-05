@@ -59,7 +59,7 @@ BATTLE_SOURCES = (
     'game/rules/campaign.js', 'game/rules/battle.js',
     'game/rules/allies.js', 'game/behaviors/garrison.js', 'game/behaviors/unit-step.js',
     'game/behaviors/hero.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
-    'engine/presentation/pixel-font.js', 'game/ui/hud.js', 'engine/presentation/audio.js',
+    'engine/presentation/pixel-font.js', 'game/ui/settings.js', 'game/ui/hud.js', 'engine/presentation/audio.js',
 )
 CONTENT_GROUPS = ('props', 'biomes', 'soldiers', 'towers', 'monsters')
 

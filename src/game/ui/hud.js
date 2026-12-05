@@ -1,13 +1,15 @@
 
+const HUD_COLORS = { bg: 'rgba(9,11,17,0.86)', bg2: 'rgba(24,27,38,0.94)', bd: '#5d4c35', bdHi: '#e8b04a', tx: '#efe4cd', dim: '#a79e8a', amber: '#e8b04a', ember: '#ff8a3c', cold: '#8fc7ff', red: '#e5553c', dark: '#0b0d14', ok: '#9fd08a' };
+
 const UI = (() => {
   const U = {
-    ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, idle: 99, mx: -1, my: -1, inside: false,
-    btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: false, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,
-    touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, langRect: null, fpsRect: null, langOpen: false, showFps: true, wake: null, panning: false,
+    ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, mx: -1, my: -1, inside: false,
+    btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, titleT: 0, rangeMesh: null, padMesh: null, manual: false,
+    touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, statusRect: null, menuRect: null, showFps: false, wake: null, panning: false,
     heroSelected: null, heroRect: null, heroDeny: 0, heroMark: null,
-    hud: [], tips: [], tip: null, keys: new Set(), sndArmed: false, vvT: 0, vvN: 0,
+    hud: [], tips: [], tip: null, keys: new Set(), vvT: 0, vvN: 0,
   };
-  const COLR = { bg: 'rgba(9,11,17,0.86)', bg2: 'rgba(24,27,38,0.94)', bd: '#5d4c35', bdHi: '#e8b04a', tx: '#efe4cd', dim: '#a79e8a', amber: '#e8b04a', ember: '#ff8a3c', cold: '#8fc7ff', red: '#e5553c', dark: '#0b0d14', ok: '#9fd08a' };
+  const COLR = HUD_COLORS;
   const HERO_MARK_TIME = 1.3;
   const _pv = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
   function proj(x, y, z) { _pv.set(x, y, z).project(R.cam); return { x: (_pv.x * .5 + .5) * R.dw, y: (1 - (_pv.y * .5 + .5)) * R.dh }; }
@@ -16,7 +18,7 @@ const UI = (() => {
   U.setManual = on => { U.manual = !!on; if (!on) { U.menu = null; U.armed = null; } };
   U.banner = (text, dur, big) => { U.msg = { text, t: 0, dur, big }; };
   U.ping = (x, y, z, byPlayer) => { fxTimed(4, x, y + .12, z, 5, 5, byPlayer ? 1.0 : 1.5, byPlayer ? 1.4 : 1.1, byPlayer ? 1.8 : .5, .7, .55, { ground: true }); };
-  U.closeMenu = () => { U.menu = null; U.armed = null; U.langOpen = false; };
+  U.closeMenu = () => { U.menu = null; U.armed = null; };
   U.heroBlocked = (at = null) => { U.heroMark = at; U.heroDeny = 1.3; sfx('uiDeny', CAM.x, CAM.z, .5); };
   U.coinFrom = (x, y, z, value) => {
     if (U.coins.length > 70) { U.goldShown += value; return; }
@@ -49,7 +51,8 @@ const UI = (() => {
     const surface = R.canvas;
     surface.addEventListener('mousedown', e => { if (e.button === 2 || e.button === 1) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
     surface.addEventListener('pointerdown', e => {
-      const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
+      if (BATTLE_SETTINGS.active) return;
+      const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false;
       U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, btn: e.button });
       audioGesture();
       CAM.za = null;
@@ -57,8 +60,9 @@ const UI = (() => {
         U.gest = { mode: 'right', hud: !!btnAt(x, y) || hudAt(x, y) }; U.press = null;
         e.preventDefault(); e.stopImmediatePropagation(); return;
       }
-      if (e.pointerType === 'mouse' && (e.button === 1 || (e.button === 0 && (e.altKey || e.shiftKey)))) {
-        U.gest = { mode: 'orbit' }; U.press = null; e.preventDefault(); e.stopImmediatePropagation(); return;
+      if (e.pointerType === 'mouse' && e.button === 1) {
+        U.gest = { mode: btnAt(x, y) || hudAt(x, y) ? 'blocked' : 'orbit' };
+        U.press = null; e.preventDefault(); e.stopImmediatePropagation(); return;
       }
       if (U.ptrs.size === 1) { const b = btnAt(x, y); U.gest = { mode: 'tap', hud: !!b || hudAt(x, y), btn: b }; U.press = b ? b.id : null; }
       else if (U.ptrs.size === 2) { const [a, b] = [...U.ptrs.values()]; U.gest = { mode: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; U.press = null; }
@@ -66,15 +70,19 @@ const UI = (() => {
     }, { capture: true, passive: false });
     window.addEventListener('pointermove', e => {
       const [x, y] = pos(e), p = U.ptrs.get(e.pointerId);
-      if (e.pointerType === 'mouse' || p) { U.mx = x; U.my = y; U.inside = true; U.moved = 0; U.gp.active = false; }
+      if (BATTLE_SETTINGS.active) return;
+      if (e.pointerType === 'mouse' || p) { U.mx = x; U.my = y; U.inside = !!p || e.target === surface; U.gp.active = false; }
       if (!p) return;
       // A mouseup can be lost outside the window. Hover must never resume a drag.
       if (e.pointerType === 'mouse' && e.buttons === 0) { finishPointer(e, false); return; }
       const g = U.gest;
-      if (g?.mode === 'right' && Math.hypot(x - p.x0, y - p.y0) > 6 * D()) g.mode = 'orbit';
+      if (g?.mode === 'right' && Math.hypot(x - p.x0, y - p.y0) > 6 * D()) {
+        g.mode = g.hud ? 'blocked' : 'pan';
+        p.x = p.x0; p.y = p.y0;
+      }
       if (g && g.mode === 'orbit') {
-        const dpr = D();
-        camOrbit(-(x - p.x) / dpr * .007, (y - p.y) / dpr * .0055);
+        const sensitivity = BATTLE_SETTINGS.camera.orbit * .75 / D();
+        camOrbit(-(x - p.x) * .007 * sensitivity, (y - p.y) * .0055 * sensitivity);
         p.x = x; p.y = y; return;
       }
       if (g && g.mode === 'pinch' && U.ptrs.size >= 2) {
@@ -82,7 +90,7 @@ const UI = (() => {
         camPan(cx - g.cx, cy - g.cy); camZoomAt(d / g.d, cx, cy); g.d = d; g.cx = cx; g.cy = cy; return;
       }
       if (g && g.mode === 'tap' && !g.hud && Math.hypot(x - p.x0, y - p.y0) > (U.touch ? 10 : 6) * D()) {
-        g.mode = e.pointerType === 'mouse' && p.btn === 0 && liveHero() ? 'box' : 'pan'; U.press = null;
+        g.mode = e.pointerType === 'mouse' && p.btn === 0 ? 'box' : 'pan'; U.press = null;
         if (g.mode === 'box') { g.x0 = p.x0; g.y0 = p.y0; }
       }
       if (g?.mode === 'box') { g.x = x; g.y = y; }
@@ -94,7 +102,7 @@ const UI = (() => {
       const g = U.gest;
       if (U.ptrs.size === 0) {
         const [x, y] = pos(e), dragged = Math.hypot(x - p.x0, y - p.y0) > 6 * D();
-        if (allowTap && g) {
+        if (allowTap && g && !BATTLE_SETTINGS.active) {
           if (g.mode === 'tap') onTap(x, y, g.btn);
           else if (g.mode === 'right' && !dragged && !g.hud && !btnAt(x, y) && !hudAt(x, y)) orderHeroAt(x, y);
           else if (g.mode === 'box') selectHeroBox(p.x0, p.y0, x, y);
@@ -108,18 +116,28 @@ const UI = (() => {
     window.addEventListener('pointercancel', e => finishPointer(e, false), true);
     window.addEventListener('pointerleave', () => { if (!U.ptrs.size) U.inside = false; });
     document.addEventListener('mouseleave', () => { if (!U.ptrs.size) U.inside = false; });
-    window.addEventListener('wheel', e => { const [x, y] = pos(e), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; camZoomTo(camZoomNow() * Math.exp(-clamp(d, -160, 160) * (e.ctrlKey ? .012 : .0024)), x, y, 16); e.preventDefault(); }, { passive: false });
-    const stop = e => { if (e.cancelable) e.preventDefault(); };
+    surface.addEventListener('wheel', e => {
+      if (BATTLE_SETTINGS.active) return;
+      const [x, y] = pos(e), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      camZoomTo(camZoomNow() * Math.exp(-clamp(d, -160, 160) * (e.ctrlKey ? .012 : .0024)), x, y, 16);
+      e.preventDefault();
+    }, { passive: false });
+    const stop = e => { if (e.target === surface && e.cancelable) e.preventDefault(); };
     for (const ev of ['touchmove', 'touchcancel', 'dblclick', 'gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, stop, { passive: false });
     document.addEventListener('touchstart', e => {
+      if (e.target !== surface) return;
       stop(e); const n = e.touches.length;
       if (n < U.ptrs.size) { const keys = [...U.ptrs.keys()]; for (let i = 0; i < keys.length - n; i++) U.ptrs.delete(keys[i]); if (U.ptrs.size <= 1) { const p = [...U.ptrs.values()][0]; U.gest = p ? { mode: 'tap', hud: !!btnAt(p.x, p.y) || hudAt(p.x, p.y) } : null; } }
     }, { passive: false });
-    document.addEventListener('touchend', e => { audioGesture(); stop(e); if (!e.touches.length && U.ptrs.size) setTimeout(() => { if (U.ptrs.size) U.dropTouches(); }, 80); }, { passive: false });
+    document.addEventListener('touchend', e => {
+      if (e.target !== surface) return;
+      audioGesture(); stop(e);
+      if (!e.touches.length && U.ptrs.size) setTimeout(() => { if (U.ptrs.size) U.dropTouches(); }, 80);
+    }, { passive: false });
     if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, fixPageZoom);
     try {
       if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true;
-      if (localStorage.getItem('cinderwatch.fps') === '0') U.showFps = false;
+      U.showFps = localStorage.getItem('cinderwatch.fps') === '1';
       if (HASH.fps !== undefined) U.showFps = HASH.fps !== '0';
       G.best = +localStorage.getItem('cinderwatch.best') || 0;
     } catch (e) {}
@@ -127,12 +145,17 @@ const UI = (() => {
     window.addEventListener('blur', () => U.keys.clear());
     surface.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
     window.addEventListener('keydown', e => {
+      if (BATTLE_SETTINGS.active || e.defaultPrevented) return;
+      if (e.target instanceof HTMLElement && e.target.closest('button, input, select, textarea, a[href], [contenteditable=true]')) return;
       if ((PAN[e.code] || ROT[e.code]) && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
       if (k >= '1' && k <= '9' && +k <= TOWER_KINDS.length) { pickKind(TOWER_KINDS[+k - 1]); e.preventDefault(); }
       else if (k === ' ' || k === 'Enter') { callWave(); e.preventDefault(); }
-      else if (k === 'Escape') { U.closeMenu(); U.heroSelected = null; }
+      else if (k === 'Escape') {
+        if (U.menu || U.armed || U.heroSelected) { U.closeMenu(); U.heroSelected = null; }
+        else BATTLE_SETTINGS.open();
+      }
       else if (k === 'h' || k === 'H') { const h = liveHero(); if (h) { selectHero(h); CAM.za = null; camGrab(); clampCamPos(h.x, h.z, CAM.mzoom); } }
       else if (k === 'u' || k === 'U') { const t = (U.menu && U.menu.tower) || (U.hover && U.hover.tower); if (t) { touchInput(); doUpgrade(t); } }
       else if (k === 'x' || k === 'X' || k === 'Delete' || k === 'Backspace') { const t = U.menu && U.menu.tower; if (t) { touchInput(); if (U.menu.sellArm) doSell(t); else { U.menu.sellArm = true; sfx('uiHover', t.x, t.z, .8); } } }
@@ -144,7 +167,7 @@ const UI = (() => {
       else if (k === '-' || k === '_') { camZoomBy(1 / 1.4); }
       else if (k === 'c' || k === 'C') { toggleCommand(); }
       else if (k === 'f' || k === 'F' || k === 'Home') { camReset(); }
-      else if (k === 'l' || k === 'L') { toggleLang(); }
+      else if (k === 'l' || k === 'L') { BATTLE_SETTINGS.open(1); }
       else if (e.code === 'F3' || e.code === 'Backquote') { toggleFps(); e.preventDefault(); }
     });
   }
@@ -152,14 +175,17 @@ const UI = (() => {
   const ROT = { KeyQ: -1, KeyE: 1 };
   function togglePause() { G.paused = !G.paused; sfx('uiClick', CAM.x, CAM.z, .6); }
   function cycleSpeed() { G.speed = G.speed % 3 + 1; if (G.paused) G.paused = false; sfx('uiClick', CAM.x, CAM.z, .6); }
-  function soundTap() { if (AU.ready && U.sndArmed) setMute(!AU.muted); }
-  function toggleLang() { U.langOpen = !U.langOpen; if (U.langOpen) { U.menu = null; U.armed = null; } sfx('uiClick', CAM.x, CAM.z, .7); buzz(10); }
-  function toggleFps() { U.showFps = !U.showFps; try { localStorage.setItem('cinderwatch.fps', U.showFps ? '1' : '0'); } catch (e) {} sfx('uiClick', CAM.x, CAM.z, .6); buzz(8); }
-  U.toggleFps = toggleFps;
+  function toggleFps() { U.setFps(!U.showFps); sfx('uiClick', CAM.x, CAM.z, .6); buzz(8); }
   U.setFps = on => { U.showFps = !!on; try { localStorage.setItem('cinderwatch.fps', U.showFps ? '1' : '0'); } catch (e) {} };
   U.sawMonster = type => { if (G.seen[type]) return; G.seen[type] = 1; if (I18N.mon(type).tip && U.tips.length < 4) U.tips.push(type); };
   U.keepAwake = () => { try { if (navigator.wakeLock && !document.hidden && (!U.wake || U.wake.released)) navigator.wakeLock.request('screen').then(w => { U.wake = w; }, () => {}); } catch (e) {} };
   U.dropTouches = () => { U.ptrs.clear(); U.gest = null; U.press = null; if (U.touch) U.inside = false; };
+  U.suspendInput = () => {
+    U.dropTouches(); U.keys.clear(); U.lastTap.t = -9;
+    U.closeMenu(); U.hover = null; U.hotBtn = null; U.inside = false;
+    U.padMesh.visible = U.rangeMesh.visible = false;
+    U.gp.active = false; U.gp.waitNeutral = true; CAM.za = null;
+  };
   function fixPageZoom() {
     const vv = window.visualViewport, m = document.getElementById('vp'); if (!vv || !m || Math.abs(vv.scale - 1) < .02) { U.vvN = 0; return; }
     const now = performance.now(); if (now - U.vvT < 250 || U.vvN > 12) return; U.vvT = now; U.vvN++;
@@ -173,13 +199,14 @@ const UI = (() => {
     const d = document, el = d.documentElement;
     try { if (isFull()) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } } catch (e) {}
   }
+  U.setMute = setMute; U.fullscreenOK = fullscreenOK; U.toggleFull = toggleFull;
   function buzz(p) { if (U.touch && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } }
   function inRect(r, x, y, min = 0) {
     if (!r) return false; const m = min * (R.dpr || 1), mw = Math.max(0, m - r.w) / 2, mh = Math.max(0, m - r.h) / 2;
     return x >= r.x - mw && x <= r.x + r.w + mw && y >= r.y - mh && y <= r.y + r.h + mh;
   }
   function btnAt(x, y) { const m = U.touch ? 44 : 0; for (const b of U.btns) if (inRect(b, x, y, m)) return b; for (const b of U.hud) if (inRect(b, x, y, m)) return b; return null; }
-  function hudAt(x, y) { return inRect(U.menuRect, x, y, 0) || inRect(U.langRect, x, y, 0) || inRect(U.heroRect, x, y, 0); }
+  function hudAt(x, y) { return inRect(U.menuRect, x, y, 0) || inRect(U.statusRect, x, y, 0) || inRect(U.waveRect, x, y, 0) || inRect(U.heroRect, x, y, 0); }
   function liveHero() { return G.phase === 'play' && G.hero && !G.hero.dead ? G.hero : null; }
   function selectedHero() { const h = liveHero(); return h && U.heroSelected === h ? h : null; }
   function heroBounds() {
@@ -272,8 +299,8 @@ const UI = (() => {
   }
   function callWave() { touchInput(); if (callWaveEarly()) { sfx('uiClick', CAM.x, CAM.z, .8); buzz(10); } else sfx('uiDeny', CAM.x, CAM.z, .5); }
   function audioGesture() { if (!AU.ready) AU.unlock(); }
-  function touchInput() { U.idle = 0; U.manual = true; }
-  function toggleCommand() { U.setManual(!U.manual); U.idle = 0; sfx('uiClick', CAM.x, CAM.z, .8); }
+  function touchInput() { U.manual = true; }
+  function toggleCommand() { U.setManual(!U.manual); sfx('uiClick', CAM.x, CAM.z, .8); }
   function deny() { U.deny = 1; sfx('uiDeny', CAM.x, CAM.z, .6); buzz([18, 40, 18]); }
   function doBuild(pad, kind) { touchInput(); if (buildTower(pad, kind, true)) { sfx('uiClick', pad.x, pad.z, .8); buzz(12); U.menu = null; U.armed = null; return true; } deny(); return false; }
   function doUpgrade(t) { if (upgradeTower(t, true)) { sfx('uiClick', t.x, t.z, .8); buzz(12); U.menu = null; return true; } deny(); return false; }
@@ -302,7 +329,6 @@ const UI = (() => {
     const now = performance.now();
     const b = held && inRect(held, x, y, U.touch ? 44 : 8) ? held : btnAt(x, y); if (b) { if (!b.hud) touchInput(); b.fn(); return; }
     if (hudAt(x, y)) return;
-    if (U.langOpen) { U.langOpen = false; U.lastTap.t = -9; return; }
     if (inRect(heroBounds(), x, y, 0)) { selectHero(liveHero()); return; }
     U.heroSelected = null;
     const h = pickPad(x, y);
@@ -328,6 +354,10 @@ const UI = (() => {
     if (!gp || !G.B || G.phase !== 'play') return;
     const st = U.gp, b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), was = i => !!st.prev[i], hit = i => b(i) && !was(i);
     let ax = (Math.abs(gp.axes[0]) > .5 ? Math.sign(gp.axes[0]) : 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), ay = (Math.abs(gp.axes[1]) > .5 ? Math.sign(gp.axes[1]) : 0) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
+    if (st.waitNeutral) {
+      if (ax || ay || gp.buttons.some(button => button.pressed)) return;
+      st.waitNeutral = false; st.prev.length = 0;
+    }
     st.t -= dt;
     if ((ax || ay) && st.t <= 0) {
       st.t = .22; st.active = true; touchInput(); audioGesture();
@@ -347,23 +377,23 @@ const UI = (() => {
   }
 
   function update(dt, hudDt = dt) {
-    U.idle += dt; U.moved += dt; U.hurt = Math.max(0, U.hurt - dt * 1.6); U.goldBump = Math.max(0, U.goldBump - dt * 5); U.deny = Math.max(0, U.deny - dt * 3); U.titleT += dt; U.slainBump = Math.max(0, U.slainBump - dt * 4);
-    if (G.slain !== U.lastSlain) { U.lastSlain = G.slain; U.slainBump = 1; }
-    { const dpr = R.dpr || 1, iw = n => PX.iconSize(n)[0], m3 = PX.measure('000'); let sc = Math.max(2, Math.round(clamp(Math.min(R.cssH / 430, R.cssW / 225), 1.6, 4) * dpr));
-      let st = 4; for (const [ic, v] of [['flame', G.lives], ['coin', Math.floor(U.goldShown)], ['skull', G.slain]]) st += iw(ic) + 8 + Math.max(PX.measure('' + v), m3);
-      const cm = Math.max(iw('helm') + 3 + PX.measure(T('aiCommander')), PX.measure(U.touch ? T('tapPadToPlay') : T('clickPadToPlay'))) + 12, minS = Math.max(2, Math.ceil(1.3 * dpr));
-      while (sc > minS && (st + cm + 13) * sc + R.safe[0] + R.safe[2] > R.dw) sc--;
-      U.s = sc; }
+    if (BATTLE_SETTINGS.active) return;
+    U.hurt = Math.max(0, U.hurt - dt * 1.6); U.goldBump = Math.max(0, U.goldBump - dt * 5);
+    U.deny = Math.max(0, U.deny - dt * 3); U.titleT += dt;
+    const dpr = R.dpr || 1;
+    U.s = Math.max(2, Math.round(clamp(Math.min(R.cssH / 430, R.cssW / 225), 1.6, 4) * dpr));
     U.panning = !!(U.gest && (U.gest.mode === 'pan' || U.gest.mode === 'orbit'));
-    if (AU.ready && !U.ptrs.size) U.sndArmed = true;
     if (U.keys.size) {
       let kx = 0, ky = 0, kr = 0;
       for (const k of U.keys) {
         if (PAN[k]) { kx += PAN[k][0]; ky += PAN[k][1]; }
         if (ROT[k]) kr += ROT[k];
       }
-      if (kx || ky) { CAM.za = null; camPan(kx * R.dh * .9 * dt, ky * R.dh * .9 * dt); }
-      if (kr) { CAM.za = null; camOrbit(kr * 1.8 * dt, 0); }
+      if (kx || ky) {
+        const distance = R.dh * .9 * hudDt * BATTLE_SETTINGS.camera.pan;
+        CAM.za = null; camPan(kx * distance, ky * distance);
+      }
+      if (kr) { CAM.za = null; camOrbit(kr * 1.8 * hudDt * BATTLE_SETTINGS.camera.yaw, 0); }
     }
     if (U.tip) { U.tip.t += dt; if (U.tip.t > 5.2) U.tip = null; } else if (U.tips.length && U.titleT > 7.5) U.tip = { type: U.tips.shift(), t: 0 };
     if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > .02) fixPageZoom();
@@ -438,11 +468,13 @@ const UI = (() => {
       c.globalAlpha = 1;
       if (b.boss) text(b.name, p.x, y - LH - 2 * pix, COLR.tx, { align: 'c', outline: COLR.dark });
     }
-    const [iL, iT, iR, iB] = R.safe, Wr = W - iR, Hb = H - iB, tch = U.touch, mouse = U.inside && !tch && !U.panning;
+    const [iL, iT, iR, iB] = R.safe, Wr = W - iR, Hb = H - iB, tch = U.touch;
+    const settingsOpen = BATTLE_SETTINGS.active, mouse = U.inside && !tch && !U.panning && !settingsOpen;
     const over = (x, y, w, h) => mouse && U.mx >= x && U.mx <= x + w && U.my >= y && U.my <= y + h;
-    const stats = [['flame', '' + G.lives, U.hurt > 0 ? COLR.red : COLR.tx], ['coin', '' + Math.floor(U.goldShown), U.deny > 0 ? COLR.red : (U.goldBump > 0 ? '#ffe2a0' : COLR.tx)], ['skull', '' + G.slain, U.slainBump > .5 ? '#ffffff' : COLR.tx]];
+    const stats = [['flame', '' + G.lives, U.hurt > 0 ? COLR.red : COLR.tx], ['coin', '' + Math.floor(U.goldShown), U.deny > 0 ? COLR.red : (U.goldBump > 0 ? '#ffe2a0' : COLR.tx)]];
     let wS = pad; for (const st of stats) wS += PX.iconSize(st[0])[0] * s + 2 * s + Math.max(tw(st[1]), tw('000')) + 6 * s; wS += pad - 6 * s;
     const hS = 10 * s + pad * 2 - 2 * s, x0 = 5 * s + iL, y0 = 5 * s + iT + U.insetTop;
+    U.statusRect = { x: x0, y: y0, w: wS, h: hS };
     plate(x0, y0, wS, hS, U.hurt > 0 ? { bd: COLR.red } : {});
     let x = x0 + pad; const goldPos = { x: 0, y: 0 };
     for (const st of stats) {
@@ -450,83 +482,97 @@ const UI = (() => {
       PX.icon(c, st[0], x, iy, s, st[0] === 'flame' ? .55 + .45 * (G.lives / G.maxLives) : 1); if (st[0] === 'coin') { goldPos.x = x + iw * s / 2; goldPos.y = iy + ih * s / 2; }
       x += iw * s + 2 * s; text(st[1], x, y0 + Math.round((hS - LH) / 2), st[2]); x += Math.max(tw(st[1]), tw('000')) + 6 * s;
     }
-    const g3 = 3 * s, fpsVal = R.fps !== undefined ? R.fps : 60;
-    const fpsCol = fpsVal >= 50 ? COLR.ok : (fpsVal >= 34 ? COLR.amber : COLR.red);
-    const fpsTxt = U.showFps ? (fpsVal + ' FPS') : 'FPS';
-    const wF = (U.showFps ? Math.max(tw(fpsTxt), tw('60 FPS')) + pad * 2 : tw('FPS') + 6 * s);
-    const xf = x0 + wS + g3, yf = y0;
-    const leftEnd = xf + wF;
-    const testStage = !!stageBattle()?.test, wn = T(testStage ? 'testWave' : 'wave', { n: waveNumber(), total: stageWaveLimit() }), callable = canCallWaveEarly();
+    const g3 = 3 * s, dpr = R.dpr || 1, gearLeft = Wr - 54 * dpr, gearBottom = iT + 54 * dpr;
+    const testStage = !!stageBattle()?.test;
+    const wn = T(testStage ? 'testStageWave' : 'wave', { n: waveNumber() });
+    const callable = canCallWaveEarly();
     let sub, frac = -1;
     if (G.phase === 'play') { if (!G.spawning && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? T(tch ? 'tapToCall' : 'callNow', { gold: Math.round(G.nextIn * 3) }) : T('nextWaveIn', { sec: Math.ceil(G.nextIn) }); frac = 1 - G.nextIn / 6.5; } else { const n = G.mons.length + G.queue.length; sub = T('onTheRoad', { n }); } }
     else sub = G.phase === 'defeat' ? T('fireDied') : G.phase === 'clear' ? T(testStage ? 'passHolds' : 'bossDefeated') : T('newPassAwaits');
-    const [biw, bih] = PX.iconSize('banner'), bw = biw * s, wW = Math.max(bw + 3 * s + tw(wn), tw(sub), tw(T('nextWaveIn', { sec: 0 })), tw(T('tapToCall', { gold: '00' }))) + pad * 2 + 4 * s, hW = LH * 2 + pad * 2 + s;
-    const you = U.playerActive(), ct = you ? T('youCommand') : T('aiCommander'), cs = tch ? (you ? T('tapForAi') : T('tapPadToPlay')) : (you ? T('clickForAi') : T('clickPadToPlay'));
-    const ic = you ? 'hand' : 'helm', [icw0, ich0] = PX.iconSize(ic), icw = icw0 * s, cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s, xc = Wr - cW - 5 * s;
-    const xw = Math.round(W / 2 - wW / 2);
-    let yc = y0, yw = y0;
-    if (xc < leftEnd + g3) yc = y0 + hS + g3;
-    if (xw < leftEnd + g3 || (yc === y0 && xw + wW > xc - g3) || yc !== y0) yw = Math.max(y0 + hS, yc + (yc === y0 || xw + wW > xc - g3 ? hW : 0)) + g3;
-    const topH = Math.max(y0 + hS, yc + hW, yw + hW) - y0; R.hudTop = y0 + topH;
+    const [biw, bih] = PX.iconSize('banner'), bw = biw * s, hW = LH * 2 + pad * 2 + s;
+    const wW = Math.min(Wr - iL - 10 * s, Math.max(bw + 3 * s + tw(wn), tw(sub),
+      tw(T('nextWaveIn', { sec: 0 })), tw(T('tapToCall', { gold: '00' }))) + pad * 2 + 4 * s);
+    const middle = (iL + Wr) / 2, xw = Math.round(middle - wW / 2);
+    const yw = xw >= x0 + wS + g3 && xw + wW + g3 <= gearLeft ? y0 : Math.max(y0 + hS, gearBottom) + g3;
+    R.hudTop = Math.max(y0 + hS, yw + hW, gearBottom);
     U.hud.length = 0; U.hudHot = false;
-    const hotFps = over(xf, yf, wF, hS), downFps = U.press === 'fps', dyFps = downFps ? s : 0;
-    U.fpsRect = { id: 'fps', x: xf, y: yf, w: wF, h: hS, hot: hotFps, fn: toggleFps, hud: true };
-    U.hud.push(U.fpsRect); if (hotFps) U.hudHot = true;
-    if (!U.showFps && !hotFps) c.globalAlpha = .52;
-    plate(xf, yf + dyFps, wF, hS, hotFps || downFps ? { bd: COLR.bdHi, bg: COLR.bg2 } : {});
-    text(fpsTxt, xf + Math.round(wF / 2), yf + dyFps + Math.round((hS - LH) / 2), U.showFps ? fpsCol : (hotFps ? COLR.tx : COLR.dim), { align: 'c' });
-    c.globalAlpha = 1;
-    const hotW = callable && over(xw, yw, wW, hW); U.waveRect = callable ? { id: 'wave', x: xw, y: yw, w: wW, h: hW, hot: hotW, fn: callWave, hud: true } : null; if (callable) U.hud.push(U.waveRect); if (hotW) U.hudHot = true;
+    const hotW = callable && over(xw, yw, wW, hW);
+    U.waveRect = { id: 'wave', x: xw, y: yw, w: wW, h: hW, fn: callWave, hud: true };
+    if (callable) U.hud.push(U.waveRect);
+    if (hotW) U.hudHot = true;
     plate(xw, yw, wW, hW, hotW ? { bd: COLR.bdHi, bg: COLR.bg2 } : callable && tch ? { bd: '#8a6a3a' } : {});
-    const tx0 = Math.round(W / 2 - (bw + 3 * s + tw(wn)) / 2);
-    PX.icon(c, 'banner', tx0, yw + pad + Math.round((LH - bih * s) / 2), s); text(wn, tx0 + bw + 3 * s, yw + pad, COLR.amber);
-    text(sub, W / 2, yw + pad + LH + s, callable && (tch || hotW) ? COLR.tx : COLR.dim, { align: 'c' });
+    const tx0 = Math.round(middle - (bw + 3 * s + tw(wn)) / 2);
+    c.save(); c.beginPath(); c.rect(xw + s, yw, wW - 2 * s, hW); c.clip();
+    PX.icon(c, 'banner', tx0, yw + pad + Math.round((LH - bih * s) / 2), s);
+    text(wn, tx0 + bw + 3 * s, yw + pad, COLR.amber);
+    text(sub, middle, yw + pad + LH + s, callable && (tch || hotW) ? COLR.tx : COLR.dim, { align: 'c' });
+    c.restore();
+    if (U.showFps) {
+      const fps = R.fps ?? 60, small = Math.max(1, s - 1);
+      PX.text(c, `${fps} FPS`, Wr - 5 * s, R.hudTop + s, small, fps >= 34 ? COLR.ok : COLR.red, { align: 'r', outline: COLR.dark });
+    }
     if (frac >= 0) { c.fillStyle = '#2a2620'; c.fillRect(xw + 3 * s, yw + hW - 3 * s, wW - 6 * s, s); c.fillStyle = COLR.amber; c.fillRect(xw + 3 * s, yw + hW - 3 * s, Math.round((wW - 6 * s) * sat(frac)), s); }
-    const hotC = over(xc, yc, cW, hW); U.cmdRect = { id: 'cmd', x: xc, y: yc, w: cW, h: hW, hot: hotC, fn: toggleCommand, hud: true }; U.hud.push(U.cmdRect); if (hotC) U.hudHot = true;
-    plate(xc, yc, cW, hW, hotC ? { bd: COLR.bdHi, bg: COLR.bg2 } : you ? { bd: COLR.bdHi } : {});
-    PX.icon(c, ic, xc + pad, yc + pad + Math.round((LH - ich0 * s) / 2), s); text(ct, xc + pad + icw + 3 * s, yc + pad, you ? COLR.amber : COLR.tx); text(cs, xc + pad, yc + pad + LH + s, COLR.dim);
-    const dpr = R.dpr || 1, hB = LH + pad * 2, zb = tch ? Math.max(22 * s, Math.round(40 * dpr)) : hB, yB = Hb - zb - 5 * s; let tipB = null;
-    const sq = (id, x, w, fn, tip, icon, on, rowY = yB) => {
-      const r = { id, x, y: rowY, w, h: zb, fn, hud: true }, hot = over(x, rowY, w, zb), down = U.press === id, dy = down ? s : 0; U.hud.push(r); if (hot) { U.hudHot = true; if (tip) tipB = { x: x + w / 2, tip }; }
-      plate(x, rowY + dy, w, zb, hot || down ? { bd: COLR.bdHi, bg: COLR.bg2 } : on ? { bd: '#8a6a3a' } : {}); icon(x, rowY + dy, hot || down); return r;
+    const hB = LH + pad * 2, zb = tch ? Math.max(22 * s, Math.round(44 * dpr)) : hB;
+    const yB = Hb - zb - 5 * s;
+    let tipB = null;
+    const sq = (id, x, w, fn, tip, icon, on, row = yB) => {
+      const r = { id, x, y: row, w, h: zb, fn, hud: true };
+      const hot = over(x, row, w, zb), down = U.press === id, dy = down ? s : 0;
+      U.hud.push(r);
+      if (hot) { U.hudHot = true; if (tip) tipB = { x: x + w / 2, tip }; }
+      plate(x, row + dy, w, zb, hot || down ? { bd: COLR.bdHi, bg: COLR.bg2 } : on ? { bd: '#8a6a3a' } : {});
+      icon(x, row + dy);
     };
     const signIcon = (plus, col) => (x, y) => {
-      const arm = Math.max(2 * s, Math.round(zb * .21)) * 2, th = Math.max(s, Math.round(zb / 11)) * 2;
+      const arm = Math.max(2 * s, Math.round(zb * .21)) * 2, th = Math.max(1, Math.round(zb / 16));
       const cx = Math.round(x + zb / 2), cy = Math.round(y + zb / 2);
       c.fillStyle = col;
       c.fillRect(cx - arm / 2, cy - th / 2, arm, th);
       if (plus) c.fillRect(cx - th / 2, cy - arm / 2, th, arm);
     };
     const label = (t, col) => (x, y) => { const k = Math.max(s, Math.floor(zb / 15)); PX.text(c, t, x + zb / 2, y + Math.round((zb - PX.LINE * k) / 2), k, col, { align: 'c' }); };
-    const bars = (x, y) => { const u = zb / 18; c.fillStyle = COLR.tx; if (G.paused) { for (let i = 0; i < 4; i++) c.fillRect(Math.round(x + (6.5 + i * 1.5) * u), Math.round(y + (5 + i) * u), Math.ceil(1.5 * u), Math.round((8 - 2 * i) * u)); } else { c.fillRect(Math.round(x + 6 * u), Math.round(y + 5 * u), Math.round(2.2 * u), Math.round(8 * u)); c.fillRect(Math.round(x + 9.8 * u), Math.round(y + 5 * u), Math.round(2.2 * u), Math.round(8 * u)); } };
-    const corners = (x, y) => { const u = Math.round(zb / 9), q = Math.round(zb / 5), f = isFull(); c.fillStyle = COLR.tx; for (const [ax, ay] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const cx = x + (ax ? zb - q - u : q), cy = y + (ay ? zb - q - u : q), ix = f ? (ax ? -1 : 1) : (ax ? 1 : -1), iy = f ? (ay ? -1 : 1) : (ay ? 1 : -1); c.fillRect(cx, cy, u, u); c.fillRect(cx - ix * u, cy, u, u); c.fillRect(cx, cy - iy * u, u, u); } };
-    const play = G.phase === 'play' || G.phase === 'defeat', nR = (fullscreenOK() && tch ? 3 : 2), rightW = nR * zb + (nR - 1) * g3;
-    let xl = 5 * s + iL;
-    sq('pause', xl, zb, togglePause, G.paused ? T('resumeTip') : T('pauseTip'), bars, G.paused); xl += zb + g3;
-    sq('speed', xl, zb, cycleSpeed, T('speedTip'), label(G.speed + 'x', G.speed > 1 ? COLR.amber : COLR.tx), G.speed > 1); xl += zb + g3;
-    { const on = AU.ready && !AU.muted, icn = on ? 'sound' : 'mute', k = Math.max(s, Math.floor(zb / 14)), [iw2, ih2] = PX.iconSize(icn);
-      U.soundRect = sq('sound', xl, zb, soundTap, AU.ready ? (AU.muted ? T('soundOffTip') : T('soundOnTip')) : T('soundTip'), (x, y) => { PX.icon(c, icn, x + Math.round((zb - iw2 * k) / 2), y + Math.round((zb - ih2 * k) / 2), k, AU.ready ? 1 : .8); }, !AU.ready);
-      xl += zb + g3; }
-    { const lm = I18N.meta(), showFull = W > 520 * s / 3, ltxt = (showFull ? lm.name : lm.btn) + (U.langOpen ? ' ▼' : ' ▲'), lw = showFull ? Math.max(zb, 58 * s) : Math.max(zb, 24 * s);
-      U.langBtnRect = sq('lang', xl, lw, toggleLang, lm.nextTip, (x, y) => { text(ltxt, x + lw / 2, y + Math.round((zb - LH) / 2), COLR.amber, { align: 'c' }); }, U.langOpen);
-      xl += lw + g3; }
-    let xr = Wr - 5 * s - zb; const cur = camZoomNow();
-    if (nR === 3) { sq('full', xr, zb, toggleFull, T('fullScreenTip'), corners, false); xr -= zb + g3; }
-    sq('zin', xr, zb, () => camZoomBy(1.5), T('zoomInTip'), signIcon(true, cur < 2.99 ? COLR.tx : '#5a5448'), false); xr -= zb + g3;
-    sq('zout', xr, zb, () => camZoomBy(1 / 1.5), T('zoomOutTip'), signIcon(false, cur > camZoomMin() + .01 ? COLR.tx : '#5a5448'), false);
-    let yUp = yB - g3;
-    if (CAM.man && play) {
-      const lbl = T('followFight'), w = tw(lbl) + pad * 2, fits = xr - g3 - w >= xl, xf2 = fits ? xr - g3 - w : Wr - w - 5 * s, yf = fits ? yB + Math.round((zb - hB) / 2) : yB - g3 - hB, hotF = over(xf2, yf, w, hB);
-      plate(xf2, yf, w, hB, hotF ? { bd: COLR.bdHi, bg: COLR.bg2 } : { bd: '#8a6a3a' }); text(lbl, xf2 + pad, yf + Math.round((hB - LH) / 2), COLR.tx);
-      U.followRect = { id: 'follow', x: xf2, y: yf, w, h: hB, hot: hotF, fn: () => { camReset(); sfx('uiClick', CAM.x, CAM.z, .6); }, hud: true }; U.hud.push(U.followRect); if (hotF) U.hudHot = true; if (!fits) yUp = yf - g3;
-    } else U.followRect = null;
-    if (G.phase === 'play' && !U.langOpen && !U.menu) {
-      const caption = T('testWin'), w = tw(caption) + pad * 2;
-      const rightEdge = U.followRect && U.followRect.y >= yB ? U.followRect.x : xr;
-      const fits = xl + w + g3 <= rightEdge, x = fits ? xl : x0, y = fits ? yB : yUp - zb;
-      sq('testWin', x, w, winStageForTest, null, (bx, by) => {
-        text(caption, bx + w / 2, by + Math.round((zb - LH) / 2), COLR.dim, { align: 'c' });
-      }, false, y);
+    const pauseIcon = (x, y) => {
+      const u = zb / 18;
+      c.fillStyle = COLR.tx;
+      if (G.paused) {
+        for (let i = 0; i < 4; i++) {
+          c.fillRect(Math.round(x + (6.5 + i * 1.5) * u), Math.round(y + (5 + i) * u),
+            Math.ceil(1.5 * u), Math.round((8 - 2 * i) * u));
+        }
+      } else {
+        const top = Math.round(y + 5 * u), width = Math.round(2.2 * u), height = Math.round(8 * u);
+        c.fillRect(Math.round(x + 6 * u), top, width, height);
+        c.fillRect(Math.round(x + 9.8 * u), top, width, height);
+      }
+    };
+    const xl = 5 * s + iL, speedX = xl + zb + g3;
+    sq('pause', xl, zb, togglePause, G.paused ? T('resumeTip') : T('pauseTip'), pauseIcon, G.paused);
+    sq('speed', speedX, zb, cycleSpeed, T('speedTip'), label(G.speed + '×', G.speed > 1 ? COLR.amber : COLR.tx), G.speed > 1);
+    const manual = U.playerActive(), cmd = T(manual ? 'manualBuild' : 'autoBuild');
+    const cmdX = speedX + zb + g3, cmdW = Math.min(tw(cmd) + pad * 2, Math.max(zb, (Wr - iL) * .45));
+    sq('cmd', cmdX, cmdW, toggleCommand, T('settingsCommandHelp'), (x, y) => {
+      const scale = Math.min(s, Math.max(1, Math.floor((cmdW - 2 * s) / PX.measure(cmd))));
+      PX.text(c, cmd, x + cmdW / 2, y + Math.round((zb - PX.LINE * scale) / 2), scale, COLR.tx, { align: 'c' });
+    }, !manual);
+    let xr = Wr - 5 * s, yUp = yB - g3;
+    if (tch) {
+      const cur = camZoomNow(), zin = xr - zb, zout = zin - zb - g3;
+      const zoomRow = cmdX + cmdW + g3 <= zout ? yB : yUp - zb;
+      sq('zin', zin, zb, () => camZoomBy(1.5), T('zoomInTip'), signIcon(true, cur < 2.99 ? COLR.tx : '#5a5448'), false, zoomRow);
+      sq('zout', zout, zb, () => camZoomBy(1 / 1.5), T('zoomOutTip'), signIcon(false, cur > camZoomMin() + .01 ? COLR.tx : '#5a5448'), false, zoomRow);
+      if (zoomRow === yB) xr = zout;
+      else yUp = zoomRow - g3;
+    }
+    if (CAM.man && (G.phase === 'play' || G.phase === 'defeat')) {
+      const lbl = T('followFight'), w = tw(lbl) + pad * 2;
+      const fits = xr - g3 - w >= cmdX + cmdW + g3;
+      const x = fits ? xr - g3 - w : Wr - w - 5 * s;
+      const y = fits ? yB + Math.round((zb - hB) / 2) : yUp - hB;
+      const hot = over(x, y, w, hB);
+      plate(x, y, w, hB, hot ? { bd: COLR.bdHi, bg: COLR.bg2 } : { bd: '#8a6a3a' });
+      text(lbl, x + pad, y + Math.round((hB - LH) / 2), COLR.tx);
+      U.hud.push({ id: 'follow', x, y, w, h: hB, fn: () => { camReset(); sfx('uiClick', CAM.x, CAM.z, .6); }, hud: true });
+      if (hot) U.hudHot = true;
       if (!fits) yUp = y - g3;
     }
     const hero = selectedHero();
@@ -562,44 +608,17 @@ const UI = (() => {
       return out;
     };
     const boxW = Wr - iL - 10 * s;
-    if (G.paused) { const k = s + 1, t1 = T('paused'), w = PX.measure(t1) * k + pad * 4, h = PX.LINE * k + pad * 2; plate(Math.round(W / 2 - w / 2), yUp - h, w, h, { bd: COLR.bdHi }); PX.text(c, t1, W / 2, yUp - h + pad, k, COLR.amber, { align: 'c' }); yUp -= h + g3; }
+    if (G.paused && !settingsOpen) { const k = s + 1, t1 = T('paused'), w = PX.measure(t1) * k + pad * 4, h = PX.LINE * k + pad * 2; plate(Math.round(W / 2 - w / 2), yUp - h, w, h, { bd: COLR.bdHi }); PX.text(c, t1, W / 2, yUp - h + pad, k, COLR.amber, { align: 'c' }); yUp -= h + g3; }
     if (U.tip && !U.menu) {
       const d = MON[U.tip.type], md = I18N.mon(U.tip.type), a = sat(Math.min(U.tip.t * 4, (5.2 - U.tip.t) * 2)), head = T(d.boss ? 'bossPrefix' : 'newPrefix', { name: md.name }), lines = wrap(md.tip, Math.min(boxW - pad * 2, 46 * 6 * s));
       let w = tw(head); for (const l of lines) w = Math.max(w, tw(l)); w += pad * 2; const h = LH * (lines.length + 1) + pad * 2, x = Math.round((iL + Wr - w) / 2), y = yUp - h;
       c.globalAlpha = a; plate(x, y, w, h, { bd: d.boss ? COLR.ember : '#8a6a3a' }); text(head, x + w / 2, y + pad, COLR.amber, { align: 'c' }); lines.forEach((l, k) => text(l, x + w / 2, y + pad + (k + 1) * LH, COLR.tx, { align: 'c' })); c.globalAlpha = 1; yUp = y - g3;
-    } else {
-      const first = U.titleT < 16, a = tch ? sat(Math.min(U.titleT - 7.2, first ? 1 : 3 - U.moved, U.manual && !first ? 0 : 1, 62 - U.titleT)) : sat(Math.min(U.titleT - 7.2, 3 - Math.min(U.moved, U.idle > 20 ? U.moved : 0) + (U.titleT < 18 ? 8 : 0)));
-      if (a > .02 && !U.menu && !G.paused) {
-        const parts = tch ? [T('hintTouch1'), T('hintTouch2'), T('hintTouch3')] : [T('hintDesktop1'), T('hintDesktop2'), T('hintDesktop3'), T('hintDesktop4')];
-        let lines = [parts.join(' · ')]; if (tw(lines[0]) + pad * 2 > boxW) { lines = parts.length > 3 ? [parts.slice(0, 2).join(' · '), parts.slice(2).join(' · ')] : parts; if (lines.some(l => tw(l) + pad * 2 > boxW)) lines = parts; }
-        let w = 0; for (const l of lines) w = Math.max(w, tw(l)); w += pad * 2; const h = LH * lines.length + pad * 2, hx = Math.round((iL + Wr - w) / 2), hy = yUp - h;
-        if (w <= boxW) { c.globalAlpha = a; plate(hx, hy, w, h); lines.forEach((l, k) => text(l, hx + w / 2, hy + pad + k * LH, COLR.dim, { align: 'c' })); c.globalAlpha = 1; }
-      }
     }
-    if (tipB && !tch && !U.langOpen) { const w = tw(tipB.tip) + pad * 2, x = clamp(Math.round(tipB.x - w / 2), 4 * s + iL, Wr - w - 4 * s); plate(x, yB - g3 - hB, w, hB, { bd: COLR.bdHi }); text(tipB.tip, x + pad, yB - g3 - hB + Math.round((hB - LH) / 2), COLR.tx); }
-    if (hotFps && !tch && !U.langOpen) {
-      const det = U.showFps ? ((R.frameMs || 16.7) + 'ms' + (R.fpsDetail ? ' · ' + R.fpsDetail : '') + ' · 点击/F3 收起') : '点击或按 F3 / ` 展开帧率';
-      const dw2 = tw(det) + pad * 2, dx2 = clamp(xf, 4 * s + iL, Wr - dw2 - 4 * s), dy2 = yf + hS + 2 * s;
-      plate(dx2, dy2, dw2, LH + pad * 2, { bd: COLR.bdHi, bg: COLR.bg2 });
-      text(det, dx2 + pad, dy2 + pad, COLR.dim);
+    if (tipB && !tch) {
+      const w = tw(tipB.tip) + pad * 2, x = clamp(Math.round(tipB.x - w / 2), 4 * s + iL, Wr - w - 4 * s);
+      plate(x, yB - g3 - hB, w, hB, { bd: COLR.bdHi });
+      text(tipB.tip, x + pad, yB - g3 - hB + Math.round((hB - LH) / 2), COLR.tx);
     }
-    if (U.langOpen && U.langBtnRect) {
-      const langs = I18N.list(), rh = Math.max(LH + 4 * s, tch ? 16 * s : 13 * s), mp2 = 4 * s;
-      let mw = 0; for (const it of langs) mw = Math.max(mw, tw('· ' + it.name)); mw += pad * 2 + mp2 * 2;
-      const mh = langs.length * rh + (langs.length - 1) * s + mp2 * 2;
-      const lx = clamp(U.langBtnRect.x, 4 * s + iL, Wr - mw - 4 * s);
-      const ly = Math.max(y0 + topH + 2 * s, yB - g3 - mh);
-      U.langRect = { x: lx, y: ly, w: mw, h: mh };
-      plate(lx, ly, mw, mh, { bd: COLR.bdHi });
-      langs.forEach((it, idx) => {
-        const ry = ly + mp2 + idx * (rh + s), rx = lx + mp2, rw = mw - mp2 * 2;
-        const active = I18N.lang === it.code, ov = over(rx, ry, rw, rh);
-        const r = { id: 'lang_' + it.code, x: rx, y: ry, w: rw, h: rh, hud: true, fn: () => { I18N.setLang(it.code); U.langOpen = false; sfx('uiClick', CAM.x, CAM.z, .8); buzz(10); } };
-        U.hud.push(r); if (ov) { U.hudHot = true; hot = r; }
-        if (ov || active) plate(rx, ry, rw, rh, { bg: ov ? COLR.bg2 : 'rgba(232,176,74,0.12)', bd: ov ? COLR.bdHi : (active ? '#8a6a3a' : COLR.bd) });
-        text((active ? '· ' : '  ') + it.name, rx + pad, ry + Math.round((rh - LH) / 2), active || ov ? COLR.amber : COLR.tx);
-      });
-    } else U.langRect = null;
     for (let i = U.coins.length - 1; i >= 0; i--) {
       const q = U.coins[i]; q.t += R.frameDt; const u = sat(q.t / q.T), e = u * u * (3 - 2 * u), a = 1 - e;
       const px = a * a * q.sx + 2 * a * e * q.cx + e * e * goldPos.x, py = a * a * q.sy + 2 * a * e * q.cy + e * e * goldPos.y;
@@ -608,7 +627,7 @@ const UI = (() => {
     }
     if (U.msg) {
       const m = U.msg; m.t += R.frameDt; const a = sat(Math.min(m.t * 3, (m.dur - m.t) * 2));
-      if (m.t >= m.dur) U.msg = null; else { let sc = s + (m.big ? 2 : 1); while (sc > 2 && PX.measure(m.text) * sc + pad * 4 > Wr - iL - 6 * s) sc--; const w = PX.measure(m.text) * sc + pad * 4, h = PX.LINE * sc + pad * 2; c.globalAlpha = a; const yb = Math.max(Math.round(H * .2), y0 + topH + 4 * s); plate(Math.round(W / 2 - w / 2), yb, w, h, { bd: m.big ? COLR.ember : COLR.bdHi }); PX.text(c, m.text, W / 2, yb + pad, sc, m.big ? '#ffd9a8' : COLR.tx, { align: 'c' }); c.globalAlpha = 1; }
+      if (m.t >= m.dur) U.msg = null; else { let sc = s + (m.big ? 2 : 1); while (sc > 2 && PX.measure(m.text) * sc + pad * 4 > Wr - iL - 6 * s) sc--; const w = PX.measure(m.text) * sc + pad * 4, h = PX.LINE * sc + pad * 2; c.globalAlpha = a; const yb = Math.max(Math.round(H * .2), R.hudTop + 4 * s); plate(Math.round(W / 2 - w / 2), yb, w, h, { bd: m.big ? COLR.ember : COLR.bdHi }); PX.text(c, m.text, W / 2, yb + pad, sc, m.big ? '#ffd9a8' : COLR.tx, { align: 'c' }); c.globalAlpha = 1; }
     }
     U.menuRect = null;
     if (U.menu && G.phase === 'play') {
@@ -619,7 +638,7 @@ const UI = (() => {
         plate(bx, by + (down ? s : 0), bw2, bh2, { bg: lit ? COLR.bg2 : 'rgba(16,18,27,0.96)', bd: lit ? COLR.bdHi : (enabled ? COLR.bd : '#3a342c'), hi: lit ? 'rgba(232,176,74,0.18)' : null });
         return { lit, dy: down ? s : 0 };
       };
-      const place = (wP, hP) => { const below = p.y - hP - 7 * s < y0 + topH + 2 * s && p.y + 26 * s + hP < Hb - 4 * s; return [clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s), below ? Math.round(p.y + 26 * s) : clamp(Math.round(p.y - hP - 7 * s), Math.min(y0 + topH + 4 * s, Hb - hP - 4 * s), Hb - hP - 4 * s)]; };
+      const place = (wP, hP) => { const below = p.y - hP - 7 * s < R.hudTop + 2 * s && p.y + 26 * s + hP < Hb - 4 * s; return [clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s), below ? Math.round(p.y + 26 * s) : clamp(Math.round(p.y - hP - 7 * s), Math.min(R.hudTop + 4 * s, Hb - hP - 4 * s), Hb - hP - 4 * s)]; };
       c.globalAlpha = a;
       if (!m.tower) {
         const nT = Math.max(1, TOWER_KINDS.length), bwid = 31 * s, bh = 35 * s, gapb = 3 * s, rowW = nT * bwid + (nT - 1) * gapb;
@@ -663,10 +682,10 @@ const UI = (() => {
     if (hot !== U.hotBtn && hot) sfx('uiHover', CAM.x, CAM.z, .5);
     U.hotBtn = hot;
     if (U.armed && mouse && G.phase === 'play') { const l = T('armedTip', { name: I18N.tower(U.armed).name }), w = tw(l) + pad * 2, hA = LH + pad * 2; const xx = clamp(U.mx + 10 * s, 2 * s, W - w - 2 * s), yy = clamp(U.my + 10 * s, 2 * s, H - hA - 2 * s); plate(xx, yy, w, hA, { bd: COLR.bdHi }); text(l, xx + pad, yy + pad, COLR.tx); }
-    if (U.titleT < 7 && !U.menu) {
+    if (U.titleT < 7 && !U.menu && !hero) {
       const a = sat(Math.min((U.titleT - .4) * 1.5, (6.6 - U.titleT) * 1.2));
       if (a > 0) {
-        const bName = I18N.biome(G.B.bio), sc = s * 2, t1 = T('gameTitle'), full = T('titleSubFull', { biome: bName }), t2 = tw(full) + pad * 4 > Wr - iL - 6 * s ? [bName, T('titleSub1'), T('titleSub2')] : [full]; if (G.best > 5) t2.push(T('bestRun', { n: G.best }));
+        const bName = I18N.biome(G.B.bio), sc = s * 2, t1 = T('gameTitle'), t2 = [bName]; if (G.best > 5) t2.push(T('bestRun', { n: G.best }));
         let w = PX.measure(t1) * sc; for (const l of t2) w = Math.max(w, tw(l)); w += pad * 4; const h = PX.LINE * sc + LH * t2.length + pad * 2 + 2 * s, yy = Hb - h - 12 * s - zb;
         c.globalAlpha = a; plate(Math.round(W / 2 - w / 2), yy, w, h); PX.text(c, t1, W / 2, yy + pad, sc, '#ffd9a8', { align: 'c' }); t2.forEach((l, k) => text(l, W / 2, yy + pad + PX.LINE * sc + s + k * LH, k === 0 && t2.length > 1 ? COLR.tx : COLR.dim, { align: 'c' })); c.globalAlpha = 1;
       }
@@ -687,6 +706,6 @@ const UI = (() => {
       c.globalAlpha = 1;
     }
   }
-  U.init = initUI; U.update = update; U.draw = draw;
+  U.init = initUI; U.update = update; U.draw = draw; U.audioGesture = audioGesture;
   return U;
 })();

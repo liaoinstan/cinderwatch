@@ -2,6 +2,11 @@
 // content/towers/01-archer.js — 箭塔（独立可插拔防御塔模块：数值 + 图标 + 1~3级建模 + 射击行为）
 // ============================================================================
 
+function drawTowerArcher(a) {
+  const e = a.e;
+  if (inView(e.x, e.y + .8, e.z, 2.2)) a.soldier.model(e);
+}
+
 registerTower({
   id: 'archer',
   name: 'Archer tower',
@@ -114,7 +119,11 @@ registerTower({
         }
       } else { a.draw = Math.max(0, a.draw - dt * 3); a.yaw = angDamp(a.yaw, tw.yaw + Math.sin(G.t * .5 + a.l[0] * 3) * .5, 2, dt); e.pitch = damp(e.pitch, 0, 4, dt); if (a.cool < .3) a.cool = .3; }
       e.yaw = a.yaw; e.draw = a.draw;
-      if (inView(e.x, e.y + .8, e.z, 2.2)) a.soldier.model(e);
+      drawTowerArcher(a);
     }
+  },
+  onDraw(tw) {
+    // The first active update positions the crew at their mounts.
+    if (tw.appear > 0) for (const a of tw.archers) drawTowerArcher(a);
   },
 });

@@ -16,6 +16,7 @@
 //    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
 //    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
 //    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
+//    - onDraw(tower): submit dynamic visuals during a frozen transition; do not advance combat.
 // 3. registerSoldier(def) -> src/content/soldiers/；hp/dmg/attack 可供援军读取；model(e) 只负责外观。
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================

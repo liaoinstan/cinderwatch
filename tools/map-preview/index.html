@@ -950,6 +950,7 @@ function renderFrame() {
 //    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
 //    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
 //    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
+//    - onDraw(tower): submit dynamic visuals during a frozen transition; do not advance combat.
 // 3. registerSoldier(def) -> src/content/soldiers/；hp/dmg/attack 可供援军读取；model(e) 只负责外观。
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
@@ -5431,6 +5432,11 @@ recordModelOrigins(SOLDIER, "src/content/soldiers/hero-beacon-warden.js");
 // content/towers/01-archer.js — 箭塔（独立可插拔防御塔模块：数值 + 图标 + 1~3级建模 + 射击行为）
 // ============================================================================
 
+function drawTowerArcher(a) {
+  const e = a.e;
+  if (inView(e.x, e.y + .8, e.z, 2.2)) a.soldier.model(e);
+}
+
 registerTower({
   id: 'archer',
   name: 'Archer tower',
@@ -5543,8 +5549,12 @@ registerTower({
         }
       } else { a.draw = Math.max(0, a.draw - dt * 3); a.yaw = angDamp(a.yaw, tw.yaw + Math.sin(G.t * .5 + a.l[0] * 3) * .5, 2, dt); e.pitch = damp(e.pitch, 0, 4, dt); if (a.cool < .3) a.cool = .3; }
       e.yaw = a.yaw; e.draw = a.draw;
-      if (inView(e.x, e.y + .8, e.z, 2.2)) a.soldier.model(e);
+      drawTowerArcher(a);
     }
+  },
+  onDraw(tw) {
+    // The first active update positions the crew at their mounts.
+    if (tw.appear > 0) for (const a of tw.archers) drawTowerArcher(a);
   },
 });
 

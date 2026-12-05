@@ -15,20 +15,194 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23090b11'/%3E%3Cpath d='M7 2h2v2h1v2h1v2h1v3h-1v2H9v1H7v-1H5v-2H4V8h1V6h1V4h1z' fill='%23ff8a3c'/%3E%3Cpath d='M7 7h2v2h1v2H9v1H7v-1H6V9h1z' fill='%23ffe2a0'/%3E%3C/svg%3E">
 <style>
 /*__FONT__*/
-html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;width:100%;height:100%;background:#020308;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;width:100%;height:100%;background:#020308;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:'CinderPixel',monospace}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #hud{pointer-events:none}
 #load{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#e8b04a;font:600 20px/1.5 'CinderPixel',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;pointer-events:none}
 #load small{color:#a79e8a;font-weight:400;font-size:13px;letter-spacing:.02em}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+/* The same stepped plates and palette as the canvas HUD. */
+.hud-plate {
+  --pixel: 2px;
+  --plate-bg: var(--hud-bg);
+  --plate-border: var(--hud-bd);
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: transparent;
+  color: var(--hud-tx);
+}
+.hud-plate::before, .hud-plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: polygon(var(--pixel) 0, calc(100% - var(--pixel)) 0,
+    calc(100% - var(--pixel)) var(--pixel), 100% var(--pixel),
+    100% calc(100% - var(--pixel)), calc(100% - var(--pixel)) calc(100% - var(--pixel)),
+    calc(100% - var(--pixel)) 100%, var(--pixel) 100%,
+    var(--pixel) calc(100% - var(--pixel)), 0 calc(100% - var(--pixel)),
+    0 var(--pixel), var(--pixel) var(--pixel));
+}
+.hud-plate::before {
+  background: var(--plate-border);
+  /* Leave the center transparent so the face and the backdrop can show through. */
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  padding: calc(2 * var(--pixel));
+}
+.hud-plate::after {
+  inset: var(--pixel);
+  background: var(--plate-bg);
+}
+#battle-settings-button {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  right: calc(env(safe-area-inset-right, 0px) + 10px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+}
+#battle-settings-button[hidden], #battle-settings [hidden] { display: none; }
+#battle-settings-button:hover, #battle-settings-button:focus-visible,
+#battle-settings button:hover:not(:disabled), #battle-settings [aria-selected=true] {
+  --plate-bg: var(--hud-bg2);
+  --plate-border: var(--hud-bdHi);
+  color: var(--hud-amber);
+}
+#battle-settings-button:focus-visible, #battle-settings :focus-visible {
+  outline: 2px solid var(--hud-bdHi);
+  outline-offset: 2px;
+}
+#battle-settings-button:active, #battle-settings button:active:not(:disabled) { transform: translateY(2px); }
+.settings-gear {
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  clip-path: polygon(evenodd,
+    36% 0, 64% 0, 64% 18%, 73% 18%, 73% 9%, 91% 9%, 91% 27%, 82% 27%, 82% 36%,
+    100% 36%, 100% 64%, 82% 64%, 82% 73%, 91% 73%, 91% 91%, 73% 91%, 73% 82%, 64% 82%,
+    64% 100%, 36% 100%, 36% 82%, 27% 82%, 27% 91%, 9% 91%, 9% 73%, 18% 73%, 18% 64%,
+    0 64%, 0 36%, 18% 36%, 18% 27%, 9% 27%, 9% 9%, 27% 9%, 27% 18%, 36% 18%, 36% 0,
+    36% 36%, 36% 64%, 64% 64%, 64% 36%, 36% 36%, 36% 0);
+}
+#battle-settings {
+  --pixel: 3px;
+  --plate-bg: var(--hud-bg2);
+  --plate-border: var(--hud-bdHi);
+  box-sizing: border-box;
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + 10px) calc(env(safe-area-inset-right, 0px) + 10px)
+    calc(env(safe-area-inset-bottom, 0px) + 10px) calc(env(safe-area-inset-left, 0px) + 10px);
+  width: auto;
+  max-width: 560px;
+  height: fit-content;
+  max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px);
+  margin: auto;
+  padding: 3px;
+  overflow: hidden;
+  font: 16px/1.5 'CinderPixel', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', monospace;
+}
+#battle-settings[open] { display: flex; flex-direction: column; }
+#battle-settings::backdrop { background: #050609aa; }
+.settings-heading, .settings-footer { padding: 10px 14px; flex: none; }
+.settings-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2px solid var(--hud-bd); }
+.settings-heading h2 { margin: 0; color: var(--hud-amber); font-size: 21px; font-weight: normal; }
+.settings-heading span { color: var(--hud-dim); }
+.settings-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px 10px 6px; flex: none; }
+#battle-settings button, #battle-settings select { min-height: 44px; padding: 6px 10px; font: inherit; }
+#battle-settings button { cursor: pointer; }
+#battle-settings button:disabled { opacity: .5; cursor: default; }
+#battle-settings .settings-tabs button { font-size: 14px; line-height: 1.2; padding: 4px 2px; overflow-wrap: anywhere; }
+.settings-content { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: var(--hud-bd) var(--hud-dark); padding: 4px 14px 14px; }
+.settings-footer { display: flex; justify-content: flex-end; border-top: 2px solid var(--hud-bd); }
+.settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px 16px; margin: 6px 0; }
+.settings-grid dt, .settings-help { color: var(--hud-dim); }
+.settings-grid dd { margin: 0; overflow-wrap: anywhere; }
+.settings-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 5px 0 10px; min-height: 44px; }
+#battle-settings select { max-width: 60%; color: var(--hud-tx); background: var(--hud-dark); border: 2px solid var(--hud-bd); border-radius: 0; }
+#battle-settings input[type=checkbox] {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--hud-bd);
+  background: var(--hud-dark);
+  cursor: pointer;
+}
+#battle-settings input[type=checkbox]:checked { border-color: var(--hud-bdHi); box-shadow: inset 0 0 0 4px var(--hud-dark); background: var(--hud-amber); }
+.settings-range label { display: flex; justify-content: space-between; gap: 8px; }
+.settings-range output { color: var(--hud-amber); }
+.settings-range input { appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; touch-action: none; cursor: pointer; }
+.settings-range input::-webkit-slider-runnable-track { height: 8px; background: var(--hud-dark); border: 2px solid var(--hud-bd); }
+.settings-range input::-moz-range-track { height: 4px; background: var(--hud-dark); border: 2px solid var(--hud-bd); }
+.settings-range input::-webkit-slider-thumb { appearance: none; width: 12px; height: 16px; margin-top: -6px; border: 2px solid var(--hud-dark); background: var(--hud-amber); }
+.settings-range input::-moz-range-thumb { width: 8px; height: 12px; border: 2px solid var(--hud-dark); border-radius: 0; background: var(--hud-amber); }
+.settings-help { font-size: 14px; padding-left: 1.4em; margin: 12px 0 0; }
+.settings-help li + li { margin-top: 5px; }
+.settings-confirm { --plate-border: var(--hud-red); padding: 10px 12px; }
+.settings-confirm p { margin: 0 0 10px; }
+@media (max-height: 390px) {
+  .settings-heading, .settings-footer { padding-block: 5px; }
+  .settings-tabs { padding-block: 4px; }
+}
 </style>
 </head>
 <body>
-<canvas id="gl"></canvas>
+<canvas id="gl" tabindex="-1"></canvas>
 <canvas id="hud"></canvas>
 <div id="safe"></div>
 <div id="load">界碑镇 · Stonebound<br><small>点亮界碑烽火 · Lighting the beacon</small></div>
+<button class="hud-plate" id="battle-settings-button" type="button" aria-haspopup="dialog" aria-controls="battle-settings" hidden><span class="settings-gear" aria-hidden="true"></span></button>
+<dialog class="hud-plate" id="battle-settings" aria-labelledby="settings-title">
+  <header class="settings-heading"><h2 id="settings-title" data-ui-text="settingsTitle"></h2><span data-ui-text="paused"></span></header>
+  <div class="settings-tabs" role="tablist">
+    <button class="hud-plate" id="settings-tab-battle" type="button" role="tab" aria-controls="settings-battle" data-ui-text="settingsBattle"></button>
+    <button class="hud-plate" id="settings-tab-prefs" type="button" role="tab" aria-controls="settings-prefs" data-ui-text="settingsPrefs"></button>
+    <button class="hud-plate" id="settings-tab-controls" type="button" role="tab" aria-controls="settings-controls" data-ui-text="settingsControls"></button>
+    <button class="hud-plate" id="settings-tab-tests" type="button" role="tab" aria-controls="settings-tests" data-ui-text="settingsTests"></button>
+  </div>
+  <div class="settings-content">
+    <section id="settings-battle" role="tabpanel" aria-labelledby="settings-tab-battle">
+      <dl class="settings-grid">
+        <dt data-ui-text="settingsStage"></dt><dd id="settings-map"></dd>
+        <dt data-ui-text="settingsWave"></dt><dd id="settings-wave"></dd>
+        <dt data-ui-text="settingsLives"></dt><dd id="settings-lives"></dd>
+        <dt data-ui-text="settingsKills"></dt><dd id="settings-kills"></dd>
+      </dl>
+    </section>
+    <section id="settings-prefs" role="tabpanel" aria-labelledby="settings-tab-prefs" hidden>
+      <label class="settings-option"><span data-ui-text="settingsSound"></span><input id="settings-sound" type="checkbox"></label>
+      <label class="settings-option"><span data-ui-text="settingsLanguage"></span><select id="settings-language"></select></label>
+      <button class="hud-plate" id="settings-fullscreen" type="button" data-ui-text="fullScreenTip"></button>
+    </section>
+    <section id="settings-controls" role="tabpanel" aria-labelledby="settings-tab-controls" hidden>
+      <div class="settings-range"><label for="settings-pan"><span data-ui-text="settingsPan"></span><output id="settings-pan-value" for="settings-pan"></output></label><input id="settings-pan" type="range" min="50" max="200" step="5" value="100"></div>
+      <div class="settings-range"><label for="settings-yaw"><span data-ui-text="settingsYaw"></span><output id="settings-yaw-value" for="settings-yaw"></output></label><input id="settings-yaw" type="range" min="50" max="200" step="5" value="100"></div>
+      <div class="settings-range"><label for="settings-orbit"><span data-ui-text="settingsOrbit"></span><output id="settings-orbit-value" for="settings-orbit"></output></label><input id="settings-orbit" type="range" min="50" max="200" step="5" value="100"></div>
+      <button class="hud-plate" id="settings-reset-camera" type="button" data-ui-text="settingsResetCamera"></button>
+      <ul class="settings-help" id="settings-mouse-help">
+        <li data-ui-text="settingsHeroHelp"></li><li data-ui-text="settingsMouseHelp"></li><li data-ui-text="settingsKeysHelp"></li><li data-ui-text="settingsBattleHelp"></li>
+      </ul>
+      <ul class="settings-help" id="settings-touch-help" hidden>
+        <li data-ui-text="hintTouch1"></li><li data-ui-text="hintTouch2"></li><li data-ui-text="hintTouch3"></li>
+      </ul>
+    </section>
+    <section id="settings-tests" role="tabpanel" aria-labelledby="settings-tab-tests" hidden>
+      <label class="settings-option"><span data-ui-text="settingsPerf"></span><input id="settings-fps" type="checkbox"></label>
+      <button class="hud-plate" id="settings-test-win" type="button" data-ui-text="testWin"></button>
+      <div id="settings-confirm-win" class="hud-plate settings-confirm" hidden>
+        <p data-ui-text="settingsWinPrompt"></p>
+        <button class="hud-plate" id="settings-accept-win" type="button" data-ui-text="settingsConfirm"></button>
+        <button class="hud-plate" id="settings-cancel-win" type="button" data-ui-text="settingsCancel"></button>
+      </div>
+    </section>
+  </div>
+  <footer class="settings-footer"><button class="hud-plate" id="settings-return" type="button" data-ui-text="settingsReturn"></button></footer>
+</dialog>
 <script>/*__THREE__*/</script>
 <script>/*__GAME__*/</script>
 </body>

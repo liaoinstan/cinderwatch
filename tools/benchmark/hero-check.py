@@ -27,7 +27,7 @@ def click(c, xy, button='left'):
 
 
 def drag(c, start, end, button='left'):
-    buttons = 1 if button == 'left' else 2
+    buttons = {'left': 1, 'right': 2, 'middle': 4}[button]
     mouse(c, 'mousePressed', start, button, buttons)
     mouse(c, 'mouseMoved', end, 'none', buttons)
     mouse(c, 'mouseReleased', end, button, 0)
@@ -107,9 +107,20 @@ def controls_and_battle(c):
       throw Error('no off-road test point');})()''')
     click(c, screen(c, offroad), 'right')
     assert c.evaluate('Boolean(__cw.G.hero.order && __cw.UI.heroMark?.order===__cw.G.hero.order && __cw.UI.heroMark.route.length===__cw.G.hero.order.path.length && !__cw.UI.heroMark.goal.adjusted)')
-    yaw = c.evaluate('__cw.CAM.yaw')
+    c.evaluate('window.viewBeforeDrag=[__cw.CAM.yaw,__cw.CAM.elev,__cw.CAM.mx,__cw.CAM.mz];window.orderBeforeDrag=__cw.G.hero.order')
     drag(c, [680,430], [718,437], 'right')
-    assert c.evaluate('__cw.CAM.yaw') != yaw and c.evaluate('Boolean(__cw.G.hero.order)')
+    assert c.evaluate("""(() => {const {CAM,G}=__cw,[yaw,elev,x,z]=viewBeforeDrag;
+      return CAM.yaw===yaw && CAM.elev===elev && Math.hypot(CAM.mx-x,CAM.mz-z)>.1 && G.hero.order===orderBeforeDrag;})()""")
+    # Crossing the drag threshold still counts when the pointer returns to its starting point.
+    mouse(c, 'mousePressed', [680,430], 'right', 2)
+    mouse(c, 'mouseMoved', [718,437], 'none', 2)
+    mouse(c, 'mouseMoved', [680,430], 'none', 2)
+    mouse(c, 'mouseReleased', [680,430], 'right', 0)
+    assert c.evaluate('__cw.G.hero.order===orderBeforeDrag')
+    drag(c, [680,430], [718,437], 'middle')
+    assert c.evaluate("""(() => {const {CAM,G}=__cw,[yaw,elev]=viewBeforeDrag;
+      return Math.abs(yaw-CAM.yaw-38*.007*.75)<1e-8 && Math.abs(CAM.elev-elev-7*.0055*.75)<1e-8 &&
+        G.hero.order===orderBeforeDrag;})()""")
     advance(c, 270)
     assert math.dist(hero_point(c)[::2], offroad[::2]) < .14
     assert c.evaluate('!__cw.G.hero.order && !__cw.G.hero.onRoad')
@@ -334,6 +345,92 @@ def crossings(c):
     assert len(rejected_hud['rings']) == 1 and rejected_hud['arrow'] == 0 and not rejected_hud['dashed']
 
 
+def settings_and_camera(c):
+    # Drive the actual frame loop with a fixed clock, including its 3x substeps.
+    c.call('Page.enable')
+    script = c.call('Page.addScriptToEvaluateOnNewDocument', source="""
+      window.addEventListener('cw-ready', () => {
+        let pending, now = performance.now();
+        window.requestAnimationFrame = callback => { pending = callback; return 0; };
+        window.stepFrames = count => { for (let i=0;i<count;i++) pending(now += 1000/60); };
+      }, {once:true});
+    """)['identifier']
+    try:
+        boot(c, 'seed=4&map=stonebound_forest')
+        c.evaluate('stepFrames(1);__cw.DIRECTOR.clear()')
+        quiet(c)
+
+        def held_camera(speed):
+            c.evaluate(f"""__cw.G.speed={speed};Object.assign(__cw.CAM,{{x:0,z:0,mx:0,mz:0,
+              zoom:1,mzoom:1,man:true,yaw:Math.PI/4,elev:38*Math.PI/180,za:null}})""")
+            c.call('Input.dispatchKeyEvent', type='keyDown', key='w', code='KeyW')
+            c.evaluate('stepFrames(12)')
+            c.call('Input.dispatchKeyEvent', type='keyUp', key='w', code='KeyW')
+            c.call('Input.dispatchKeyEvent', type='keyDown', key='e', code='KeyE')
+            c.evaluate('stepFrames(12)')
+            c.call('Input.dispatchKeyEvent', type='keyUp', key='e', code='KeyE')
+            return c.evaluate('[__cw.CAM.mx,__cw.CAM.mz,__cw.CAM.yaw]')
+
+        normal, fast = held_camera(1), held_camera(3)
+        assert math.hypot(*normal[:2]) > .1 and normal[2] > math.pi/4 + .1
+        assert math.dist(normal, fast) < 1e-8, (normal, fast)
+
+        def control(node_id):
+            pos = c.evaluate("""(() => {const e=document.getElementById(%s);
+              e.scrollIntoView({block:'nearest'});
+              const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];})()""" % json.dumps(node_id))
+            click(c, pos)
+
+        key(c, 'h')
+        c.evaluate('window.battleState=()=>JSON.stringify([__cw.G.t,__cw.G.nextIn,__cw.G.gold,__cw.G.speed,__cw.CAM.x,__cw.CAM.z,__cw.CAM.yaw,__cw.G.hero.order]);window.beforeMenu=battleState()')
+        control('battle-settings-button')
+        assert c.evaluate("__cw.G.paused && document.getElementById('battle-settings').open")
+        for k in ('Tab', 'p', '1', 'w'):
+            key(c, k)
+        c.call('Input.dispatchKeyEvent', type='keyDown', key='Enter', code='Enter', windowsVirtualKeyCode=13)
+        c.call('Input.dispatchKeyEvent', type='keyUp', key='Enter', code='Enter', windowsVirtualKeyCode=13)
+        # Enter may activate the focused menu control. Reopen if it activated Return.
+        assert c.evaluate('battleState()===beforeMenu && __cw.UI.heroSelected===__cw.G.hero')
+        if not c.evaluate("document.getElementById('battle-settings').open"):
+            control('battle-settings-button')
+        mouse(c, 'mousePressed', [110,325], 'right', 2)
+        mouse(c, 'mouseMoved', [150,340], 'none', 2)
+        mouse(c, 'mouseReleased', [150,340], 'right', 0)
+        c.evaluate('stepFrames(8)')
+        assert c.evaluate('battleState()===beforeMenu && __cw.G.paused')
+
+        control('settings-tab-controls')
+        assert c.evaluate("!document.getElementById('settings-controls').hidden && document.getElementById('settings-orbit').value==='100'")
+        control('settings-orbit')
+        c.call('Input.dispatchKeyEvent', type='keyDown', key='End', code='End', windowsVirtualKeyCode=35)
+        c.call('Input.dispatchKeyEvent', type='keyUp', key='End', code='End', windowsVirtualKeyCode=35)
+        assert c.evaluate("JSON.parse(localStorage.getItem('cinderwatch.cameraControls')).orbit===2")
+        control('settings-reset-camera')
+        assert c.evaluate("JSON.parse(localStorage.getItem('cinderwatch.cameraControls')).orbit===1")
+        control('settings-tab-tests')
+        assert c.evaluate("!__cw.UI.showFps && !__cw.UI.hud.some(b=>b.id==='testWin' || b.id==='fps')")
+        control('settings-fps')
+        assert c.evaluate('__cw.UI.showFps')
+        control('settings-fps')
+        control('settings-return')
+        assert c.evaluate('!__cw.G.paused && __cw.G.speed===3 && __cw.UI.heroSelected===__cw.G.hero')
+        # The restored button is immediately before speed and toggles only pause.
+        pause = c.evaluate("""(() => {const {UI,R}=__cw;UI.draw();
+          const p=UI.hud.findIndex(b=>b.id==='pause'), b=UI.hud[p], speed=UI.hud[p+1];
+          if (speed?.id!=='speed' || b.x+b.w>speed.x || b.y!==speed.y) throw Error('Pause placement');
+          return [(b.x+b.w/2)/R.dpr,(b.y+b.h/2)/R.dpr];})()""")
+        click(c, pause)
+        assert c.evaluate("__cw.G.paused && __cw.G.speed===3 && !document.getElementById('battle-settings').open")
+        control('battle-settings-button')
+        control('settings-return')
+        assert c.evaluate('__cw.G.paused')
+        click(c, pause)
+        assert c.evaluate('!__cw.G.paused && __cw.G.speed===3 && __cw.UI.heroSelected===__cw.G.hero')
+    finally:
+        c.call('Page.removeScriptToEvaluateOnNewDocument', identifier=script)
+    print('Settings: modal input isolation, pause restoration, saved sliders, FPS toggle and equal 1x/3x camera movement OK.')
+
+
 def check(c):
     c.call('Emulation.setDeviceMetricsOverride',width=1280,height=720,deviceScaleFactor=1,mobile=False)
     a = boot(c,'manual=1&seed=4&map=stonebound_forest')
@@ -362,3 +459,4 @@ def check(c):
 if __name__ == '__main__':
     with browser_profile() as temp, chromium_page(temp) as client:
         check(client)
+        settings_and_camera(client)

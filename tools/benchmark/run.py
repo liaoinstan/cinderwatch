@@ -81,19 +81,29 @@ def campaign_check(c, html, screenshot):
       return ids.size===2 && squad.members.length>=3 && squad.members.length<=6 &&
         squad.members.every(f=>!f.def.hero && f.hp===f.def.hp && f.dmg===f.def.dmg);})()""")
 
-    def click_hud(key):
-        x,y=c.evaluate("""(()=>{const {UI,R}=__cw;UI.draw();const b=UI.hud.find(b=>b.id===%s);
-          return [(b.x+b.w/2)/R.dpr,(b.y+b.h/2)/R.dpr]})()""" % json.dumps(key))
+    def click_control(node_id):
+        x,y=c.evaluate("""(()=>{const el=document.getElementById(%s);
+          if (!el.getClientRects().length || el.disabled) throw Error('Control is unavailable: '+el.id);
+          const {x,y,width,height}=el.getBoundingClientRect();return [x+width/2,y+height/2];})()""" % json.dumps(node_id))
         for event in ('mousePressed','mouseReleased'):
             c.call('Input.dispatchMouseEvent',type=event,x=x,y=y,button='left',clickCount=1)
 
-    click_hud('pause');assert c.evaluate('__cw.G.paused')
+    # Include one completed tower with a visible archer in the transition check.
+    assert c.evaluate("__cw.build(0,'archer')==='archer0'")
+    c.evaluate('__cw.G.paused=true')
     checked = []
     for level in (1,2,3):
         # Each board starts with an independent hero; neither orders nor health survive a transition.
         c.evaluate("window.prevHero=__cw.G.hero;prevHero.hp=17;__cw.UI.heroSelected=prevHero;void 0")
-        click_hud('testWin')
-        assert c.evaluate("__cw.G.phase==='clear' && !__cw.G.paused && (__cw.UI.draw(), !__cw.UI.hud.some(b=>b.id==='testWin'))")
+        click_control('battle-settings-button')
+        assert c.evaluate("__cw.G.paused && document.getElementById('battle-settings').open")
+        click_control('settings-tab-tests')
+        click_control('settings-test-win')
+        assert c.evaluate("__cw.G.phase==='play' && __cw.G.paused")
+        click_control('settings-accept-win')
+        assert c.evaluate("__cw.G.phase==='clear' && !__cw.G.paused && !document.getElementById('battle-settings').open")
+        if level==1:
+            assert c.evaluate('baseline.fogOutCheck()')
         assert c.evaluate("""(()=>{const {G,step}=__cw;for(let i=0;i<2400 && G.phase!=='play';i++) step(1/30);
           return G.phase==='play' && G.level===%d})()""" % level)
         assert c.evaluate("""(() => {const {G,UI,heroFloor}=__cw,h=G.hero,b=G.B;
@@ -308,11 +318,11 @@ def run(args, output, html):
                     click_control('#bench-start')
                     assert c.evaluate("document.querySelector('#bench-start').disabled")
                     wait_for("!document.querySelector('#bench-start').disabled")
-                    assert c.evaluate("!document.querySelector('#bench-save').disabled"), c.evaluate("document.querySelector('output').textContent")
+                    assert c.evaluate("!document.querySelector('#bench-save').disabled"), c.evaluate("document.getElementById('bench-result').textContent")
                     before=c.evaluate(still);mouse('mouseMoved',(460,430));mouse('mouseMoved',(560,420))
                     assert c.evaluate(released) and before==c.evaluate(still), 'Hover after panel click dragged the map'
-                assert c.evaluate("document.querySelector('output').textContent.includes('阵亡（敌/友）') && __cw.G.towers.length===4")
-                print(c.evaluate("document.querySelector('output').textContent"),flush=True)
+                assert c.evaluate("document.getElementById('bench-result').textContent.includes('阵亡（敌/友）') && __cw.G.towers.length===4")
+                print(c.evaluate("document.getElementById('bench-result').textContent"),flush=True)
                 if args.screenshot:
                     import base64
                     shot=c.call('Page.captureScreenshot',format='png')
@@ -321,13 +331,13 @@ def run(args, output, html):
                 assert c.evaluate("document.querySelector('#bench-load-ops').open && document.querySelector('#bench-load-ops pre').textContent.includes(' ms')")
                 click_control('#bench-load-ops summary')
                 # Drag genuinely works on canvas and releases even over the panel.
-                before=c.evaluate(still);mouse('mousePressed',(400,410),'left',1);mouse('mouseMoved',(480,440),buttons=1)
+                before=c.evaluate(still);mouse('mousePressed',(400,410),'right',2);mouse('mouseMoved',(480,440),buttons=2)
                 assert c.evaluate("__cw.UI.gest?.mode==='pan'") and c.evaluate(still)!=before
-                mouse('mouseReleased',(1100,100),'left');assert c.evaluate(released)
+                mouse('mouseReleased',(1100,100),'right');assert c.evaluate(released)
                 select_next('#bench-case');wait_for("document.querySelector('#bench-case').value==='combat:3'")
                 select_next('#bench-case');wait_for("document.querySelector('#bench-case').value==='dense:1'")
                 click_control('#bench-start');wait_for("!document.querySelector('#bench-start').disabled")
-                assert c.evaluate("!document.querySelector('#bench-save').disabled && __cw.G.towers.length===0 && document.querySelector('output').textContent.includes('最少同屏 200 人')")
+                assert c.evaluate("!document.querySelector('#bench-save').disabled && __cw.G.towers.length===0 && document.getElementById('bench-result').textContent.includes('最少同屏 200 人')")
                 select_next('#bench-map');wait_for("window.__cw && baseline.info().map === 'stonebound_forest' && !document.querySelector('#bench-panel').hidden")
                 select_next('#bench-loader');wait_for("window.__cw && baseline.info().load.mode==='tuned' && !document.querySelector('#bench-panel').hidden")
                 assert c.evaluate("document.querySelector('#bench-load-compare').textContent.includes('原分批：') && document.querySelector('#bench-load-compare').textContent.includes('细分批：')")

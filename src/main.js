@@ -138,30 +138,35 @@ function step(rdt, hudDt = rdt) {
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i);
     rebuildMonGrid();
     updateProjectiles(dt);
-    let drawnMons = 0;
+  }
+  // The old battlefield is still visible as the fog closes, but combat is frozen.
+  const closing = G.phase === 'fogOut' && R.fogCover < FULL_FOG;
+  let drawnMons = 0;
+  if (live || closing) {
+    if (closing) for (const t of G.towers) if (t.alive) t.def.onDraw?.(t);
     for (const m of G.mons) {
-      if (inView(m.x, m.y + 1, m.z, 2.8 + m.rad)) { drawMonster(m, G.t); drawnMons++; }
+      if (inView(m.x, m.y + 1, m.z, 2.8 + m.rad)) { drawMonster(m, G.t, live); drawnMons++; }
       else if (m.torch && m.flame) { m.flame.x = m.x; m.flame.y = m.y + .9 * m.scale; m.flame.z = m.z; m.lx = m.x; m.ly = m.y + 1.1; m.lz = m.z; }
     }
     for (const f of G.men) if (!f.dead) {
-      updateAllyRegen(f, dt);
-      if (inView(f.x, f.y + .8, f.z, 2.2)) drawFootman(f);
+      if (live) updateAllyRegen(f, dt);
+      if (inView(f.x, f.y + .8, f.z, 2.2)) drawFootman(f, live);
       else if (f.torch && f.flame) { f.flame.x = f.x; f.flame.y = f.y + .9; f.flame.z = f.z; f.lx = f.x; f.ly = f.y + 1.1; f.lz = f.z; }
     }
     const hero = G.hero;
-    if (hero) updateAllyRegen(hero, dt);
+    if (live && hero) updateAllyRegen(hero, dt);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
       hero.def.model(hero);
-      if (hero.hp < hero.maxHp || (G.phase === 'play' && UI.heroSelected === hero)) {
+      if (live && (hero.hp < hero.maxHp || (G.phase === 'play' && UI.heroSelected === hero))) {
         pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true);
       }
     }
-    R.drawnMons = drawnMons;
     if (G.phase === 'play') {
       const k0 = (G.gold >= 70 ? 1 : .5) * (UI.manual ? 1.25 : 1);
       drawPadMarkers(B, G.t, k0);
     }
   }
+  R.drawnMons = drawnMons;
   updateDebris(dt, FX.groundAt, d => { UI.coinFrom(d.p.x, d.p.y, d.p.z, d.value || 0); fxTimed(5, d.p.x, d.p.y, d.p.z, .5, .5, 2.4, 1.8, .6, .8, .12); });
   updatePhase(dt);
   updateCamera(dt);
@@ -187,8 +192,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (now - _last < 10.5) return;
   const raw = (now - _last) / 1000, rdt = Math.min(.05, Math.max(.001, raw)); _last = now; R.frameDt = rdt;
-  if (G.paused) { updateCamera(rdt); UI.update(rdt); }
-  else {
+  if (G.paused) {
+    if (!BATTLE_SETTINGS.active) { updateCamera(rdt); UI.update(rdt); }
+  } else {
     const nSteps = (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn') ? 1 : G.speed;
     for (let i = 0; i < nSteps; i++) step(rdt, rdt / nSteps);
   }
@@ -239,6 +245,7 @@ async function boot() {
   bindBattleStage(stage);
   R.scene.add(B.group); activateBoard(B, true);
   beginBattle(true);
+  BATTLE_SETTINGS.init();
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);

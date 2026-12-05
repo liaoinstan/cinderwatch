@@ -3,6 +3,44 @@
 const { battle: benchBattle, startGold: benchGold } = DEFAULT_STAGE_BY_MAP.get('stonebound_forest');
 registerStage({ mapId: 'bench20', battle: benchBattle, startGold: benchGold }, { campaign: false });
 const baseline = window.baseline = {};
+// Exercise the clear -> fogOut -> fogBuild boundary on an occupied battlefield.
+baseline.fogOutCheck = () => {
+  const { step, lock } = window.__cw, dt = 1 / 30;
+  window.__cw.lock = [0, 0, .2]; // Keep the gate, enemies and archer tower inside the culling bounds.
+  const restore = [];
+  try {
+    for (let i = 0; i < 120 && G.phase === 'clear'; i++) step(dt);
+    const hero = G.hero, ally = G.men.find(f => !f.dead && f.def.id === 'footman');
+    const tower = G.towers.find(t => t.alive && t.archers.length);
+    const archer = tower?.archers[0], mon = G.mons.find(m => inView(m.x, m.y + 1, m.z, 2.8 + m.rad));
+    if (G.phase !== 'fogOut' || !hero || !ally || !archer || !mon) throw new Error('Missing fogOut test units');
+    const pose = () => [hero, ally, mon, archer.e].flatMap(e => [e.x, e.y, e.z, e.ph, e.hp]).concat(tower.cool, archer.cool);
+    const frozen = JSON.stringify(pose());
+    const drawn = new Set();
+    const countParts = () => PartBatch.all.reduce((n, b) => n + b.n, 0);
+    for (const [def, key, unit] of [[hero.def, 'model', hero], [ally.def, 'model', ally],
+      [archer.soldier, 'model', archer.e], [RIGS, mon.type, mon]]) {
+      const model = def[key];
+      def[key] = function(e) {
+        if (e !== unit) return model.call(this, e);
+        const before = countParts(), result = model.call(this, e);
+        if (countParts() > before) drawn.add(e);
+        return result;
+      };
+      restore.push(() => { def[key] = model; });
+    }
+    for (let i = 0; i < 16; i++) { drawn.clear(); step(dt); }
+    if (G.phase !== 'fogOut' || R.fogCover <= .1 || R.fogCover >= FULL_FOG || drawn.size !== 4 ||
+        G.hbars.length || JSON.stringify(pose()) !== frozen) {
+      throw new Error(`Units must stay drawn and frozen behind the closing fog (drawn: ${drawn.size})`);
+    }
+    for (let i = 0; i < 45 && G.phase === 'fogOut'; i++) { drawn.clear(); step(dt); }
+    return G.phase === 'fogBuild' && R.fogCover >= FULL_FOG && !drawn.size && !G.hero && !G.men.length && !G.mons.length;
+  } finally {
+    for (const fn of restore.reverse()) fn();
+    window.__cw.lock = lock;
+  }
+};
 const originalBuild = buildBoard;
 function timed(fn, report) {return function(...a){const t=performance.now();const val=fn(...a);report(performance.now()-t);return val;};}
 baseline.stages = {};
