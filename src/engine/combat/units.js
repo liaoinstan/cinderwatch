@@ -16,6 +16,8 @@ function spawnMonster(type, o = {}) {
     hitH: def.hitH, scale: def.scale * rr(.95, 1.05), fly: !!def.fly, torch: false, flame: null, tint: (bt && bt[type]) || def.tint || null, men: 0, struck: false, step: 0, alive: true, lI: 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, vx: 0, vz: 0, pop: o.pop || 0,
     haste: 0, hitAt: -9, beat: rnd() * 6, eth: false, gT: rnd() * 4, cast: 0, rage: false,
   };
+  const walks=def.motion?.walks;
+  if (walks) m.walkClip=walks[Math.floor((m.ph/6)*walks.length)]; // existing uniform birth roll, no gameplay RNG consumed
   m.home = m.lane = m.lat;
   if (def.glow) { m.glowL = true; m.lI = def.glow; m.lCol = B.bio.wispHex || 0xb0a0ff; }
   for (const fn of def._hooks.onSpawn) fn(m, o, CTX);
@@ -140,7 +142,7 @@ function strike(a, b, dmg, byMan) {
     if (big && h && !h.dead && dist2(h.x, h.z, b.x, b.z) < 1.5 ** 2 && heroContact(h, a, a.rad + h.rad + 1.7)) hitList.push(h);
     for (const f of hitList) {
       if (!f.torch && rnd() < .65) { fxSparks(f.x - dx / l * .2, my, f.z - dz / l * .2, 5, 3.2, 3, 2.3, 1.3, { size: .055, grav: 7 }); if (f === b) sfx('clash', mx, mz, .6, rnd()); } else if (f === b) sfx('slash', mx, mz, .55, rnd());
-      hitAlly(f, dmg, dx / l, dz / l);
+      hitAlly(f, dmg, dx / l, dz / l, a);
     }
   }
 }

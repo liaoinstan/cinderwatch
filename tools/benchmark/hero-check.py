@@ -431,6 +431,43 @@ def settings_and_camera(c):
     print('Settings: modal input isolation, pause restoration, saved sliders, FPS toggle and equal 1x/3x camera movement OK.')
 
 
+def motion_casualties(c):
+    boot(c,'manual=1&seed=4&map=stonebound_forest')
+    result=c.evaluate('''(() => {
+      const {G,MON,UI,spawnMonster,hitAlly,step}=__cw,hero=G.hero,gate=[hero.x,hero.z];
+      const ok=(v,msg)=>{if(!v)throw Error(msg);};
+      G.nextIn=1e8;G.gateSupport.timer=0;__cw.lock=[...gate,1];step(1/30);__cw.tick(0,true);
+      const group=G.men.filter(f=>f.isSupport), foot=group.find(f=>!f.ranged), bow=group.find(f=>f.ranged);
+      ok(foot&&bow,'mixed squad');const r=foot.squad.route;
+      const rand=Math.random;
+      try {
+        for(const [f,n] of [[foot,0],[bow,1]]){
+          Math.random=()=>n?.99:.01; hitAlly(f,f.hp,0,1,{def:MON.skel});
+          ok(f.dead&&G.fallen.includes(f)&&f.fallClip===f.def.motion.deaths[n],'wrong ordinary casualty '+n);
+        }
+      }finally{Math.random=rand;}
+      // Leave an independently animated body behind; the selectable actor respawns at the gate.
+      hero.x+=1.5;const deathX=hero.x;UI.heroSelected=hero;hitAlly(hero,hero.hp,0,1,{def:MON.skel});
+      ok(G.fallen.includes(hero)&&hero.x===deathX&&G.hero!==hero&&UI.heroSelected===G.hero&&G.hero.x===gate[0]&&G.hero.hp===G.hero.maxHp,'hero lifecycle');
+      const victim=group.find(f=>!f.dead);ok(victim,'third guard');victim.hp=1;
+      const boss=spawnMonster('giant',{route:r.id,s:victim.squad.s,lat:0});
+      Object.assign(boss,{x:victim.x,z:victim.z,y:victim.y,vis:true,foe:victim,atk:.499,struck:false});
+      // Capture the synchronous shatter model call on the real Boss strike (not the fallen renderer).
+      const def=victim.def,model=def.model;let shattered=false;
+      try{def.model=function(e,...rest){if(e===victim&&e.dead&&!rest.length)shattered=true;return model.call(this,e,...rest);};step(.016);}
+      finally{def.model=model;}
+      ok(victim.dead&&shattered&&!G.fallen.includes(victim)&&!victim.fallClip,'boss did not shatter guard');
+      ok(!G.men.includes(foot)&&!G.men.includes(bow),'dead guards still indexed');
+      const skeletons=Array.from({length:36},()=>spawnMonster('skel'));
+      const walks=skeletons.map(m=>m.walkClip);ok(new Set(walks).size===3&&walks.every(w=>MON.skel.motion.walks.includes(w)),'three birth gaits');
+      for(let i=0;i<150;i++)step(1/30);
+      ok(skeletons.every((m,i)=>m.walkClip===walks[i]),'gait changed after spawn');
+      ok(!G.fallen.includes(hero)&&!G.fallen.includes(foot)&&!G.fallen.includes(bow),'expired falls retained');
+      return true;})()''')
+    assert result
+    print('Battle motion: both ordinary deaths, Boss shatter, immediate selected hero respawn and three fixed birth gaits OK.')
+
+
 def check(c):
     c.call('Emulation.setDeviceMetricsOverride',width=1280,height=720,deviceScaleFactor=1,mobile=False)
     a = boot(c,'manual=1&seed=4&map=stonebound_forest')
@@ -453,6 +490,7 @@ def check(c):
     r = boot(c,'manual=1&seed=4&map=random&board=1')
     assert r['id']=='random' and r['mirror'] and r['distance']<6,r
     gates(c)
+    motion_casualties(c)
     print('Hero: stats, two-way main/secondary and Lakevale town gates, mirrored random, ally-only focus, damage/recovery, combat/retreat/death, arrow/bent overlays/duration, hero crest bar, detour and bridge OK.')
 
 

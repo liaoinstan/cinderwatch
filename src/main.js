@@ -167,6 +167,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
       drawPadMarkers(B, G.t, k0);
     }
   }
+  if (G.fallen.length && (live || closing)) drawFallenAllies(live ? dt : 0);
   R.drawnMons = drawnMons;
   updateDebris(dt, FX.groundAt, d => { UI.coinFrom(d.p.x, d.p.y, d.p.z, d.value || 0); fxTimed(5, d.p.x, d.p.y, d.p.z, .5, .5, 2.4, 1.8, .6, .8, .12); });
   updatePhase(dt);

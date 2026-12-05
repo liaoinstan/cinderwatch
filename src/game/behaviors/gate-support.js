@@ -146,11 +146,12 @@ function supportThink(f, dt) {
   }
   f.cd -= dt;
   if (ranged) {
+    f.release=Math.max(0,(f.release||0)-dt/.22);
     f.draw = fighting && f.cd < .34 ? Math.min(1, f.draw + dt * 3.8) : Math.max(0, f.draw - dt * 5);
     const pitch = fighting ? clamp(Math.atan2(m.y + m.hitH - (f.y + 1), d) * .7 + .2, -.5, .6) : 0;
     f.pitch = damp(f.pitch, pitch, 10, dt);
     if (fighting && f.cd <= 0 && f.draw >= .95) {
-      f.cd = rr(1, 1.3); f.draw = 0;
+      f.cd = rr(1, 1.3); f.draw = 0; f.release=1;
       shootArrow(f.x + Math.sin(f.yaw) * .3, f.y + 1, f.z + Math.cos(f.yaw) * .3, m, f.dmg, null);
       sfx('bow', f.x, f.z, .55, rnd());
     }
