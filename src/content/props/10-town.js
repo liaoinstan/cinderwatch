@@ -195,9 +195,20 @@ function buildKeep(B) {
   const st = COL.stone, sdk = COL.stoneD, sl = COL.stoneL;
   const mc = () => mixC(sdk, sl, rng() * .8 + .1);
   const mas = (S, w, h, d, x, y, z, c, o = {}) => S.box(w, h, d, x, y, z, c || mc(), Object.assign({ l: L_MASON }, o));
-  mas(TG, 10.6, .5, 6.0, 0, -.2, -2.9, sdk);
-  for (let k = 0; k < 9; k++) mas(TG, 1.1, .16, .55, -4.4 + k * 1.1, .1, .25, mc());
+  // Gate-local ground collision and step heights, in the same space as the meshes.
+  const nav = (x, y, z, ry) => ({ x, y, z, c: Math.cos(ry), s: Math.sin(ry), solids: [], floors: [], round: [] });
+  const rect = (w, d, x, z) => [x - w / 2, x + w / 2, z - d / 2, z + d / 2];
+  const solid = (g, w, d, x, z) => g.solids.push(rect(w, d, x, z));
+  const stoneFloor = (g, S, w, h, d, x, y, z, c) => {
+    mas(S, w, h, d, x, y, z, c);
+    g.floors.push([...rect(w, d, x, z), y + h / 2]);
+  };
+  const keep = nav(kx, ky, oz, 0);
+  B.gateWalk = [keep];
+  stoneFloor(keep, TG, 10.6, .5, 6.0, 0, -.2, -2.9, sdk);
+  for (let k = 0; k < 9; k++) stoneFloor(keep, TG, 1.1, .16, .55, -4.4 + k * 1.1, .1, .25, mc());
   const tower = (x, z, w, h, broken) => {
+    solid(keep, w + .34, w + .34, x, z);
     mas(TG, w + .34, .6, w + .34, x, .3, z, sdk); mas(TG, w, h, w, x, h / 2, z, st, { jit: .03 });
     for (let c = 0; c < 4; c++) mas(TG, w + .04, .22, w + .04, x, .9 + c * (h - 1.2) / 3.2, z, mc());
     mas(TG, w + .36, .3, w + .36, x, h + .12, z, sl);
@@ -208,14 +219,19 @@ function buildKeep(B) {
   tower(2.3, -.75, 1.95, 3.9, true);
   mas(TG, 2.7, 1.25, 1.3, 0, 3.2, -.75, st);
   for (let k = 0; k <= 8; k++) { const th = PI * k / 8; mas(TG, .4, .3, 1.4, Math.cos(th) * 1.12, 1.5 + Math.sin(th) * 1.12, -.75, sl, { r: [0, 0, th - HPI] }); }
-  for (const s of [-1, 1]) { mas(TG, .5, .9, 1.3, s * 1.12, 2.3, -.75, st); mas(TG, .3, 1.5, 1.34, s * 1.2, .75, -.75, sl); }
-  TG.box(2.2, 2.7, .2, 0, 1.35, -1.3, COL.black, { jit: 0 }); TG.box(2.2, .2, 1.2, 0, 2.75, -.8, COL.black, { jit: 0 });
-  for (const bx of [-.8, -.4, 0, .4, .8]) { TG.box(.07, .95, .07, bx, 2.15, -.3, COL.iron, { l: L_METAL }); TG.cone(.06, .16, bx, 1.6, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
-  for (const by of [1.95, 2.4]) TG.box(2.0, .07, .07, 0, by, -.3, COL.iron, { l: L_METAL });
+  for (const s of [-1, 1]) {
+    mas(TG, .5, .9, 1.3, s * 1.12, 2.3, -.75, st); mas(TG, .3, 1.5, 1.34, s * 1.2, .75, -.75, sl);
+    solid(keep, .3, 1.34, s * 1.2, -.75);
+  }
+  // Open arch: retain its dark ceiling and lift the portcullis clear of the passage.
+  TG.box(2.2, .2, 1.2, 0, 2.75, -.8, COL.black, { jit: 0 });
+  for (const bx of [-.8, -.4, 0, .4, .8]) { TG.box(.07, .95, .07, bx, 2.70, -.3, COL.iron, { l: L_METAL }); TG.cone(.06, .16, bx, 2.15, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
+  for (const by of [2.50, 2.95]) TG.box(2.0, .07, .07, 0, by, -.3, COL.iron, { l: L_METAL });
   for (const bx of [-1.02, -.34, .34, 1.02]) mas(TG, .42, .44, .42, bx, 4.05, -.3);
   mas(TG, 2.9, .2, 1.5, 0, 3.9, -.75, sl);
   const run = (x0, dir, hs) => hs.forEach((h, k) => {
-    const x = x0 + dir * (k + .5) * 1.35; mas(TG, 1.35, h, .95, x, h / 2, -.95, k & 1 ? st : mc());
+    const x = x0 + dir * (k + .5) * 1.35;
+    solid(keep, 1.35, .95, x, -.95); mas(TG, 1.35, h, .95, x, h / 2, -.95, k & 1 ? st : mc());
     if (h > 2.4) { mas(TG, 1.45, .2, 1.1, x, h + .1, -.95, sl); for (const dx of [-.4, .4]) mas(TG, .4, .42, .3, x + dx, h + .4, -.55); }
     else for (let j = 0; j < 3; j++) if (rng() < .7) mas(TG, rng.range(.3, .55), rng.range(.2, .6), .9, x + rng.range(-.4, .4), h + .15, -.95);
     if (h < 1.6) for (let j = 0; j < 3; j++) TG.rock(rng.range(.2, .42), x + rng.range(-.7, .7), .12, rng.range(-.2, .9) - .5, mc());
@@ -223,6 +239,8 @@ function buildKeep(B) {
   run(-3.3, -1, [3.1, 3.1, 2.3, 1.3, .6]); run(3.3, 1, [3.0, 2.0, 1.1]);
   for (let k = 0; k < 5; k++) { const h = [3.4, 2.4, 3.6, 1.6, 2.8][k], x = -4.7 + k * 1.3; mas(TG, 1.3, h, .7, x, h / 2, -5.3); if (h > 3) TG.box(.36, 1.0, .74, x, h * .62, -5.3, COL.black, { jit: 0 }); }
   mas(TG, .7, 2.6, 3.4, -5.0, 1.3, -3.4); mas(TG, .7, 1.2, 1.0, -5.0, .6, -1.5);
+  solid(keep, 6.5, .7, -2.1, -5.3); solid(keep, .7, 4.3, -5.0, -2.95);
+  solid(keep, 1.65, 1.95, -3.5, -2.65);
   for (let k = 0; k < 4; k++) TG.seg([-4.6, 2.5 - k * .12, -4.9 + k * .7], [-1.6 + rng() * .8, 1.2 + rng(), -4.6 + k * .7], .08, .07, COL.woodD, { l: L_WOOD, n: 4 });
   PROP.barrel(TG, -3.6, .05, -2.2, 1.1, rng); PROP.barrel(TG, -3.1, .05, -2.6, 1, rng); PROP.crate(TG, -3.9, .05, -3.2, .55, rng, .4);
   clothPanel(TG, { x0: 1.85, x1: 2.75, yTop: 3.2, len: 1.6, z: .25, col: COL.clothR, col2: mulC(COL.gold, .6), rng, sway: .5, rag: .7 });
@@ -230,6 +248,7 @@ function buildKeep(B) {
   TG.cyl(1.5, 2.4, 2.4, 1.2, -4.2, sdk, { n: 8, l: L_MASON, rt: .92 });
   for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU, h = rng.range(.2, 1.3); if (rng() < .3) continue; mas(TG, .9, h, .4, 2.4 + Math.cos(a) * 1.2, 2.4 + h / 2, -4.2 + Math.sin(a) * 1.2, null, { r: [0, -a + HPI, 0] }); }
   const bx = -2.6, bz = -.95, bh = 7.3;
+  keep.round.push([bx, bz, 1.9], [2.4, -4.2, 1.5]);
   TT.cyl(1.9, 1.3, bx, .65, bz, sdk, { n: 8, l: L_MASON, rt: .84 });
   TT.cyl(1.52, bh, bx, bh / 2, bz, st, { n: 8, l: L_MASON, rt: .9, jit: .03 });
   for (let c = 0; c < 6; c++) TT.cyl(1.54 - c * .027, .2, bx, 1.7 + c * 1.0, bz, mc(), { n: 8, l: L_MASON });
@@ -254,8 +273,10 @@ function buildKeep(B) {
   for (let gi = 1; gi < B.rawGates.length; gi++) {
     const g = B.rawGates[gi], gx = g.x, gy = g.y, gz = g.z, goz = gz - .95, gry = g.ry || 0;
     const SG = new Soup();
-    mas(SG, 7.2, .45, 4.2, 0, -.18, -1.8, sdk);
+    const sub = nav(gx, gy, goz, gry); B.gateWalk.push(sub);
+    stoneFloor(sub, SG, 7.2, .45, 4.2, 0, -.18, -1.8, sdk);
     for (const s of [-1, 1]) {
+      solid(sub, 2.0, 2.0, s * 2.15, -.75); solid(sub, 1.5, .85, s * 3.8, -.95);
       mas(SG, 2.0, .55, 2.0, s * 2.15, .28, -.75, sdk);
       mas(SG, 1.72, 3.5, 1.72, s * 2.15, 1.8, -.75, st, { jit: .03 });
       mas(SG, 2.05, .26, 2.05, s * 2.15, 3.65, -.75, sl);
@@ -269,9 +290,9 @@ function buildKeep(B) {
     mas(SG, 2.8, .2, 1.45, 0, 3.72, -.75, sl);
     for (const bx2 of [-.85, -.28, .28, .85]) mas(SG, .38, .4, .38, bx2, 3.98, -.28);
     for (let k = 0; k <= 8; k++) { const th = PI * k / 8; mas(SG, .38, .28, 1.35, Math.cos(th) * 1.08, 1.45 + Math.sin(th) * 1.08, -.75, sl, { r: [0, 0, th - HPI] }); }
-    SG.box(2.1, 2.55, .2, 0, 1.28, -1.28, COL.black, { jit: 0 });
-    for (const bx2 of [-.75, -.38, 0, .38, .75]) { SG.box(.065, .9, .065, bx2, 2.05, -.3, COL.iron, { l: L_METAL }); SG.cone(.055, .15, bx2, 1.52, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
-    SG.box(1.9, .065, .065, 0, 1.9, -.3, COL.iron, { l: L_METAL });
+    SG.box(2.1, .16, 1.2, 0, 2.68, -.8, COL.black, { jit: 0 });
+    for (const bx2 of [-.75, -.38, 0, .38, .75]) { SG.box(.065, .9, .065, bx2, 2.6, -.3, COL.iron, { l: L_METAL }); SG.cone(.055, .15, bx2, 2.07, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
+    SG.box(1.9, .065, .065, 0, 2.45, -.3, COL.iron, { l: L_METAL });
     clothPanel(SG, { x0: -2.55, x1: -1.75, yTop: 3.1, len: 1.5, z: .18, col: COL.clothB, col2: mulC(COL.gold, .7), rng, sway: .5 });
     clothPanel(SG, { x0: 1.75, x1: 2.55, yTop: 3.1, len: 1.5, z: .18, col: COL.clothR, col2: mulC(COL.gold, .7), rng, sway: .5 });
     const cs = Math.cos(gry), sn = Math.sin(gry);

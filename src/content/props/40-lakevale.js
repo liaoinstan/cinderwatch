@@ -1,7 +1,10 @@
 // 湖谷镇：局部原点是地面中心，建筑正面朝 +Z。静态 Soup 道具，不创建逐帧更新或独立灯光。
 {
   // radius 是原尺寸的植被避让半径，不是道路碰撞体。颜色在造型时读取，以沿用当前生态的石木色。
-  const prop = (displayName, placementRadius, build) => Object.assign(build, { displayName, placementRadius });
+  const prop = (displayName, placementRadius, build, walkSolids) => Object.assign(build, { displayName, placementRadius, walkSolids });
+  // Ground footprints [local center X, local center Z, half width, half depth].
+  // Clearance under the arch is deliberately not a solid footprint.
+  const gateTowerX = 2.34, towerBase = 1.68;
   const lime = C(0xd6bea0), tile = C(0x995044), copper = C(0x548985), honey = C(0xffbd62);
   function box(S, w,h,d, x,y,z, col, layer, rot) {
     S.box(w,h,d,x,y,z,col,{ l:layer, r:rot });
@@ -39,7 +42,7 @@
     clothPanel(S,{x0:x+.06,x1:x+.70,yTop:y+h-.06,len:.72,z,col:copper,col2:COL.gold,rng,rag:0,nx:4,ny:4});
   }
   function battlement(S,x,z,h) {
-    box(S,1.68,h+.13,1.68,x,h/2-.065,z,COL.stone,L_MASON);
+    box(S,towerBase,h+.13,towerBase,x,h/2-.065,z,COL.stone,L_MASON);
     box(S,1.84,.19,1.84,x,h,z,COL.stoneL,L_MASON);
     for (const dx of [-.66,.66]) for (const dz of [-.66,.66]) box(S,.40,.50,.40,x+dx,h+.28,z+dz,COL.stoneL,L_MASON);
     for (const side of [-1,1]) box(S,.12,.56,.04,x,h*.64,z+side*.85,COL.black,L_PLAIN);
@@ -120,18 +123,18 @@
       box(S,4,1.8,.74,0,.78,0,COL.stone,L_MASON); box(S,4,.19,.90,0,1.72,0,COL.stoneL,L_MASON);
       for (const x of [-1.5,-.5,.5,1.5]) box(S,.55,.42,.78,x,1.99,0,COL.stoneL,L_MASON);
       for (const x of [-1,1]) box(S,.29,1.64,.94,x,.76,0,COL.stoneD,L_MASON);
-    }),
+    }, [[0, 0, 2, .47]]),
     valeCornerTower: prop('谷口城墙 · 角楼',1.5,S => {
       battlement(S,0,0,2.84);
       box(S,.62,.88,.08,0,.45,.86,COL.woodD,L_WOOD);
-    }),
+    }, [[0, 0, towerBase / 2, .90]]),
     valeGate: prop('谷口双塔关门',3.5,(S,rng) => {
-      for (const x of [-2.34,2.34]) battlement(S,x,0,3.02);
+      for (const x of [-gateTowerX, gateTowerX]) battlement(S,x,0,3.02);
       arch(S,1.50,1.31,1.12);
       box(S,3.18,.19,1.31,0,3.15,0,COL.stoneD,L_MASON);
       for (const x of [-1.15,-.58,0,.58,1.15]) box(S,.31,.33,.42,x,3.37,.43,COL.stoneL,L_MASON);
-      pennant(S,-2.34,0,3.05,1.66,rng);
-    }),
+      pennant(S,-gateTowerX,0,3.05,1.66,rng);
+    }, [-gateTowerX, gateTowerX].map(x => [x, 0, towerBase / 2, .86])),
     valeHerbGarden: prop('花廊药圃',2.9,S => {
       box(S,3.5,.18,2.95,0,.03,0,COL.stone,L_MASON);
       for (const x of [-1.08,1.08]) {

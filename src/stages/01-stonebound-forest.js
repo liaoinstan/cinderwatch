@@ -33,6 +33,10 @@ registerStage({
     bh: 36,
     chunk: 9,
     startGold: 460,
+    battle: {
+      test: true, lives: 9999, waves: 9999, monsterCountMul: 2, randomBoss: true, heroRespawn: true,
+      gateSupport: { interval: 15, min: 3, max: 6, cap: 50 },
+    },
     foliageSeed: 2026,
     autoFoliage: true,
     foliageMul: 3.0,

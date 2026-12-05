@@ -339,7 +339,8 @@ function updateFocusMap() {
     }
   };
   if (typeof G !== 'undefined') {
-    for (const m of G.mons) if (!m.dead && m.vis) stamp(m.x, m.z, m.def.boss ? 5 : 4);
+    const h = G.hero;
+    if (h && !h.dead) stamp(h.x, h.z, 4);
     for (const f of G.men) if (!f.dead) stamp(f.x, f.z, 4);
     for (const t of G.towers) if (t.alive && (t.kind === 'archer' || t.kind === 'guard')) stamp(t.x, t.z, 4);
   }

@@ -4,7 +4,7 @@
 //
 // 【关卡 story 可用事件钩子】
 // - onStart(dir, first)     : 关卡战斗正式打响时触发
-// - onWaveStart(dir, globalWave, waveInStage) : 号角响起时触发；第二个参数是全局波次，第三个是关内波次（当前为 1..5）
+// - onWaveStart(dir, globalWave, waveInStage) : 号角响起时触发；第二个参数是全局波次，第三个是关内波次（普通关 1..5，测试关可配置）
 // - onBossSpawn(dir, boss)  : 首领单位生成登场时触发
 // - onLeak(dir, mon, gate)  : 魔物突破某座城门时触发
 // - onVictory(dir)          : 击败关底首领守住防线时触发

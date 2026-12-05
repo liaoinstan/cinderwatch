@@ -91,12 +91,16 @@ const TRAIT = {
         for (const [o, d] of hitBuf) {
           ctx.damageMonster(o, monDmg * (1 - .5 * d / (radius + o.rad)), 'blast', (o.x - m.x) / (d || 1), (o.z - m.z) / (d || 1), null);
         }
+        const h = G.hero;
+        if (h && !h.dead && heroContact(h, m, radius)) {
+          const dx = h.x - m.x, dz = h.z - m.z, d = Math.hypot(dx, dz) || 1;
+          hitAlly(h, menDmg * G.dmgMul * .6, dx / d, dz / d);
+        }
         for (const f of ctx.footmen) {
           if (f.dead) continue;
           const d = Math.hypot(f.x - m.x, f.z - m.z);
           if (d < radius) {
-            f.hp -= menDmg * G.dmgMul * .6; f.flash = 1; f.flinch = 1;
-            if (f.hp <= 0) killFootman(f, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1));
+            hitAlly(f, menDmg * G.dmgMul * .6, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1));
           }
         }
       },

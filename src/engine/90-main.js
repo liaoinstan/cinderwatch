@@ -119,7 +119,7 @@ function sfx(name, x, z, gain = 1, p = 0) {
 }
 
 const _torch = [];
-function step(rdt) {
+function step(rdt, hudDt = rdt) {
   G.slowmo = Math.max(0, G.slowmo - rdt);
   const dt = rdt * (G.slowmo > 0 ? lerp(1, .32, sat(G.slowmo / .35)) : 1);
   G.t += dt; SH.uTime.value = G.t;
@@ -131,7 +131,9 @@ function step(rdt) {
   if (live) {
     updateWaves(dt); aiThink(dt);
     rebuildMonGrid();
+    updateGateSupport(dt);
     for (const t of G.towers) if (t.alive) t.update(dt);
+    updateHero(dt);
     updateUnits(dt);
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i);
     rebuildMonGrid();
@@ -142,8 +144,17 @@ function step(rdt) {
       else if (m.torch && m.flame) { m.flame.x = m.x; m.flame.y = m.y + .9 * m.scale; m.flame.z = m.z; m.lx = m.x; m.ly = m.y + 1.1; m.lz = m.z; }
     }
     for (const f of G.men) if (!f.dead) {
+      updateAllyRegen(f, dt);
       if (inView(f.x, f.y + .8, f.z, 2.2)) drawFootman(f);
       else if (f.torch && f.flame) { f.flame.x = f.x; f.flame.y = f.y + .9; f.flame.z = f.z; f.lx = f.x; f.ly = f.y + 1.1; f.lz = f.z; }
+    }
+    const hero = G.hero;
+    if (hero) updateAllyRegen(hero, dt);
+    if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
+      hero.def.model(hero);
+      if (hero.hp < hero.maxHp || (G.phase === 'play' && UI.heroSelected === hero)) {
+        pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true);
+      }
     }
     R.drawnMons = drawnMons;
     if (G.phase === 'play') {
@@ -167,7 +178,7 @@ function step(rdt) {
   collectMistLights();
   endParts(); endFX();
   DIRECTOR.update(rdt);
-  UI.update(rdt);
+  UI.update(rdt, hudDt);
   if (AU.ready) { let lit = 0; for (const t of G.towers) if (t.alive && t.em.on > .5 && t.def.spot !== false) lit++; AU.setAmbience(sat((.3 + lit * .06) * LT.beaconOn + .05), sat((G.phase === 'play' ? .5 : .85) * B.bio.wind), G.bossAlive && G.phase === 'play' ? 1 : 0); AU.update(rdt); }
 }
 
@@ -179,7 +190,7 @@ function frame(now) {
   if (G.paused) { updateCamera(rdt); UI.update(rdt); }
   else {
     const nSteps = (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn') ? 1 : G.speed;
-    for (let i = 0; i < nSteps; i++) step(rdt);
+    for (let i = 0; i < nSteps; i++) step(rdt, rdt / nSteps);
   }
   R.fade = Math.min(1, R.fade + rdt * 1.6);
   applyCamera(); renderFrame();
@@ -236,8 +247,8 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { AU.setPaused(document.hidden); UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
-  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerStage, step, setPhase, spawnMonster, hitMonster, camPan, camZoomAt, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
-  if (HASH.k) G.k = +HASH.k;
+  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerStage, step, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor, planHeroPath, camPan, camZoomAt, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
+  if (HASH.k) G.k = clamp(Math.trunc(+HASH.k) || 0, 0, stageWaveLimit() - 1);
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);
   if (HASH.cam) { const c = HASH.cam.split(',').map(Number); window.__cw.lock = c; }

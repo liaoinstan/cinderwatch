@@ -7,10 +7,18 @@ Object.assign(G, {
   queue: [], waveT: 0, nextIn: 0, spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, testRun: false, seen: {},
 });
 
-function waveNumber() { return G.level * 5 + ((G.phase === 'fogIn' || G.phase === 'fogBuild') ? 1 : Math.max(1, G.k)); }
+const WAVE_CYCLE = 5, DEFAULT_STAGE_LIVES = 20;
+function stageBattle() { return G.B?.custom?.battle; }
+function stageWaveLimit() { return stageBattle()?.waves ?? WAVE_CYCLE; }
+function stageMonsterCountMul() { return stageBattle()?.monsterCountMul ?? 1; }
+function cycleWave(k) { return (k - 1) % WAVE_CYCLE + 1; }
+function waveNumber() {
+  const k = G.phase === 'fogIn' || G.phase === 'fogBuild' ? 1 : Math.max(1, G.k);
+  return stageBattle()?.test ? k : G.level * WAVE_CYCLE + k;
+}
 
 function waveMenu(k, level) {
-  const w = level * 5 + k, bio = G.B.bio, menu = [];
+  const w = level * WAVE_CYCLE + k, bio = G.B.bio, menu = [];
   for (const ty in ROSTER) {
     if (!MON[ty]) continue;
     const r = ROSTER[ty], mul = bio.mobs[ty] === undefined ? 1 : bio.mobs[ty], un = Math.min(r[4], bio.early[ty] || 99), wt = r[5] ? r[5] * mul : (bio.mobs[ty] || 0);
@@ -19,36 +27,47 @@ function waveMenu(k, level) {
   return menu;
 }
 function bossType() {
-  const b = (G.B.bio.boss || []).filter(k => MON[k]);
-  if (!b.length) return Object.keys(MON).find(k => MON[k].boss) || Object.keys(MON)[0];
+  const all = Object.keys(MON).filter(k => MON[k].boss);
+  if (stageBattle()?.randomBoss && all.length) return all[Math.floor(rnd() * all.length)];
+  const b = (G.B.bio.boss || []).filter(k => MON[k]?.boss);
+  if (!b.length) return all[0];
   return b[Math.floor(G.level / Math.max(1, BIOMES.length)) % b.length];
 }
 function fallbackMob() { return MON.skel ? 'skel' : Object.keys(ROSTER)[0]; }
 
-function buildWave(k, level) {
+function buildWave(k, level, boss) {
   const B = G.B, nR = B.routes ? B.routes.length : 1, rMul = nR > 1 ? 1.25 : 1;
-  const q = [], boss = k === 5, lv = 1 + .25 * level, fb = fallbackMob();
+  const q = [], lv = 1 + .25 * level, fb = fallbackMob(), countMul = stageMonsterCountMul();
   let budget = (34 + 25 * (k - 1)) * lv * G.press * (boss ? .7 : 1) * rMul, heavy = 0, air = budget * .42;
   const hpMul = (1 + .13 * (k - 1)) * (1 + .27 * level) * (.85 + .15 * G.press);
-  const menu = waveMenu(k, level), tot = menu.reduce((a, b) => a + b[1], 0);
+  const menu = waveMenu(stageBattle()?.test ? G.k : k, level), tot = menu.reduce((a, b) => a + b[1], 0);
   let t = .6, rTurn = Math.floor(rnd() * nR);
-  if (boss) q.push({ t: 2.2, type: bossType(), hpMul: (1 + .4 * level) * Math.pow(G.press, .4), route: Math.floor(rnd() * nR) });
+  if (boss) q.push({ t: 2.2, type: boss, hpMul: (1 + .4 * level) * Math.pow(G.press, .4), route: Math.floor(rnd() * nR) });
   while (budget > 0 && fb && ROSTER[fb]) {
     let r = rnd() * tot, type = fb; for (const [ty, w] of menu) { r -= w; if (r <= 0) { type = ty; break; } }
     let R = ROSTER[type];
     if (R[0] > budget + 5 || (R[0] >= 30 && heavy >= 1 + (level >> 1)) || (MON[type].fly && air <= 0)) { type = fb; R = ROSTER[fb]; }
     if (R[0] >= 30) heavy++;
     const n = Math.floor(rr(R[1], R[2] + .999)), gap = R[3], route = rTurn % nR; rTurn++;
-    for (let i = 0; i < n && budget > 0; i++) { q.push({ t, type, hpMul, route }); t += gap * rr(.8, 1.25); budget -= R[0]; if (MON[type].fly) air -= R[0]; }
+    for (let i = 0; i < n && budget > 0; i++) {
+      const span = gap * rr(.8, 1.25);
+      // Repeat ordinary spawns within their existing intervals, not the boss or the budget.
+      for (let j = 0; j < countMul; j++) q.push({ t: t + j * span / countMul, type, hpMul, route });
+      t += span; budget -= R[0]; if (MON[type].fly) air -= R[0];
+    }
     t += rr(1.1, 2.3) * (boss ? 1.5 : 1) / (nR > 1 ? 1.35 : 1);
   }
   q.sort((a, b) => a.t - b.t);
   return q;
 }
 function startWave() {
-  G.k = G.k % 5 + 1; G.queue = buildWave(G.k, G.level); if (!G.testRun && waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} } G.waveT = 0; G.spawning = true; G.bossWave = G.k === 5; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
+  // Track actual progress separately from the repeating five-wave combat budget.
+  const k = cycleWave(++G.k), boss = k === WAVE_CYCLE ? bossType() : null;
+  G.queue = buildWave(k, G.level, boss);
+  if (!G.testRun && !stageBattle()?.test && waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} }
+  G.waveT = 0; G.spawning = true; G.bossWave = !!boss; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
   for (const cv of (G.B.caves || [G.B.cave])) sfx(G.bossWave ? 'hornBoss' : 'horn', cv.x, cv.z, 1.1);
-  UI.banner(G.bossWave ? T('waveBoss', { n: waveNumber(), boss: I18N.mon(bossType()).name }) : T('wave', { n: waveNumber() }), G.bossWave ? 3.6 : 2.2, G.bossWave);
+  UI.banner(G.bossWave ? T('waveBoss', { n: waveNumber(), boss: I18N.mon(boss).name }) : T('wave', { n: waveNumber() }), G.bossWave ? 3.6 : 2.2, G.bossWave);
   DIRECTOR.emit('onWaveStart', waveNumber(), G.k);
 }
 function endWave() {
@@ -56,12 +75,13 @@ function endWave() {
   if (l === 0) G.press *= 1.17; else if (l >= 6) G.press *= .8; else if (l >= 3) G.press *= .9;
   if (G.lives <= 6) G.press *= .9;
   G.press = clamp(G.press, .6, 2.2);
-  G.gold += 24 + 9 * G.k + 10 * G.level;
+  G.gold += 24 + 9 * cycleWave(G.k) + 10 * G.level;
   DIRECTOR.emit('onWaveEnd', waveNumber(), G.k);
 }
 function updateWaves(dt) {
   if (G.phase !== 'play') return;
-  const B = G.B;
+  if (G.lives <= 0) { setPhase('defeat'); return; }
+  const B = G.B, last = G.k >= stageWaveLimit();
   if (G.spawning) {
     G.waveT += dt;
     while (G.queue.length && G.queue[0].t <= G.waveT) {
@@ -74,19 +94,31 @@ function updateWaves(dt) {
       G.bossAlive = G.mons.some(m => m.def.boss && !m.dead);
       if (G.bossWave && G.bossAlive) {
         G.trickle -= dt;
-        if (G.trickle <= 0 && G.trickleN < 9) { const nR = B.routes ? B.routes.length : 1, rt = G.trickleN % nR; G.trickleN++; G.trickle = rr(3.2, 4.6); const tm = waveMenu(5, G.level).filter(e => ROSTER[e[0]][0] < 13); if (tm.length) { const ty = tm[Math.floor(rnd() * tm.length)][0], n = Math.max(1, Math.min(5, Math.round(8 / ROSTER[ty][0]))), hpMul = (1 + .5) * (1 + .22 * G.level); for (let i = 0; i < n; i++) G.queue.push({ t: G.waveT + i * .4, type: ty, hpMul, route: rt }); } }
-      } else { G.spawning = false; endWave(); G.nextIn = G.bossWave ? -1 : 6.5; G.clearT = 0; }
+        if (G.trickle <= 0 && G.trickleN < 9) {
+          const nR = B.routes ? B.routes.length : 1, rt = G.trickleN % nR;
+          G.trickleN++; G.trickle = rr(3.2, 4.6);
+          const tm = waveMenu(stageBattle()?.test ? G.k : WAVE_CYCLE, G.level).filter(e => ROSTER[e[0]][0] < 13);
+          if (tm.length) {
+            const ty = tm[Math.floor(rnd() * tm.length)][0], countMul = stageMonsterCountMul();
+            const n = Math.max(1, Math.min(5, Math.round(8 / ROSTER[ty][0]))) * countMul, hpMul = (1 + .5) * (1 + .22 * G.level);
+            for (let i = 0; i < n; i++) G.queue.push({ t: G.waveT + i * .4 / countMul, type: ty, hpMul, route: rt });
+          }
+        }
+      } else { G.spawning = false; endWave(); G.nextIn = (last || G.bossWave) ? -1 : 6.5; G.clearT = 0; }
     }
+  } else if (last) {
+    G.clearT += dt;
+    if (!G.mons.some(m => !m.dead) || (!stageBattle()?.test && G.clearT > 40)) setPhase('clear');
   } else if (G.bossWave) {
     G.clearT += dt;
-    if (!G.mons.some(m => !m.dead) || G.clearT > 40) { setPhase('clear'); }
+    if (!G.mons.some(m => !m.dead) || G.clearT > 40) { G.bossWave = false; G.nextIn = 0; }
   } else {
     G.nextIn -= dt;
     if (G.nextIn <= 0) startWave();
   }
-  if (G.lives <= 0 && G.phase === 'play') setPhase('defeat');
 }
-function callWaveEarly() { if (G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; return true; } return false; }
+function canCallWaveEarly() { return G.phase === 'play' && !G.spawning && G.k < stageWaveLimit() && G.nextIn > .4; }
+function callWaveEarly() { if (canCallWaveEarly()) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; return true; } return false; }
 
 function padCoverage(pad, range) {
   // Runtime pads and sampled roads are fixed after board finalization. A new board
@@ -191,6 +223,7 @@ function mapForLevel(level) {
 function _clearBattleEntities() {
   for (const m of G.mons) if (!m.dead) removeMonster(m);
   for (const f of G.men) if (!f.dead) { f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
+  G.hero = null; G.gateSupport = null; UI.heroSelected = null;
   G.mons.length = 0; G.men.length = 0; G.arrows.length = 0; G.shells.length = 0; G.stuck.length = 0;
   for (const t of G.towers) {
     t.em.alive = false; LT.emitters[t.idx] = null; removeFlame(t.flame); removeFlame(t.flame2); t.flame = t.flame2 = null; t.archers.length = 0; t.alive = false; t.state = 'gone';
@@ -244,15 +277,19 @@ function activateBoard(B, lit) {
 }
 function beginBattle(first) {
   const B = G.B, nR = B.routes ? B.routes.length : 1, fb = fallbackMob();
+  G.maxLives = stageBattle()?.lives ?? DEFAULT_STAGE_LIVES;
   G.lives = G.maxLives; G.gold = (B.custom && B.custom.startGold) ? B.custom.startGold : (300 + 80 * G.level); G.bountyMul = 1 + .18 * G.level; G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.queue = []; AI.think = .15; AI.wait = 0;
-  const n = (nR > 1 ? 6 : 4) + Math.min(3, G.level);
+  const countMul = stageMonsterCountMul();
+  const n = ((nR > 1 ? 6 : 4) + Math.min(3, G.level)) * countMul;
   if (fb) {
     for (let i = 0; i < n; i++) {
       const rIdx = i % nR, cv = B.routes ? B.routes[rIdx].cave : B.cave;
       const ty = (i === n - 1 && G.level > 0 && MON.knight) ? 'knight' : fb;
-      spawnMonster(ty, { route: rIdx, s: cv.s + 2.2 + Math.floor(i / nR) * 1.25, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
+      spawnMonster(ty, { route: rIdx, s: cv.s + 2.2 + Math.floor(i / nR) * 1.25 / countMul, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
     }
   }
+  G.hero = spawnStageHero(B); UI.heroSelected = null;
+  resetGateSupport(stageBattle()?.gateSupport);
   G.phase = 'play'; G.phaseT = 0;
   DIRECTOR.emit('onStart', first);
 }

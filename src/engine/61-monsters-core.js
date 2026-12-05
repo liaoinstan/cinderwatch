@@ -104,11 +104,11 @@ function finishBoss(m) {
 function rigMonster(m) { return RIGS[m.type](m); }
 
 const _hbarPool = [];
-function pushHbar(x, y, z, f, boss, man, name) {
+function pushHbar(x, y, z, f, boss, man, name, hero = false) {
   const i = G.hbars.length;
   let b = _hbarPool[i];
-  if (!b) b = _hbarPool[i] = { x: 0, y: 0, z: 0, f: 0, boss: false, man: false, name: null };
-  b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name;
+  if (!b) b = _hbarPool[i] = { x: 0, y: 0, z: 0, f: 0, boss: false, man: false, name: null, hero: false };
+  b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name; b.hero = hero;
   G.hbars.push(b);
 }
 
@@ -130,15 +130,31 @@ function spawnFootman(tower) {
   const f = {
     isMan: true, tower, slot, x: door.x, y: door.y, z: door.z, yaw: tower.yaw, ph: 0, mv: 0, atk: -1, flinch: 0, flash: 0, hp: d.hp[lvl], maxHp: d.hp[lvl], dmg: d.dmg[lvl],
     rad: .26, mass: 7, s: tower.pad.s, lat: 0, onRoad: false, state: 'march', target: null, cd: rr(.2, .6), torch: slot === 0, gone: false, dead: false, vf: 0, scale: SOLDIER.footman.scaleAtLevel(lvl),
-    struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0,
+    struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0, combatAt: G.t,
   };
   if (f.torch) f.flame = addFlame({ x: door.x, y: -50, z: door.z, size: .34, embers: .45, glow: .8 });
   tower.men.push(f); G.men.push(f); return f;
 }
 function killFootman(f, dx, dz) {
   f.dead = true; f.alive = false; f.gone = true; if (f.flame) { fxEmbers(f.flame.x, f.flame.y, f.flame.z, 6, .1); removeFlame(f.flame); f.flame = null; }
-  shatter(SOLDIER.footman.model, f, [(dx || 0) * 1.6, .8, (dz || 0) * 1.6], { spread: .9, life: .8 });
+  if (f.target && !f.target.dead) { if (f.tower) f.target.men = Math.max(0, f.target.men - 1); if (f.target.foe === f) f.target.foe = null; }
+  if (f.isHero) f.target = f.order = null;
+  shatter((f.def || SOLDIER.footman).model, f, [(dx || 0) * 1.6, .8, (dz || 0) * 1.6], { spread: .9, life: .8 });
   fxDust(f.x, f.y + .1, f.z, 3, .5, { a: .35 }); sfx('footmanDie', f.x, f.z, .8);
+  if (f.isHero) respawnStageHero(f);
+}
+function hitAlly(f, dmg, dx, dz) {
+  if (f.dead || (f.isHero && f.respawnUntil > G.t)) return;
+  f.hp -= dmg; f.flash = f.flinch = 1; f.combatAt = G.t;
+  if (f.hp <= 0) killFootman(f, dx, dz);
+}
+const ALLY_REGEN_DELAY = 4, GUARD_REGEN_RATE = .08, HERO_REGEN_RATE = .16;
+function updateAllyRegen(f, dt) {
+  if (f.dead || f.hp >= f.maxHp || G.phase !== 'play') return;
+  const target = f.target;
+  if (f.foes > 0 || f.atk >= 0 || (target && !target.dead && target.hp > 0)) { f.combatAt = G.t; return; }
+  const elapsed = G.t - f.combatAt - ALLY_REGEN_DELAY;
+  if (elapsed > 0) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * (f.isHero ? HERO_REGEN_RATE : GUARD_REGEN_RATE) * Math.min(dt, elapsed));
 }
 function slotPos(f, out) {
   const B = G.B, pad = f.tower.pad, rt = pad.route || B, n = f.tower.def.n[f.tower.lvl], lat = (n === 2 ? [-.48, .48] : [-.66, 0, .66])[f.slot % n] || 0;
@@ -195,20 +211,21 @@ function strike(a, b, dmg, byMan) {
   const rot = Math.atan2(dx * ux + dz * uz, dx * rx + dz * rz);
   const blade = byMan || (a.def && a.def.blade) || big;
   if (blade) fxTimed(7, mx, my, mz, big ? 4.2 : 1.55, big ? 4.2 : 1.55, byMan ? 2.2 : 2.0, byMan ? 2.2 : 1.7, byMan ? 2.4 : 1.3, .9, .2, { rot });
-  if (byMan) { const metal = !!b.def.armor || (b.def.death === 'bones' && rnd() < .4); fxSparks(b.x - dx / l * b.rad, my, b.z - dz / l * b.rad, metal ? 7 : 3, 3.6, 3, 2.3, 1.2, { size: .055, grav: 7 }); sfx(metal ? 'clash' : 'slash', mx, mz, .7, rnd()); hitMonster(b, dmg, 'sword', dx / l, dz / l, a.tower); a.tower.recent += dmg * .5; }
+  if (byMan) { const metal = !!b.def.armor || (b.def.death === 'bones' && rnd() < .4); fxSparks(b.x - dx / l * b.rad, my, b.z - dz / l * b.rad, metal ? 7 : 3, 3.6, 3, 2.3, 1.2, { size: .055, grav: 7 }); sfx(metal ? 'clash' : 'slash', mx, mz, .7, rnd()); hitMonster(b, dmg, 'sword', dx / l, dz / l, a.tower); if (a.tower) a.tower.recent += dmg * .5; }
   else {
     for (const fn of a.def._hooks.onAttack) fn(a, b, CTX);
     if (big) { fxDust(b.x, b.y + .1, b.z, 10, 1.4, { speed: 3 }); FX.shake = Math.min(1.2, FX.shake + .5); sfx('bossStep', b.x, b.z, 1, 1); fxTimed(4, b.x, b.y + .08, b.z, 4.5, 4.5, 1.2, .9, .6, .5, .35, { ground: true }); }
     const hitList = big ? G.men.filter(f => !f.dead && Math.hypot(f.x - b.x, f.z - b.z) < 1.5) : [b];
+    const h = G.hero;
+    if (big && h && !h.dead && dist2(h.x, h.z, b.x, b.z) < 1.5 ** 2 && heroContact(h, a, a.rad + h.rad + 1.7)) hitList.push(h);
     for (const f of hitList) {
-      f.hp -= dmg; f.flash = 1; f.flinch = 1;
       if (!f.torch && rnd() < .65) { fxSparks(f.x - dx / l * .2, my, f.z - dz / l * .2, 5, 3.2, 3, 2.3, 1.3, { size: .055, grav: 7 }); if (f === b) sfx('clash', mx, mz, .6, rnd()); } else if (f === b) sfx('slash', mx, mz, .55, rnd());
-      if (f.hp <= 0) killFootman(f, dx / l, dz / l);
+      hitAlly(f, dmg, dx / l, dz / l);
     }
   }
 }
 function drawFootman(f) {
-  SOLDIER.footman.model(f);
+  (f.def || SOLDIER.footman).model(f);
   if (f.torch && f.flame) { const p = RIGOUT.torch; f.flame.x = p.x; f.flame.y = p.y; f.flame.z = p.z; f.lx = p.x; f.ly = p.y + .2; f.lz = p.z; }
   if (f.hp < f.maxHp) pushHbar(f.x, f.y + 1.55 * f.scale, f.z, sat(f.hp / f.maxHp), false, true, null);
 }
@@ -252,7 +269,7 @@ function nearbyRoadGuards(m, tangent, maxRadius, men) {
 function updateUnits(dt) {
   R.stepDt = dt;
   const B = G.B, mons = G.mons, men = G.men, maxLatBase = ROAD_HALF + .04;
-  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
+  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
   _units.length = 0;
   _sTick = (_sTick + 1) | 0; if (_sTick <= 0) { _sStamp.fill(0); _sTick = 1; }
   const U = _units;
@@ -280,14 +297,18 @@ function updateUnits(dt) {
       if (rnd() < dt * 14) fxDust(m.x + rr(-.8, .8), m.y + rr(.4, 2.6), m.z + rr(-.8, .8), 1, .7, { a: .4 });
       if (m.dying <= 0) finishBoss(m); continue;
     }
-    if (m.foe && (m.foe.dead || m.foe.gone)) m.foe = null;
+    const foe = m.foe;
+    if (foe && (foe.dead || foe.gone ||
+      (foe.isHero && !monsterCanEngageHero(m, foe, m.rad + foe.rad + (def.boss ? 1.07 : .52))) ||
+      (foe.isSupport && (m.eth || !supportContact(foe, m, m.rad + foe.rad + (def.boss ? 1.4 : .8)))))) m.foe = null;
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1);
     for (const fn of def._hooks.onTick) { fn(m, dt, CTX); if (m.dead) break; }
     if (m.dead) continue;
     const want = def.spd * m.spdMul * (1 - m.slowF) * (1 + m.haste) * m.spdK;
     let v = want * m.hopMul, obstacle = null, og = 9;
     const sb0 = Math.max(0, Math.floor(m.s / S_CELL));
-    const pCur = pathAt(rt, m.s, _ap);
+    const pCur = pathAt(rt, m.s, _ap), h = G.hero;
+    if (!m.foe && h && monsterCanEngageHero(m, h, m.rad + h.rad + (def.boss ? .96 : .38))) m.foe = h;
     if (!m.foe && !m.eth && !def.slip) {
       let candidates = men;
       if (useGuardIndex) {
@@ -354,7 +375,8 @@ function updateUnits(dt) {
   // Positions may change in the separation pass below. Retain storage, not units.
   for (const bucket of usedGuardBuckets) bucket.length = 0;
   usedGuardBuckets.length = 0;
-  for (const u of U) if (u.isMan) u.foes = 0;
+  for (const f of men) f.foes = 0;
+  if (G.hero) G.hero.foes = 0;
   for (const m of mons) if (!m.dead && m.foe) m.foe.foes++;
   for (const m of mons) { if (m.dead || m.fly) continue; const rt = m.route || B, p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
   _uTick = (_uTick + 1) | 0; if (_uTick <= 0) { _uStamp.fill(0); _uTick = 1; }

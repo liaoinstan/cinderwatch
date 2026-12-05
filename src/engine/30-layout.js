@@ -3,6 +3,7 @@
 // engine/30-layout.js — 随机战场生成 (genLayoutSteps) 与手工关卡多路网编译 (compileCustomMap)
 //
 // 【手工关卡 registerStage / registerMap 配置结构（详见 src/stages/01-stonebound-forest.js）】
+// - battle          : 可选的正式战斗参数（测试关的生命、波数、复活与城门援军），不影响地图几何
 // - playablePolygon : [[x, z], ...] 定义任意不规则可游玩区多边形（生成 128×128 有符号距离场）
 // - outskirts       : { width, fogStart, fogEnd, ridge, density, landmarks } 外围低模迷雾区与远景叙事地标
 // - seas            : [{ level, depth, shoreWidth, coastNoise, polygon }] 大型边缘海域/湖泊

@@ -185,6 +185,7 @@ const I18N = (() => {
       ui: {
         testWin: '测试：一键获胜',
         wave: '第 {n} 波',
+        testWave: '测试 · 第 {n} / {total} 波',
         waveBoss: '第 {n} 波 · {boss}',
         tapToCall: '点击提前迎敌 · +{gold}',
         callNow: '立即迎敌 · +{gold}',
@@ -222,7 +223,7 @@ const I18N = (() => {
         hintDesktop1: '点击塔位建造',
         hintDesktop2: '按 1-4 选择防御塔',
         hintDesktop3: '空格键提前迎敌',
-        hintDesktop4: '滚轮缩放，左键平移，中键/右键/QE旋转',
+        hintDesktop4: 'H 找英雄，左键选中或框选，右键移动', heroMoveBlocked: '无法到达，试试附近的干地或桥头',
         chooseTower: '选择防御塔',
         tapOneSee: '点击图标查看详情，',
         tapAgainBuild: '再次点击确认建造。',
@@ -298,6 +299,7 @@ const I18N = (() => {
       ui: {
         testWin: 'Test: win stage',
         wave: 'Wave {n}',
+        testWave: 'Test · Wave {n} / {total}',
         waveBoss: 'Wave {n} · {boss}',
         tapToCall: 'Tap to call · +{gold}',
         callNow: 'Call now · +{gold}',
@@ -335,7 +337,7 @@ const I18N = (() => {
         hintDesktop1: 'Click a pad to build',
         hintDesktop2: '1-4 pick a tower',
         hintDesktop3: 'Space calls the next wave',
-        hintDesktop4: 'Wheel zooms, drag pans, right-drag/QE rotates',
+        hintDesktop4: 'H finds hero, left selects, right click moves', heroMoveBlocked: 'Unreachable: try dry ground or a bridge approach',
         chooseTower: 'Choose a tower',
         tapOneSee: 'Tap one to see what it does,',
         tapAgainBuild: 'then tap it again to build.',
@@ -403,7 +405,7 @@ const I18N = (() => {
       },
       ui: {
         testWin: '測試：一鍵獲勝',
-        wave: '第 {n} 波', waveBoss: '第 {n} 波 · {boss}', tapToCall: '點擊提前迎敵 · +{gold}', callNow: '立即迎敵 · +{gold}',
+        wave: '第 {n} 波', testWave: '測試 · 第 {n} / {total} 波', waveBoss: '第 {n} 波 · {boss}', tapToCall: '點擊提前迎敵 · +{gold}', callNow: '立即迎敵 · +{gold}',
         nextWaveIn: '下波倒計時 {sec}秒', onTheRoad: '路上有 {n} 隻敵軍', fireDied: '烽火已熄滅', bossDefeated: '首領已被擊敗',
         newPassAwaits: '前往下一座邊陲界碑', passHolds: '成功守住界碑鎮！', beaconOut: '界碑鎮已陷落', youCommand: '玩家指揮中',
         aiCommander: 'AI 自動指揮', tapForAi: '點擊交由 AI 託管', tapPadToPlay: '點擊塔位親自指揮', clickForAi: '點擊此處交由 AI 託管',
@@ -413,7 +415,7 @@ const I18N = (() => {
         followFight: '跟隨戰局視角', paused: '已暫停', bossPrefix: '首領：{name}', newPrefix: '新敵軍：{name}',
         hintTouch1: '點擊塔位建造', hintTouch2: '單指拖動平移視角', hintTouch3: '雙指捏合或雙擊縮放',
         hintDesktop1: '點擊塔位建造', hintDesktop2: '按 1-4 選擇防禦塔', hintDesktop3: '空白鍵提前迎敵',
-        hintDesktop4: '滾輪縮放，左鍵平移，中鍵/右鍵/QE旋轉', chooseTower: '選擇防禦塔', tapOneSee: '點擊圖示查看詳情，',
+        hintDesktop4: 'H 找英雄，左鍵選取或框選，右鍵移動', heroMoveBlocked: '無法到達，試試附近的乾地或橋頭', chooseTower: '選擇防禦塔', tapOneSee: '點擊圖示查看詳情，',
         tapAgainBuild: '再次點擊確認建造。', hoverOrPress: '懸停或按數字鍵 1-4', toSeeWhat: '查看各防禦塔屬性。',
         buildHere: '在此處建造', tapConfirmBuild: '再次點擊確認建造', notEnoughGold: '金幣不足', maxLevel: '已滿級',
         upgradeCost: '升級 {cost}', confirmSell: '確認 +{gold}', sellRefund: '拆除 +{gold}', guardStat: '{n} 名步兵 · {hp} 生命',
@@ -474,7 +476,7 @@ const I18N = (() => {
         followFight: '戦況カメラに戻す', paused: '一時停止中', bossPrefix: 'ボス：{name}', newPrefix: '新種：{name}',
         hintTouch1: '台座をタップで建設', hintTouch2: 'ドラッグで視点移動', hintTouch3: 'ピンチ/ダブルタップで拡大',
         hintDesktop1: '台座クリックで建設', hintDesktop2: '1-4キーで塔を選択', hintDesktop3: 'Spaceで次の波を呼ぶ',
-        hintDesktop4: 'ホイール拡大・ドラッグ移動・右ドラッグ/QE回転', chooseTower: '塔を選択', tapOneSee: 'アイコンをタップで詳細表示、',
+        hintDesktop4: 'Hで英雄、左クリックで選択、右クリックで移動', chooseTower: '塔を選択', tapOneSee: 'アイコンをタップで詳細表示、',
         tapAgainBuild: 'もう一度タップで建設。', hoverOrPress: 'ホバーまたは 1-4 キーで', toSeeWhat: '各塔の性能を確認。',
         buildHere: 'ここに建設', tapConfirmBuild: '再タップで建設確定', notEnoughGold: 'ゴールド不足', maxLevel: '最大Lv',
         upgradeCost: '強化 {cost}', confirmSell: '確定 +{gold}', sellRefund: '売却 +{gold}', guardStat: '歩兵 {n}名 · HP {hp}',
@@ -535,7 +537,7 @@ const I18N = (() => {
         followFight: '전투 시점 따라가기', paused: '일시정지', bossPrefix: '보스: {name}', newPrefix: '새로운 적: {name}',
         hintTouch1: '자리를 탭해 건설', hintTouch2: '드래그하여 시점 이동', hintTouch3: '두 손가락/더블탭 확대',
         hintDesktop1: '자리를 클릭해 건설', hintDesktop2: '1-4 키로 타워 선택', hintDesktop3: 'Space로 다음 웨이브 호출',
-        hintDesktop4: '휠 확대, 드래그 이동, 우클릭/QE 회전', chooseTower: '타워 선택', tapOneSee: '탭하여 설명을 보고,',
+        hintDesktop4: 'H: 영웅, 왼쪽 클릭: 선택, 오른쪽 클릭: 이동', chooseTower: '타워 선택', tapOneSee: '탭하여 설명을 보고,',
         tapAgainBuild: '다시 탭하면 건설합니다.', hoverOrPress: '마우스를 올리거나 1-4 키로', toSeeWhat: '타워 정보를 확인하세요.',
         buildHere: '여기에 건설', tapConfirmBuild: '다시 탭하여 건설', notEnoughGold: '골드가 부족합니다', maxLevel: '최고 레벨',
         upgradeCost: '업그레이드 {cost}', confirmSell: '확인 +{gold}', sellRefund: '판매 +{gold}', guardStat: '보병 {n}명 · 체력 {hp}',
@@ -596,7 +598,7 @@ const I18N = (() => {
         followFight: 'Seguir el combate', paused: 'Pausado', bossPrefix: 'Jefe: {name}', newPrefix: 'Nuevo: {name}',
         hintTouch1: 'Toca base para construir', hintTouch2: 'Arrastra para mover vista', hintTouch3: 'Pellizca para zoom',
         hintDesktop1: 'Clic en base para construir', hintDesktop2: '1-4 elige torre', hintDesktop3: 'Espacio llama oleada',
-        hintDesktop4: 'Rueda zoom, arrastra mueve, clic der./QE rota', chooseTower: 'Elige una torre', tapOneSee: 'Toca una para ver detalles,',
+        hintDesktop4: 'H busca al héroe, izq. selecciona, der. mueve', chooseTower: 'Elige una torre', tapOneSee: 'Toca una para ver detalles,',
         tapAgainBuild: 'toca de nuevo para crear.', hoverOrPress: 'Pasa el ratón o pulsa 1-4', toSeeWhat: 'para ver qué hace cada una.',
         buildHere: 'Construir aquí', tapConfirmBuild: 'Toca otra vez para crear', notEnoughGold: 'Oro insuficiente', maxLevel: 'Nivel máx.',
         upgradeCost: 'Mejorar {cost}', confirmSell: 'Confirmar +{gold}', sellRefund: 'Vender +{gold}', guardStat: '{n} soldados · {hp} vida',
@@ -657,7 +659,7 @@ const I18N = (() => {
         followFight: 'Suivre le combat', paused: 'En pause', bossPrefix: 'Boss : {name}', newPrefix: 'Nouveau : {name}',
         hintTouch1: 'Touchez un socle pour bâtir', hintTouch2: 'Glissez pour déplacer', hintTouch3: 'Pincez pour zoomer',
         hintDesktop1: 'Cliquez un socle pour bâtir', hintDesktop2: '1-4 choisit une tour', hintDesktop3: 'Espace appelle la vague',
-        hintDesktop4: 'Molette zoom, glisser déplace, clic droit/QE tourne', chooseTower: 'Choisir une tour', tapOneSee: 'Touchez pour voir l’effet,',
+        hintDesktop4: 'H : héros, clic gauche : sélection, clic droit : déplacement', chooseTower: 'Choisir une tour', tapOneSee: 'Touchez pour voir l’effet,',
         tapAgainBuild: 'retouchez pour construire.', hoverOrPress: 'Survolez ou pressez 1-4', toSeeWhat: 'pour voir les détails.',
         buildHere: 'Construire ici', tapConfirmBuild: 'Retouchez pour bâtir', notEnoughGold: 'Or insuffisant', maxLevel: 'Niveau max',
         upgradeCost: 'Améliorer {cost}', confirmSell: 'Confirmer +{gold}', sellRefund: 'Vendre +{gold}', guardStat: '{n} gardes · {hp} PV',
@@ -718,7 +720,7 @@ const I18N = (() => {
         followFight: 'Kampf folgen', paused: 'Pausiert', bossPrefix: 'Boss: {name}', newPrefix: 'Neu: {name}',
         hintTouch1: 'Bauplatz tippen', hintTouch2: 'Ziehen zum Bewegen', hintTouch3: 'Zwei Finger für Zoom',
         hintDesktop1: 'Bauplatz klicken', hintDesktop2: '1-4 wählt Turm', hintDesktop3: 'Leertaste ruft Welle',
-        hintDesktop4: 'Rad zoomt, Ziehen bewegt, Rechtsklick/QE dreht', chooseTower: 'Turm wählen', tapOneSee: 'Tippen für Details,',
+        hintDesktop4: 'H findet den Helden, links wählen, rechts bewegen', chooseTower: 'Turm wählen', tapOneSee: 'Tippen für Details,',
         tapAgainBuild: 'erneut tippen zum Bauen.', hoverOrPress: 'Hover oder Taste 1 bis 4', toSeeWhat: 'für Turm-Details.',
         buildHere: 'Hier bauen', tapConfirmBuild: 'Erneut tippen zum Bauen', notEnoughGold: 'Nicht genug Gold', maxLevel: 'Max. Stufe',
         upgradeCost: 'Ausbau {cost}', confirmSell: 'Bestätigen +{gold}', sellRefund: 'Verkauf +{gold}', guardStat: '{n} Wachen · {hp} LP',
@@ -779,7 +781,7 @@ const I18N = (() => {
         followFight: 'Следить за боем', paused: 'Пауза', bossPrefix: 'Босс: {name}', newPrefix: 'Новый: {name}',
         hintTouch1: 'Нажмите для постройки', hintTouch2: 'Тяните для обзора', hintTouch3: 'Щипок для зума',
         hintDesktop1: 'Клик для постройки', hintDesktop2: '1-4 выбор башни', hintDesktop3: 'Пробел — новая волна',
-        hintDesktop4: 'Колесо зум, ЛКМ обзор, ПКМ/QE вращение', chooseTower: 'Выберите башню', tapOneSee: 'Нажмите для описания,',
+        hintDesktop4: 'H — герой, ЛКМ — выбор, ПКМ — движение', chooseTower: 'Выберите башню', tapOneSee: 'Нажмите для описания,',
         tapAgainBuild: 'нажмите ещё раз для постройки.', hoverOrPress: 'Наведите или нажмите 1-4', toSeeWhat: 'для просмотра свойств.',
         buildHere: 'Построить здесь', tapConfirmBuild: 'Нажмите снова для постройки', notEnoughGold: 'Не хватает золота', maxLevel: 'Макс. ур.',
         upgradeCost: 'Улучшить {cost}', confirmSell: 'Подтв. +{gold}', sellRefund: 'Продать +{gold}', guardStat: '{n} пехот. · {hp} ОЗ',
@@ -1640,7 +1642,8 @@ function updateFocusMap() {
     }
   };
   if (typeof G !== 'undefined') {
-    for (const m of G.mons) if (!m.dead && m.vis) stamp(m.x, m.z, m.def.boss ? 5 : 4);
+    const h = G.hero;
+    if (h && !h.dead) stamp(h.x, h.z, 4);
     for (const f of G.men) if (!f.dead) stamp(f.x, f.z, 4);
     for (const t of G.towers) if (t.alive && (t.kind === 'archer' || t.kind === 'guard')) stamp(t.x, t.z, 4);
   }
@@ -1873,6 +1876,7 @@ function updateBiomeLook(dt) {
 // engine/30-layout.js — 随机战场生成 (genLayoutSteps) 与手工关卡多路网编译 (compileCustomMap)
 //
 // 【手工关卡 registerStage / registerMap 配置结构（详见 src/stages/01-stonebound-forest.js）】
+// - battle          : 可选的正式战斗参数（测试关的生命、波数、复活与城门援军），不影响地图几何
 // - playablePolygon : [[x, z], ...] 定义任意不规则可游玩区多边形（生成 128×128 有符号距离场）
 // - outskirts       : { width, fogStart, fogEnd, ridge, density, landmarks } 外围低模迷雾区与远景叙事地标
 // - seas            : [{ level, depth, shoreWidth, coastNoise, polygon }] 大型边缘海域/湖泊
@@ -3040,6 +3044,7 @@ function* boardSteps(seed, index, customDef) {
     }
   }
 
+  const streamWidth = new Float32Array(sn);
   { const sv = [];
     for (let u = 0; u < sn; u++) {
       const x = SP[u][0], z = SP[u][1];
@@ -3048,6 +3053,7 @@ function* boardSteps(seed, index, customDef) {
       const a = SP[Math.max(0, u - 1)], b = SP[Math.min(sn - 1, u + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
       const seaWiden = hasSea ? smooth(2.5, -1.0, seaSdfAt(x, z)) * 1.1 : 0;
       const w = .72 + .12 * Math.sin(u * .7) + .9 * smooth(3, 0, u * .5) + seaWiden;
+      streamWidth[u] = w;
       sv.push([x, swl[u], z, -dz / l * w, dx / l * w, u * .5, w]);
     }
     for (let u = 0; u < sv.length - 1; u++) {
@@ -3118,13 +3124,24 @@ function* boardSteps(seed, index, customDef) {
     return { id: rIdx, n: rn, L: (rn - 1) * PATH_STEP, px: rpx, pz: rpz, py: rpy, tx: rtx, tz: rtz, caveId: rt.caveId, gateId: rt.gateId };
   });
 
+  // Water elevation for ground actors and picking. Road puddles are intentionally cosmetic.
+  const waterSurfaceAt = (x, z, margin = 0) => {
+    let y = seaSdfAt(x, z) <= margin ? seaLevel : -Infinity;
+    const ds = dfAt(dStr, x, z);
+    if (ds < 2.95 + margin) {
+      const i = idxAt(iStr, x, z);
+      if (streamWidth[i] && ds < streamWidth[i] + margin) y = Math.max(y, swl[i]);
+    }
+    for (const q of ponds) if (dist2(x, z, q.x, q.z) < (q.r + 1.8 + margin) ** 2) y = Math.max(y, q.y);
+    return y;
+  };
   const B = {
     seed, index, bh: BH, wbh: WBH, outW: OUT_W, fogStart, fogEnd, hasSea, seaLevel,
     custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
     roadSegs, routes, rawGates, rawCaves, caves: [], gates: [], bridges: [],
     L: routes[0].L, n: routes[0].n, px: routes[0].px, pz: routes[0].pz, py: routes[0].py, tx: routes[0].tx, tz: routes[0].tz,
     pads, kx, zc, keepY, heightAt, hAt, terrainGrid, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
-    playGrid, PN, playSdfAt, seaSdfAt,
+    playGrid, PN, playSdfAt, seaSdfAt, waterSurfaceAt,
     dRoadAt: (x, z) => dfAt(dRoad, x, z), yRoadAt: (x, z) => dfAt(yRoad, x, z), dStrAt: (x, z) => dfAt(dStr, x, z),
     cross: lay.cross, ci0, wlc, swl, SP, fallAt: null, mirrored: customDef ? false : (index % 2) === 1,
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; const ch=chunkAt(x,z); if(paged) sealChunkPage(ch); ch.soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
@@ -3283,6 +3300,8 @@ function* finalizeBoard(B) {
     const y0 = B.yRoadAt; B.yRoadAt = (x, z) => y0(z, x);
     const p0 = B.playSdfAt; B.playSdfAt = (x, z) => p0(z, x);
     const s0 = B.seaSdfAt; B.seaSdfAt = (x, z) => s0(z, x);
+    const w0 = B.waterSurfaceAt; B.waterSurfaceAt = (x, z, rad) => w0(z, x, rad);
+    for (const q of B.propFootprints || []) [q[0], q[1]] = [q[1], q[0]];
     for (const sp of B.SP) { const t = sp[0]; sp[0] = sp[1]; sp[1] = t; }
     B.cross = Object.assign({}, B.cross, { x: B.cross.z, z: B.cross.x });
   }
@@ -4248,11 +4267,11 @@ function finishBoss(m) {
 function rigMonster(m) { return RIGS[m.type](m); }
 
 const _hbarPool = [];
-function pushHbar(x, y, z, f, boss, man, name) {
+function pushHbar(x, y, z, f, boss, man, name, hero = false) {
   const i = G.hbars.length;
   let b = _hbarPool[i];
-  if (!b) b = _hbarPool[i] = { x: 0, y: 0, z: 0, f: 0, boss: false, man: false, name: null };
-  b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name;
+  if (!b) b = _hbarPool[i] = { x: 0, y: 0, z: 0, f: 0, boss: false, man: false, name: null, hero: false };
+  b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name; b.hero = hero;
   G.hbars.push(b);
 }
 
@@ -4274,15 +4293,31 @@ function spawnFootman(tower) {
   const f = {
     isMan: true, tower, slot, x: door.x, y: door.y, z: door.z, yaw: tower.yaw, ph: 0, mv: 0, atk: -1, flinch: 0, flash: 0, hp: d.hp[lvl], maxHp: d.hp[lvl], dmg: d.dmg[lvl],
     rad: .26, mass: 7, s: tower.pad.s, lat: 0, onRoad: false, state: 'march', target: null, cd: rr(.2, .6), torch: slot === 0, gone: false, dead: false, vf: 0, scale: SOLDIER.footman.scaleAtLevel(lvl),
-    struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0,
+    struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0, combatAt: G.t,
   };
   if (f.torch) f.flame = addFlame({ x: door.x, y: -50, z: door.z, size: .34, embers: .45, glow: .8 });
   tower.men.push(f); G.men.push(f); return f;
 }
 function killFootman(f, dx, dz) {
   f.dead = true; f.alive = false; f.gone = true; if (f.flame) { fxEmbers(f.flame.x, f.flame.y, f.flame.z, 6, .1); removeFlame(f.flame); f.flame = null; }
-  shatter(SOLDIER.footman.model, f, [(dx || 0) * 1.6, .8, (dz || 0) * 1.6], { spread: .9, life: .8 });
+  if (f.target && !f.target.dead) { if (f.tower) f.target.men = Math.max(0, f.target.men - 1); if (f.target.foe === f) f.target.foe = null; }
+  if (f.isHero) f.target = f.order = null;
+  shatter((f.def || SOLDIER.footman).model, f, [(dx || 0) * 1.6, .8, (dz || 0) * 1.6], { spread: .9, life: .8 });
   fxDust(f.x, f.y + .1, f.z, 3, .5, { a: .35 }); sfx('footmanDie', f.x, f.z, .8);
+  if (f.isHero) respawnStageHero(f);
+}
+function hitAlly(f, dmg, dx, dz) {
+  if (f.dead || (f.isHero && f.respawnUntil > G.t)) return;
+  f.hp -= dmg; f.flash = f.flinch = 1; f.combatAt = G.t;
+  if (f.hp <= 0) killFootman(f, dx, dz);
+}
+const ALLY_REGEN_DELAY = 4, GUARD_REGEN_RATE = .08, HERO_REGEN_RATE = .16;
+function updateAllyRegen(f, dt) {
+  if (f.dead || f.hp >= f.maxHp || G.phase !== 'play') return;
+  const target = f.target;
+  if (f.foes > 0 || f.atk >= 0 || (target && !target.dead && target.hp > 0)) { f.combatAt = G.t; return; }
+  const elapsed = G.t - f.combatAt - ALLY_REGEN_DELAY;
+  if (elapsed > 0) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * (f.isHero ? HERO_REGEN_RATE : GUARD_REGEN_RATE) * Math.min(dt, elapsed));
 }
 function slotPos(f, out) {
   const B = G.B, pad = f.tower.pad, rt = pad.route || B, n = f.tower.def.n[f.tower.lvl], lat = (n === 2 ? [-.48, .48] : [-.66, 0, .66])[f.slot % n] || 0;
@@ -4339,20 +4374,21 @@ function strike(a, b, dmg, byMan) {
   const rot = Math.atan2(dx * ux + dz * uz, dx * rx + dz * rz);
   const blade = byMan || (a.def && a.def.blade) || big;
   if (blade) fxTimed(7, mx, my, mz, big ? 4.2 : 1.55, big ? 4.2 : 1.55, byMan ? 2.2 : 2.0, byMan ? 2.2 : 1.7, byMan ? 2.4 : 1.3, .9, .2, { rot });
-  if (byMan) { const metal = !!b.def.armor || (b.def.death === 'bones' && rnd() < .4); fxSparks(b.x - dx / l * b.rad, my, b.z - dz / l * b.rad, metal ? 7 : 3, 3.6, 3, 2.3, 1.2, { size: .055, grav: 7 }); sfx(metal ? 'clash' : 'slash', mx, mz, .7, rnd()); hitMonster(b, dmg, 'sword', dx / l, dz / l, a.tower); a.tower.recent += dmg * .5; }
+  if (byMan) { const metal = !!b.def.armor || (b.def.death === 'bones' && rnd() < .4); fxSparks(b.x - dx / l * b.rad, my, b.z - dz / l * b.rad, metal ? 7 : 3, 3.6, 3, 2.3, 1.2, { size: .055, grav: 7 }); sfx(metal ? 'clash' : 'slash', mx, mz, .7, rnd()); hitMonster(b, dmg, 'sword', dx / l, dz / l, a.tower); if (a.tower) a.tower.recent += dmg * .5; }
   else {
     for (const fn of a.def._hooks.onAttack) fn(a, b, CTX);
     if (big) { fxDust(b.x, b.y + .1, b.z, 10, 1.4, { speed: 3 }); FX.shake = Math.min(1.2, FX.shake + .5); sfx('bossStep', b.x, b.z, 1, 1); fxTimed(4, b.x, b.y + .08, b.z, 4.5, 4.5, 1.2, .9, .6, .5, .35, { ground: true }); }
     const hitList = big ? G.men.filter(f => !f.dead && Math.hypot(f.x - b.x, f.z - b.z) < 1.5) : [b];
+    const h = G.hero;
+    if (big && h && !h.dead && dist2(h.x, h.z, b.x, b.z) < 1.5 ** 2 && heroContact(h, a, a.rad + h.rad + 1.7)) hitList.push(h);
     for (const f of hitList) {
-      f.hp -= dmg; f.flash = 1; f.flinch = 1;
       if (!f.torch && rnd() < .65) { fxSparks(f.x - dx / l * .2, my, f.z - dz / l * .2, 5, 3.2, 3, 2.3, 1.3, { size: .055, grav: 7 }); if (f === b) sfx('clash', mx, mz, .6, rnd()); } else if (f === b) sfx('slash', mx, mz, .55, rnd());
-      if (f.hp <= 0) killFootman(f, dx / l, dz / l);
+      hitAlly(f, dmg, dx / l, dz / l);
     }
   }
 }
 function drawFootman(f) {
-  SOLDIER.footman.model(f);
+  (f.def || SOLDIER.footman).model(f);
   if (f.torch && f.flame) { const p = RIGOUT.torch; f.flame.x = p.x; f.flame.y = p.y; f.flame.z = p.z; f.lx = p.x; f.ly = p.y + .2; f.lz = p.z; }
   if (f.hp < f.maxHp) pushHbar(f.x, f.y + 1.55 * f.scale, f.z, sat(f.hp / f.maxHp), false, true, null);
 }
@@ -4396,7 +4432,7 @@ function nearbyRoadGuards(m, tangent, maxRadius, men) {
 function updateUnits(dt) {
   R.stepDt = dt;
   const B = G.B, mons = G.mons, men = G.men, maxLatBase = ROAD_HALF + .04;
-  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
+  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
   _units.length = 0;
   _sTick = (_sTick + 1) | 0; if (_sTick <= 0) { _sStamp.fill(0); _sTick = 1; }
   const U = _units;
@@ -4424,14 +4460,18 @@ function updateUnits(dt) {
       if (rnd() < dt * 14) fxDust(m.x + rr(-.8, .8), m.y + rr(.4, 2.6), m.z + rr(-.8, .8), 1, .7, { a: .4 });
       if (m.dying <= 0) finishBoss(m); continue;
     }
-    if (m.foe && (m.foe.dead || m.foe.gone)) m.foe = null;
+    const foe = m.foe;
+    if (foe && (foe.dead || foe.gone ||
+      (foe.isHero && !monsterCanEngageHero(m, foe, m.rad + foe.rad + (def.boss ? 1.07 : .52))) ||
+      (foe.isSupport && (m.eth || !supportContact(foe, m, m.rad + foe.rad + (def.boss ? 1.4 : .8)))))) m.foe = null;
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1);
     for (const fn of def._hooks.onTick) { fn(m, dt, CTX); if (m.dead) break; }
     if (m.dead) continue;
     const want = def.spd * m.spdMul * (1 - m.slowF) * (1 + m.haste) * m.spdK;
     let v = want * m.hopMul, obstacle = null, og = 9;
     const sb0 = Math.max(0, Math.floor(m.s / S_CELL));
-    const pCur = pathAt(rt, m.s, _ap);
+    const pCur = pathAt(rt, m.s, _ap), h = G.hero;
+    if (!m.foe && h && monsterCanEngageHero(m, h, m.rad + h.rad + (def.boss ? .96 : .38))) m.foe = h;
     if (!m.foe && !m.eth && !def.slip) {
       let candidates = men;
       if (useGuardIndex) {
@@ -4498,7 +4538,8 @@ function updateUnits(dt) {
   // Positions may change in the separation pass below. Retain storage, not units.
   for (const bucket of usedGuardBuckets) bucket.length = 0;
   usedGuardBuckets.length = 0;
-  for (const u of U) if (u.isMan) u.foes = 0;
+  for (const f of men) f.foes = 0;
+  if (G.hero) G.hero.foes = 0;
   for (const m of mons) if (!m.dead && m.foe) m.foe.foes++;
   for (const m of mons) { if (m.dead || m.fly) continue; const rt = m.route || B, p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
   _uTick = (_uTick + 1) | 0; if (_uTick <= 0) { _uStamp.fill(0); _uTick = 1; }
@@ -4586,10 +4627,18 @@ Object.assign(G, {
   queue: [], waveT: 0, nextIn: 0, spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, testRun: false, seen: {},
 });
 
-function waveNumber() { return G.level * 5 + ((G.phase === 'fogIn' || G.phase === 'fogBuild') ? 1 : Math.max(1, G.k)); }
+const WAVE_CYCLE = 5, DEFAULT_STAGE_LIVES = 20;
+function stageBattle() { return G.B?.custom?.battle; }
+function stageWaveLimit() { return stageBattle()?.waves ?? WAVE_CYCLE; }
+function stageMonsterCountMul() { return stageBattle()?.monsterCountMul ?? 1; }
+function cycleWave(k) { return (k - 1) % WAVE_CYCLE + 1; }
+function waveNumber() {
+  const k = G.phase === 'fogIn' || G.phase === 'fogBuild' ? 1 : Math.max(1, G.k);
+  return stageBattle()?.test ? k : G.level * WAVE_CYCLE + k;
+}
 
 function waveMenu(k, level) {
-  const w = level * 5 + k, bio = G.B.bio, menu = [];
+  const w = level * WAVE_CYCLE + k, bio = G.B.bio, menu = [];
   for (const ty in ROSTER) {
     if (!MON[ty]) continue;
     const r = ROSTER[ty], mul = bio.mobs[ty] === undefined ? 1 : bio.mobs[ty], un = Math.min(r[4], bio.early[ty] || 99), wt = r[5] ? r[5] * mul : (bio.mobs[ty] || 0);
@@ -4598,36 +4647,47 @@ function waveMenu(k, level) {
   return menu;
 }
 function bossType() {
-  const b = (G.B.bio.boss || []).filter(k => MON[k]);
-  if (!b.length) return Object.keys(MON).find(k => MON[k].boss) || Object.keys(MON)[0];
+  const all = Object.keys(MON).filter(k => MON[k].boss);
+  if (stageBattle()?.randomBoss && all.length) return all[Math.floor(rnd() * all.length)];
+  const b = (G.B.bio.boss || []).filter(k => MON[k]?.boss);
+  if (!b.length) return all[0];
   return b[Math.floor(G.level / Math.max(1, BIOMES.length)) % b.length];
 }
 function fallbackMob() { return MON.skel ? 'skel' : Object.keys(ROSTER)[0]; }
 
-function buildWave(k, level) {
+function buildWave(k, level, boss) {
   const B = G.B, nR = B.routes ? B.routes.length : 1, rMul = nR > 1 ? 1.25 : 1;
-  const q = [], boss = k === 5, lv = 1 + .25 * level, fb = fallbackMob();
+  const q = [], lv = 1 + .25 * level, fb = fallbackMob(), countMul = stageMonsterCountMul();
   let budget = (34 + 25 * (k - 1)) * lv * G.press * (boss ? .7 : 1) * rMul, heavy = 0, air = budget * .42;
   const hpMul = (1 + .13 * (k - 1)) * (1 + .27 * level) * (.85 + .15 * G.press);
-  const menu = waveMenu(k, level), tot = menu.reduce((a, b) => a + b[1], 0);
+  const menu = waveMenu(stageBattle()?.test ? G.k : k, level), tot = menu.reduce((a, b) => a + b[1], 0);
   let t = .6, rTurn = Math.floor(rnd() * nR);
-  if (boss) q.push({ t: 2.2, type: bossType(), hpMul: (1 + .4 * level) * Math.pow(G.press, .4), route: Math.floor(rnd() * nR) });
+  if (boss) q.push({ t: 2.2, type: boss, hpMul: (1 + .4 * level) * Math.pow(G.press, .4), route: Math.floor(rnd() * nR) });
   while (budget > 0 && fb && ROSTER[fb]) {
     let r = rnd() * tot, type = fb; for (const [ty, w] of menu) { r -= w; if (r <= 0) { type = ty; break; } }
     let R = ROSTER[type];
     if (R[0] > budget + 5 || (R[0] >= 30 && heavy >= 1 + (level >> 1)) || (MON[type].fly && air <= 0)) { type = fb; R = ROSTER[fb]; }
     if (R[0] >= 30) heavy++;
     const n = Math.floor(rr(R[1], R[2] + .999)), gap = R[3], route = rTurn % nR; rTurn++;
-    for (let i = 0; i < n && budget > 0; i++) { q.push({ t, type, hpMul, route }); t += gap * rr(.8, 1.25); budget -= R[0]; if (MON[type].fly) air -= R[0]; }
+    for (let i = 0; i < n && budget > 0; i++) {
+      const span = gap * rr(.8, 1.25);
+      // Repeat ordinary spawns within their existing intervals, not the boss or the budget.
+      for (let j = 0; j < countMul; j++) q.push({ t: t + j * span / countMul, type, hpMul, route });
+      t += span; budget -= R[0]; if (MON[type].fly) air -= R[0];
+    }
     t += rr(1.1, 2.3) * (boss ? 1.5 : 1) / (nR > 1 ? 1.35 : 1);
   }
   q.sort((a, b) => a.t - b.t);
   return q;
 }
 function startWave() {
-  G.k = G.k % 5 + 1; G.queue = buildWave(G.k, G.level); if (!G.testRun && waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} } G.waveT = 0; G.spawning = true; G.bossWave = G.k === 5; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
+  // Track actual progress separately from the repeating five-wave combat budget.
+  const k = cycleWave(++G.k), boss = k === WAVE_CYCLE ? bossType() : null;
+  G.queue = buildWave(k, G.level, boss);
+  if (!G.testRun && !stageBattle()?.test && waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} }
+  G.waveT = 0; G.spawning = true; G.bossWave = !!boss; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
   for (const cv of (G.B.caves || [G.B.cave])) sfx(G.bossWave ? 'hornBoss' : 'horn', cv.x, cv.z, 1.1);
-  UI.banner(G.bossWave ? T('waveBoss', { n: waveNumber(), boss: I18N.mon(bossType()).name }) : T('wave', { n: waveNumber() }), G.bossWave ? 3.6 : 2.2, G.bossWave);
+  UI.banner(G.bossWave ? T('waveBoss', { n: waveNumber(), boss: I18N.mon(boss).name }) : T('wave', { n: waveNumber() }), G.bossWave ? 3.6 : 2.2, G.bossWave);
   DIRECTOR.emit('onWaveStart', waveNumber(), G.k);
 }
 function endWave() {
@@ -4635,12 +4695,13 @@ function endWave() {
   if (l === 0) G.press *= 1.17; else if (l >= 6) G.press *= .8; else if (l >= 3) G.press *= .9;
   if (G.lives <= 6) G.press *= .9;
   G.press = clamp(G.press, .6, 2.2);
-  G.gold += 24 + 9 * G.k + 10 * G.level;
+  G.gold += 24 + 9 * cycleWave(G.k) + 10 * G.level;
   DIRECTOR.emit('onWaveEnd', waveNumber(), G.k);
 }
 function updateWaves(dt) {
   if (G.phase !== 'play') return;
-  const B = G.B;
+  if (G.lives <= 0) { setPhase('defeat'); return; }
+  const B = G.B, last = G.k >= stageWaveLimit();
   if (G.spawning) {
     G.waveT += dt;
     while (G.queue.length && G.queue[0].t <= G.waveT) {
@@ -4653,19 +4714,31 @@ function updateWaves(dt) {
       G.bossAlive = G.mons.some(m => m.def.boss && !m.dead);
       if (G.bossWave && G.bossAlive) {
         G.trickle -= dt;
-        if (G.trickle <= 0 && G.trickleN < 9) { const nR = B.routes ? B.routes.length : 1, rt = G.trickleN % nR; G.trickleN++; G.trickle = rr(3.2, 4.6); const tm = waveMenu(5, G.level).filter(e => ROSTER[e[0]][0] < 13); if (tm.length) { const ty = tm[Math.floor(rnd() * tm.length)][0], n = Math.max(1, Math.min(5, Math.round(8 / ROSTER[ty][0]))), hpMul = (1 + .5) * (1 + .22 * G.level); for (let i = 0; i < n; i++) G.queue.push({ t: G.waveT + i * .4, type: ty, hpMul, route: rt }); } }
-      } else { G.spawning = false; endWave(); G.nextIn = G.bossWave ? -1 : 6.5; G.clearT = 0; }
+        if (G.trickle <= 0 && G.trickleN < 9) {
+          const nR = B.routes ? B.routes.length : 1, rt = G.trickleN % nR;
+          G.trickleN++; G.trickle = rr(3.2, 4.6);
+          const tm = waveMenu(stageBattle()?.test ? G.k : WAVE_CYCLE, G.level).filter(e => ROSTER[e[0]][0] < 13);
+          if (tm.length) {
+            const ty = tm[Math.floor(rnd() * tm.length)][0], countMul = stageMonsterCountMul();
+            const n = Math.max(1, Math.min(5, Math.round(8 / ROSTER[ty][0]))) * countMul, hpMul = (1 + .5) * (1 + .22 * G.level);
+            for (let i = 0; i < n; i++) G.queue.push({ t: G.waveT + i * .4 / countMul, type: ty, hpMul, route: rt });
+          }
+        }
+      } else { G.spawning = false; endWave(); G.nextIn = (last || G.bossWave) ? -1 : 6.5; G.clearT = 0; }
     }
+  } else if (last) {
+    G.clearT += dt;
+    if (!G.mons.some(m => !m.dead) || (!stageBattle()?.test && G.clearT > 40)) setPhase('clear');
   } else if (G.bossWave) {
     G.clearT += dt;
-    if (!G.mons.some(m => !m.dead) || G.clearT > 40) { setPhase('clear'); }
+    if (!G.mons.some(m => !m.dead) || G.clearT > 40) { G.bossWave = false; G.nextIn = 0; }
   } else {
     G.nextIn -= dt;
     if (G.nextIn <= 0) startWave();
   }
-  if (G.lives <= 0 && G.phase === 'play') setPhase('defeat');
 }
-function callWaveEarly() { if (G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; return true; } return false; }
+function canCallWaveEarly() { return G.phase === 'play' && !G.spawning && G.k < stageWaveLimit() && G.nextIn > .4; }
+function callWaveEarly() { if (canCallWaveEarly()) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; return true; } return false; }
 
 function padCoverage(pad, range) {
   // Runtime pads and sampled roads are fixed after board finalization. A new board
@@ -4770,6 +4843,7 @@ function mapForLevel(level) {
 function _clearBattleEntities() {
   for (const m of G.mons) if (!m.dead) removeMonster(m);
   for (const f of G.men) if (!f.dead) { f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
+  G.hero = null; G.gateSupport = null; UI.heroSelected = null;
   G.mons.length = 0; G.men.length = 0; G.arrows.length = 0; G.shells.length = 0; G.stuck.length = 0;
   for (const t of G.towers) {
     t.em.alive = false; LT.emitters[t.idx] = null; removeFlame(t.flame); removeFlame(t.flame2); t.flame = t.flame2 = null; t.archers.length = 0; t.alive = false; t.state = 'gone';
@@ -4823,15 +4897,19 @@ function activateBoard(B, lit) {
 }
 function beginBattle(first) {
   const B = G.B, nR = B.routes ? B.routes.length : 1, fb = fallbackMob();
+  G.maxLives = stageBattle()?.lives ?? DEFAULT_STAGE_LIVES;
   G.lives = G.maxLives; G.gold = (B.custom && B.custom.startGold) ? B.custom.startGold : (300 + 80 * G.level); G.bountyMul = 1 + .18 * G.level; G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.queue = []; AI.think = .15; AI.wait = 0;
-  const n = (nR > 1 ? 6 : 4) + Math.min(3, G.level);
+  const countMul = stageMonsterCountMul();
+  const n = ((nR > 1 ? 6 : 4) + Math.min(3, G.level)) * countMul;
   if (fb) {
     for (let i = 0; i < n; i++) {
       const rIdx = i % nR, cv = B.routes ? B.routes[rIdx].cave : B.cave;
       const ty = (i === n - 1 && G.level > 0 && MON.knight) ? 'knight' : fb;
-      spawnMonster(ty, { route: rIdx, s: cv.s + 2.2 + Math.floor(i / nR) * 1.25, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
+      spawnMonster(ty, { route: rIdx, s: cv.s + 2.2 + Math.floor(i / nR) * 1.25 / countMul, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
     }
   }
+  G.hero = spawnStageHero(B); UI.heroSelected = null;
+  resetGateSupport(stageBattle()?.gateSupport);
   G.phase = 'play'; G.phaseT = 0;
   DIRECTOR.emit('onStart', first);
 }
@@ -4904,13 +4982,472 @@ function updatePhase(dt) {
   }
 }
 
+// One independent player hero. Ordinary guards and monster route movement do not use this navigator.
+const HERO_ID = 'hero-beacon-warden';
+const HERO_CHASE = 3.25, HERO_SCAN = 3.0, HERO_CELL = .65, HERO_PROP_CELL = 4, HERO_ADJUST = 3.5;
+
+function heroPropKey(x, z) { return Math.floor(x / HERO_PROP_CELL) + 4096 * Math.floor(z / HERO_PROP_CELL); }
+function heroNav(B) {
+  if (B.heroNav) return B.heroNav;
+  const props = new Map(), bridges = [];
+  for (const p of B.propFootprints || []) {
+    if (p[2] < .36) continue; // Low ground dressing is not a wall.
+    let spread = p[2];
+    const shape = p[3];
+    if (shape) for (const r of shape.solids) spread = Math.max(spread, Math.abs(shape.scale) * Math.hypot(Math.abs(r[0]) + r[2], Math.abs(r[1]) + r[3]));
+    spread += .45;
+    for (let z = Math.floor((p[1] - spread) / HERO_PROP_CELL); z <= Math.floor((p[1] + spread) / HERO_PROP_CELL); z++) {
+      for (let x = Math.floor((p[0] - spread) / HERO_PROP_CELL); x <= Math.floor((p[0] + spread) / HERO_PROP_CELL); x++) {
+        const key = x + 4096 * z;
+        if (!props.has(key)) props.set(key, []);
+        props.get(key).push(p);
+      }
+    }
+  }
+  for (const r of B.roadSegs) for (const b of r.bridges) {
+    const i = b.i, l = Math.hypot(r.tx[i], r.tz[i]) || 1;
+    bridges.push({ x: r.px[i], z: r.pz[i], tx: r.tx[i] / l, tz: r.tz[i] / l, r, i });
+  }
+  return B.heroNav = { props, bridges };
+}
+
+// Return the deck height, NaN for the stone parapet, or null off the bridge.
+function heroDeck(B, x, z, rad) {
+  for (const b of heroNav(B).bridges) {
+    const dx = x - b.x, dz = z - b.z, along = dx * b.tx + dz * b.tz, side = Math.abs(-dx * b.tz + dz * b.tx);
+    if (Math.abs(along) > 3.53 + rad || side > ROAD_HALF + .63 + rad) continue;
+    if (side + rad > ROAD_HALF + .16) {
+      if (rad > 0) return NaN;
+      continue;
+    }
+    const t = clamp(b.i + along / PATH_STEP, 0, b.r.n - 1.001), i = Math.floor(t);
+    return lerp(b.r.py[i], b.r.py[i + 1], t - i) + .025;
+  }
+  return null;
+}
+function heroDrySurface(B, x, z) {
+  const d = B.dRoadAt(x, z), ground = B.heightAt(x, z);
+  return d > ROAD_HALF + .12 ? ground : Math.max(ground, B.yRoadAt(x, z) + .03);
+}
+// Gate geometry is sampled in its original local coordinates (including mirrored boards).
+// null: no stone floor here; NaN: a pillar/wall instead of an opening.
+function heroGateSurface(B, x, z, rad, block = true) {
+  const ox = B.mirrored ? z : x, oz = B.mirrored ? x : z;
+  let y = null;
+  for (const g of B.gateWalk) {
+    const dx = ox - g.x, dz = oz - g.z;
+    if (Math.abs(dx) > 11 + rad || Math.abs(dz) > 11 + rad) continue;
+    const lx = dx * g.c - dz * g.s, lz = dx * g.s + dz * g.c;
+    if (block) {
+      for (const r of g.solids) if (lx >= r[0] - rad && lx <= r[1] + rad && lz >= r[2] - rad && lz <= r[3] + rad) return NaN;
+      for (const r of g.round) if (dist2(lx, lz, r[0], r[1]) < (r[2] + rad) ** 2) return NaN;
+    }
+    for (const r of g.floors) if (lx >= r[0] - 1e-5 && lx <= r[1] + 1e-5 && lz >= r[2] && lz <= r[3]) y = Math.max(y ?? -Infinity, g.y + r[4]);
+  }
+  return y;
+}
+function heroFloor(B, x, z, rad) {
+  if (Math.abs(x) >= B.wbh || Math.abs(z) >= B.wbh || B.playSdfAt(x, z) > -rad) return NaN;
+  const gate = heroGateSurface(B, x, z, rad);
+  if (Number.isNaN(gate)) return NaN;
+  for (const p of heroNav(B).props.get(heroPropKey(x, z)) || []) {
+    const shape = p[3];
+    if (!shape) {
+      if (dist2(x, z, p[0], p[1]) < (p[2] + rad) ** 2) return NaN;
+      continue;
+    }
+    const dx = B.mirrored ? z - p[1] : x - p[0], dz = B.mirrored ? x - p[0] : z - p[1];
+    const { c, s, scale } = shape;
+    const lx = (dx * c - dz * s) / scale, lz = (dx * s + dz * c) / scale, clearance = rad / Math.abs(scale);
+    for (const r of shape.solids) {
+      if (Math.abs(lx - r[0]) < r[2] + clearance && Math.abs(lz - r[1]) < r[3] + clearance) return NaN;
+    }
+  }
+  // Fixed tower pads are solid even before a tower is built.
+  for (const p of B.pads) if (dist2(x, z, p.x, p.z) < (1.36 + rad) ** 2) return NaN;
+  const deck = heroDeck(B, x, z, rad);
+  if (deck !== null) return deck;
+  if (B.waterSurfaceAt(x, z, rad) >= Math.max(B.heightAt(x, z), gate ?? -Infinity) - .02) return NaN;
+  return Math.max(heroDrySurface(B, x, z), gate ?? -Infinity);
+}
+function heroLine(B, ax, az, bx, bz, rad, ay = heroFloor(B, ax, az, rad)) {
+  if (!Number.isFinite(ay)) return false;
+  const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(d / .23));
+  let last = ay;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, y = heroFloor(B, ax + dx * t, az + dz * t, rad);
+    if (!Number.isFinite(y) || Math.abs(y - last) > .24 + d / n * .4) return false;
+    last = y;
+  }
+  return true;
+}
+
+// Exact straight segment first. For an obstructed command, a bounded local search
+// samples a sparse grid around the requested corridor. No build-time full-map grid.
+function planHeroPath(B, h, x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(heroFloor(B, x, z, h.rad))) return null;
+  const goal = { x, z };
+  if (heroLine(B, h.x, h.z, x, z, h.rad, h.y)) return [goal];
+  return searchHeroPath(B, h, x, z, [goal], 0);
+}
+function searchHeroPath(B, h, x, z, goals, radius) {
+  const reach2 = (radius + 1.5) ** 2;
+  const dx = (x - h.x) / HERO_CELL, dz = (z - h.z) / HERO_CELL, extra = 8;
+  const xmin = Math.floor(Math.min(0, dx)) - extra, xmax = Math.ceil(Math.max(0, dx)) + extra;
+  const zmin = Math.floor(Math.min(0, dz)) - extra, zmax = Math.ceil(Math.max(0, dz)) + extra;
+  const root = { x: h.x, z: h.z, y: h.y, ix: 0, iz: 0, g: 0, f: Math.hypot(dx, dz) };
+  const open = [root], nodes = new Map([[0, root]]);
+  for (let iter = 0; open.length && iter < 780; iter++) {
+    let first = 0;
+    for (let i = 1; i < open.length; i++) if (open[i].f < open[first].f) first = i;
+    const p = open[first]; swapRemove(open, first); p.closed = true;
+    const goal = dist2(p.x, p.z, x, z) < reach2 && goals.find(q =>
+      dist2(p.x, p.z, q.x, q.z) < 2.25 && heroLine(B, p.x, p.z, q.x, q.z, h.rad, p.y));
+    if (goal) {
+      const way = [goal];
+      for (let q = p; q.parent; q = q.parent) way.push({ x: q.x, z: q.z });
+      way.reverse();
+      // Skip adjacent grid turns where the real swept segment is clear.
+      const path = []; let a = h;
+      for (let i = 0; i < way.length; i++) {
+        while (i + 1 < way.length && heroLine(B, a.x, a.z, way[i + 1].x, way[i + 1].z, h.rad)) i++;
+        path.push(a = way[i]);
+      }
+      return path;
+    }
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      if (!i && !j) continue;
+      const ix = p.ix + i, iz = p.iz + j, key = ix + 65536 * iz;
+      if (ix < xmin || ix > xmax || iz < zmin || iz > zmax) continue;
+      let q = nodes.get(key);
+      const g = p.g + (i && j ? Math.SQRT2 : 1);
+      if (q && (!Number.isFinite(q.y) || q.closed || g >= q.g)) continue;
+      if (!q) {
+        const qx = h.x + ix * HERO_CELL, qz = h.z + iz * HERO_CELL;
+        q = { x: qx, z: qz, y: heroFloor(B, qx, qz, h.rad), ix, iz, g: Infinity, f: Infinity };
+        nodes.set(key, q);
+      }
+      if (!Number.isFinite(q.y) || !heroLine(B, p.x, p.z, q.x, q.z, h.rad, p.y)) continue;
+      if (!Number.isFinite(q.g)) open.push(q);
+      q.parent = p; q.g = g; q.f = g + Math.hypot(ix - dx, iz - dz);
+    }
+  }
+  return null;
+}
+
+// Sample outward from the click. Prefer nearby direct approaches, then try one
+// shared, bounded detour search to reach any legal sample (not one A* per sample).
+function planHeroOrder(B, h, x, z) {
+  const path = planHeroPath(B, h, x, z);
+  if (path || !Number.isFinite(x) || !Number.isFinite(z)) return path;
+  const goals = [], toward = Math.atan2(h.z - z, h.x - x);
+  let probes = 0;
+  for (let r = .5; r <= HERO_ADJUST; r += .5) {
+    const n = Math.ceil(TAU * r / .6);
+    for (let i = 0; i < n; i++) {
+      const a = toward + (i % 2 ? (i + 1) / 2 : -i / 2) * TAU / n;
+      const q = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
+      if (!Number.isFinite(heroFloor(B, q.x, q.z, h.rad))) continue;
+      if (probes++ < 12 && heroLine(B, h.x, h.z, q.x, q.z, h.rad, h.y)) return [q];
+      goals.push(q);
+    }
+  }
+  return goals.length ? searchHeroPath(B, h, x, z, goals, HERO_ADJUST) : null;
+}
+
+// Project an orthographic view ray to the visible terrain/deck/water surface.
+// Water is included in picking so a pond click cannot silently fall through to the far shore.
+function pickHeroGround(B, o, d) {
+  if (d.y >= -.01) return null;
+  const surface = t => {
+    const x = o.x + d.x * t, z = o.z + d.z * t;
+    const deck = heroDeck(B, x, z, 0);
+    const floor = deck === null ? Math.max(heroDrySurface(B, x, z), heroGateSurface(B, x, z, 0, false) ?? -Infinity) : deck;
+    return Math.max(floor, B.waterSurfaceAt(x, z, 0));
+  };
+  let t = Math.max(0, (o.y - 12) / -d.y), last = t;
+  const end = (o.y + 16) / -d.y;
+  for (; t <= end; t += .42) {
+    if (o.y + d.y * t <= surface(t)) {
+      let lo = last, hi = t;
+      for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (o.y + d.y * m > surface(m)) lo = m; else hi = m; }
+      return { x: o.x + d.x * hi, y: surface(hi), z: o.z + d.z * hi };
+    }
+    last = t;
+  }
+  return null;
+}
+
+function spawnStageHero(B) {
+  const def = SOLDIER[HERO_ID], gate = B.gate;
+  if (!def || !gate) return null;
+  const r = B.routes.find(route => route.gate === gate), a = {}, candidates = [];
+  if (r) for (let s = 2.25; s < 12; s += .65) {
+    pathAt(r, r.L - s, a);
+    for (const lat of [0, -.65, .65, -1.25, 1.25]) candidates.push([a.x - a.tz * lat, a.z + a.tx * lat, Math.atan2(-a.tx, -a.tz)]);
+  }
+  // A custom keep need not have a route ending at it. Search its exterior first.
+  for (let d = 2; d < 13; d++) for (const side of [0, -1, 1, -2, 2, -3, 3]) {
+    candidates.push([gate.x + (B.mirrored ? d : side), gate.z + (B.mirrored ? side : d), B.mirrored ? HPI : 0]);
+  }
+  for (const [x, z, yaw] of candidates) {
+    const y = heroFloor(B, x, z, def.rad);
+    if (!Number.isFinite(y)) continue;
+    return { def, isHero: true, alive: true, gone: false, dead: false, x, z, y, yaw, holdX: x, holdZ: z,
+      scale: def.scale, rad: def.rad, mass: def.mass, hp: def.hp, maxHp: def.hp, dmg: def.dmg,
+      ph: 0, mv: 0, atk: -1, cd: 0, flash: 0, flinch: 0, foes: 0, combatAt: G.t, scan: 0, target: null, order: null };
+  }
+  return null;
+}
+function respawnStageHero(fallen) {
+  const selected = UI.heroSelected === fallen;
+  UI.heroSelected = null;
+  if (G.phase !== 'play' || !stageBattle()?.heroRespawn) return;
+  const hero = G.hero = spawnStageHero(G.B);
+  if (!hero) return;
+  hero.respawnUntil = G.t + 2;
+  if (selected) UI.heroSelected = hero;
+}
+function heroMoveTo(x, z) {
+  const h = G.hero;
+  if (!h || h.dead || G.phase !== 'play') return null;
+  const path = planHeroOrder(G.B, h, x, z);
+  if (!path) return null;
+  if (h.atk >= 0) h.cd = Math.max(h.cd, .18);
+  h.atk = -1; h.target = null; h.scan = 0;
+  const goal = path[path.length - 1];
+  h.holdX = goal.x; h.holdZ = goal.z; h.order = { path, at: 0 };
+  return { ...goal, y: heroFloor(G.B, goal.x, goal.z, h.rad), adjusted: goal.x !== x || goal.z !== z };
+}
+function heroWalk(h, x, z, dt) {
+  const dx = x - h.x, dz = z - h.z, len = Math.hypot(dx, dz), step = Math.min(h.def.spd * dt, len);
+  if (step <= 1e-5) return 0;
+  const nx = h.x + dx / len * step, nz = h.z + dz / len * step;
+  if (!heroLine(G.B, h.x, h.z, nx, nz, h.rad, h.y)) return 0;
+  h.y = heroFloor(G.B, nx, nz, h.rad); h.x = nx; h.z = nz; h.ph += step * 5.4;
+  h.yaw = angDamp(h.yaw, Math.atan2(dx, dz), 14, dt);
+  return step;
+}
+function heroSees(m) { return m && !m.dead && m.vis && !m.fly && !m.eth && m.hp > 0 && !m.dying; }
+function heroContact(h, m, reach) {
+  if (dist2(h.x, h.z, m.x, m.z) > reach * reach || Math.abs(h.y - m.y) > .72) return false;
+  return heroLine(G.B, h.x, h.z, m.x, m.z, 0, h.y);
+}
+function monsterCanEngageHero(m, h, reach) {
+  return G.phase === 'play' && h && !h.dead && !m.def.slip && heroSees(m) && heroContact(h, m, reach);
+}
+function heroApproach(h, m) {
+  if (!heroSees(m) || dist2(h.holdX, h.holdZ, m.x, m.z) > HERO_CHASE ** 2) return null;
+  const d = Math.hypot(m.x - h.x, m.z - h.z), reach = h.rad + m.rad + h.def.reach;
+  const u = Math.max(0, 1 - (reach - .06) / Math.max(.001, d));
+  const x = lerp(h.x, m.x, u), z = lerp(h.z, m.z, u);
+  if (!heroLine(G.B, h.x, h.z, x, z, h.rad, h.y) || !heroLine(G.B, x, z, m.x, m.z, 0)) return null;
+  return { x, z, reach, d };
+}
+function updateHero(dt) {
+  const h = G.hero;
+  if (!h || h.dead || G.phase !== 'play') return;
+  h.flash = Math.max(0, h.flash - dt * 7); h.flinch = Math.max(0, h.flinch - dt * 4.5); h.cd -= dt;
+  let moved = 0;
+  if (h.order) {
+    const o = h.order, p = o.path[o.at];
+    moved = heroWalk(h, p.x, p.z, dt);
+    if (dist2(h.x, h.z, p.x, p.z) <= 1e-10) { if (++o.at >= o.path.length) h.order = null; }
+    else if (!moved && dt > 0) { h.order = null; h.holdX = h.x; h.holdZ = h.z; UI.heroBlocked(); }
+  } else {
+    let m = h.target, p = m && heroApproach(h, m);
+    if (!p) { h.target = m = null; if (h.atk >= 0) { h.atk = -1; h.cd = .18; } }
+    h.scan -= dt;
+    if (!m && h.scan <= 0) {
+      h.scan = .18; let best = HERO_SCAN ** 2;
+      forNearMons(h.x, h.z, HERO_SCAN, q => {
+        const d = dist2(h.x, h.z, q.x, q.z);
+        if (d >= best) return;
+        const next = heroApproach(h, q);
+        if (next) { best = d; h.target = m = q; p = next; }
+      });
+    }
+    if (m) {
+      h.yaw = angDamp(h.yaw, Math.atan2(m.x - h.x, m.z - h.z), 14, dt);
+      if (h.atk >= 0) {
+        h.atk += dt / h.def.atkT;
+        if (h.atk >= .5 && !h.struck) { h.struck = true; if (heroContact(h, m, p.reach + .16)) strike(h, m, h.dmg, true); }
+        if (h.atk >= 1) { h.atk = -1; h.cd = .28; }
+      } else if (p.d > p.reach) moved = heroWalk(h, p.x, p.z, dt);
+      else if (h.cd <= 0) { h.atk = 0; h.struck = false; }
+    } else if (dist2(h.x, h.z, h.holdX, h.holdZ) > .05 ** 2) {
+      moved = heroWalk(h, h.holdX, h.holdZ, dt);
+      if (!moved && dt > 0) { h.holdX = h.x; h.holdZ = h.z; }
+    }
+  }
+  h.onRoad = G.B.dRoadAt(h.x, h.z) < ROAD_HALF + .25;
+  h.mv = damp(h.mv, moved > 0 ? 1 : 0, 13, dt);
+}
+
+// Autonomous reinforcements share the friendly-unit combat, not barracks ownership.
+const SUPPORT_TYPES = [
+  { id: 'footman', hp: 44, dmg: 6.2, ranged: false },
+  { id: 'bowman', hp: 31, dmg: 4.8, ranged: true },
+];
+const SUPPORT_SPEED = 1.9, SUPPORT_SCAN = 6, SUPPORT_BOW_RANGE = 7.5;
+const SUPPORT_LANES = [0, -.55, .55], _supportPath = {};
+
+function resetGateSupport(config) {
+  G.gateSupport = null;
+  if (!config || !SUPPORT_TYPES.every(t => SOLDIER[t.id])) return;
+  const B = G.B;
+  // Alternate gates, rotating through each gate's routes across dispatches.
+  const queues = B.gates.map(g => B.routes.filter(r => r.gate === g));
+  const routes = [];
+  for (let i = 0; queues.some(q => q[i]); i++) for (const q of queues) if (q[i]) routes.push(q[i]);
+  if (routes.length) G.gateSupport = { config, timer: config.interval, nextRoute: 0, routes, squads: [] };
+}
+
+function supportSlot(squad, i, out) {
+  const row = Math.floor(i / 3), lat = SUPPORT_LANES[i % 3];
+  pathAt(squad.route, squad.s + row * .68, out);
+  out.x -= out.tz * lat; out.z += out.tx * lat;
+  return out;
+}
+function addSupportSquad(state, size) {
+  const route = state.routes[state.nextRoute]; state.nextRoute = (state.nextRoute + 1) % state.routes.length;
+  // Reserve one of each type; roll the remaining places individually.
+  let footmen = 1;
+  for (let i = 2; i < size; i++) if (rnd() < .5) footmen++;
+  // Leave room for the rear ranks outside the gate and turn before entering the lair.
+  const home = Math.max(0, route.L - 2.8), turn = Math.min(home, (route.cave.visS ?? route.cave.s) + 1);
+  const squad = { route, home, turn, s: home, dir: -1, meleeTarget: null, meleeS: home, bowTarget: null, scan: 0, members: [] };
+  state.squads.push(squad);
+  for (let i = 0; i < size; i++) {
+    const type = SUPPORT_TYPES[i < footmen ? 0 : 1], def = SOLDIER[type.id];
+    const slot = type.ranged ? Math.ceil(footmen / 3) * 3 + i - footmen : i;
+    const p = supportSlot(squad, slot, _supportPath);
+    const f = { isMan: true, isSupport: true, def, squad, slot, ranged: type.ranged, x: p.x, z: p.z, y: p.y + .03,
+      yaw: Math.atan2(-p.tx, -p.tz), ph: 0, mv: 0, atk: -1, draw: 0, pitch: 0,
+      hp: type.hp, maxHp: type.hp, dmg: type.dmg, rad: .24, mass: 5, scale: def.scale ?? def.scaleAtLevel(0), tint: def.tint,
+      target: null, cd: rr(.25, .8), struck: false, dead: false, gone: false, alive: true, onRoad: true,
+      torch: false, flash: 0, flinch: 0, foes: 0, combatAt: G.t };
+    squad.members.push(f); G.men.push(f);
+  }
+}
+function supportCanTarget(m) {
+  return m && !m.dead && m.hp > 0 && !m.dying && !m.eth && m.vis;
+}
+function supportContact(f, m, reach) {
+  return Math.abs(f.y - m.y) <= .9 && dist2(f.x, f.z, m.x, m.z) <= reach * reach;
+}
+function scanSupportTargets(s, hasMelee, hasBow) {
+  const { x, z } = pathAt(s.route, s.s, _supportPath);
+  const radius = hasBow ? SUPPORT_SCAN : 3.6;
+  let meleeD = radius ** 2, bowD = radius ** 2;
+  s.meleeTarget = s.bowTarget = null;
+  forNearMons(x, z, radius, m => {
+    if (!supportCanTarget(m)) return;
+    const d = dist2(x, z, m.x, m.z);
+    if (hasBow && d < bowD) { bowD = d; s.bowTarget = m; }
+    if (!hasMelee || m.fly || d >= meleeD) return;
+    let ms = m.s;
+    if (m.route !== s.route) {
+      // Other routes can share this stretch. Project locally, not across the map.
+      ms = pathNear(s.route, m.x, m.z, s.s, Math.ceil((radius + 1) / PATH_STEP)).s;
+      if (!supportContact(pathAt(s.route, ms, _supportPath), m, ROAD_HALF + .2)) return;
+    }
+    if (Math.abs(ms - s.s) > radius + 1) return;
+    meleeD = d; s.meleeTarget = m; s.meleeS = ms;
+  });
+}
+function updateGateSupport(dt) {
+  const state = G.gateSupport;
+  if (!state || G.phase !== 'play') return;
+  let count = 0;
+  for (let i = state.squads.length - 1; i >= 0; i--) {
+    const s = state.squads[i];
+    let hasMelee = false, hasBow = false;
+    for (let j = s.members.length - 1; j >= 0; j--) {
+      const f = s.members[j];
+      if (f.gone || f.dead) swapRemove(s.members, j);
+      else if (f.ranged) hasBow = true;
+      else hasMelee = true;
+    }
+    if (!s.members.length) { swapRemove(state.squads, i); continue; }
+    count += s.members.length;
+    if (!hasMelee || !supportCanTarget(s.meleeTarget)) s.meleeTarget = null;
+    if (!hasBow || !supportCanTarget(s.bowTarget)) s.bowTarget = null;
+    s.scan -= dt;
+    if (s.scan <= 0) { scanSupportTargets(s, hasMelee, hasBow); s.scan = .22; }
+    const step = SUPPORT_SPEED * dt;
+    if (s.meleeTarget) {
+      const m = s.meleeTarget;
+      if (m.route === s.route) s.meleeS = m.s;
+      const delta = s.meleeS - s.s, gap = m.rad + .48;
+      s.s = clamp(s.s + clamp(delta - clamp(delta, -gap, gap), -step, step), s.turn, s.home);
+    } else if (!s.bowTarget) {
+      s.s = clamp(s.s + s.dir * step, s.turn, s.home);
+      if (s.s === s.turn) s.dir = 1;
+      else if (s.s === s.home) s.dir = -1;
+    }
+  }
+  state.timer -= dt;
+  if (state.timer > 0) return;
+  const { interval, min, max, cap } = state.config, room = cap - count, minSize = Math.max(2, min);
+  if (Math.min(room, max) < minSize) { state.timer = 2.5; return; }
+  addSupportSquad(state, Math.floor(rr(minSize, Math.min(room, max) + 1)));
+  state.timer = interval;
+}
+function supportThink(f, dt) {
+  const s = f.squad, ranged = f.ranged, m = ranged ? s.bowTarget : s.meleeTarget;
+  const p = supportSlot(s, f.slot, _supportPath);
+  const active = G.phase === 'play' && supportCanTarget(m);
+  f.target = active ? m : null;
+  const reach = active ? m.rad + f.rad + .72 : 0;
+  const d = active && ranged ? Math.hypot(m.x - f.x, m.z - f.z) : Infinity;
+  const fighting = active && (ranged ? d <= SUPPORT_BOW_RANGE : supportContact(f, m, reach));
+  let gx = p.x, gz = p.z;
+  if (active && !ranged) {
+    if (fighting) { gx = f.x; gz = f.z; }
+    else if (s.meleeS >= s.turn && s.meleeS <= s.home && supportContact(f, m, 2.6)) { gx = m.x; gz = m.z; }
+  }
+  const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
+  const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_SPEED : 2.5) * dt) : 0;
+  if (step > 0) {
+    f.x += dx / dl * step; f.z += dz / dl * step; f.ph += step * 6;
+  }
+  f.mv = damp(f.mv, step > 0 ? 1 : 0, 10, dt);
+  const face = fighting ? Math.atan2(m.x - f.x, m.z - f.z) : dl > .065 ? Math.atan2(dx, dz) : f.yaw;
+  f.yaw = angDamp(f.yaw, face, 12, dt);
+  const B = G.B;
+  if (f._px !== f.x || f._pz !== f.z) {
+    f._px = f.x; f._pz = f.z;
+    f.onRoad = B.dRoadAt(f.x, f.z) <= ROAD_HALF + .35;
+    f.y = f.onRoad ? B.yRoadAt(f.x, f.z) + .03 : B.heightAt(f.x, f.z);
+  }
+  f.cd -= dt;
+  if (ranged) {
+    f.draw = fighting && f.cd < .34 ? Math.min(1, f.draw + dt * 3.8) : Math.max(0, f.draw - dt * 5);
+    const pitch = fighting ? clamp(Math.atan2(m.y + m.hitH - (f.y + 1), d) * .7 + .2, -.5, .6) : 0;
+    f.pitch = damp(f.pitch, pitch, 10, dt);
+    if (fighting && f.cd <= 0 && f.draw >= .95) {
+      f.cd = rr(1, 1.3); f.draw = 0;
+      shootArrow(f.x + Math.sin(f.yaw) * .3, f.y + 1, f.z + Math.cos(f.yaw) * .3, m, f.dmg, null);
+      sfx('bow', f.x, f.z, .55, rnd());
+    }
+  } else if (f.atk >= 0) {
+    f.atk += dt / .62;
+    if (f.atk >= .5 && !f.struck) { f.struck = true; if (active && supportContact(f, m, reach)) strike(f, m, f.dmg, true); }
+    if (f.atk >= 1) { f.atk = -1; f.cd = rr(.55, .8); }
+  } else if (fighting && f.cd <= 0) {
+    f.atk = 0; f.struck = false;
+  }
+  f.flash = Math.max(0, f.flash - dt * 7); f.flinch = Math.max(0, f.flinch - dt * 4.5);
+}
+
 // ============================================================================
 // engine/65-director.js — 故事演出与镜头导演编排系统 (Story & Cutscene Director)
 // 让关卡脚本 (src/stages/*.js) 可以用极简的 async/语义化接口表达剧情、运镜与特殊事件
 //
 // 【关卡 story 可用事件钩子】
 // - onStart(dir, first)     : 关卡战斗正式打响时触发
-// - onWaveStart(dir, globalWave, waveInStage) : 号角响起时触发；第二个参数是全局波次，第三个是关内波次（当前为 1..5）
+// - onWaveStart(dir, globalWave, waveInStage) : 号角响起时触发；第二个参数是全局波次，第三个是关内波次（普通关 1..5，测试关可配置）
 // - onBossSpawn(dir, boss)  : 首领单位生成登场时触发
 // - onLeak(dir, mon, gate)  : 魔物突破某座城门时触发
 // - onVictory(dir)          : 击败关底首领守住防线时触发
@@ -5365,9 +5902,11 @@ const UI = (() => {
     ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, idle: 99, mx: -1, my: -1, inside: false,
     btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: false, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,
     touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, langRect: null, fpsRect: null, langOpen: false, showFps: true, wake: null, panning: false,
+    heroSelected: null, heroRect: null, heroDeny: 0, heroMark: null,
     hud: [], tips: [], tip: null, keys: new Set(), sndArmed: false, vvT: 0, vvN: 0,
   };
   const COLR = { bg: 'rgba(9,11,17,0.86)', bg2: 'rgba(24,27,38,0.94)', bd: '#5d4c35', bdHi: '#e8b04a', tx: '#efe4cd', dim: '#a79e8a', amber: '#e8b04a', ember: '#ff8a3c', cold: '#8fc7ff', red: '#e5553c', dark: '#0b0d14', ok: '#9fd08a' };
+  const HERO_MARK_TIME = 1.3;
   const _pv = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
   function proj(x, y, z) { _pv.set(x, y, z).project(R.cam); return { x: (_pv.x * .5 + .5) * R.dw, y: (1 - (_pv.y * .5 + .5)) * R.dh }; }
   U.proj = proj;
@@ -5376,6 +5915,7 @@ const UI = (() => {
   U.banner = (text, dur, big) => { U.msg = { text, t: 0, dur, big }; };
   U.ping = (x, y, z, byPlayer) => { fxTimed(4, x, y + .12, z, 5, 5, byPlayer ? 1.0 : 1.5, byPlayer ? 1.4 : 1.1, byPlayer ? 1.8 : .5, .7, .55, { ground: true }); };
   U.closeMenu = () => { U.menu = null; U.armed = null; U.langOpen = false; };
+  U.heroBlocked = (at = null) => { U.heroMark = at; U.heroDeny = 1.3; sfx('uiDeny', CAM.x, CAM.z, .5); };
   U.coinFrom = (x, y, z, value) => {
     if (U.coins.length > 70) { U.goldShown += value; return; }
     const p = proj(x, y, z); U.coins.push({ sx: p.x, sy: p.y, t: 0, T: rr(.55, .8), value, cx: p.x + rr(-60, 60) * U.s, cy: p.y - rr(30, 70) * U.s });
@@ -5399,6 +5939,8 @@ const UI = (() => {
       m.frustumCulled = false; m.visible = false; m.renderOrder = 6; m.seg = seg; R.scene.add(m); return m;
     };
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
+    U.heroRing = mk(32, new THREE.Color(.63, 1.85, 1.32));
+    PX.registerIcon(HERO_ID, SOLDIER[HERO_ID].portraitGrid);
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
     // The HUD is painted over the canvas (pointer-events:none). Native DOM controls
@@ -5410,7 +5952,11 @@ const UI = (() => {
       U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, btn: e.button });
       audioGesture();
       CAM.za = null;
-      if (e.pointerType === 'mouse' && (e.button === 2 || e.button === 1 || (e.button === 0 && (e.altKey || e.shiftKey)))) {
+      if (e.pointerType === 'mouse' && e.button === 2) {
+        U.gest = { mode: 'right', hud: !!btnAt(x, y) || hudAt(x, y) }; U.press = null;
+        e.preventDefault(); e.stopImmediatePropagation(); return;
+      }
+      if (e.pointerType === 'mouse' && (e.button === 1 || (e.button === 0 && (e.altKey || e.shiftKey)))) {
         U.gest = { mode: 'orbit' }; U.press = null; e.preventDefault(); e.stopImmediatePropagation(); return;
       }
       if (U.ptrs.size === 1) { const b = btnAt(x, y); U.gest = { mode: 'tap', hud: !!b || hudAt(x, y), btn: b }; U.press = b ? b.id : null; }
@@ -5424,6 +5970,7 @@ const UI = (() => {
       // A mouseup can be lost outside the window. Hover must never resume a drag.
       if (e.pointerType === 'mouse' && e.buttons === 0) { finishPointer(e, false); return; }
       const g = U.gest;
+      if (g?.mode === 'right' && Math.hypot(x - p.x0, y - p.y0) > 6 * D()) g.mode = 'orbit';
       if (g && g.mode === 'orbit') {
         const dpr = D();
         camOrbit(-(x - p.x) / dpr * .007, (y - p.y) / dpr * .0055);
@@ -5433,14 +5980,26 @@ const UI = (() => {
         p.x = x; p.y = y; const [a, b] = [...U.ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
         camPan(cx - g.cx, cy - g.cy); camZoomAt(d / g.d, cx, cy); g.d = d; g.cx = cx; g.cy = cy; return;
       }
-      if (g && g.mode === 'tap' && !g.hud && Math.hypot(x - p.x0, y - p.y0) > (U.touch ? 10 : 6) * D()) { g.mode = 'pan'; U.press = null; }
+      if (g && g.mode === 'tap' && !g.hud && Math.hypot(x - p.x0, y - p.y0) > (U.touch ? 10 : 6) * D()) {
+        g.mode = e.pointerType === 'mouse' && p.btn === 0 && liveHero() ? 'box' : 'pan'; U.press = null;
+        if (g.mode === 'box') { g.x0 = p.x0; g.y0 = p.y0; }
+      }
+      if (g?.mode === 'box') { g.x = x; g.y = y; }
       if (g && g.mode === 'pan') camPan(x - p.x, y - p.y);
       p.x = x; p.y = y;
     });
     const finishPointer = (e, allowTap) => {
       const p = U.ptrs.get(e.pointerId); if (!p) return; U.ptrs.delete(e.pointerId); audioGesture(); U.keepAwake();
       const g = U.gest;
-      if (U.ptrs.size === 0) { if (g && g.mode === 'tap' && allowTap) onTap(p.x, p.y, g.btn); U.gest = null; U.press = null; if (U.touch) U.inside = false; }
+      if (U.ptrs.size === 0) {
+        const [x, y] = pos(e), dragged = Math.hypot(x - p.x0, y - p.y0) > 6 * D();
+        if (allowTap && g) {
+          if (g.mode === 'tap') onTap(x, y, g.btn);
+          else if (g.mode === 'right' && !dragged && !g.hud && !btnAt(x, y) && !hudAt(x, y)) orderHeroAt(x, y);
+          else if (g.mode === 'box') selectHeroBox(p.x0, p.y0, x, y);
+        }
+        U.gest = null; U.press = null; if (U.touch) U.inside = false;
+      }
       else if (g && g.mode === 'pinch') U.gest = { mode: 'pan' };
     };
     // Finish a canvas gesture even when released over a control that stops bubbling.
@@ -5472,7 +6031,8 @@ const UI = (() => {
       const k = e.key;
       if (k >= '1' && k <= '9' && +k <= TOWER_KINDS.length) { pickKind(TOWER_KINDS[+k - 1]); e.preventDefault(); }
       else if (k === ' ' || k === 'Enter') { callWave(); e.preventDefault(); }
-      else if (k === 'Escape') { U.closeMenu(); }
+      else if (k === 'Escape') { U.closeMenu(); U.heroSelected = null; }
+      else if (k === 'h' || k === 'H') { const h = liveHero(); if (h) { selectHero(h); CAM.za = null; camGrab(); clampCamPos(h.x, h.z, CAM.mzoom); } }
       else if (k === 'u' || k === 'U') { const t = (U.menu && U.menu.tower) || (U.hover && U.hover.tower); if (t) { touchInput(); doUpgrade(t); } }
       else if (k === 'x' || k === 'X' || k === 'Delete' || k === 'Backspace') { const t = U.menu && U.menu.tower; if (t) { touchInput(); if (U.menu.sellArm) doSell(t); else { U.menu.sellArm = true; sfx('uiHover', t.x, t.z, .8); } } }
       else if (k === 'p' || k === 'P') { togglePause(); }
@@ -5518,7 +6078,109 @@ const UI = (() => {
     return x >= r.x - mw && x <= r.x + r.w + mw && y >= r.y - mh && y <= r.y + r.h + mh;
   }
   function btnAt(x, y) { const m = U.touch ? 44 : 0; for (const b of U.btns) if (inRect(b, x, y, m)) return b; for (const b of U.hud) if (inRect(b, x, y, m)) return b; return null; }
-  function hudAt(x, y) { return inRect(U.menuRect, x, y, 0) || inRect(U.langRect, x, y, 0); }
+  function hudAt(x, y) { return inRect(U.menuRect, x, y, 0) || inRect(U.langRect, x, y, 0) || inRect(U.heroRect, x, y, 0); }
+  function liveHero() { return G.phase === 'play' && G.hero && !G.hero.dead ? G.hero : null; }
+  function selectedHero() { const h = liveHero(); return h && U.heroSelected === h ? h : null; }
+  function heroBounds() {
+    const h = liveHero();
+    if (!h || !inView(h.x, h.y + .8, h.z, 1.8)) return null;
+    const foot = proj(h.x, h.y, h.z), head = proj(h.x, h.y + 1.60 * h.scale, h.z);
+    const pad = 5 * (R.dpr || 1), half = Math.max(pad * 1.75, Math.abs(foot.y - head.y) * .38);
+    return { x: foot.x - half, y: head.y - pad, w: half * 2, h: foot.y - head.y + pad * 2 };
+  }
+  function selectHero(h) {
+    U.heroSelected = h; U.closeMenu(); U.heroDeny = 0; U.lastTap.t = -9;
+    if (h) sfx('uiClick', h.x, h.z, .45);
+  }
+  function selectHeroBox(x0, y0, x1, y1) {
+    const box = heroBounds(), left = Math.min(x0, x1), right = Math.max(x0, x1), top = Math.min(y0, y1), bottom = Math.max(y0, y1);
+    selectHero(box && box.x < right && box.x + box.w > left && box.y < bottom && box.y + box.h > top ? liveHero() : null);
+  }
+  function orderHeroAt(x, y) {
+    const h = selectedHero(); if (!h) return;
+    const cam = R.cam;
+    _o.set(x / R.dw * 2 - 1, 1 - y / R.dh * 2, -1).unproject(cam); cam.getWorldDirection(_d);
+    const p = pickHeroGround(G.B, _o, _d);
+    const goal = p && heroMoveTo(p.x, p.z);
+    if (!goal) { U.heroBlocked({ h, goal: null, at: p, x, y, t: HERO_MARK_TIME }); return; }
+    const order = h.order, route = previewHeroRoute(G.B, h, order, goal);
+    const last = route[route.length - 1], len = Math.hypot(last.dx, last.dz);
+    const dx = len > 1e-4 ? last.dx / len : Math.sin(h.yaw), dz = len > 1e-4 ? last.dz / len : Math.cos(h.yaw);
+    U.heroMark = { h, goal, order, route, origin: { x: h.x, y: h.y, z: h.z }, dx, dz, t: HERO_MARK_TIME }; U.heroDeny = 0;
+    sfx('uiClick', goal.x, goal.z, .55);
+  }
+  function previewHeroRoute(B, h, order, goal) {
+    // Follow the movement waypoints, sampling the floor once per order for slopes,
+    // bridges and stone steps. Never run another search just to draw the preview.
+    let total = 0, a = h;
+    for (const p of order.path) { total += Math.hypot(p.x - a.x, p.z - a.z); a = p; }
+    const spacing = Math.max(.65, total / 280);
+    let start = { x: h.x, y: h.y, z: h.z };
+    return order.path.map((p, i) => {
+      const dx = p.x - start.x, dz = p.z - start.z, len2 = dx * dx + dz * dz;
+      const end = i === order.path.length - 1 ? goal : { ...p, y: heroFloor(B, p.x, p.z, h.rad) };
+      const points = [], n = Math.ceil(Math.sqrt(len2) / spacing);
+      for (let j = 1; j < n; j++) {
+        const t = j / n, x = start.x + dx * t, z = start.z + dz * t, y = heroFloor(B, x, z, h.rad);
+        points.push({ x, y: Number.isFinite(y) ? y : lerp(start.y, end.y, t), z, t });
+      }
+      points.push({ x: end.x, y: end.y, z: end.z, t: 1 });
+      const seg = { x: start.x, z: start.z, dx, dz, len2, points }; start = end; return seg;
+    });
+  }
+  function drawHeroMark(c) {
+    const m = U.heroMark;
+    if (!m || m.h !== liveHero()) return;
+    const d = R.dpr || 1, alpha = sat(m.t / .3), color = !m.goal ? '#ff796c' : m.goal.adjusted ? COLR.amber : '#9ff2bc';
+    const project = p => proj(p.x, p.y + .05, p.z);
+    c.save(); c.lineCap = c.lineJoin = 'round';
+    // HUD projection intentionally shows the route through roofs, arches and props.
+    // Use only the exact order associated with this marker.
+    const active = m.goal && m.h.order === m.order;
+    const complete = m.goal && !m.h.order && m.order.at >= m.order.path.length;
+    if (active || complete) {
+      const h = m.h, i0 = m.order.at, seg = m.route[i0];
+      const passed = !active ? 1 : seg.len2 ? ((h.x - seg.x) * seg.dx + (h.z - seg.z) * seg.dz) / seg.len2 : 0;
+      const trace = (from, first, end, keep) => {
+        const v = project(from); c.beginPath(); c.moveTo(v.x, v.y);
+        for (let i = first; i < end; i++) for (const p of m.route[i].points) {
+          if (i !== i0 || keep(p.t)) { const v = project(p); c.lineTo(v.x, v.y); }
+        }
+      };
+      const dashed = opacity => {
+        c.globalAlpha = alpha * opacity; c.strokeStyle = COLR.dark; c.lineWidth = 3.8 * d; c.stroke();
+        c.strokeStyle = color; c.lineWidth = 1.6 * d; c.stroke();
+      };
+      c.setLineDash([4 * d, 5 * d]);
+      // Dim the walked portion rather than popping it out on arrival.
+      if (i0 > 0 || passed > .01) {
+        trace(m.origin, 0, Math.min(m.route.length, i0 + 1), t => t <= passed);
+        if (active) { const v = project(h); c.lineTo(v.x, v.y); }
+        dashed(.32);
+      }
+      if (active) { trace(h, i0, m.route.length, t => t > passed); dashed(.78); }
+      c.setLineDash([]);
+    }
+    const at = m.goal ? m.goal : m.at, p = at ? project(at) : { x: m.x, y: m.y };
+    const pulse = sat((m.t - (HERO_MARK_TIME - .32)) / .32);
+    const r = (10 + 4 * pulse * pulse) * d;
+    c.globalAlpha = alpha;
+    const stroke = () => {
+      c.strokeStyle = COLR.dark; c.lineWidth = 4 * d; c.stroke();
+      c.strokeStyle = color; c.lineWidth = 1.8 * d; c.stroke();
+    };
+    c.beginPath(); c.ellipse(p.x, p.y, r, r * .66, 0, 0, TAU);
+    c.fillStyle = 'rgba(11,13,20,.65)'; c.fill(); stroke();
+    c.translate(p.x, p.y);
+    c.beginPath();
+    if (m.goal) {
+      const end = proj(at.x + m.dx, at.y + .05, at.z + m.dz);
+      c.rotate(Math.atan2(end.y - p.y, end.x - p.x));
+      c.moveTo(-4.5 * d, 0); c.lineTo(4.5 * d, 0);
+      c.moveTo(d, -3.2 * d); c.lineTo(4.5 * d, 0); c.lineTo(d, 3.2 * d);
+    } else { c.moveTo(-4 * d, 0); c.lineTo(4 * d, 0); }
+    stroke(); c.restore();
+  }
   function callWave() { touchInput(); if (callWaveEarly()) { sfx('uiClick', CAM.x, CAM.z, .8); buzz(10); } else sfx('uiDeny', CAM.x, CAM.z, .5); }
   function audioGesture() { if (!AU.ready) AU.unlock(); }
   function touchInput() { U.idle = 0; U.manual = true; }
@@ -5550,8 +6212,10 @@ const UI = (() => {
   function onTap(x, y, held) {
     const now = performance.now();
     const b = held && inRect(held, x, y, U.touch ? 44 : 8) ? held : btnAt(x, y); if (b) { if (!b.hud) touchInput(); b.fn(); return; }
-    if (inRect(U.menuRect, x, y, 0) || inRect(U.langRect, x, y, 0)) return;
+    if (hudAt(x, y)) return;
     if (U.langOpen) { U.langOpen = false; U.lastTap.t = -9; return; }
+    if (inRect(heroBounds(), x, y, 0)) { selectHero(liveHero()); return; }
+    U.heroSelected = null;
     const h = pickPad(x, y);
     if (h) {
       touchInput(); U.lastTap.t = -9;
@@ -5563,11 +6227,11 @@ const UI = (() => {
     if (now - U.lastTap.t < 330 && Math.hypot(x - U.lastTap.x, y - U.lastTap.y) < 40 * (R.dpr || 1)) { U.lastTap.t = -9; if (CAM.man && CAM.mzoom > 1.3) camReset(); else camZoomTo(Math.max(1.9, (CAM.man ? CAM.mzoom : CAM.zoom) * 1.6), x, y); }
     else { U.lastTap.t = now; U.lastTap.x = x; U.lastTap.y = y; }
   }
-  function setRing(mesh, cx, cz, radius, width) {
-    if (mesh._B === G.B && mesh._cx === cx && mesh._cz === cz && mesh._r === radius && mesh._w === width) { mesh.visible = true; return; }
-    mesh._B = G.B; mesh._cx = cx; mesh._cz = cz; mesh._r = radius; mesh._w = width;
+  function setRing(mesh, cx, cz, radius, width, flatY) {
+    if (mesh._B === G.B && mesh._cx === cx && mesh._cz === cz && mesh._r === radius && mesh._w === width && mesh._y === flatY) { mesh.visible = true; return; }
+    mesh._B = G.B; mesh._cx = cx; mesh._cz = cz; mesh._r = radius; mesh._w = width; mesh._y = flatY;
     const P = mesh.geometry.attributes.position, a = P.array, H = G.B.heightAt, n = mesh.seg;
-    for (let i = 0; i <= n; i++) { const t = i / n * TAU, c = Math.cos(t), s = Math.sin(t); for (let k = 0; k < 2; k++) { const r = radius + (k ? width : 0), x = cx + c * r, z = cz + s * r, o = (i * 2 + k) * 3; a[o] = x; a[o + 1] = H(x, z) + .1; a[o + 2] = z; } }
+    for (let i = 0; i <= n; i++) { const t = i / n * TAU, c = Math.cos(t), s = Math.sin(t); for (let k = 0; k < 2; k++) { const r = radius + (k ? width : 0), x = cx + c * r, z = cz + s * r, o = (i * 2 + k) * 3; a[o] = x; a[o + 1] = (flatY ?? H(x, z)) + .08; a[o + 2] = z; } }
     P.needsUpdate = true; mesh.visible = true;
   }
   function pollGamepad(dt) {
@@ -5593,7 +6257,7 @@ const UI = (() => {
     for (let i = 0; i < 16; i++) st.prev[i] = b(i);
   }
 
-  function update(dt) {
+  function update(dt, hudDt = dt) {
     U.idle += dt; U.moved += dt; U.hurt = Math.max(0, U.hurt - dt * 1.6); U.goldBump = Math.max(0, U.goldBump - dt * 5); U.deny = Math.max(0, U.deny - dt * 3); U.titleT += dt; U.slainBump = Math.max(0, U.slainBump - dt * 4);
     if (G.slain !== U.lastSlain) { U.lastSlain = G.slain; U.slainBump = 1; }
     { const dpr = R.dpr || 1, iw = n => PX.iconSize(n)[0], m3 = PX.measure('000'); let sc = Math.max(2, Math.round(clamp(Math.min(R.cssH / 430, R.cssW / 225), 1.6, 4) * dpr));
@@ -5627,15 +6291,57 @@ const UI = (() => {
       let range = 0; if (tgt.tower) range = tgt.tower.range; else { const kind = (U.menu && (U.menu.sel || (U.hotBtn && U.hotBtn.kind))) || U.armed || (U.menu && U.btns[U.menu.focus] && U.gp.active && U.btns[U.menu.focus].kind) || TOWER_KINDS[0]; range = kind && TOWER[kind] ? TOWER[kind].range[0] : 0; }
       setRing(U.rangeMesh, pad.x, pad.z, range, .07); U.rangeMesh.material.opacity = .34;
     } else { U.padMesh.visible = false; U.rangeMesh.visible = false; }
-    R.canvas.style.cursor = U.panning ? 'grabbing' : (U.hotBtn || U.hover || U.hudHot) ? 'pointer' : 'default';
+    const hero = selectedHero();
+    if (!liveHero()) U.heroSelected = null;
+    if (hero) setRing(U.heroRing, hero.x, hero.z, .47, .065, hero.y);
+    else U.heroRing.visible = false;
+    U.heroDeny = Math.max(0, U.heroDeny - hudDt);
+    if (U.heroMark && (U.heroMark.h !== liveHero() || (U.heroMark.t -= hudDt) <= 0)) U.heroMark = null;
+    R.canvas.style.cursor = U.panning ? 'grabbing' : U.gest?.mode === 'box' ? 'crosshair' : (U.hotBtn || U.hover || U.hudHot || inRect(heroBounds(), U.mx, U.my, 0)) ? 'pointer' : 'default';
+  }
+
+  function drawHeroHbar(c, p, f, pix) {
+    c.save(); c.globalAlpha = .96;
+    const w = 21 * pix, h = 3 * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y), edge = x - 3 * pix;
+    // Teal shield colors, bronze trim and a small flame crest match the Warden.
+    c.fillStyle = COLR.dark; c.fillRect(x - 2 * pix, y - 2 * pix, w + 4 * pix, h + 4 * pix);
+    c.fillStyle = '#b68c4e'; c.fillRect(x - pix, y - pix, w + 2 * pix, h + 2 * pix);
+    c.fillStyle = '#262431'; c.fillRect(x, y, w, h);
+    const n = Math.round(w * f);
+    if (n > 0) {
+      c.fillStyle = f > .28 ? '#4eae9d' : '#d9674a'; c.fillRect(x, y, n, h);
+      c.fillStyle = f > .28 ? '#a8e8cd' : '#ffc196'; c.fillRect(x, y, n, pix);
+    }
+    const cy = y + h / 2;
+    const diamond = (r, color) => {
+      c.beginPath(); c.moveTo(edge - r, cy); c.lineTo(edge, cy - r); c.lineTo(edge + r, cy); c.lineTo(edge, cy + r); c.closePath();
+      c.fillStyle = color; c.fill();
+    };
+    diamond(4.5 * pix, COLR.dark); diamond(3.5 * pix, '#d4a755'); diamond(2.5 * pix, '#322638');
+    c.fillStyle = '#ff954f'; c.fillRect(edge - pix, cy - .5 * pix, 2 * pix, 2 * pix);
+    c.fillStyle = '#ffe8a4'; c.fillRect(edge, cy - 1.5 * pix, pix, 2 * pix);
+    c.restore();
   }
 
   function draw() {
     const c = U.ctx, s = U.s, W = R.dw, H = R.dh, pad = 5 * s, LH = PX.LINE * s;
-    c.clearRect(0, 0, W, H); U.btns.length = 0; let hot = null;
+    c.clearRect(0, 0, W, H); U.btns.length = 0; U.heroRect = null; let hot = null;
+    drawHeroMark(c);
+    const g = U.gest;
+    if (g?.mode === 'box' && G.phase === 'play') {
+      const x = Math.min(g.x0, g.x), y = Math.min(g.y0, g.y), w = Math.abs(g.x - g.x0), h = Math.abs(g.y - g.y0);
+      c.fillStyle = 'rgba(92,220,174,.14)'; c.fillRect(x, y, w, h);
+      c.strokeStyle = '#9fd8bb'; c.lineWidth = Math.max(1, R.dpr || 1); c.strokeRect(x, y, w, h);
+    }
     const pix = Math.max(1, Math.round(R.dh / R.ih));
     for (const b of G.hbars) {
-      const p = proj(b.x, b.y, b.z), w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
+      const p = proj(b.x, b.y, b.z);
+      if (b.hero) {
+        const margin = 20 * pix;
+        if (p.x > -margin && p.x < W + margin && p.y > -margin && p.y < H + margin) drawHeroHbar(c, p, b.f, pix);
+        continue;
+      }
+      const w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
       if (x < -w || x > W || y < 0 || y > H) continue;
       c.globalAlpha = b.f >= .999 ? .4 : .95;
       c.fillStyle = COLR.dark; c.fillRect(x - pix, y - pix, w + 2 * pix, h + 2 * pix);
@@ -5661,10 +6367,10 @@ const UI = (() => {
     const wF = (U.showFps ? Math.max(tw(fpsTxt), tw('60 FPS')) + pad * 2 : tw('FPS') + 6 * s);
     const xf = x0 + wS + g3, yf = y0;
     const leftEnd = xf + wF;
-    const wn = T('wave', { n: Math.max(1, waveNumber()) }), callable = G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4;
+    const testStage = !!stageBattle()?.test, wn = T(testStage ? 'testWave' : 'wave', { n: waveNumber(), total: stageWaveLimit() }), callable = canCallWaveEarly();
     let sub, frac = -1;
-    if (G.phase === 'play') { if (!G.spawning && !G.bossWave && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? T(tch ? 'tapToCall' : 'callNow', { gold: Math.round(G.nextIn * 3) }) : T('nextWaveIn', { sec: Math.ceil(G.nextIn) }); frac = 1 - G.nextIn / 6.5; } else { const n = G.mons.length + G.queue.length; sub = T('onTheRoad', { n }); } }
-    else sub = G.phase === 'defeat' ? T('fireDied') : G.phase === 'clear' ? T('bossDefeated') : T('newPassAwaits');
+    if (G.phase === 'play') { if (!G.spawning && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? T(tch ? 'tapToCall' : 'callNow', { gold: Math.round(G.nextIn * 3) }) : T('nextWaveIn', { sec: Math.ceil(G.nextIn) }); frac = 1 - G.nextIn / 6.5; } else { const n = G.mons.length + G.queue.length; sub = T('onTheRoad', { n }); } }
+    else sub = G.phase === 'defeat' ? T('fireDied') : G.phase === 'clear' ? T(testStage ? 'passHolds' : 'bossDefeated') : T('newPassAwaits');
     const [biw, bih] = PX.iconSize('banner'), bw = biw * s, wW = Math.max(bw + 3 * s + tw(wn), tw(sub), tw(T('nextWaveIn', { sec: 0 })), tw(T('tapToCall', { gold: '00' }))) + pad * 2 + 4 * s, hW = LH * 2 + pad * 2 + s;
     const you = U.playerActive(), ct = you ? T('youCommand') : T('aiCommander'), cs = tch ? (you ? T('tapForAi') : T('tapPadToPlay')) : (you ? T('clickForAi') : T('clickPadToPlay'));
     const ic = you ? 'hand' : 'helm', [icw0, ich0] = PX.iconSize(ic), icw = icw0 * s, cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s, xc = Wr - cW - 5 * s;
@@ -5733,6 +6439,27 @@ const UI = (() => {
         text(caption, bx + w / 2, by + Math.round((zb - LH) / 2), COLR.dim, { align: 'c' });
       }, false, y);
       if (!fits) yUp = y - g3;
+    }
+    const hero = selectedHero();
+    if (hero) {
+      const name = I18N.lang === 'zh' || I18N.lang === 'zh-TW' ? hero.def.name : hero.def.enName;
+      const hp = `${Math.max(0, Math.ceil(hero.hp))} / ${hero.maxHp}`;
+      const [pw, ph] = PX.iconSize(hero.def.id), k = Math.max(2, s), bodyW = Math.max(tw(name), tw(hp), 48 * s);
+      const w = Math.min(W - iL - 8 * s, pw * k + bodyW + pad * 3), h = Math.max(ph * k, LH * 2 + 5 * s) + pad * 2;
+      const x = Math.round((iL + Wr - w) / 2), y = yUp - h;
+      plate(x, y, w, h, { bd: COLR.bdHi, bg: COLR.bg2 });
+      PX.icon(c, hero.def.id, x + pad, y + pad, k);
+      const tx = x + pad * 2 + pw * k, bw = Math.max(0, x + w - pad - tx);
+      c.save(); c.beginPath(); c.rect(tx, y, bw, h); c.clip();
+      text(name, tx, y + pad, COLR.amber); text(hp, tx, y + pad + LH + s, COLR.tx);
+      c.fillStyle = COLR.dark; c.fillRect(tx, y + h - pad - 3 * s, bw, 3 * s);
+      c.fillStyle = COLR.ok; c.fillRect(tx, y + h - pad - 3 * s, bw * sat(hero.hp / hero.maxHp), 3 * s);
+      c.restore(); U.heroRect = { x, y, w, h }; yUp = y - g3;
+      if (U.heroDeny > 0) {
+        const caption = T('heroMoveBlocked'), dw = tw(caption) + pad * 2, dh = LH + pad * 2;
+        const dx = Math.round((iL + Wr - dw) / 2), dy = yUp - dh;
+        plate(dx, dy, dw, dh, { bd: COLR.red }); text(caption, dx + pad, dy + pad, COLR.tx); yUp = dy - g3;
+      }
     }
     const wrap = (str, maxW) => {
       const out = []; let cur2 = '';
@@ -6991,12 +7718,16 @@ const TRAIT = {
         for (const [o, d] of hitBuf) {
           ctx.damageMonster(o, monDmg * (1 - .5 * d / (radius + o.rad)), 'blast', (o.x - m.x) / (d || 1), (o.z - m.z) / (d || 1), null);
         }
+        const h = G.hero;
+        if (h && !h.dead && heroContact(h, m, radius)) {
+          const dx = h.x - m.x, dz = h.z - m.z, d = Math.hypot(dx, dz) || 1;
+          hitAlly(h, menDmg * G.dmgMul * .6, dx / d, dz / d);
+        }
         for (const f of ctx.footmen) {
           if (f.dead) continue;
           const d = Math.hypot(f.x - m.x, f.z - m.z);
           if (d < radius) {
-            f.hp -= menDmg * G.dmgMul * .6; f.flash = 1; f.flinch = 1;
-            if (f.hp <= 0) killFootman(f, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1));
+            hitAlly(f, menDmg * G.dmgMul * .6, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1));
           }
         }
       },
@@ -7304,9 +8035,20 @@ function buildKeep(B) {
   const st = COL.stone, sdk = COL.stoneD, sl = COL.stoneL;
   const mc = () => mixC(sdk, sl, rng() * .8 + .1);
   const mas = (S, w, h, d, x, y, z, c, o = {}) => S.box(w, h, d, x, y, z, c || mc(), Object.assign({ l: L_MASON }, o));
-  mas(TG, 10.6, .5, 6.0, 0, -.2, -2.9, sdk);
-  for (let k = 0; k < 9; k++) mas(TG, 1.1, .16, .55, -4.4 + k * 1.1, .1, .25, mc());
+  // Gate-local ground collision and step heights, in the same space as the meshes.
+  const nav = (x, y, z, ry) => ({ x, y, z, c: Math.cos(ry), s: Math.sin(ry), solids: [], floors: [], round: [] });
+  const rect = (w, d, x, z) => [x - w / 2, x + w / 2, z - d / 2, z + d / 2];
+  const solid = (g, w, d, x, z) => g.solids.push(rect(w, d, x, z));
+  const stoneFloor = (g, S, w, h, d, x, y, z, c) => {
+    mas(S, w, h, d, x, y, z, c);
+    g.floors.push([...rect(w, d, x, z), y + h / 2]);
+  };
+  const keep = nav(kx, ky, oz, 0);
+  B.gateWalk = [keep];
+  stoneFloor(keep, TG, 10.6, .5, 6.0, 0, -.2, -2.9, sdk);
+  for (let k = 0; k < 9; k++) stoneFloor(keep, TG, 1.1, .16, .55, -4.4 + k * 1.1, .1, .25, mc());
   const tower = (x, z, w, h, broken) => {
+    solid(keep, w + .34, w + .34, x, z);
     mas(TG, w + .34, .6, w + .34, x, .3, z, sdk); mas(TG, w, h, w, x, h / 2, z, st, { jit: .03 });
     for (let c = 0; c < 4; c++) mas(TG, w + .04, .22, w + .04, x, .9 + c * (h - 1.2) / 3.2, z, mc());
     mas(TG, w + .36, .3, w + .36, x, h + .12, z, sl);
@@ -7317,14 +8059,19 @@ function buildKeep(B) {
   tower(2.3, -.75, 1.95, 3.9, true);
   mas(TG, 2.7, 1.25, 1.3, 0, 3.2, -.75, st);
   for (let k = 0; k <= 8; k++) { const th = PI * k / 8; mas(TG, .4, .3, 1.4, Math.cos(th) * 1.12, 1.5 + Math.sin(th) * 1.12, -.75, sl, { r: [0, 0, th - HPI] }); }
-  for (const s of [-1, 1]) { mas(TG, .5, .9, 1.3, s * 1.12, 2.3, -.75, st); mas(TG, .3, 1.5, 1.34, s * 1.2, .75, -.75, sl); }
-  TG.box(2.2, 2.7, .2, 0, 1.35, -1.3, COL.black, { jit: 0 }); TG.box(2.2, .2, 1.2, 0, 2.75, -.8, COL.black, { jit: 0 });
-  for (const bx of [-.8, -.4, 0, .4, .8]) { TG.box(.07, .95, .07, bx, 2.15, -.3, COL.iron, { l: L_METAL }); TG.cone(.06, .16, bx, 1.6, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
-  for (const by of [1.95, 2.4]) TG.box(2.0, .07, .07, 0, by, -.3, COL.iron, { l: L_METAL });
+  for (const s of [-1, 1]) {
+    mas(TG, .5, .9, 1.3, s * 1.12, 2.3, -.75, st); mas(TG, .3, 1.5, 1.34, s * 1.2, .75, -.75, sl);
+    solid(keep, .3, 1.34, s * 1.2, -.75);
+  }
+  // Open arch: retain its dark ceiling and lift the portcullis clear of the passage.
+  TG.box(2.2, .2, 1.2, 0, 2.75, -.8, COL.black, { jit: 0 });
+  for (const bx of [-.8, -.4, 0, .4, .8]) { TG.box(.07, .95, .07, bx, 2.70, -.3, COL.iron, { l: L_METAL }); TG.cone(.06, .16, bx, 2.15, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
+  for (const by of [2.50, 2.95]) TG.box(2.0, .07, .07, 0, by, -.3, COL.iron, { l: L_METAL });
   for (const bx of [-1.02, -.34, .34, 1.02]) mas(TG, .42, .44, .42, bx, 4.05, -.3);
   mas(TG, 2.9, .2, 1.5, 0, 3.9, -.75, sl);
   const run = (x0, dir, hs) => hs.forEach((h, k) => {
-    const x = x0 + dir * (k + .5) * 1.35; mas(TG, 1.35, h, .95, x, h / 2, -.95, k & 1 ? st : mc());
+    const x = x0 + dir * (k + .5) * 1.35;
+    solid(keep, 1.35, .95, x, -.95); mas(TG, 1.35, h, .95, x, h / 2, -.95, k & 1 ? st : mc());
     if (h > 2.4) { mas(TG, 1.45, .2, 1.1, x, h + .1, -.95, sl); for (const dx of [-.4, .4]) mas(TG, .4, .42, .3, x + dx, h + .4, -.55); }
     else for (let j = 0; j < 3; j++) if (rng() < .7) mas(TG, rng.range(.3, .55), rng.range(.2, .6), .9, x + rng.range(-.4, .4), h + .15, -.95);
     if (h < 1.6) for (let j = 0; j < 3; j++) TG.rock(rng.range(.2, .42), x + rng.range(-.7, .7), .12, rng.range(-.2, .9) - .5, mc());
@@ -7332,6 +8079,8 @@ function buildKeep(B) {
   run(-3.3, -1, [3.1, 3.1, 2.3, 1.3, .6]); run(3.3, 1, [3.0, 2.0, 1.1]);
   for (let k = 0; k < 5; k++) { const h = [3.4, 2.4, 3.6, 1.6, 2.8][k], x = -4.7 + k * 1.3; mas(TG, 1.3, h, .7, x, h / 2, -5.3); if (h > 3) TG.box(.36, 1.0, .74, x, h * .62, -5.3, COL.black, { jit: 0 }); }
   mas(TG, .7, 2.6, 3.4, -5.0, 1.3, -3.4); mas(TG, .7, 1.2, 1.0, -5.0, .6, -1.5);
+  solid(keep, 6.5, .7, -2.1, -5.3); solid(keep, .7, 4.3, -5.0, -2.95);
+  solid(keep, 1.65, 1.95, -3.5, -2.65);
   for (let k = 0; k < 4; k++) TG.seg([-4.6, 2.5 - k * .12, -4.9 + k * .7], [-1.6 + rng() * .8, 1.2 + rng(), -4.6 + k * .7], .08, .07, COL.woodD, { l: L_WOOD, n: 4 });
   PROP.barrel(TG, -3.6, .05, -2.2, 1.1, rng); PROP.barrel(TG, -3.1, .05, -2.6, 1, rng); PROP.crate(TG, -3.9, .05, -3.2, .55, rng, .4);
   clothPanel(TG, { x0: 1.85, x1: 2.75, yTop: 3.2, len: 1.6, z: .25, col: COL.clothR, col2: mulC(COL.gold, .6), rng, sway: .5, rag: .7 });
@@ -7339,6 +8088,7 @@ function buildKeep(B) {
   TG.cyl(1.5, 2.4, 2.4, 1.2, -4.2, sdk, { n: 8, l: L_MASON, rt: .92 });
   for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU, h = rng.range(.2, 1.3); if (rng() < .3) continue; mas(TG, .9, h, .4, 2.4 + Math.cos(a) * 1.2, 2.4 + h / 2, -4.2 + Math.sin(a) * 1.2, null, { r: [0, -a + HPI, 0] }); }
   const bx = -2.6, bz = -.95, bh = 7.3;
+  keep.round.push([bx, bz, 1.9], [2.4, -4.2, 1.5]);
   TT.cyl(1.9, 1.3, bx, .65, bz, sdk, { n: 8, l: L_MASON, rt: .84 });
   TT.cyl(1.52, bh, bx, bh / 2, bz, st, { n: 8, l: L_MASON, rt: .9, jit: .03 });
   for (let c = 0; c < 6; c++) TT.cyl(1.54 - c * .027, .2, bx, 1.7 + c * 1.0, bz, mc(), { n: 8, l: L_MASON });
@@ -7363,8 +8113,10 @@ function buildKeep(B) {
   for (let gi = 1; gi < B.rawGates.length; gi++) {
     const g = B.rawGates[gi], gx = g.x, gy = g.y, gz = g.z, goz = gz - .95, gry = g.ry || 0;
     const SG = new Soup();
-    mas(SG, 7.2, .45, 4.2, 0, -.18, -1.8, sdk);
+    const sub = nav(gx, gy, goz, gry); B.gateWalk.push(sub);
+    stoneFloor(sub, SG, 7.2, .45, 4.2, 0, -.18, -1.8, sdk);
     for (const s of [-1, 1]) {
+      solid(sub, 2.0, 2.0, s * 2.15, -.75); solid(sub, 1.5, .85, s * 3.8, -.95);
       mas(SG, 2.0, .55, 2.0, s * 2.15, .28, -.75, sdk);
       mas(SG, 1.72, 3.5, 1.72, s * 2.15, 1.8, -.75, st, { jit: .03 });
       mas(SG, 2.05, .26, 2.05, s * 2.15, 3.65, -.75, sl);
@@ -7378,9 +8130,9 @@ function buildKeep(B) {
     mas(SG, 2.8, .2, 1.45, 0, 3.72, -.75, sl);
     for (const bx2 of [-.85, -.28, .28, .85]) mas(SG, .38, .4, .38, bx2, 3.98, -.28);
     for (let k = 0; k <= 8; k++) { const th = PI * k / 8; mas(SG, .38, .28, 1.35, Math.cos(th) * 1.08, 1.45 + Math.sin(th) * 1.08, -.75, sl, { r: [0, 0, th - HPI] }); }
-    SG.box(2.1, 2.55, .2, 0, 1.28, -1.28, COL.black, { jit: 0 });
-    for (const bx2 of [-.75, -.38, 0, .38, .75]) { SG.box(.065, .9, .065, bx2, 2.05, -.3, COL.iron, { l: L_METAL }); SG.cone(.055, .15, bx2, 1.52, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
-    SG.box(1.9, .065, .065, 0, 1.9, -.3, COL.iron, { l: L_METAL });
+    SG.box(2.1, .16, 1.2, 0, 2.68, -.8, COL.black, { jit: 0 });
+    for (const bx2 of [-.75, -.38, 0, .38, .75]) { SG.box(.065, .9, .065, bx2, 2.6, -.3, COL.iron, { l: L_METAL }); SG.cone(.055, .15, bx2, 2.07, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
+    SG.box(1.9, .065, .065, 0, 2.45, -.3, COL.iron, { l: L_METAL });
     clothPanel(SG, { x0: -2.55, x1: -1.75, yTop: 3.1, len: 1.5, z: .18, col: COL.clothB, col2: mulC(COL.gold, .7), rng, sway: .5 });
     clothPanel(SG, { x0: 1.75, x1: 2.55, yTop: 3.1, len: 1.5, z: .18, col: COL.clothR, col2: mulC(COL.gold, .7), rng, sway: .5 });
     const cs = Math.cos(gry), sn = Math.sin(gry);
@@ -7832,8 +8584,12 @@ function* scatterProps(B) {
         if (build.placementRadius != null) rad = it.r ?? build.placementRadius * Math.abs(s ?? 1);
       }
       if (_T.verts) {
-        const atLake = PROP[it.kind]?.placementSurface === 'lake' && B.hasSea && B.seaSdfAt(x, z) < 0;
-        B.put(_T, x, z, { ry, s, y: atLake ? B.seaLevel : undefined }); placed.push([x, z, rad]);
+        const def = PROP[it.kind], atLake = def?.placementSurface === 'lake' && B.hasSea && B.seaSdfAt(x, z) < 0;
+        B.put(_T, x, z, { ry, s, y: atLake ? B.seaLevel : undefined });
+        // Keep the broad planting exclusion; pathing can use the more precise ground footprint.
+        const p = [x, z, rad];
+        if (def?.walkSolids && s !== 0) p.push({ solids: def.walkSolids, c: Math.cos(ry), s: Math.sin(ry), scale: s ?? 1 });
+        placed.push(p);
       }
     }
   } else {
@@ -7905,6 +8661,9 @@ function* scatterProps(B) {
     }
   }
 
+  // Reuse placement footprints for the hero; decorative grass and shore foam do not block movement.
+  B.propFootprints = placed;
+
   // ── 海岸浅滩芦苇与礁石点缀（当关卡配有 seas 大水域时自动沿着浅岸布置） ──
   yield {op:'浅滩与外围植被'};
   if (B.hasSea) {
@@ -7972,7 +8731,10 @@ function* scatterProps(B) {
 // 湖谷镇：局部原点是地面中心，建筑正面朝 +Z。静态 Soup 道具，不创建逐帧更新或独立灯光。
 {
   // radius 是原尺寸的植被避让半径，不是道路碰撞体。颜色在造型时读取，以沿用当前生态的石木色。
-  const prop = (displayName, placementRadius, build) => Object.assign(build, { displayName, placementRadius });
+  const prop = (displayName, placementRadius, build, walkSolids) => Object.assign(build, { displayName, placementRadius, walkSolids });
+  // Ground footprints [local center X, local center Z, half width, half depth].
+  // Clearance under the arch is deliberately not a solid footprint.
+  const gateTowerX = 2.34, towerBase = 1.68;
   const lime = C(0xd6bea0), tile = C(0x995044), copper = C(0x548985), honey = C(0xffbd62);
   function box(S, w,h,d, x,y,z, col, layer, rot) {
     S.box(w,h,d,x,y,z,col,{ l:layer, r:rot });
@@ -8010,7 +8772,7 @@ function* scatterProps(B) {
     clothPanel(S,{x0:x+.06,x1:x+.70,yTop:y+h-.06,len:.72,z,col:copper,col2:COL.gold,rng,rag:0,nx:4,ny:4});
   }
   function battlement(S,x,z,h) {
-    box(S,1.68,h+.13,1.68,x,h/2-.065,z,COL.stone,L_MASON);
+    box(S,towerBase,h+.13,towerBase,x,h/2-.065,z,COL.stone,L_MASON);
     box(S,1.84,.19,1.84,x,h,z,COL.stoneL,L_MASON);
     for (const dx of [-.66,.66]) for (const dz of [-.66,.66]) box(S,.40,.50,.40,x+dx,h+.28,z+dz,COL.stoneL,L_MASON);
     for (const side of [-1,1]) box(S,.12,.56,.04,x,h*.64,z+side*.85,COL.black,L_PLAIN);
@@ -8091,18 +8853,18 @@ function* scatterProps(B) {
       box(S,4,1.8,.74,0,.78,0,COL.stone,L_MASON); box(S,4,.19,.90,0,1.72,0,COL.stoneL,L_MASON);
       for (const x of [-1.5,-.5,.5,1.5]) box(S,.55,.42,.78,x,1.99,0,COL.stoneL,L_MASON);
       for (const x of [-1,1]) box(S,.29,1.64,.94,x,.76,0,COL.stoneD,L_MASON);
-    }),
+    }, [[0, 0, 2, .47]]),
     valeCornerTower: prop('谷口城墙 · 角楼',1.5,S => {
       battlement(S,0,0,2.84);
       box(S,.62,.88,.08,0,.45,.86,COL.woodD,L_WOOD);
-    }),
+    }, [[0, 0, towerBase / 2, .90]]),
     valeGate: prop('谷口双塔关门',3.5,(S,rng) => {
-      for (const x of [-2.34,2.34]) battlement(S,x,0,3.02);
+      for (const x of [-gateTowerX, gateTowerX]) battlement(S,x,0,3.02);
       arch(S,1.50,1.31,1.12);
       box(S,3.18,.19,1.31,0,3.15,0,COL.stoneD,L_MASON);
       for (const x of [-1.15,-.58,0,.58,1.15]) box(S,.31,.33,.42,x,3.37,.43,COL.stoneL,L_MASON);
-      pennant(S,-2.34,0,3.05,1.66,rng);
-    }),
+      pennant(S,-gateTowerX,0,3.05,1.66,rng);
+    }, [-gateTowerX, gateTowerX].map(x => [x, 0, towerBase / 2, .86])),
     valeHerbGarden: prop('花廊药圃',2.9,S => {
       box(S,3.5,.18,2.95,0,.03,0,COL.stone,L_MASON);
       for (const x of [-1.08,1.08]) {
@@ -8482,7 +9244,7 @@ registerSoldier({
   },
 });
 
-// 罗恩 · 烽火领卫。属性是之后接入战斗的起点；当前只注册模型与动作。
+// 罗恩 · 烽火领卫。基础近战英雄；指挥和战斗由游戏层接入。
 const BEACON_WARDEN_RIG = { ...SPEC.foot, hip: .61, shX: .25, stride: .51 };
 let beaconWardenKit;
 
@@ -8605,8 +9367,22 @@ function buildBeaconWardenKit() {
 }
 
 registerSoldier({
-  id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', hero: true, attackPose: 'melee',
-  hp: 280, dmg: 26, spd: 2.65, atkT: .76, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, attackPose: 'melee',
+  portraitGrid: [
+    '......eee....',
+    '.....eEEed...',
+    '....oSSso....',
+    '...oSSSsoo...',
+    '...oGGGgko...',
+    '...oBoBosoo..',
+    '...oBBbbkoo..',
+    '....owwkoe...',
+    '..oSsoookeo..',
+    '.oSsGkSoeedo.',
+    '.oskGSSoseeo.',
+    '..oksskooeeo.',
+  ],
+  hp: 420, dmg: 38, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e) {
     const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;
@@ -9470,6 +10246,10 @@ registerStage({
     bh: 36,
     chunk: 9,
     startGold: 460,
+    battle: {
+      test: true, lives: 9999, waves: 9999, monsterCountMul: 2, randomBoss: true, heroRespawn: true,
+      gateSupport: { interval: 15, min: 3, max: 6, cap: 50 },
+    },
     foliageSeed: 2026,
     autoFoliage: true,
     foliageMul: 3.0,
@@ -10329,7 +11109,7 @@ function sfx(name, x, z, gain = 1, p = 0) {
 }
 
 const _torch = [];
-function step(rdt) {
+function step(rdt, hudDt = rdt) {
   G.slowmo = Math.max(0, G.slowmo - rdt);
   const dt = rdt * (G.slowmo > 0 ? lerp(1, .32, sat(G.slowmo / .35)) : 1);
   G.t += dt; SH.uTime.value = G.t;
@@ -10341,7 +11121,9 @@ function step(rdt) {
   if (live) {
     updateWaves(dt); aiThink(dt);
     rebuildMonGrid();
+    updateGateSupport(dt);
     for (const t of G.towers) if (t.alive) t.update(dt);
+    updateHero(dt);
     updateUnits(dt);
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i);
     rebuildMonGrid();
@@ -10352,8 +11134,17 @@ function step(rdt) {
       else if (m.torch && m.flame) { m.flame.x = m.x; m.flame.y = m.y + .9 * m.scale; m.flame.z = m.z; m.lx = m.x; m.ly = m.y + 1.1; m.lz = m.z; }
     }
     for (const f of G.men) if (!f.dead) {
+      updateAllyRegen(f, dt);
       if (inView(f.x, f.y + .8, f.z, 2.2)) drawFootman(f);
       else if (f.torch && f.flame) { f.flame.x = f.x; f.flame.y = f.y + .9; f.flame.z = f.z; f.lx = f.x; f.ly = f.y + 1.1; f.lz = f.z; }
+    }
+    const hero = G.hero;
+    if (hero) updateAllyRegen(hero, dt);
+    if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
+      hero.def.model(hero);
+      if (hero.hp < hero.maxHp || (G.phase === 'play' && UI.heroSelected === hero)) {
+        pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true);
+      }
     }
     R.drawnMons = drawnMons;
     if (G.phase === 'play') {
@@ -10377,7 +11168,7 @@ function step(rdt) {
   collectMistLights();
   endParts(); endFX();
   DIRECTOR.update(rdt);
-  UI.update(rdt);
+  UI.update(rdt, hudDt);
   if (AU.ready) { let lit = 0; for (const t of G.towers) if (t.alive && t.em.on > .5 && t.def.spot !== false) lit++; AU.setAmbience(sat((.3 + lit * .06) * LT.beaconOn + .05), sat((G.phase === 'play' ? .5 : .85) * B.bio.wind), G.bossAlive && G.phase === 'play' ? 1 : 0); AU.update(rdt); }
 }
 
@@ -10389,7 +11180,7 @@ function frame(now) {
   if (G.paused) { updateCamera(rdt); UI.update(rdt); }
   else {
     const nSteps = (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn') ? 1 : G.speed;
-    for (let i = 0; i < nSteps; i++) step(rdt);
+    for (let i = 0; i < nSteps; i++) step(rdt, rdt / nSteps);
   }
   R.fade = Math.min(1, R.fade + rdt * 1.6);
   applyCamera(); renderFrame();
@@ -10446,8 +11237,8 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { AU.setPaused(document.hidden); UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
-  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerStage, step, setPhase, spawnMonster, hitMonster, camPan, camZoomAt, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
-  if (HASH.k) G.k = +HASH.k;
+  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerStage, step, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor, planHeroPath, camPan, camZoomAt, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
+  if (HASH.k) G.k = clamp(Math.trunc(+HASH.k) || 0, 0, stageWaveLimit() - 1);
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);
   if (HASH.cam) { const c = HASH.cam.split(',').map(Number); window.__cw.lock = c; }

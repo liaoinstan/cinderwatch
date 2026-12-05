@@ -1,4 +1,4 @@
-// 罗恩 · 烽火领卫。属性是之后接入战斗的起点；当前只注册模型与动作。
+// 罗恩 · 烽火领卫。基础近战英雄；指挥和战斗由游戏层接入。
 const BEACON_WARDEN_RIG = { ...SPEC.foot, hip: .61, shX: .25, stride: .51 };
 let beaconWardenKit;
 
@@ -121,8 +121,22 @@ function buildBeaconWardenKit() {
 }
 
 registerSoldier({
-  id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', hero: true, attackPose: 'melee',
-  hp: 280, dmg: 26, spd: 2.65, atkT: .76, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, attackPose: 'melee',
+  portraitGrid: [
+    '......eee....',
+    '.....eEEed...',
+    '....oSSso....',
+    '...oSSSsoo...',
+    '...oGGGgko...',
+    '...oBoBosoo..',
+    '...oBBbbkoo..',
+    '....owwkoe...',
+    '..oSsoookeo..',
+    '.oSsGkSoeedo.',
+    '.oskGSSoseeo.',
+    '..oksskooeeo.',
+  ],
+  hp: 420, dmg: 38, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e) {
     const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;

@@ -1,0 +1,350 @@
+"""Exercise hero controls and ground combat in the actual packaged page (Chromium + websocket-client)."""
+import json
+import math
+from pathlib import Path
+import time
+
+from run import browser_profile, chromium_page
+
+HTML = (Path(__file__).resolve().parents[2] / 'index.html').as_uri()
+
+
+def wait(c, expression):
+    end = time.monotonic() + 45
+    while not c.evaluate(expression):
+        if time.monotonic() >= end:
+            raise AssertionError(expression)
+        time.sleep(.05)
+
+
+def mouse(c, kind, xy, button, buttons):
+    c.call('Input.dispatchMouseEvent', type=kind, x=xy[0], y=xy[1], button=button, buttons=buttons, clickCount=1)
+
+
+def click(c, xy, button='left'):
+    mouse(c, 'mousePressed', xy, button, 1 if button == 'left' else 2)
+    mouse(c, 'mouseReleased', xy, button, 0)
+
+
+def drag(c, start, end, button='left'):
+    buttons = 1 if button == 'left' else 2
+    mouse(c, 'mousePressed', start, button, buttons)
+    mouse(c, 'mouseMoved', end, 'none', buttons)
+    mouse(c, 'mouseReleased', end, button, 0)
+
+
+def key(c, key):
+    c.call('Input.dispatchKeyEvent', type='keyDown', key=key)
+    c.call('Input.dispatchKeyEvent', type='keyUp', key=key)
+
+
+def boot(c, hash_value):
+    c.call('Page.navigate', url='about:blank')
+    c.call('Page.navigate', url=HTML + '#' + hash_value)
+    wait(c, "window.__cw?.G.phase === 'play'")
+    return c.evaluate('''(() => {const {G,heroFloor}=__cw, h=G.hero, b=G.B;
+      if(!h || h.hp!==h.maxHp || G.men.includes(h) || !Number.isFinite(heroFloor(b,h.x,h.z,h.rad)))
+        throw Error('missing or blocked stage hero');
+      return {id:b.custom?.id ?? 'random', mirror:b.mirrored, gate:b.gate.id, distance:Math.hypot(h.x-b.gate.x,h.z-b.gate.z)};
+    })()''')
+
+
+def advance(c, frames):
+    c.evaluate(f'for(let i=0;i<{frames};i++)__cw.step(1/60);__cw.tick(0,true)')
+
+
+def screen(c, point):
+    return c.evaluate('''(p=>{const {UI,R}=__cw,v=UI.proj(...p);return [v.x/R.dpr,v.y/R.dpr]})''' + '(' + json.dumps(point) + ')')
+
+
+def hero_point(c):
+    return c.evaluate('(()=>{const h=__cw.G.hero;return [h.x,h.y+.9,h.z]})()')
+
+
+def quiet(c):
+    c.evaluate('''Object.assign(__cw.G,{nextIn:1e8,spawning:false});__cw.G.queue.length=__cw.G.mons.length=0;__cw.AI.think=1e8''')
+
+
+def hud_overlay(c):
+    # Observe the real canvas drawing, not just the UI command state.
+    return c.evaluate('''(() => {const {UI}=__cw,ctx=UI.ctx,events={rings:[], dashed:[], arrow:0, bar:null}, saved={};
+      const hook=(key,fn)=>{saved[key]=ctx[key];ctx[key]=function(...args){fn(...args);return saved[key].apply(this,args);};};
+      try {
+        hook('ellipse',(x,y,rx,ry)=>events.rings.push([x,y,rx,ry]));
+        hook('stroke',()=>{if(ctx.getLineDash().length)events.dashed.push(ctx.strokeStyle);});
+        hook('rotate',()=>events.arrow++);
+        hook('fillRect',(x,y,w,h)=>{if(ctx.fillStyle==='#4eae9d')events.bar=[w,h];});
+        UI.draw();
+      } finally {for(const key in saved)delete ctx[key];}
+      return events;
+    })()''')
+
+
+def controls_and_battle(c):
+    quiet(c)
+    key(c, 'h')
+    advance(c, 1)
+    key(c, 'Escape')
+    pos = screen(c, hero_point(c))
+    click(c, pos)
+    assert c.evaluate('__cw.G.hero===__cw.UI.heroSelected && !__cw.UI.manual')
+    advance(c, 1)
+    assert c.evaluate('Boolean(__cw.UI.heroRing.visible && __cw.UI.heroRect)')
+    assert c.evaluate('__cw.G.hbars.some(b=>b.hero)')
+    bar = hud_overlay(c)['bar']
+    pix = c.evaluate('Math.max(1,Math.round(__cw.R.dh/__cw.R.ih))')
+    assert bar == [21 * pix, 3 * pix], bar
+    key(c, 'Escape')
+    drag(c, [pos[0]-34,pos[1]-26], [pos[0]+32,pos[1]+34])
+    assert c.evaluate('__cw.G.hero===__cw.UI.heroSelected')
+    # Find a dry, off-road spot near the keep and issue a real mouse order.
+    offroad = c.evaluate('''(() => {const {G,heroFloor,planHeroPath}=__cw,b=G.B,h=G.hero;
+      for(let d=3;d<7;d+=.6) for(let i=0;i<16;i++) {const x=h.x+Math.cos(i*.3927)*d,z=h.z+Math.sin(i*.3927)*d;
+        const y=heroFloor(b,x,z,h.rad); if(b.dRoadAt(x,z)>1.7 && Number.isFinite(y) && planHeroPath(b,h,x,z)) return [x,y,z];}
+      throw Error('no off-road test point');})()''')
+    click(c, screen(c, offroad), 'right')
+    assert c.evaluate('Boolean(__cw.G.hero.order && __cw.UI.heroMark?.order===__cw.G.hero.order && __cw.UI.heroMark.route.length===__cw.G.hero.order.path.length && !__cw.UI.heroMark.goal.adjusted)')
+    yaw = c.evaluate('__cw.CAM.yaw')
+    drag(c, [680,430], [718,437], 'right')
+    assert c.evaluate('__cw.CAM.yaw') != yaw and c.evaluate('Boolean(__cw.G.hero.order)')
+    advance(c, 270)
+    assert math.dist(hero_point(c)[::2], offroad[::2]) < .14
+    assert c.evaluate('!__cw.G.hero.order && !__cw.G.hero.onRoad')
+
+    # Start an isolated road encounter; no tower needs to own the hero or the damage.
+    c.evaluate('''(() => {const {G,spawnMonster,heroFloor}=__cw,B=G.B,h=G.hero;
+      const r=B.routes.find(r=>r.gate===B.gate);const i=Math.floor((r.L-7)/.3);
+      const x=r.px[i], z=r.pz[i], hx=r.px[i+2], hz=r.pz[i+2];
+      const y=heroFloor(B,hx,hz,h.rad);if(!Number.isFinite(y))throw Error('combat point blocked');
+      Object.assign(h,{x:hx,y,z:hz,holdX:hx,holdZ:hz,scan:0,cd:0});
+      window.foe=spawnMonster('skel',{route:r.id,s:i*.3,lat:0,hpMul:10});foe.spdMul=0;foe.vis=true;foe.cd=0;
+    })()''')
+    advance(c, 72)
+    assert c.evaluate('foe.hp < foe.maxHp && __cw.G.hero.hp < __cw.G.hero.maxHp && foe.foe===__cw.G.hero')
+    # Test immediate cancellation of a wind-up with a mouse move; enemy still has a route, not a chase path.
+    c.evaluate('(()=>{Object.assign(__cw.G.hero,{atk:.25,struck:false})})()')
+    click(c, screen(c, offroad), 'right')
+    assert c.evaluate('Boolean(__cw.G.hero.order && __cw.G.hero.atk===-1 && !__cw.G.hero.target)')
+    advance(c, 300)
+    assert math.dist(hero_point(c)[::2], offroad[::2]) < .14
+    assert c.evaluate('!foe.foe && !__cw.G.hero.order && !__cw.G.hero.target && __cw.G.phase===\'play\'')
+    c.evaluate('''(() => {const h=__cw.G.hero;Object.assign(h,{x:foe.x,y:foe.y,z:foe.z+.25,hp:1e-3,scan:0,atk:-1,cd:10});
+      Object.assign(foe,{atk:-1,cd:0,foe:null});})()''')
+    advance(c, 105)
+    assert c.evaluate("__cw.G.hero.dead && !__cw.UI.heroSelected && !__cw.UI.heroRect && __cw.G.phase==='play'")
+
+
+def ally_focus_and_recovery(c):
+    quiet(c)
+    # Inspect the focus texture with an isolated enemy and an unselected hero.
+    c.evaluate('''(() => {const {G,spawnMonster}=__cw,h=G.hero,r=G.B.routes.find(r=>r.gate===G.B.gate);
+      const m=spawnMonster('skel',{route:r.id,s:r.L-18,lat:0});m.vis=true;m.spdMul=0;
+      __cw.lock=[(h.x+m.x)/2,(h.z+m.z)/2,1];})()''')
+    advance(c, 1)
+    assert c.evaluate('''(() => {const {G,R,CAM,UI}=__cw,h=G.hero,m=G.mons[0],sc=64/R.focusSpan;
+      const texel=u=>R.focusData[4*(Math.round((u.x-CAM.x)*sc+32)+64*Math.round((u.z-CAM.z)*sc+32))];
+      return !UI.heroSelected && Math.hypot(h.x-m.x,h.z-m.z)>9 && texel(h)===255 && texel(m)===0;})()''')
+    quiet(c)
+    c.evaluate('''(() => {const {G,build,spawnMonster,hitMonster,heroFloor}=__cw,B=G.B,h=G.hero;
+      const i=B.pads.findIndex(p=>p.route && p.s>8 && p.s<p.route.L-10); build(i,'guard',0);
+      const f=G.men.find(f=>f.onRoad && !f.dead);
+      if(!f)throw Error('missing road guard');
+      const r=f.tower.pad.route,m=spawnMonster('bomber',{route:r.id,s:f.tower.pad.s,lat:0});m.vis=true;
+      const y=heroFloor(B,m.x,m.z,h.rad);if(!Number.isFinite(y))throw Error('blocked bomb fixture');
+      Object.assign(h,{x:m.x,y,z:m.z,holdX:m.x,holdZ:m.z});
+      const before=f.hp;hitMonster(m,1e4,'blast',0,0,null);
+      if(h.hp>=h.maxHp||f.hp>=before||f.dead||h.combatAt!==G.t||f.combatAt!==G.t)throw Error('blast must damage both and restart recovery delay');
+      // Use a common missing-health fraction to compare recovery speed.
+      h.hp=h.maxHp*.4; f.hp=f.maxHp*.4; window.testGuard=f;})()''')
+    advance(c, 230)
+    assert c.evaluate('Math.abs(__cw.G.hero.hp/__cw.G.hero.maxHp-.4)<1e-6 && Math.abs(testGuard.hp/testGuard.maxHp-.4)<1e-6')
+    advance(c, 70)
+    ratios = c.evaluate('[__cw.G.hero.hp/__cw.G.hero.maxHp,testGuard.hp/testGuard.maxHp]')
+    assert math.isclose(ratios[0], .56, abs_tol=.005) and math.isclose(ratios[1], .48, abs_tol=.005), ratios
+    # Re-engage without taking further damage: just holding an enemy still stops healing.
+    c.evaluate('''(() => {const {G,spawnMonster}=__cw,h=G.hero,f=testGuard,p=f.tower.pad;
+      const m=spawnMonster('skel',{route:p.route.id,s:p.s,lat:0,hpMul:100});
+      m.vis=true;m.spdMul=0;m.cd=1e3;h.cd=f.cd=1e3;
+    })()''')
+    advance(c, 15)
+    assert c.evaluate('Boolean(__cw.G.hero.target && testGuard.target)')
+    during = c.evaluate('[__cw.G.hero.hp,testGuard.hp]')
+    advance(c, 280)
+    assert c.evaluate('[__cw.G.hero.hp,testGuard.hp]') == during
+    c.evaluate('for(const m of __cw.G.mons)m.dead=true')
+    advance(c, 230)
+    assert c.evaluate('[__cw.G.hero.hp,testGuard.hp]') == during
+    advance(c, 430)
+    assert c.evaluate('__cw.G.hero.hp===__cw.G.hero.maxHp && testGuard.hp===testGuard.maxHp')
+    c.evaluate('delete __cw.lock')
+
+
+def lakevale_town_gate(c):
+    quiet(c)
+    north, south = c.evaluate('''(() => {const {G,heroFloor,planHeroPath}=__cw,B=G.B,h=G.hero;
+      const g=B.custom.props.find(p=>p.kind==='valeGate'), x=g.x,z=g.z, rad=h.rad;
+      const floor=(x,z)=>heroFloor(B,x,z,rad);
+      for(const u of [-5,-2.34,2.34,5])if(Number.isFinite(floor(x+u,z)))throw Error('wall or tower allows passage');
+      if(!Number.isFinite(floor(x,z)))throw Error('open town arch blocks movement');
+      const a=[x,floor(x,z-3.7),z-3.7], b=[x,floor(x,z+3.7),z+3.7];
+      if(!Number.isFinite(a[1])||!Number.isFinite(b[1]))throw Error('town gate approach is blocked');
+      Object.assign(h,{x:a[0],y:a[1],z:a[2],holdX:a[0],holdZ:a[2],order:null});
+      if(planHeroPath(B,h,b[0],b[2])?.length!==1)throw Error('town arch requires a detour');
+      __cw.lock=[x,z,1];return [a,b];})()''')
+    key(c, 'h')
+    advance(c, 1)
+    for p in (south, north):
+        click(c, screen(c, p), 'right')
+        assert c.evaluate('Boolean(__cw.G.hero.order?.path.length===1 && __cw.UI.heroMark?.order===__cw.G.hero.order && __cw.UI.heroMark.route.length===1 && !__cw.UI.heroMark.goal.adjusted)')
+        advance(c, 180)
+        assert math.dist(hero_point(c)[::2], p[::2]) < .15
+    c.evaluate('delete __cw.lock')
+
+
+def gates(c):
+    # Walk both ways through each arched opening; the tower next to it stays solid.
+    quiet(c)
+    spawn = c.evaluate('(()=>{const {x,y,z,holdX,holdZ}=__cw.G.hero;return {x,y,z,holdX,holdZ}})()')
+    for i in range(c.evaluate('__cw.G.B.gateWalk.length')):
+        outside, inside = c.evaluate(f'''(() => {{const {{G,heroFloor}}=__cw,B=G.B,h=G.hero,g=B.gateWalk[{i}];
+          const point=(a,b)=>{{let x=g.x+a*g.c+b*g.s,z=g.z-a*g.s+b*g.c;
+            if(B.mirrored)[x,z]=[z,x]; return [x,heroFloor(B,x,z,h.rad),z];}};
+          const p=point(0,2.65), q=point(0,-2.6), r=g.solids[0];
+          if(!Number.isFinite(p[1])||!Number.isFinite(q[1])||Number.isFinite(point((r[0]+r[1])/2,(r[2]+r[3])/2)[1]))
+            throw Error('gate floor or tower blocker mismatch');
+          Object.assign(h,{{x:p[0],y:p[1],z:p[2],holdX:p[0],holdZ:p[2],order:null}});
+          return [p,q];}})()''')
+        key(c, 'h')
+        c.evaluate('__cw.lock=' + json.dumps([outside[0], outside[2], 1]))
+        advance(c, 1)
+        for target in (inside, outside):
+            click(c, screen(c, target), 'right')
+            assert c.evaluate('Boolean(__cw.G.hero.order?.path.length===1 && !__cw.UI.heroMark?.goal?.adjusted)'), (i, target)
+            advance(c, 240)
+            assert math.dist(hero_point(c)[::2], target[::2]) < .15, (i, target, hero_point(c))
+    c.evaluate('delete __cw.lock; void Object.assign(__cw.G.hero,' + json.dumps(spawn) + ')')
+
+
+def detour(c):
+    # Require a non-straight path around an actual solid pad, then traverse it using mouse input.
+    quiet(c)
+    end, pad = c.evaluate('''(() => {const {G,heroFloor,planHeroPath}=__cw,B=G.B,h=G.hero;
+      for(const p of B.pads) for(let i=0;i<8;i++) {
+        const dx=Math.cos(i*Math.PI/4)*2.5,dz=Math.sin(i*Math.PI/4)*2.5;
+        const x=p.x+dx,z=p.z+dz,gx=p.x-dx,gz=p.z-dz,rad=h.rad;
+        const y=heroFloor(B,x,z,rad), gy=heroFloor(B,gx,gz,rad);
+        if(!Number.isFinite(y)||!Number.isFinite(gy))continue;
+        const route=planHeroPath(B,{x,y,z,rad},gx,gz);if(!route || route.length<2)continue;
+        Object.assign(h,{x,y,z,holdX:x,holdZ:z});return [[gx,gy,gz],[p.x,p.y,p.z]];
+      }throw Error('no pad detour')})()''')
+    key(c, 'h')
+    advance(c, 1)
+    click(c, screen(c, end), 'right')
+    assert c.evaluate('''(() => {const {G,UI}=__cw,m=UI.heroMark,o=G.hero.order;
+      if(o?.path.length<2 || m?.order!==o || m.route.length!==o.path.length || m.at) return false;
+      const pts=m.route.flatMap(s=>s.points).filter((p,i,a)=>!i||Math.hypot(p.x-a[i-1].x,p.z-a[i-1].z)>.01);
+      const a=pts[0],b=pts[pts.length-1];
+      return pts.some(p=>Math.abs((b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x))>.18);
+    })()''')
+    initial_hud = hud_overlay(c)
+    assert len(initial_hud['rings']) == 1 and initial_hud['arrow'] == 1 and '#9ff2bc' in initial_hud['dashed']
+    # The destination marker and its bent route expire together while the order is still moving.
+    advance(c, 76)
+    assert c.evaluate('Boolean(__cw.G.hero.order && __cw.UI.heroMark)')
+    advance(c, 12)
+    assert c.evaluate('Boolean(__cw.G.hero.order && !__cw.UI.heroMark)')
+    faded_hud = hud_overlay(c)
+    assert not faded_hud['rings'] and not faded_hud['dashed']
+    advance(c, 400)
+    assert math.dist(hero_point(c)[::2], end[::2]) < .15
+    # Clicking the solid pad redirects to a nearby legal ground point and shows only its adjusted destination.
+    click(c, screen(c, pad), 'right')
+    fallback = c.evaluate('''(() => {const {UI,G,heroFloor}=__cw,m=UI.heroMark,h=G.hero;
+      if(!m || !m.goal?.adjusted || m.at || UI.heroDeny || !h.order || m.order!==h.order || m.route.length!==h.order.path.length)
+        throw Error('missing adjusted destination/path marker');
+      if(m.goal.x!==h.holdX || m.goal.z!==h.holdZ)
+        throw Error('fallback must move to its adjusted hold point');
+      return [m.goal.x,m.goal.z];})()''')
+    assert 1.36 < math.dist(fallback, pad[::2]) < 3.6
+    expected = c.evaluate('(()=>{const m=__cw.UI.heroMark.goal;return __cw.UI.proj(m.x,m.y+.05,m.z)})()')
+    adjusted_hud = hud_overlay(c)
+    assert len(adjusted_hud['rings']) == 1 and adjusted_hud['arrow'] == 1 and '#e8b04a' in adjusted_hud['dashed']
+    assert math.dist(adjusted_hud['rings'][0][:2], [expected['x'], expected['y']]) < .01
+    advance(c, 180)
+    assert math.dist(hero_point(c)[::2], fallback) < .05
+
+
+def crossings(c):
+    quiet(c)
+    bridge = c.evaluate('''(() => {const {G,heroFloor,planHeroPath}=__cw,B=G.B,h=G.hero;
+      for(const r of B.roadSegs) for(const b of r.bridges) for(let i=12;i<19;i++) for(let j=12;j<19;j++){
+        const a=b.i-i,k=b.i+j;if(a<0||k>=r.n)continue;
+        const x=r.px[a],z=r.pz[a],y=heroFloor(B,x,z,h.rad),gy=heroFloor(B,r.px[k],r.pz[k],h.rad);
+        if(Number.isFinite(y)&&Number.isFinite(gy)&&planHeroPath(B,{x,y,z,rad:h.rad},r.px[k],r.pz[k])) {
+          Object.assign(h,{x,y,z,holdX:x,holdZ:z}); return [[r.px[k],gy,r.pz[k]],[r.px[b.i],r.py[b.i],r.pz[b.i]]];}
+      }throw Error('no walkable bridge')})()''')
+    key(c, 'h')
+    advance(c, 1)
+    click(c, screen(c, bridge[0]), 'right')
+    assert c.evaluate('Boolean(__cw.G.hero.order)')
+    nearest = math.inf; height = None
+    for _ in range(90):
+        c.evaluate('for(let i=0;i<5;i++)__cw.step(1/60)')
+        x, y, z = hero_point(c)
+        d = math.dist((x,z),bridge[1][::2])
+        if d < nearest: nearest, height = d, y - .9
+        if not c.evaluate('Boolean(__cw.G.hero.order)'): break
+    assert math.dist(hero_point(c)[::2], bridge[0][::2]) < .15
+    assert nearest < .85 and abs(height - bridge[1][1]) < .21, (nearest,height,bridge)
+    # A shore click in shallow water snaps to the dry bank; a deep-lake click still fails.
+    shore = c.evaluate('''(() => {const {G,heroFloor}=__cw,B=G.B,h=G.hero;
+      for(let z=-2;z<5;z+=.5) for(let x=-16;x<-9;x+=.3) {
+        const y=B.waterSurfaceAt(x,z,0); if(!Number.isFinite(y)||y<B.heightAt(x,z)+.18||B.dRoadAt(x,z)<2.5)continue;
+        for(let d=2;d<=3.4;d+=.3) {const lx=x-d,ly=heroFloor(B,lx,z,h.rad); if(!Number.isFinite(ly))continue;
+          Object.assign(h,{x:lx,y:ly,z,holdX:lx,holdZ:z}); __cw.lock=[x,z,1]; return [x,y,z];}
+      }throw Error('no shallow shore sample')})()''')
+    advance(c, 1)
+    click(c, screen(c, shore), 'right')
+    c.evaluate('window.shore=' + json.dumps(shore))
+    assert c.evaluate('''(() => {const {G,UI,heroFloor}=__cw,m=UI.heroMark,h=G.hero;
+      return !!(m?.goal?.adjusted && !m.at && h.order && Math.hypot(m.goal.x-window.shore[0],m.goal.z-window.shore[2]) <= 3.501
+        && Number.isFinite(heroFloor(G.B,m.goal.x,m.goal.z,h.rad)) && G.B.waterSurfaceAt(window.shore[0],window.shore[2],0)>G.B.heightAt(window.shore[0],window.shore[2]));})()''')
+    advance(c, 180)
+    # Aim at the visible surface of the oasis, not an artificially dry inland level.
+    c.evaluate('__cw.lock=[0,0,1]')
+    advance(c, 1)
+    y = c.evaluate('__cw.G.B.seaLevel')
+    click(c, screen(c, [0,y,0]), 'right')
+    assert c.evaluate('__cw.UI.heroDeny > 0 && __cw.UI.heroMark && !__cw.UI.heroMark.goal && __cw.UI.heroMark.at && !__cw.G.hero.order')
+    rejected_hud = hud_overlay(c)
+    assert len(rejected_hud['rings']) == 1 and rejected_hud['arrow'] == 0 and not rejected_hud['dashed']
+
+
+def check(c):
+    c.call('Emulation.setDeviceMetricsOverride',width=1280,height=720,deviceScaleFactor=1,mobile=False)
+    a = boot(c,'manual=1&seed=4&map=stonebound_forest')
+    assert a['id']=='stonebound_forest' and a['gate']=='main' and a['distance']<6,a
+    assert c.evaluate('(()=>{const h=__cw.G.hero;return h.hp===420 && h.dmg===38 && h.def.spd===3.25 && h.def.atkT===.60})()')
+    gates(c)
+    controls_and_battle(c)
+    boot(c,'manual=1&seed=4&map=stonebound_forest')
+    ally_focus_and_recovery(c)
+    boot(c,'manual=1&seed=4&map=stonebound_forest')
+    detour(c)
+    b = boot(c,'manual=1&seed=4&map=crescent_oasis')
+    assert b['id']=='crescent_oasis' and b['gate']=='fort' and b['distance']<6,b
+    gates(c)
+    crossings(c)
+    d = boot(c,'manual=1&seed=4&map=lakevale_pass')
+    assert d['id']=='lakevale_pass' and d['gate']=='citadel' and d['distance']<6,d
+    gates(c)
+    lakevale_town_gate(c)
+    r = boot(c,'manual=1&seed=4&map=random&board=1')
+    assert r['id']=='random' and r['mirror'] and r['distance']<6,r
+    gates(c)
+    print('Hero: stats, two-way main/secondary and Lakevale town gates, mirrored random, ally-only focus, damage/recovery, combat/retreat/death, arrow/bent overlays/duration, hero crest bar, detour and bridge OK.')
+
+
+if __name__ == '__main__':
+    with browser_profile() as temp, chromium_page(temp) as client:
+        check(client)

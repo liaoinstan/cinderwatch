@@ -859,7 +859,8 @@ function updateFocusMap() {
     }
   };
   if (typeof G !== 'undefined') {
-    for (const m of G.mons) if (!m.dead && m.vis) stamp(m.x, m.z, m.def.boss ? 5 : 4);
+    const h = G.hero;
+    if (h && !h.dead) stamp(h.x, h.z, 4);
     for (const f of G.men) if (!f.dead) stamp(f.x, f.z, 4);
     for (const t of G.towers) if (t.alive && (t.kind === 'archer' || t.kind === 'guard')) stamp(t.x, t.z, 4);
   }
@@ -1095,6 +1096,7 @@ function updateBiomeLook(dt) {
 // engine/30-layout.js — 随机战场生成 (genLayoutSteps) 与手工关卡多路网编译 (compileCustomMap)
 //
 // 【手工关卡 registerStage / registerMap 配置结构（详见 src/stages/01-stonebound-forest.js）】
+// - battle          : 可选的正式战斗参数（测试关的生命、波数、复活与城门援军），不影响地图几何
 // - playablePolygon : [[x, z], ...] 定义任意不规则可游玩区多边形（生成 128×128 有符号距离场）
 // - outskirts       : { width, fogStart, fogEnd, ridge, density, landmarks } 外围低模迷雾区与远景叙事地标
 // - seas            : [{ level, depth, shoreWidth, coastNoise, polygon }] 大型边缘海域/湖泊
@@ -2263,6 +2265,7 @@ function* boardSteps(seed, index, customDef) {
     }
   }
 
+  const streamWidth = new Float32Array(sn);
   { const sv = [];
     for (let u = 0; u < sn; u++) {
       const x = SP[u][0], z = SP[u][1];
@@ -2271,6 +2274,7 @@ function* boardSteps(seed, index, customDef) {
       const a = SP[Math.max(0, u - 1)], b = SP[Math.min(sn - 1, u + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
       const seaWiden = hasSea ? smooth(2.5, -1.0, seaSdfAt(x, z)) * 1.1 : 0;
       const w = .72 + .12 * Math.sin(u * .7) + .9 * smooth(3, 0, u * .5) + seaWiden;
+      streamWidth[u] = w;
       sv.push([x, swl[u], z, -dz / l * w, dx / l * w, u * .5, w]);
     }
     for (let u = 0; u < sv.length - 1; u++) {
@@ -2341,13 +2345,24 @@ function* boardSteps(seed, index, customDef) {
     return { id: rIdx, n: rn, L: (rn - 1) * PATH_STEP, px: rpx, pz: rpz, py: rpy, tx: rtx, tz: rtz, caveId: rt.caveId, gateId: rt.gateId };
   });
 
+  // Water elevation for ground actors and picking. Road puddles are intentionally cosmetic.
+  const waterSurfaceAt = (x, z, margin = 0) => {
+    let y = seaSdfAt(x, z) <= margin ? seaLevel : -Infinity;
+    const ds = dfAt(dStr, x, z);
+    if (ds < 2.95 + margin) {
+      const i = idxAt(iStr, x, z);
+      if (streamWidth[i] && ds < streamWidth[i] + margin) y = Math.max(y, swl[i]);
+    }
+    for (const q of ponds) if (dist2(x, z, q.x, q.z) < (q.r + 1.8 + margin) ** 2) y = Math.max(y, q.y);
+    return y;
+  };
   const B = {
     seed, index, bh: BH, wbh: WBH, outW: OUT_W, fogStart, fogEnd, hasSea, seaLevel,
     custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
     roadSegs, routes, rawGates, rawCaves, caves: [], gates: [], bridges: [],
     L: routes[0].L, n: routes[0].n, px: routes[0].px, pz: routes[0].pz, py: routes[0].py, tx: routes[0].tx, tz: routes[0].tz,
     pads, kx, zc, keepY, heightAt, hAt, terrainGrid, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
-    playGrid, PN, playSdfAt, seaSdfAt,
+    playGrid, PN, playSdfAt, seaSdfAt, waterSurfaceAt,
     dRoadAt: (x, z) => dfAt(dRoad, x, z), yRoadAt: (x, z) => dfAt(yRoad, x, z), dStrAt: (x, z) => dfAt(dStr, x, z),
     cross: lay.cross, ci0, wlc, swl, SP, fallAt: null, mirrored: customDef ? false : (index % 2) === 1,
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; const ch=chunkAt(x,z); if(paged) sealChunkPage(ch); ch.soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
@@ -2506,6 +2521,8 @@ function* finalizeBoard(B) {
     const y0 = B.yRoadAt; B.yRoadAt = (x, z) => y0(z, x);
     const p0 = B.playSdfAt; B.playSdfAt = (x, z) => p0(z, x);
     const s0 = B.seaSdfAt; B.seaSdfAt = (x, z) => s0(z, x);
+    const w0 = B.waterSurfaceAt; B.waterSurfaceAt = (x, z, rad) => w0(z, x, rad);
+    for (const q of B.propFootprints || []) [q[0], q[1]] = [q[1], q[0]];
     for (const sp of B.SP) { const t = sp[0]; sp[0] = sp[1]; sp[1] = t; }
     B.cross = Object.assign({}, B.cross, { x: B.cross.z, z: B.cross.x });
   }
@@ -3697,12 +3714,16 @@ const TRAIT = {
         for (const [o, d] of hitBuf) {
           ctx.damageMonster(o, monDmg * (1 - .5 * d / (radius + o.rad)), 'blast', (o.x - m.x) / (d || 1), (o.z - m.z) / (d || 1), null);
         }
+        const h = G.hero;
+        if (h && !h.dead && heroContact(h, m, radius)) {
+          const dx = h.x - m.x, dz = h.z - m.z, d = Math.hypot(dx, dz) || 1;
+          hitAlly(h, menDmg * G.dmgMul * .6, dx / d, dz / d);
+        }
         for (const f of ctx.footmen) {
           if (f.dead) continue;
           const d = Math.hypot(f.x - m.x, f.z - m.z);
           if (d < radius) {
-            f.hp -= menDmg * G.dmgMul * .6; f.flash = 1; f.flinch = 1;
-            if (f.hp <= 0) killFootman(f, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1));
+            hitAlly(f, menDmg * G.dmgMul * .6, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1));
           }
         }
       },
@@ -4011,9 +4032,20 @@ function buildKeep(B) {
   const st = COL.stone, sdk = COL.stoneD, sl = COL.stoneL;
   const mc = () => mixC(sdk, sl, rng() * .8 + .1);
   const mas = (S, w, h, d, x, y, z, c, o = {}) => S.box(w, h, d, x, y, z, c || mc(), Object.assign({ l: L_MASON }, o));
-  mas(TG, 10.6, .5, 6.0, 0, -.2, -2.9, sdk);
-  for (let k = 0; k < 9; k++) mas(TG, 1.1, .16, .55, -4.4 + k * 1.1, .1, .25, mc());
+  // Gate-local ground collision and step heights, in the same space as the meshes.
+  const nav = (x, y, z, ry) => ({ x, y, z, c: Math.cos(ry), s: Math.sin(ry), solids: [], floors: [], round: [] });
+  const rect = (w, d, x, z) => [x - w / 2, x + w / 2, z - d / 2, z + d / 2];
+  const solid = (g, w, d, x, z) => g.solids.push(rect(w, d, x, z));
+  const stoneFloor = (g, S, w, h, d, x, y, z, c) => {
+    mas(S, w, h, d, x, y, z, c);
+    g.floors.push([...rect(w, d, x, z), y + h / 2]);
+  };
+  const keep = nav(kx, ky, oz, 0);
+  B.gateWalk = [keep];
+  stoneFloor(keep, TG, 10.6, .5, 6.0, 0, -.2, -2.9, sdk);
+  for (let k = 0; k < 9; k++) stoneFloor(keep, TG, 1.1, .16, .55, -4.4 + k * 1.1, .1, .25, mc());
   const tower = (x, z, w, h, broken) => {
+    solid(keep, w + .34, w + .34, x, z);
     mas(TG, w + .34, .6, w + .34, x, .3, z, sdk); mas(TG, w, h, w, x, h / 2, z, st, { jit: .03 });
     for (let c = 0; c < 4; c++) mas(TG, w + .04, .22, w + .04, x, .9 + c * (h - 1.2) / 3.2, z, mc());
     mas(TG, w + .36, .3, w + .36, x, h + .12, z, sl);
@@ -4024,14 +4056,19 @@ function buildKeep(B) {
   tower(2.3, -.75, 1.95, 3.9, true);
   mas(TG, 2.7, 1.25, 1.3, 0, 3.2, -.75, st);
   for (let k = 0; k <= 8; k++) { const th = PI * k / 8; mas(TG, .4, .3, 1.4, Math.cos(th) * 1.12, 1.5 + Math.sin(th) * 1.12, -.75, sl, { r: [0, 0, th - HPI] }); }
-  for (const s of [-1, 1]) { mas(TG, .5, .9, 1.3, s * 1.12, 2.3, -.75, st); mas(TG, .3, 1.5, 1.34, s * 1.2, .75, -.75, sl); }
-  TG.box(2.2, 2.7, .2, 0, 1.35, -1.3, COL.black, { jit: 0 }); TG.box(2.2, .2, 1.2, 0, 2.75, -.8, COL.black, { jit: 0 });
-  for (const bx of [-.8, -.4, 0, .4, .8]) { TG.box(.07, .95, .07, bx, 2.15, -.3, COL.iron, { l: L_METAL }); TG.cone(.06, .16, bx, 1.6, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
-  for (const by of [1.95, 2.4]) TG.box(2.0, .07, .07, 0, by, -.3, COL.iron, { l: L_METAL });
+  for (const s of [-1, 1]) {
+    mas(TG, .5, .9, 1.3, s * 1.12, 2.3, -.75, st); mas(TG, .3, 1.5, 1.34, s * 1.2, .75, -.75, sl);
+    solid(keep, .3, 1.34, s * 1.2, -.75);
+  }
+  // Open arch: retain its dark ceiling and lift the portcullis clear of the passage.
+  TG.box(2.2, .2, 1.2, 0, 2.75, -.8, COL.black, { jit: 0 });
+  for (const bx of [-.8, -.4, 0, .4, .8]) { TG.box(.07, .95, .07, bx, 2.70, -.3, COL.iron, { l: L_METAL }); TG.cone(.06, .16, bx, 2.15, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
+  for (const by of [2.50, 2.95]) TG.box(2.0, .07, .07, 0, by, -.3, COL.iron, { l: L_METAL });
   for (const bx of [-1.02, -.34, .34, 1.02]) mas(TG, .42, .44, .42, bx, 4.05, -.3);
   mas(TG, 2.9, .2, 1.5, 0, 3.9, -.75, sl);
   const run = (x0, dir, hs) => hs.forEach((h, k) => {
-    const x = x0 + dir * (k + .5) * 1.35; mas(TG, 1.35, h, .95, x, h / 2, -.95, k & 1 ? st : mc());
+    const x = x0 + dir * (k + .5) * 1.35;
+    solid(keep, 1.35, .95, x, -.95); mas(TG, 1.35, h, .95, x, h / 2, -.95, k & 1 ? st : mc());
     if (h > 2.4) { mas(TG, 1.45, .2, 1.1, x, h + .1, -.95, sl); for (const dx of [-.4, .4]) mas(TG, .4, .42, .3, x + dx, h + .4, -.55); }
     else for (let j = 0; j < 3; j++) if (rng() < .7) mas(TG, rng.range(.3, .55), rng.range(.2, .6), .9, x + rng.range(-.4, .4), h + .15, -.95);
     if (h < 1.6) for (let j = 0; j < 3; j++) TG.rock(rng.range(.2, .42), x + rng.range(-.7, .7), .12, rng.range(-.2, .9) - .5, mc());
@@ -4039,6 +4076,8 @@ function buildKeep(B) {
   run(-3.3, -1, [3.1, 3.1, 2.3, 1.3, .6]); run(3.3, 1, [3.0, 2.0, 1.1]);
   for (let k = 0; k < 5; k++) { const h = [3.4, 2.4, 3.6, 1.6, 2.8][k], x = -4.7 + k * 1.3; mas(TG, 1.3, h, .7, x, h / 2, -5.3); if (h > 3) TG.box(.36, 1.0, .74, x, h * .62, -5.3, COL.black, { jit: 0 }); }
   mas(TG, .7, 2.6, 3.4, -5.0, 1.3, -3.4); mas(TG, .7, 1.2, 1.0, -5.0, .6, -1.5);
+  solid(keep, 6.5, .7, -2.1, -5.3); solid(keep, .7, 4.3, -5.0, -2.95);
+  solid(keep, 1.65, 1.95, -3.5, -2.65);
   for (let k = 0; k < 4; k++) TG.seg([-4.6, 2.5 - k * .12, -4.9 + k * .7], [-1.6 + rng() * .8, 1.2 + rng(), -4.6 + k * .7], .08, .07, COL.woodD, { l: L_WOOD, n: 4 });
   PROP.barrel(TG, -3.6, .05, -2.2, 1.1, rng); PROP.barrel(TG, -3.1, .05, -2.6, 1, rng); PROP.crate(TG, -3.9, .05, -3.2, .55, rng, .4);
   clothPanel(TG, { x0: 1.85, x1: 2.75, yTop: 3.2, len: 1.6, z: .25, col: COL.clothR, col2: mulC(COL.gold, .6), rng, sway: .5, rag: .7 });
@@ -4046,6 +4085,7 @@ function buildKeep(B) {
   TG.cyl(1.5, 2.4, 2.4, 1.2, -4.2, sdk, { n: 8, l: L_MASON, rt: .92 });
   for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU, h = rng.range(.2, 1.3); if (rng() < .3) continue; mas(TG, .9, h, .4, 2.4 + Math.cos(a) * 1.2, 2.4 + h / 2, -4.2 + Math.sin(a) * 1.2, null, { r: [0, -a + HPI, 0] }); }
   const bx = -2.6, bz = -.95, bh = 7.3;
+  keep.round.push([bx, bz, 1.9], [2.4, -4.2, 1.5]);
   TT.cyl(1.9, 1.3, bx, .65, bz, sdk, { n: 8, l: L_MASON, rt: .84 });
   TT.cyl(1.52, bh, bx, bh / 2, bz, st, { n: 8, l: L_MASON, rt: .9, jit: .03 });
   for (let c = 0; c < 6; c++) TT.cyl(1.54 - c * .027, .2, bx, 1.7 + c * 1.0, bz, mc(), { n: 8, l: L_MASON });
@@ -4070,8 +4110,10 @@ function buildKeep(B) {
   for (let gi = 1; gi < B.rawGates.length; gi++) {
     const g = B.rawGates[gi], gx = g.x, gy = g.y, gz = g.z, goz = gz - .95, gry = g.ry || 0;
     const SG = new Soup();
-    mas(SG, 7.2, .45, 4.2, 0, -.18, -1.8, sdk);
+    const sub = nav(gx, gy, goz, gry); B.gateWalk.push(sub);
+    stoneFloor(sub, SG, 7.2, .45, 4.2, 0, -.18, -1.8, sdk);
     for (const s of [-1, 1]) {
+      solid(sub, 2.0, 2.0, s * 2.15, -.75); solid(sub, 1.5, .85, s * 3.8, -.95);
       mas(SG, 2.0, .55, 2.0, s * 2.15, .28, -.75, sdk);
       mas(SG, 1.72, 3.5, 1.72, s * 2.15, 1.8, -.75, st, { jit: .03 });
       mas(SG, 2.05, .26, 2.05, s * 2.15, 3.65, -.75, sl);
@@ -4085,9 +4127,9 @@ function buildKeep(B) {
     mas(SG, 2.8, .2, 1.45, 0, 3.72, -.75, sl);
     for (const bx2 of [-.85, -.28, .28, .85]) mas(SG, .38, .4, .38, bx2, 3.98, -.28);
     for (let k = 0; k <= 8; k++) { const th = PI * k / 8; mas(SG, .38, .28, 1.35, Math.cos(th) * 1.08, 1.45 + Math.sin(th) * 1.08, -.75, sl, { r: [0, 0, th - HPI] }); }
-    SG.box(2.1, 2.55, .2, 0, 1.28, -1.28, COL.black, { jit: 0 });
-    for (const bx2 of [-.75, -.38, 0, .38, .75]) { SG.box(.065, .9, .065, bx2, 2.05, -.3, COL.iron, { l: L_METAL }); SG.cone(.055, .15, bx2, 1.52, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
-    SG.box(1.9, .065, .065, 0, 1.9, -.3, COL.iron, { l: L_METAL });
+    SG.box(2.1, .16, 1.2, 0, 2.68, -.8, COL.black, { jit: 0 });
+    for (const bx2 of [-.75, -.38, 0, .38, .75]) { SG.box(.065, .9, .065, bx2, 2.6, -.3, COL.iron, { l: L_METAL }); SG.cone(.055, .15, bx2, 2.07, -.3, COL.iron, { n: 4, l: L_METAL, r: [PI, 0, 0] }); }
+    SG.box(1.9, .065, .065, 0, 2.45, -.3, COL.iron, { l: L_METAL });
     clothPanel(SG, { x0: -2.55, x1: -1.75, yTop: 3.1, len: 1.5, z: .18, col: COL.clothB, col2: mulC(COL.gold, .7), rng, sway: .5 });
     clothPanel(SG, { x0: 1.75, x1: 2.55, yTop: 3.1, len: 1.5, z: .18, col: COL.clothR, col2: mulC(COL.gold, .7), rng, sway: .5 });
     const cs = Math.cos(gry), sn = Math.sin(gry);
@@ -4541,8 +4583,12 @@ function* scatterProps(B) {
         if (build.placementRadius != null) rad = it.r ?? build.placementRadius * Math.abs(s ?? 1);
       }
       if (_T.verts) {
-        const atLake = PROP[it.kind]?.placementSurface === 'lake' && B.hasSea && B.seaSdfAt(x, z) < 0;
-        B.put(_T, x, z, { ry, s, y: atLake ? B.seaLevel : undefined }); placed.push([x, z, rad]);
+        const def = PROP[it.kind], atLake = def?.placementSurface === 'lake' && B.hasSea && B.seaSdfAt(x, z) < 0;
+        B.put(_T, x, z, { ry, s, y: atLake ? B.seaLevel : undefined });
+        // Keep the broad planting exclusion; pathing can use the more precise ground footprint.
+        const p = [x, z, rad];
+        if (def?.walkSolids && s !== 0) p.push({ solids: def.walkSolids, c: Math.cos(ry), s: Math.sin(ry), scale: s ?? 1 });
+        placed.push(p);
       }
     }
   } else {
@@ -4614,6 +4660,9 @@ function* scatterProps(B) {
     }
   }
 
+  // Reuse placement footprints for the hero; decorative grass and shore foam do not block movement.
+  B.propFootprints = placed;
+
   // ── 海岸浅滩芦苇与礁石点缀（当关卡配有 seas 大水域时自动沿着浅岸布置） ──
   yield {op:'浅滩与外围植被'};
   if (B.hasSea) {
@@ -4682,7 +4731,10 @@ recordModelOrigins(PROP, "src/content/props/30-flora.js");
 // 湖谷镇：局部原点是地面中心，建筑正面朝 +Z。静态 Soup 道具，不创建逐帧更新或独立灯光。
 {
   // radius 是原尺寸的植被避让半径，不是道路碰撞体。颜色在造型时读取，以沿用当前生态的石木色。
-  const prop = (displayName, placementRadius, build) => Object.assign(build, { displayName, placementRadius });
+  const prop = (displayName, placementRadius, build, walkSolids) => Object.assign(build, { displayName, placementRadius, walkSolids });
+  // Ground footprints [local center X, local center Z, half width, half depth].
+  // Clearance under the arch is deliberately not a solid footprint.
+  const gateTowerX = 2.34, towerBase = 1.68;
   const lime = C(0xd6bea0), tile = C(0x995044), copper = C(0x548985), honey = C(0xffbd62);
   function box(S, w,h,d, x,y,z, col, layer, rot) {
     S.box(w,h,d,x,y,z,col,{ l:layer, r:rot });
@@ -4720,7 +4772,7 @@ recordModelOrigins(PROP, "src/content/props/30-flora.js");
     clothPanel(S,{x0:x+.06,x1:x+.70,yTop:y+h-.06,len:.72,z,col:copper,col2:COL.gold,rng,rag:0,nx:4,ny:4});
   }
   function battlement(S,x,z,h) {
-    box(S,1.68,h+.13,1.68,x,h/2-.065,z,COL.stone,L_MASON);
+    box(S,towerBase,h+.13,towerBase,x,h/2-.065,z,COL.stone,L_MASON);
     box(S,1.84,.19,1.84,x,h,z,COL.stoneL,L_MASON);
     for (const dx of [-.66,.66]) for (const dz of [-.66,.66]) box(S,.40,.50,.40,x+dx,h+.28,z+dz,COL.stoneL,L_MASON);
     for (const side of [-1,1]) box(S,.12,.56,.04,x,h*.64,z+side*.85,COL.black,L_PLAIN);
@@ -4801,18 +4853,18 @@ recordModelOrigins(PROP, "src/content/props/30-flora.js");
       box(S,4,1.8,.74,0,.78,0,COL.stone,L_MASON); box(S,4,.19,.90,0,1.72,0,COL.stoneL,L_MASON);
       for (const x of [-1.5,-.5,.5,1.5]) box(S,.55,.42,.78,x,1.99,0,COL.stoneL,L_MASON);
       for (const x of [-1,1]) box(S,.29,1.64,.94,x,.76,0,COL.stoneD,L_MASON);
-    }),
+    }, [[0, 0, 2, .47]]),
     valeCornerTower: prop('谷口城墙 · 角楼',1.5,S => {
       battlement(S,0,0,2.84);
       box(S,.62,.88,.08,0,.45,.86,COL.woodD,L_WOOD);
-    }),
+    }, [[0, 0, towerBase / 2, .90]]),
     valeGate: prop('谷口双塔关门',3.5,(S,rng) => {
-      for (const x of [-2.34,2.34]) battlement(S,x,0,3.02);
+      for (const x of [-gateTowerX, gateTowerX]) battlement(S,x,0,3.02);
       arch(S,1.50,1.31,1.12);
       box(S,3.18,.19,1.31,0,3.15,0,COL.stoneD,L_MASON);
       for (const x of [-1.15,-.58,0,.58,1.15]) box(S,.31,.33,.42,x,3.37,.43,COL.stoneL,L_MASON);
-      pennant(S,-2.34,0,3.05,1.66,rng);
-    }),
+      pennant(S,-gateTowerX,0,3.05,1.66,rng);
+    }, [-gateTowerX, gateTowerX].map(x => [x, 0, towerBase / 2, .86])),
     valeHerbGarden: prop('花廊药圃',2.9,S => {
       box(S,3.5,.18,2.95,0,.03,0,COL.stone,L_MASON);
       for (const x of [-1.08,1.08]) {
@@ -5202,7 +5254,7 @@ registerSoldier({
 });
 
 recordModelOrigins(SOLDIER, "src/content/soldiers/footman.js");
-// 罗恩 · 烽火领卫。属性是之后接入战斗的起点；当前只注册模型与动作。
+// 罗恩 · 烽火领卫。基础近战英雄；指挥和战斗由游戏层接入。
 const BEACON_WARDEN_RIG = { ...SPEC.foot, hip: .61, shX: .25, stride: .51 };
 let beaconWardenKit;
 
@@ -5325,8 +5377,22 @@ function buildBeaconWardenKit() {
 }
 
 registerSoldier({
-  id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', hero: true, attackPose: 'melee',
-  hp: 280, dmg: 26, spd: 2.65, atkT: .76, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, attackPose: 'melee',
+  portraitGrid: [
+    '......eee....',
+    '.....eEEed...',
+    '....oSSso....',
+    '...oSSSsoo...',
+    '...oGGGgko...',
+    '...oBoBosoo..',
+    '...oBBbbkoo..',
+    '....owwkoe...',
+    '..oSsoookeo..',
+    '.oSsGkSoeedo.',
+    '.oskGSSoseeo.',
+    '..oksskooeeo.',
+  ],
+  hp: 420, dmg: 38, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e) {
     const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;

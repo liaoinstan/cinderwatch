@@ -257,8 +257,12 @@ function* scatterProps(B) {
         if (build.placementRadius != null) rad = it.r ?? build.placementRadius * Math.abs(s ?? 1);
       }
       if (_T.verts) {
-        const atLake = PROP[it.kind]?.placementSurface === 'lake' && B.hasSea && B.seaSdfAt(x, z) < 0;
-        B.put(_T, x, z, { ry, s, y: atLake ? B.seaLevel : undefined }); placed.push([x, z, rad]);
+        const def = PROP[it.kind], atLake = def?.placementSurface === 'lake' && B.hasSea && B.seaSdfAt(x, z) < 0;
+        B.put(_T, x, z, { ry, s, y: atLake ? B.seaLevel : undefined });
+        // Keep the broad planting exclusion; pathing can use the more precise ground footprint.
+        const p = [x, z, rad];
+        if (def?.walkSolids && s !== 0) p.push({ solids: def.walkSolids, c: Math.cos(ry), s: Math.sin(ry), scale: s ?? 1 });
+        placed.push(p);
       }
     }
   } else {
@@ -329,6 +333,9 @@ function* scatterProps(B) {
       const r = rng.range(.08, .17); _T.clear(); _T.rock(r, 0, r * .3, 0, mixC(COL.roadD, COL.stone, rng())); B.put(_T, x, z, { ao: null });
     }
   }
+
+  // Reuse placement footprints for the hero; decorative grass and shore foam do not block movement.
+  B.propFootprints = placed;
 
   // ── 海岸浅滩芦苇与礁石点缀（当关卡配有 seas 大水域时自动沿着浅岸布置） ──
   yield {op:'浅滩与外围植被'};

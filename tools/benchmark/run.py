@@ -72,7 +72,7 @@ def campaign_check(c, html, screenshot):
     while not c.evaluate('Boolean(window.__cw)'):
         if time.monotonic()>end: raise RuntimeError('Campaign boot timed out')
         time.sleep(.1)
-    assert c.evaluate("__cw.G.B.custom.id==='stonebound_forest'")
+    assert c.evaluate("__cw.G.B.custom.id==='stonebound_forest' && __cw.G.hero && __cw.G.hero.hp===__cw.G.hero.maxHp")
 
     def click_hud(key):
         x,y=c.evaluate("""(()=>{const {UI,R}=__cw;UI.draw();const b=UI.hud.find(b=>b.id===%s);
@@ -83,10 +83,15 @@ def campaign_check(c, html, screenshot):
     click_hud('pause');assert c.evaluate('__cw.G.paused')
     checked = []
     for level in (1,2,3):
+        # Each board starts with an independent hero; neither orders nor health survive a transition.
+        c.evaluate("window.prevHero=__cw.G.hero;prevHero.hp=17;__cw.UI.heroSelected=prevHero;void 0")
         click_hud('testWin')
         assert c.evaluate("__cw.G.phase==='clear' && !__cw.G.paused && (__cw.UI.draw(), !__cw.UI.hud.some(b=>b.id==='testWin'))")
         assert c.evaluate("""(()=>{const {G,step}=__cw;for(let i=0;i<2400 && G.phase!=='play';i++) step(1/30);
           return G.phase==='play' && G.level===%d})()""" % level)
+        assert c.evaluate("""(() => {const {G,UI,heroFloor}=__cw,h=G.hero,b=G.B;
+          return h && h!==prevHero && h.hp===h.maxHp && !h.order && !UI.heroSelected &&
+            Math.hypot(h.x-b.gate.x,h.z-b.gate.z)<6 && Number.isFinite(heroFloor(b,h.x,h.z,h.rad));})()""")
         if level==1:
             lake=c.evaluate("""(()=>{const b=__cw.G.B, d=b.seaSdfAt;
               return {map:b.custom.id, biome:b.bio.key, routes:b.routes.length, bridges:b.bridges.length,

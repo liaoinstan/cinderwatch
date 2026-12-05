@@ -760,6 +760,7 @@ function* boardSteps(seed, index, customDef) {
     }
   }
 
+  const streamWidth = new Float32Array(sn);
   { const sv = [];
     for (let u = 0; u < sn; u++) {
       const x = SP[u][0], z = SP[u][1];
@@ -768,6 +769,7 @@ function* boardSteps(seed, index, customDef) {
       const a = SP[Math.max(0, u - 1)], b = SP[Math.min(sn - 1, u + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
       const seaWiden = hasSea ? smooth(2.5, -1.0, seaSdfAt(x, z)) * 1.1 : 0;
       const w = .72 + .12 * Math.sin(u * .7) + .9 * smooth(3, 0, u * .5) + seaWiden;
+      streamWidth[u] = w;
       sv.push([x, swl[u], z, -dz / l * w, dx / l * w, u * .5, w]);
     }
     for (let u = 0; u < sv.length - 1; u++) {
@@ -838,13 +840,24 @@ function* boardSteps(seed, index, customDef) {
     return { id: rIdx, n: rn, L: (rn - 1) * PATH_STEP, px: rpx, pz: rpz, py: rpy, tx: rtx, tz: rtz, caveId: rt.caveId, gateId: rt.gateId };
   });
 
+  // Water elevation for ground actors and picking. Road puddles are intentionally cosmetic.
+  const waterSurfaceAt = (x, z, margin = 0) => {
+    let y = seaSdfAt(x, z) <= margin ? seaLevel : -Infinity;
+    const ds = dfAt(dStr, x, z);
+    if (ds < 2.95 + margin) {
+      const i = idxAt(iStr, x, z);
+      if (streamWidth[i] && ds < streamWidth[i] + margin) y = Math.max(y, swl[i]);
+    }
+    for (const q of ponds) if (dist2(x, z, q.x, q.z) < (q.r + 1.8 + margin) ** 2) y = Math.max(y, q.y);
+    return y;
+  };
   const B = {
     seed, index, bh: BH, wbh: WBH, outW: OUT_W, fogStart, fogEnd, hasSea, seaLevel,
     custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
     roadSegs, routes, rawGates, rawCaves, caves: [], gates: [], bridges: [],
     L: routes[0].L, n: routes[0].n, px: routes[0].px, pz: routes[0].pz, py: routes[0].py, tx: routes[0].tx, tz: routes[0].tz,
     pads, kx, zc, keepY, heightAt, hAt, terrainGrid, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
-    playGrid, PN, playSdfAt, seaSdfAt,
+    playGrid, PN, playSdfAt, seaSdfAt, waterSurfaceAt,
     dRoadAt: (x, z) => dfAt(dRoad, x, z), yRoadAt: (x, z) => dfAt(yRoad, x, z), dStrAt: (x, z) => dfAt(dStr, x, z),
     cross: lay.cross, ci0, wlc, swl, SP, fallAt: null, mirrored: customDef ? false : (index % 2) === 1,
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; const ch=chunkAt(x,z); if(paged) sealChunkPage(ch); ch.soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
@@ -1003,6 +1016,8 @@ function* finalizeBoard(B) {
     const y0 = B.yRoadAt; B.yRoadAt = (x, z) => y0(z, x);
     const p0 = B.playSdfAt; B.playSdfAt = (x, z) => p0(z, x);
     const s0 = B.seaSdfAt; B.seaSdfAt = (x, z) => s0(z, x);
+    const w0 = B.waterSurfaceAt; B.waterSurfaceAt = (x, z, rad) => w0(z, x, rad);
+    for (const q of B.propFootprints || []) [q[0], q[1]] = [q[1], q[0]];
     for (const sp of B.SP) { const t = sp[0]; sp[0] = sp[1]; sp[1] = t; }
     B.cross = Object.assign({}, B.cross, { x: B.cross.z, z: B.cross.x });
   }

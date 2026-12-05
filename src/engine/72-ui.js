@@ -4,9 +4,11 @@ const UI = (() => {
     ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, idle: 99, mx: -1, my: -1, inside: false,
     btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: false, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,
     touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, langRect: null, fpsRect: null, langOpen: false, showFps: true, wake: null, panning: false,
+    heroSelected: null, heroRect: null, heroDeny: 0, heroMark: null,
     hud: [], tips: [], tip: null, keys: new Set(), sndArmed: false, vvT: 0, vvN: 0,
   };
   const COLR = { bg: 'rgba(9,11,17,0.86)', bg2: 'rgba(24,27,38,0.94)', bd: '#5d4c35', bdHi: '#e8b04a', tx: '#efe4cd', dim: '#a79e8a', amber: '#e8b04a', ember: '#ff8a3c', cold: '#8fc7ff', red: '#e5553c', dark: '#0b0d14', ok: '#9fd08a' };
+  const HERO_MARK_TIME = 1.3;
   const _pv = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
   function proj(x, y, z) { _pv.set(x, y, z).project(R.cam); return { x: (_pv.x * .5 + .5) * R.dw, y: (1 - (_pv.y * .5 + .5)) * R.dh }; }
   U.proj = proj;
@@ -15,6 +17,7 @@ const UI = (() => {
   U.banner = (text, dur, big) => { U.msg = { text, t: 0, dur, big }; };
   U.ping = (x, y, z, byPlayer) => { fxTimed(4, x, y + .12, z, 5, 5, byPlayer ? 1.0 : 1.5, byPlayer ? 1.4 : 1.1, byPlayer ? 1.8 : .5, .7, .55, { ground: true }); };
   U.closeMenu = () => { U.menu = null; U.armed = null; U.langOpen = false; };
+  U.heroBlocked = (at = null) => { U.heroMark = at; U.heroDeny = 1.3; sfx('uiDeny', CAM.x, CAM.z, .5); };
   U.coinFrom = (x, y, z, value) => {
     if (U.coins.length > 70) { U.goldShown += value; return; }
     const p = proj(x, y, z); U.coins.push({ sx: p.x, sy: p.y, t: 0, T: rr(.55, .8), value, cx: p.x + rr(-60, 60) * U.s, cy: p.y - rr(30, 70) * U.s });
@@ -38,6 +41,8 @@ const UI = (() => {
       m.frustumCulled = false; m.visible = false; m.renderOrder = 6; m.seg = seg; R.scene.add(m); return m;
     };
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
+    U.heroRing = mk(32, new THREE.Color(.63, 1.85, 1.32));
+    PX.registerIcon(HERO_ID, SOLDIER[HERO_ID].portraitGrid);
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
     // The HUD is painted over the canvas (pointer-events:none). Native DOM controls
@@ -49,7 +54,11 @@ const UI = (() => {
       U.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, btn: e.button });
       audioGesture();
       CAM.za = null;
-      if (e.pointerType === 'mouse' && (e.button === 2 || e.button === 1 || (e.button === 0 && (e.altKey || e.shiftKey)))) {
+      if (e.pointerType === 'mouse' && e.button === 2) {
+        U.gest = { mode: 'right', hud: !!btnAt(x, y) || hudAt(x, y) }; U.press = null;
+        e.preventDefault(); e.stopImmediatePropagation(); return;
+      }
+      if (e.pointerType === 'mouse' && (e.button === 1 || (e.button === 0 && (e.altKey || e.shiftKey)))) {
         U.gest = { mode: 'orbit' }; U.press = null; e.preventDefault(); e.stopImmediatePropagation(); return;
       }
       if (U.ptrs.size === 1) { const b = btnAt(x, y); U.gest = { mode: 'tap', hud: !!b || hudAt(x, y), btn: b }; U.press = b ? b.id : null; }
@@ -63,6 +72,7 @@ const UI = (() => {
       // A mouseup can be lost outside the window. Hover must never resume a drag.
       if (e.pointerType === 'mouse' && e.buttons === 0) { finishPointer(e, false); return; }
       const g = U.gest;
+      if (g?.mode === 'right' && Math.hypot(x - p.x0, y - p.y0) > 6 * D()) g.mode = 'orbit';
       if (g && g.mode === 'orbit') {
         const dpr = D();
         camOrbit(-(x - p.x) / dpr * .007, (y - p.y) / dpr * .0055);
@@ -72,14 +82,26 @@ const UI = (() => {
         p.x = x; p.y = y; const [a, b] = [...U.ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
         camPan(cx - g.cx, cy - g.cy); camZoomAt(d / g.d, cx, cy); g.d = d; g.cx = cx; g.cy = cy; return;
       }
-      if (g && g.mode === 'tap' && !g.hud && Math.hypot(x - p.x0, y - p.y0) > (U.touch ? 10 : 6) * D()) { g.mode = 'pan'; U.press = null; }
+      if (g && g.mode === 'tap' && !g.hud && Math.hypot(x - p.x0, y - p.y0) > (U.touch ? 10 : 6) * D()) {
+        g.mode = e.pointerType === 'mouse' && p.btn === 0 && liveHero() ? 'box' : 'pan'; U.press = null;
+        if (g.mode === 'box') { g.x0 = p.x0; g.y0 = p.y0; }
+      }
+      if (g?.mode === 'box') { g.x = x; g.y = y; }
       if (g && g.mode === 'pan') camPan(x - p.x, y - p.y);
       p.x = x; p.y = y;
     });
     const finishPointer = (e, allowTap) => {
       const p = U.ptrs.get(e.pointerId); if (!p) return; U.ptrs.delete(e.pointerId); audioGesture(); U.keepAwake();
       const g = U.gest;
-      if (U.ptrs.size === 0) { if (g && g.mode === 'tap' && allowTap) onTap(p.x, p.y, g.btn); U.gest = null; U.press = null; if (U.touch) U.inside = false; }
+      if (U.ptrs.size === 0) {
+        const [x, y] = pos(e), dragged = Math.hypot(x - p.x0, y - p.y0) > 6 * D();
+        if (allowTap && g) {
+          if (g.mode === 'tap') onTap(x, y, g.btn);
+          else if (g.mode === 'right' && !dragged && !g.hud && !btnAt(x, y) && !hudAt(x, y)) orderHeroAt(x, y);
+          else if (g.mode === 'box') selectHeroBox(p.x0, p.y0, x, y);
+        }
+        U.gest = null; U.press = null; if (U.touch) U.inside = false;
+      }
       else if (g && g.mode === 'pinch') U.gest = { mode: 'pan' };
     };
     // Finish a canvas gesture even when released over a control that stops bubbling.
@@ -111,7 +133,8 @@ const UI = (() => {
       const k = e.key;
       if (k >= '1' && k <= '9' && +k <= TOWER_KINDS.length) { pickKind(TOWER_KINDS[+k - 1]); e.preventDefault(); }
       else if (k === ' ' || k === 'Enter') { callWave(); e.preventDefault(); }
-      else if (k === 'Escape') { U.closeMenu(); }
+      else if (k === 'Escape') { U.closeMenu(); U.heroSelected = null; }
+      else if (k === 'h' || k === 'H') { const h = liveHero(); if (h) { selectHero(h); CAM.za = null; camGrab(); clampCamPos(h.x, h.z, CAM.mzoom); } }
       else if (k === 'u' || k === 'U') { const t = (U.menu && U.menu.tower) || (U.hover && U.hover.tower); if (t) { touchInput(); doUpgrade(t); } }
       else if (k === 'x' || k === 'X' || k === 'Delete' || k === 'Backspace') { const t = U.menu && U.menu.tower; if (t) { touchInput(); if (U.menu.sellArm) doSell(t); else { U.menu.sellArm = true; sfx('uiHover', t.x, t.z, .8); } } }
       else if (k === 'p' || k === 'P') { togglePause(); }
@@ -157,7 +180,109 @@ const UI = (() => {
     return x >= r.x - mw && x <= r.x + r.w + mw && y >= r.y - mh && y <= r.y + r.h + mh;
   }
   function btnAt(x, y) { const m = U.touch ? 44 : 0; for (const b of U.btns) if (inRect(b, x, y, m)) return b; for (const b of U.hud) if (inRect(b, x, y, m)) return b; return null; }
-  function hudAt(x, y) { return inRect(U.menuRect, x, y, 0) || inRect(U.langRect, x, y, 0); }
+  function hudAt(x, y) { return inRect(U.menuRect, x, y, 0) || inRect(U.langRect, x, y, 0) || inRect(U.heroRect, x, y, 0); }
+  function liveHero() { return G.phase === 'play' && G.hero && !G.hero.dead ? G.hero : null; }
+  function selectedHero() { const h = liveHero(); return h && U.heroSelected === h ? h : null; }
+  function heroBounds() {
+    const h = liveHero();
+    if (!h || !inView(h.x, h.y + .8, h.z, 1.8)) return null;
+    const foot = proj(h.x, h.y, h.z), head = proj(h.x, h.y + 1.60 * h.scale, h.z);
+    const pad = 5 * (R.dpr || 1), half = Math.max(pad * 1.75, Math.abs(foot.y - head.y) * .38);
+    return { x: foot.x - half, y: head.y - pad, w: half * 2, h: foot.y - head.y + pad * 2 };
+  }
+  function selectHero(h) {
+    U.heroSelected = h; U.closeMenu(); U.heroDeny = 0; U.lastTap.t = -9;
+    if (h) sfx('uiClick', h.x, h.z, .45);
+  }
+  function selectHeroBox(x0, y0, x1, y1) {
+    const box = heroBounds(), left = Math.min(x0, x1), right = Math.max(x0, x1), top = Math.min(y0, y1), bottom = Math.max(y0, y1);
+    selectHero(box && box.x < right && box.x + box.w > left && box.y < bottom && box.y + box.h > top ? liveHero() : null);
+  }
+  function orderHeroAt(x, y) {
+    const h = selectedHero(); if (!h) return;
+    const cam = R.cam;
+    _o.set(x / R.dw * 2 - 1, 1 - y / R.dh * 2, -1).unproject(cam); cam.getWorldDirection(_d);
+    const p = pickHeroGround(G.B, _o, _d);
+    const goal = p && heroMoveTo(p.x, p.z);
+    if (!goal) { U.heroBlocked({ h, goal: null, at: p, x, y, t: HERO_MARK_TIME }); return; }
+    const order = h.order, route = previewHeroRoute(G.B, h, order, goal);
+    const last = route[route.length - 1], len = Math.hypot(last.dx, last.dz);
+    const dx = len > 1e-4 ? last.dx / len : Math.sin(h.yaw), dz = len > 1e-4 ? last.dz / len : Math.cos(h.yaw);
+    U.heroMark = { h, goal, order, route, origin: { x: h.x, y: h.y, z: h.z }, dx, dz, t: HERO_MARK_TIME }; U.heroDeny = 0;
+    sfx('uiClick', goal.x, goal.z, .55);
+  }
+  function previewHeroRoute(B, h, order, goal) {
+    // Follow the movement waypoints, sampling the floor once per order for slopes,
+    // bridges and stone steps. Never run another search just to draw the preview.
+    let total = 0, a = h;
+    for (const p of order.path) { total += Math.hypot(p.x - a.x, p.z - a.z); a = p; }
+    const spacing = Math.max(.65, total / 280);
+    let start = { x: h.x, y: h.y, z: h.z };
+    return order.path.map((p, i) => {
+      const dx = p.x - start.x, dz = p.z - start.z, len2 = dx * dx + dz * dz;
+      const end = i === order.path.length - 1 ? goal : { ...p, y: heroFloor(B, p.x, p.z, h.rad) };
+      const points = [], n = Math.ceil(Math.sqrt(len2) / spacing);
+      for (let j = 1; j < n; j++) {
+        const t = j / n, x = start.x + dx * t, z = start.z + dz * t, y = heroFloor(B, x, z, h.rad);
+        points.push({ x, y: Number.isFinite(y) ? y : lerp(start.y, end.y, t), z, t });
+      }
+      points.push({ x: end.x, y: end.y, z: end.z, t: 1 });
+      const seg = { x: start.x, z: start.z, dx, dz, len2, points }; start = end; return seg;
+    });
+  }
+  function drawHeroMark(c) {
+    const m = U.heroMark;
+    if (!m || m.h !== liveHero()) return;
+    const d = R.dpr || 1, alpha = sat(m.t / .3), color = !m.goal ? '#ff796c' : m.goal.adjusted ? COLR.amber : '#9ff2bc';
+    const project = p => proj(p.x, p.y + .05, p.z);
+    c.save(); c.lineCap = c.lineJoin = 'round';
+    // HUD projection intentionally shows the route through roofs, arches and props.
+    // Use only the exact order associated with this marker.
+    const active = m.goal && m.h.order === m.order;
+    const complete = m.goal && !m.h.order && m.order.at >= m.order.path.length;
+    if (active || complete) {
+      const h = m.h, i0 = m.order.at, seg = m.route[i0];
+      const passed = !active ? 1 : seg.len2 ? ((h.x - seg.x) * seg.dx + (h.z - seg.z) * seg.dz) / seg.len2 : 0;
+      const trace = (from, first, end, keep) => {
+        const v = project(from); c.beginPath(); c.moveTo(v.x, v.y);
+        for (let i = first; i < end; i++) for (const p of m.route[i].points) {
+          if (i !== i0 || keep(p.t)) { const v = project(p); c.lineTo(v.x, v.y); }
+        }
+      };
+      const dashed = opacity => {
+        c.globalAlpha = alpha * opacity; c.strokeStyle = COLR.dark; c.lineWidth = 3.8 * d; c.stroke();
+        c.strokeStyle = color; c.lineWidth = 1.6 * d; c.stroke();
+      };
+      c.setLineDash([4 * d, 5 * d]);
+      // Dim the walked portion rather than popping it out on arrival.
+      if (i0 > 0 || passed > .01) {
+        trace(m.origin, 0, Math.min(m.route.length, i0 + 1), t => t <= passed);
+        if (active) { const v = project(h); c.lineTo(v.x, v.y); }
+        dashed(.32);
+      }
+      if (active) { trace(h, i0, m.route.length, t => t > passed); dashed(.78); }
+      c.setLineDash([]);
+    }
+    const at = m.goal ? m.goal : m.at, p = at ? project(at) : { x: m.x, y: m.y };
+    const pulse = sat((m.t - (HERO_MARK_TIME - .32)) / .32);
+    const r = (10 + 4 * pulse * pulse) * d;
+    c.globalAlpha = alpha;
+    const stroke = () => {
+      c.strokeStyle = COLR.dark; c.lineWidth = 4 * d; c.stroke();
+      c.strokeStyle = color; c.lineWidth = 1.8 * d; c.stroke();
+    };
+    c.beginPath(); c.ellipse(p.x, p.y, r, r * .66, 0, 0, TAU);
+    c.fillStyle = 'rgba(11,13,20,.65)'; c.fill(); stroke();
+    c.translate(p.x, p.y);
+    c.beginPath();
+    if (m.goal) {
+      const end = proj(at.x + m.dx, at.y + .05, at.z + m.dz);
+      c.rotate(Math.atan2(end.y - p.y, end.x - p.x));
+      c.moveTo(-4.5 * d, 0); c.lineTo(4.5 * d, 0);
+      c.moveTo(d, -3.2 * d); c.lineTo(4.5 * d, 0); c.lineTo(d, 3.2 * d);
+    } else { c.moveTo(-4 * d, 0); c.lineTo(4 * d, 0); }
+    stroke(); c.restore();
+  }
   function callWave() { touchInput(); if (callWaveEarly()) { sfx('uiClick', CAM.x, CAM.z, .8); buzz(10); } else sfx('uiDeny', CAM.x, CAM.z, .5); }
   function audioGesture() { if (!AU.ready) AU.unlock(); }
   function touchInput() { U.idle = 0; U.manual = true; }
@@ -189,8 +314,10 @@ const UI = (() => {
   function onTap(x, y, held) {
     const now = performance.now();
     const b = held && inRect(held, x, y, U.touch ? 44 : 8) ? held : btnAt(x, y); if (b) { if (!b.hud) touchInput(); b.fn(); return; }
-    if (inRect(U.menuRect, x, y, 0) || inRect(U.langRect, x, y, 0)) return;
+    if (hudAt(x, y)) return;
     if (U.langOpen) { U.langOpen = false; U.lastTap.t = -9; return; }
+    if (inRect(heroBounds(), x, y, 0)) { selectHero(liveHero()); return; }
+    U.heroSelected = null;
     const h = pickPad(x, y);
     if (h) {
       touchInput(); U.lastTap.t = -9;
@@ -202,11 +329,11 @@ const UI = (() => {
     if (now - U.lastTap.t < 330 && Math.hypot(x - U.lastTap.x, y - U.lastTap.y) < 40 * (R.dpr || 1)) { U.lastTap.t = -9; if (CAM.man && CAM.mzoom > 1.3) camReset(); else camZoomTo(Math.max(1.9, (CAM.man ? CAM.mzoom : CAM.zoom) * 1.6), x, y); }
     else { U.lastTap.t = now; U.lastTap.x = x; U.lastTap.y = y; }
   }
-  function setRing(mesh, cx, cz, radius, width) {
-    if (mesh._B === G.B && mesh._cx === cx && mesh._cz === cz && mesh._r === radius && mesh._w === width) { mesh.visible = true; return; }
-    mesh._B = G.B; mesh._cx = cx; mesh._cz = cz; mesh._r = radius; mesh._w = width;
+  function setRing(mesh, cx, cz, radius, width, flatY) {
+    if (mesh._B === G.B && mesh._cx === cx && mesh._cz === cz && mesh._r === radius && mesh._w === width && mesh._y === flatY) { mesh.visible = true; return; }
+    mesh._B = G.B; mesh._cx = cx; mesh._cz = cz; mesh._r = radius; mesh._w = width; mesh._y = flatY;
     const P = mesh.geometry.attributes.position, a = P.array, H = G.B.heightAt, n = mesh.seg;
-    for (let i = 0; i <= n; i++) { const t = i / n * TAU, c = Math.cos(t), s = Math.sin(t); for (let k = 0; k < 2; k++) { const r = radius + (k ? width : 0), x = cx + c * r, z = cz + s * r, o = (i * 2 + k) * 3; a[o] = x; a[o + 1] = H(x, z) + .1; a[o + 2] = z; } }
+    for (let i = 0; i <= n; i++) { const t = i / n * TAU, c = Math.cos(t), s = Math.sin(t); for (let k = 0; k < 2; k++) { const r = radius + (k ? width : 0), x = cx + c * r, z = cz + s * r, o = (i * 2 + k) * 3; a[o] = x; a[o + 1] = (flatY ?? H(x, z)) + .08; a[o + 2] = z; } }
     P.needsUpdate = true; mesh.visible = true;
   }
   function pollGamepad(dt) {
@@ -232,7 +359,7 @@ const UI = (() => {
     for (let i = 0; i < 16; i++) st.prev[i] = b(i);
   }
 
-  function update(dt) {
+  function update(dt, hudDt = dt) {
     U.idle += dt; U.moved += dt; U.hurt = Math.max(0, U.hurt - dt * 1.6); U.goldBump = Math.max(0, U.goldBump - dt * 5); U.deny = Math.max(0, U.deny - dt * 3); U.titleT += dt; U.slainBump = Math.max(0, U.slainBump - dt * 4);
     if (G.slain !== U.lastSlain) { U.lastSlain = G.slain; U.slainBump = 1; }
     { const dpr = R.dpr || 1, iw = n => PX.iconSize(n)[0], m3 = PX.measure('000'); let sc = Math.max(2, Math.round(clamp(Math.min(R.cssH / 430, R.cssW / 225), 1.6, 4) * dpr));
@@ -266,15 +393,57 @@ const UI = (() => {
       let range = 0; if (tgt.tower) range = tgt.tower.range; else { const kind = (U.menu && (U.menu.sel || (U.hotBtn && U.hotBtn.kind))) || U.armed || (U.menu && U.btns[U.menu.focus] && U.gp.active && U.btns[U.menu.focus].kind) || TOWER_KINDS[0]; range = kind && TOWER[kind] ? TOWER[kind].range[0] : 0; }
       setRing(U.rangeMesh, pad.x, pad.z, range, .07); U.rangeMesh.material.opacity = .34;
     } else { U.padMesh.visible = false; U.rangeMesh.visible = false; }
-    R.canvas.style.cursor = U.panning ? 'grabbing' : (U.hotBtn || U.hover || U.hudHot) ? 'pointer' : 'default';
+    const hero = selectedHero();
+    if (!liveHero()) U.heroSelected = null;
+    if (hero) setRing(U.heroRing, hero.x, hero.z, .47, .065, hero.y);
+    else U.heroRing.visible = false;
+    U.heroDeny = Math.max(0, U.heroDeny - hudDt);
+    if (U.heroMark && (U.heroMark.h !== liveHero() || (U.heroMark.t -= hudDt) <= 0)) U.heroMark = null;
+    R.canvas.style.cursor = U.panning ? 'grabbing' : U.gest?.mode === 'box' ? 'crosshair' : (U.hotBtn || U.hover || U.hudHot || inRect(heroBounds(), U.mx, U.my, 0)) ? 'pointer' : 'default';
+  }
+
+  function drawHeroHbar(c, p, f, pix) {
+    c.save(); c.globalAlpha = .96;
+    const w = 21 * pix, h = 3 * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y), edge = x - 3 * pix;
+    // Teal shield colors, bronze trim and a small flame crest match the Warden.
+    c.fillStyle = COLR.dark; c.fillRect(x - 2 * pix, y - 2 * pix, w + 4 * pix, h + 4 * pix);
+    c.fillStyle = '#b68c4e'; c.fillRect(x - pix, y - pix, w + 2 * pix, h + 2 * pix);
+    c.fillStyle = '#262431'; c.fillRect(x, y, w, h);
+    const n = Math.round(w * f);
+    if (n > 0) {
+      c.fillStyle = f > .28 ? '#4eae9d' : '#d9674a'; c.fillRect(x, y, n, h);
+      c.fillStyle = f > .28 ? '#a8e8cd' : '#ffc196'; c.fillRect(x, y, n, pix);
+    }
+    const cy = y + h / 2;
+    const diamond = (r, color) => {
+      c.beginPath(); c.moveTo(edge - r, cy); c.lineTo(edge, cy - r); c.lineTo(edge + r, cy); c.lineTo(edge, cy + r); c.closePath();
+      c.fillStyle = color; c.fill();
+    };
+    diamond(4.5 * pix, COLR.dark); diamond(3.5 * pix, '#d4a755'); diamond(2.5 * pix, '#322638');
+    c.fillStyle = '#ff954f'; c.fillRect(edge - pix, cy - .5 * pix, 2 * pix, 2 * pix);
+    c.fillStyle = '#ffe8a4'; c.fillRect(edge, cy - 1.5 * pix, pix, 2 * pix);
+    c.restore();
   }
 
   function draw() {
     const c = U.ctx, s = U.s, W = R.dw, H = R.dh, pad = 5 * s, LH = PX.LINE * s;
-    c.clearRect(0, 0, W, H); U.btns.length = 0; let hot = null;
+    c.clearRect(0, 0, W, H); U.btns.length = 0; U.heroRect = null; let hot = null;
+    drawHeroMark(c);
+    const g = U.gest;
+    if (g?.mode === 'box' && G.phase === 'play') {
+      const x = Math.min(g.x0, g.x), y = Math.min(g.y0, g.y), w = Math.abs(g.x - g.x0), h = Math.abs(g.y - g.y0);
+      c.fillStyle = 'rgba(92,220,174,.14)'; c.fillRect(x, y, w, h);
+      c.strokeStyle = '#9fd8bb'; c.lineWidth = Math.max(1, R.dpr || 1); c.strokeRect(x, y, w, h);
+    }
     const pix = Math.max(1, Math.round(R.dh / R.ih));
     for (const b of G.hbars) {
-      const p = proj(b.x, b.y, b.z), w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
+      const p = proj(b.x, b.y, b.z);
+      if (b.hero) {
+        const margin = 20 * pix;
+        if (p.x > -margin && p.x < W + margin && p.y > -margin && p.y < H + margin) drawHeroHbar(c, p, b.f, pix);
+        continue;
+      }
+      const w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
       if (x < -w || x > W || y < 0 || y > H) continue;
       c.globalAlpha = b.f >= .999 ? .4 : .95;
       c.fillStyle = COLR.dark; c.fillRect(x - pix, y - pix, w + 2 * pix, h + 2 * pix);
@@ -300,10 +469,10 @@ const UI = (() => {
     const wF = (U.showFps ? Math.max(tw(fpsTxt), tw('60 FPS')) + pad * 2 : tw('FPS') + 6 * s);
     const xf = x0 + wS + g3, yf = y0;
     const leftEnd = xf + wF;
-    const wn = T('wave', { n: Math.max(1, waveNumber()) }), callable = G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4;
+    const testStage = !!stageBattle()?.test, wn = T(testStage ? 'testWave' : 'wave', { n: waveNumber(), total: stageWaveLimit() }), callable = canCallWaveEarly();
     let sub, frac = -1;
-    if (G.phase === 'play') { if (!G.spawning && !G.bossWave && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? T(tch ? 'tapToCall' : 'callNow', { gold: Math.round(G.nextIn * 3) }) : T('nextWaveIn', { sec: Math.ceil(G.nextIn) }); frac = 1 - G.nextIn / 6.5; } else { const n = G.mons.length + G.queue.length; sub = T('onTheRoad', { n }); } }
-    else sub = G.phase === 'defeat' ? T('fireDied') : G.phase === 'clear' ? T('bossDefeated') : T('newPassAwaits');
+    if (G.phase === 'play') { if (!G.spawning && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? T(tch ? 'tapToCall' : 'callNow', { gold: Math.round(G.nextIn * 3) }) : T('nextWaveIn', { sec: Math.ceil(G.nextIn) }); frac = 1 - G.nextIn / 6.5; } else { const n = G.mons.length + G.queue.length; sub = T('onTheRoad', { n }); } }
+    else sub = G.phase === 'defeat' ? T('fireDied') : G.phase === 'clear' ? T(testStage ? 'passHolds' : 'bossDefeated') : T('newPassAwaits');
     const [biw, bih] = PX.iconSize('banner'), bw = biw * s, wW = Math.max(bw + 3 * s + tw(wn), tw(sub), tw(T('nextWaveIn', { sec: 0 })), tw(T('tapToCall', { gold: '00' }))) + pad * 2 + 4 * s, hW = LH * 2 + pad * 2 + s;
     const you = U.playerActive(), ct = you ? T('youCommand') : T('aiCommander'), cs = tch ? (you ? T('tapForAi') : T('tapPadToPlay')) : (you ? T('clickForAi') : T('clickPadToPlay'));
     const ic = you ? 'hand' : 'helm', [icw0, ich0] = PX.iconSize(ic), icw = icw0 * s, cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s, xc = Wr - cW - 5 * s;
@@ -372,6 +541,27 @@ const UI = (() => {
         text(caption, bx + w / 2, by + Math.round((zb - LH) / 2), COLR.dim, { align: 'c' });
       }, false, y);
       if (!fits) yUp = y - g3;
+    }
+    const hero = selectedHero();
+    if (hero) {
+      const name = I18N.lang === 'zh' || I18N.lang === 'zh-TW' ? hero.def.name : hero.def.enName;
+      const hp = `${Math.max(0, Math.ceil(hero.hp))} / ${hero.maxHp}`;
+      const [pw, ph] = PX.iconSize(hero.def.id), k = Math.max(2, s), bodyW = Math.max(tw(name), tw(hp), 48 * s);
+      const w = Math.min(W - iL - 8 * s, pw * k + bodyW + pad * 3), h = Math.max(ph * k, LH * 2 + 5 * s) + pad * 2;
+      const x = Math.round((iL + Wr - w) / 2), y = yUp - h;
+      plate(x, y, w, h, { bd: COLR.bdHi, bg: COLR.bg2 });
+      PX.icon(c, hero.def.id, x + pad, y + pad, k);
+      const tx = x + pad * 2 + pw * k, bw = Math.max(0, x + w - pad - tx);
+      c.save(); c.beginPath(); c.rect(tx, y, bw, h); c.clip();
+      text(name, tx, y + pad, COLR.amber); text(hp, tx, y + pad + LH + s, COLR.tx);
+      c.fillStyle = COLR.dark; c.fillRect(tx, y + h - pad - 3 * s, bw, 3 * s);
+      c.fillStyle = COLR.ok; c.fillRect(tx, y + h - pad - 3 * s, bw * sat(hero.hp / hero.maxHp), 3 * s);
+      c.restore(); U.heroRect = { x, y, w, h }; yUp = y - g3;
+      if (U.heroDeny > 0) {
+        const caption = T('heroMoveBlocked'), dw = tw(caption) + pad * 2, dh = LH + pad * 2;
+        const dx = Math.round((iL + Wr - dw) / 2), dy = yUp - dh;
+        plate(dx, dy, dw, dh, { bd: COLR.red }); text(caption, dx + pad, dy + pad, COLR.tx); yUp = dy - g3;
+      }
     }
     const wrap = (str, maxW) => {
       const out = []; let cur2 = '';
