@@ -58,7 +58,7 @@ function putTorsoGear(e,M2,M3,fl) {
 function rigHumanoid(kit,sp,e,swordMount=null) {
   // Missing active channels use the original procedural performance on the same kit.
   // Only require locomotion clips while blending locomotion into/out of the strike.
-  const profile=e.def.motion, set=(e.torch && profile.torch) || profile;
+  const profile=e.def.motion, set=(e.bow && profile.bowStance) || (e.torch && profile.torch) || profile;
   if (set.spell && e.cast>0) {
     sampleRigid(set.spell,1-e.cast,rigidPose); if(e.flinch>.001) recoilRigid(set.hit,e.flinch,.85);
     return submitHumanoidPose(kit,sp,e,set.tip);
@@ -111,7 +111,7 @@ function submitBow(e,root){
   bowSegment(bow.string,_bowEnd.set(0,.36,-.12).applyMatrix4(m),_nock,s);
   bowSegment(bow.string,_bowEnd.set(0,-.36,-.12).applyMatrix4(m),_nock,s);
   // Same +Z yaw and pitch as the shot. The held arrow disappears on the release event.
-  _bowDir.set(0,0,.22).applyMatrix4(m).sub(RIGOUT.handL).add(_nock);m.setPosition(_bowDir);KIT.arrow.put(m);
+  _bowDir.set(0,0,.22).applyMatrix4(m).sub(RIGOUT.handL).add(_nock);m.setPosition(_bowDir);(e.nockedArrow || KIT.arrow).put(m);
 }
 // Submit the already sampled shared pose; clip/state selection is a caller concern.
 function submitHumanoidPose(kit,sp,e,tipHeight) {

@@ -4,7 +4,10 @@
 
 function drawTowerArcher(a) {
   const e = a.e;
-  if (inView(e.x, e.y + .8, e.z, 2.2)) a.soldier.model(e);
+  if (inView(e.x, e.y + .8, e.z, 2.2)) {
+    a.soldier.model(e);
+    if (e.aura) drawAllyAura(e);
+  }
 }
 
 registerTower({
@@ -106,15 +109,16 @@ registerTower({
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true);
     for (const a of tw.archers) {
       const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = a.soldier.scale * (.3 + .7 * tw.appear);
-      e.release=Math.max(0,(e.release||0)-dt/.22); a.cool -= dt;
+      const attackDt = dt * (e.aura?.attackRate ?? 1);
+      e.release=Math.max(0,(e.release||0)-dt/.22); a.cool -= attackDt;
       if (tgt) {
         const T = clamp(Math.hypot(tgt.x - p.x, tgt.z - p.z) / 14, .22, .62), q = aimPoint(tgt, T, _ap2);
         a.yaw = angDamp(a.yaw, Math.atan2(q.x - p.x, q.z - p.z), 12, dt);
         e.pitch = clamp(Math.atan2(q.y - (p.y + 1), Math.hypot(q.x - p.x, q.z - p.z)) * .7 + .2, -.5, .6);
-        a.draw = a.cool < .34 ? Math.min(1, a.draw + dt * 3.6) : Math.max(0, a.draw - dt * 6);
+        a.draw = a.cool < .34 ? Math.min(1, a.draw + attackDt * 3.6) : Math.max(0, a.draw - dt * 6);
         if (a.cool <= 0 && a.draw > .95) {
           a.cool = d.rate[lvl] * rr(.9, 1.12); a.draw = 0; e.release=1;
-          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, d.dmg[lvl], tw);
+          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, d.dmg[lvl] * (e.aura?.damage ?? 1), tw);
           sfx('bow', p.x, p.z, .6, rnd());
         }
       } else { a.draw = Math.max(0, a.draw - dt * 3); a.yaw = angDamp(a.yaw, tw.yaw + Math.sin(G.t * .5 + a.l[0] * 3) * .5, 2, dt); e.pitch = damp(e.pitch, 0, 4, dt); if (a.cool < .3) a.cool = .3; }

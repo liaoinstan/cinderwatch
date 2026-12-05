@@ -114,7 +114,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     calc(env(safe-area-inset-bottom, 0px) + 10px) calc(env(safe-area-inset-left, 0px) + 10px);
   width: auto;
   max-width: 560px;
-  height: fit-content;
+  height: 490px;
   max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px);
   margin: auto;
   padding: 3px;
@@ -130,7 +130,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .settings-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px 10px 6px; flex: none; }
 #battle-settings select { min-height: 44px; padding: 6px 10px; font: inherit; }
 #battle-settings .settings-tabs button { font-size: 14px; line-height: 1.2; padding: 4px 2px; overflow-wrap: anywhere; }
-.settings-content { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: var(--hud-bd) var(--hud-dark); padding: 4px 14px 14px; }
+.settings-content { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-gutter: stable; scrollbar-color: var(--hud-bd) var(--hud-dark); }
+.settings-content { padding: 4px 14px 14px; }
 .settings-footer { display: flex; justify-content: flex-end; border-top: 2px solid var(--hud-bd); }
 .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px 16px; margin: 6px 0; }
 .settings-grid dt, .settings-help { color: var(--hud-dim); }
@@ -188,15 +189,23 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .menu-panel { --pixel: 3px; --plate-border: var(--hud-bdHi); --plate-bg: var(--hud-bg2); padding: clamp(17px, 4vw, 28px); box-sizing: border-box; }
 .menu-panel h2 { margin: 0 0 14px; color: var(--hud-amber); font-size: 25px; font-weight: normal; }
 .menu-panel footer { display: flex; justify-content: space-between; gap: 8px; border-top: 2px solid var(--hud-bd); padding-top: 14px; margin-top: 18px; }
-.hero-picker { display: grid; grid-template-columns: minmax(132px, 1fr) minmax(0, 2.55fr); gap: 16px; }
+#menu-heroes { display: flex; flex-direction: column; width: min(100%, 820px); height: min(100%, 610px); }
+.hero-picker { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(132px, 1fr) minmax(0, 2.55fr); gap: 16px; }
 .hero-options { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-.hero-options button { text-align: left; }
+.hero-options button { flex: none; text-align: left; }
+.hero-options, .hero-reading { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: var(--hud-bd) var(--hud-dark); }
+.hero-profile { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+#hero-choice { display: none; width: 100%; min-height: 44px; padding: 4px 8px; font: inherit; color: var(--hud-tx); background: var(--hud-dark); border: 2px solid var(--hud-bd); border-radius: 0; }
 .hero-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
 .hero-portrait { min-width: 68px; min-height: 68px; width: min(21vw, 104px); height: fit-content; aspect-ratio: 1; display: grid; place-items: center; }
 .hero-portrait img { width: 84%; height: 84%; object-fit: contain; image-rendering: pixelated; }
 .hero-summary h3 { margin: 0; font-size: 22px; font-weight: normal; }
 .hero-role { color: var(--hud-amber); }
-.hero-profile p { margin: 8px 0 12px; color: var(--hud-tx); }
+.hero-profile p { margin: 8px 0 12px; }
+.hero-reading p:last-child { margin-bottom: 0; }
+.hero-profile p:empty { display: none; }
+#hero-story { color: #fff; }
+#hero-traits { color: #b6b6b6; }
 .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
 .hero-stats div { background: var(--hud-dark); border-bottom: 2px solid var(--hud-bd); padding: 6px 8px; }
 .hero-stats dt { color: var(--hud-dim); font-size: 13px; }
@@ -205,8 +214,22 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 #battle-settings[data-source=menu] .settings-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 560px) {
   #menu-title { margin-inline: auto; }
-  .hero-picker { grid-template-columns: minmax(0, 1fr); }
-  .hero-options { flex-direction: row; flex-wrap: wrap; }
+  #menu-heroes { padding: 14px; }
+  #menu-heroes h2 { font-size: 23px; line-height: 1.25; margin-bottom: 8px; }
+  #menu-heroes footer { margin-top: 8px; padding-top: 8px; }
+  .hero-stats div { padding-block: 4px; }
+  .hero-picker { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .hero-options { display: none; }
+  #hero-choice { display: block; }
+  .hero-portrait { width: 68px; }
+  .hero-reading { line-height: 1.4; }
+}
+@media (max-height: 480px) {
+  #menu-heroes { padding: 10px 14px; }
+  #menu-heroes h2 { font-size: 21px; margin-bottom: 5px; }
+  #menu-heroes footer { margin-top: 6px; padding-top: 6px; }
+  .hero-portrait { min-width: 54px; min-height: 54px; width: 54px; }
+  .hero-stats div { padding-block: 2px; }
 }
 </style>
 </head>
@@ -228,12 +251,16 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     <h2 id="hero-picker-title" data-ui-text="menuChooseHero"></h2>
     <div class="hero-picker">
       <div id="hero-options" class="hero-options"></div>
+      <select id="hero-choice" aria-labelledby="hero-picker-title"></select>
       <article id="hero-profile" class="hero-profile" aria-labelledby="hero-name">
-        <div class="hero-summary">
-          <div class="hero-portrait hud-plate"><img id="hero-portrait" alt="" hidden></div>
-          <div><h3 id="hero-name"></h3><div id="hero-role" class="hero-role"></div></div>
+        <div class="hero-reading" id="hero-reading" tabindex="0" aria-labelledby="hero-name">
+          <div class="hero-summary">
+            <div class="hero-portrait hud-plate"><img id="hero-portrait" alt="" hidden></div>
+            <div><h3 id="hero-name"></h3><div id="hero-role" class="hero-role"></div></div>
+          </div>
+          <p id="hero-story"></p>
+          <p id="hero-traits"></p>
         </div>
-        <p id="hero-story"></p>
         <dl class="hero-stats">
           <div><dt data-ui-text="menuHeroHealth"></dt><dd id="hero-health"></dd></div>
           <div><dt data-ui-text="menuHeroAttack"></dt><dd id="hero-attack"></dd></div>
@@ -1296,7 +1323,7 @@ function registerSoldier(def) {
   if (!def || !def.id || typeof def.model !== 'function') return;
   SOLDIER[def.id] = def;
   if (def.portraitGrid && typeof PX !== 'undefined') PX.registerIcon(def.id, def.portraitGrid);
-  if (def.initKit) registerKit(def.initKit);
+  if (!def.hero && def.initKit) registerKit(def.initKit);
 }
 
 function _compileHooks(def) {
@@ -1323,8 +1350,14 @@ function registerMonster(def) {
   if (def.i18n && typeof I18N !== 'undefined' && I18N.extend) I18N.extend('monsters', def.id, def.i18n);
 }
 
-function initKits() {
+// A battle builds only its selected hero's batches. A catalog can opt in to all of them.
+const _heroKitScene = new WeakMap();
+function ensureHeroKit(def) {
+  if (def.initKit && _heroKitScene.get(def) !== R.scene) { def.initKit(); _heroKitScene.set(def, R.scene); }
+}
+function initKits(includeHeroes = false) {
   for (const fn of _KIT_INITS) fn();
+  if (includeHeroes) for (const def of Object.values(SOLDIER)) if (def.hero) ensureHeroKit(def);
 }
 
 // 递给所有怪物/防御塔钩子的高级语义化战场工具箱（无需触碰底层渲染与哈希网格）
@@ -3513,7 +3546,7 @@ const I18N = (() => {
         slime: { name: '史莱姆', tip: '死亡时会分裂成两只小史莱姆。' },
         slimelet: { name: '小史莱姆', tip: '' },
         knight: { name: '骷髅骑士', tip: '身披重甲，能偏折大部分箭矢伤害。' },
-        bat: { name: '夜蝠', tip: '从空中掠过道路，只有箭塔与尖塔能命中它。' },
+        bat: { name: '夜蝠', tip: '从空中掠过道路，可用箭矢或闪电将它击落。' },
         ghoul: { name: '食尸鬼', tip: '受伤越重，奔跑速度越快。' },
         spider: { name: '洞穴蜘蛛', tip: '身形灵巧，会直接钻过卫兵的防线。' },
         scarab: { name: '圣甲虫', tip: '' },
@@ -3593,7 +3626,7 @@ const I18N = (() => {
         hintDesktop1: '点击塔位建造',
         hintDesktop2: '按 1-4 选择防御塔',
         hintDesktop3: '空格键提前迎敌',
-        hintDesktop4: 'H 找英雄，左键选中或框选，右键移动', heroMoveBlocked: '无法到达，试试附近的干地或桥头',
+        passiveSkill: '被动', raiseRetinue: '唤骨', hintDesktop4: 'H 找英雄，左键选中或框选，右键移动', heroMoveBlocked: '无法到达，试试附近的干地或桥头',
         chooseTower: '选择防御塔',
         tapOneSee: '点击图标查看详情，',
         tapAgainBuild: '再次点击确认建造。',
@@ -3643,7 +3676,7 @@ const I18N = (() => {
         slime: { name: 'Slime', tip: 'Splits in two when it dies.' },
         slimelet: { name: 'Slimelet', tip: '' },
         knight: { name: 'Skeleton knight', tip: 'Its armor turns most arrows.' },
-        bat: { name: 'Bat', tip: 'Flies over the road. Only archers and spires reach it.' },
+        bat: { name: 'Bat', tip: 'Flies over the road. Bring it down with arrows or lightning.' },
         ghoul: { name: 'Ghoul', tip: 'Runs faster the more it is hurt.' },
         spider: { name: 'Cave spider', tip: 'Slips past your footmen.' },
         scarab: { name: 'Scarab', tip: '' },
@@ -3723,7 +3756,7 @@ const I18N = (() => {
         hintDesktop1: 'Click a pad to build',
         hintDesktop2: '1-4 pick a tower',
         hintDesktop3: 'Space calls the next wave',
-        hintDesktop4: 'H finds hero, left selects, right click moves', heroMoveBlocked: 'Unreachable: try dry ground or a bridge approach',
+        passiveSkill: 'Passive', raiseRetinue: 'Raise dead', hintDesktop4: 'H finds hero, left selects, right click moves', heroMoveBlocked: 'Unreachable: try dry ground or a bridge approach',
         chooseTower: 'Choose a tower',
         tapOneSee: 'Tap one to see what it does,',
         tapAgainBuild: 'then tap it again to build.',
@@ -3766,7 +3799,7 @@ const I18N = (() => {
         slime: { name: '史萊姆', tip: '死亡時會分裂成兩隻小史萊姆。' },
         slimelet: { name: '小史萊姆', tip: '' },
         knight: { name: '骷髏騎士', tip: '身披重甲，能偏折大部分箭矢傷害。' },
-        bat: { name: '夜蝠', tip: '從空中掠過道路，只有箭塔與尖塔能命中它。' },
+        bat: { name: '夜蝠', tip: '從空中掠過道路，可用箭矢或閃電將牠擊落。' },
         ghoul: { name: '食屍鬼', tip: '受傷越重，奔跑速度越快。' },
         spider: { name: '洞穴蜘蛛', tip: '身形靈巧，會直接鑽過衛兵的防線。' },
         scarab: { name: '聖甲蟲', tip: '' },
@@ -3817,7 +3850,7 @@ const I18N = (() => {
         followFight: '跟隨戰局視角', paused: '已暫停', bossPrefix: '首領：{name}', newPrefix: '新敵軍：{name}',
         hintTouch1: '點擊塔位建造', hintTouch2: '單指拖動平移視角', hintTouch3: '雙指捏合或雙擊縮放',
         hintDesktop1: '點擊塔位建造', hintDesktop2: '按 1-4 選擇防禦塔', hintDesktop3: '空白鍵提前迎敵',
-        hintDesktop4: 'H 找英雄，左鍵選取或框選，右鍵移動', heroMoveBlocked: '無法到達，試試附近的乾地或橋頭', chooseTower: '選擇防禦塔', tapOneSee: '點擊圖示查看詳情，',
+        passiveSkill: '被動', raiseRetinue: '喚骨', hintDesktop4: 'H 找英雄，左鍵選取或框選，右鍵移動', heroMoveBlocked: '無法到達，試試附近的乾地或橋頭', chooseTower: '選擇防禦塔', tapOneSee: '點擊圖示查看詳情，',
         tapAgainBuild: '再次點擊確認建造。', hoverOrPress: '懸停或按數字鍵 1-4', toSeeWhat: '查看各防禦塔屬性。',
         buildHere: '在此處建造', tapConfirmBuild: '再次點擊確認建造', notEnoughGold: '金幣不足', maxLevel: '已滿級',
         upgradeCost: '升級 {cost}', confirmSell: '確認 +{gold}', sellRefund: '拆除 +{gold}', guardStat: '{n} 名步兵 · {hp} 生命',
@@ -4297,7 +4330,7 @@ function translateUI(root) {
 // Shared battle state, reset per board by the game rules.
 const G = {
   B: null, stage: null, heroId: null, t: 0, gold: 0, lives: 20, maxLives: 20, wave: 0, slain: 0, level: 0, run: 1,
-  fallen: [], towers: [], mons: [], men: [], arrows: [], shells: [], stuck: [], hbars: [], phase: 'play',
+  fallen: [], towers: [], mons: [], men: [], arrows: [], shells: [], stuck: [], spellBolts: [], retinue: null, hbars: [], phase: 'play',
 };
 
 // Ground clearance, surface picking and bounded local route search.
@@ -4387,13 +4420,14 @@ function groundFloor(B, x, z, rad) {
   if (B.waterSurfaceAt(x, z, rad) >= Math.max(B.heightAt(x, z), gate ?? -Infinity) - .02) return NaN;
   return Math.max(dryGroundSurface(B, x, z), gate ?? -Infinity);
 }
-function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad)) {
+function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad), heights = null) {
   if (!Number.isFinite(ay)) return false;
   const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(d / .23));
   let last = ay;
   for (let i = 1; i <= n; i++) {
     const t = i / n, y = groundFloor(B, ax + dx * t, az + dz * t, rad);
     if (!Number.isFinite(y) || Math.abs(y - last) > .24 + d / n * .4) return false;
+    if (heights) heights.push(y); // Optional height profile for replaying this checked segment.
     last = y;
   }
   return true;
@@ -4407,14 +4441,14 @@ function planGroundPath(B, from, x, z) {
   if (groundLineClear(B, from.x, from.z, x, z, from.rad, from.y)) return [goal];
   return searchGroundPath(B, from, x, z, [goal], 0);
 }
-function searchGroundPath(B, from, x, z, goals, radius) {
+function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780) {
   const reach2 = (radius + 1.5) ** 2;
   const dx = (x - from.x) / NAV_CELL, dz = (z - from.z) / NAV_CELL, extra = 8;
   const xmin = Math.floor(Math.min(0, dx)) - extra, xmax = Math.ceil(Math.max(0, dx)) + extra;
   const zmin = Math.floor(Math.min(0, dz)) - extra, zmax = Math.ceil(Math.max(0, dz)) + extra;
   const root = { x: from.x, z: from.z, y: from.y, ix: 0, iz: 0, g: 0, f: Math.hypot(dx, dz) };
   const open = [root], nodes = new Map([[0, root]]);
-  for (let iter = 0; open.length && iter < 780; iter++) {
+  for (let iter = 0; open.length && iter < maxNodes; iter++) {
     let first = 0;
     for (let i = 1; i < open.length; i++) if (open[i].f < open[first].f) first = i;
     const p = open[first]; swapRemove(open, first); p.closed = true;
@@ -4590,7 +4624,7 @@ function findTarget(x, z, range, air, ground, minRange = 0) {
 }
 
 function aimPoint(m, dt, out) {
-  if (m.fly) { out.x = m.x + m.vx * dt; out.y = m.y; out.z = m.z + m.vz * dt; return out; }
+  if (m.fly || m.pursuit) { out.x = m.x + m.vx * dt; out.y = m.fly ? m.y : m.y + m.hitH; out.z = m.z + m.vz * dt; return out; }
   const R = m.route || G.B, adv = m.blocked ? 0 : m.spdNow * dt, s2 = Math.min(R.L - .1, m.s + adv);
   pathAt(R, s2, out); out.x += -out.tz * m.lat; out.z += out.tx * m.lat; out.y += m.hitH; return out;
 }
@@ -4686,12 +4720,37 @@ class Tower {
 }
 
 // Common arrow, shell, and area-hit simulation.
-function shootArrow(x, y, z, m, dmg, tower) {
+// The legacy arrow is a lit fire arrow. A shooter may instead supply a shared ammo
+// definition; snapshot it at release so a buff ending mid-flight cannot change the shot.
+const DEFAULT_ARROW = {flame:true, light:22, emberRate:26};
+function shootArrow(x, y, z, m, dmg, tower, ammo=DEFAULT_ARROW) {
   const dist = Math.hypot(m.x - x, m.z - z), T = clamp(dist / 14, .22, .62), q = aimPoint(m, T, _ap2);
-  G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, x, y, z, dx: 0, dy: 0, dz: 1, arc: .25 + dist * .07, alive: true, lI: 22, lCol: 0xff9040, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0 });
+  G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, ammo, x, y, z, dx: 0, dy: 0, dz: 1, arc: .25 + dist * .07, alive: true, lI: ammo.light, lCol: 0xff9040, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0 });
 }
 function arrowMatrix(x, y, z, dx, dy, dz) { _tq.setFromUnitVectors(_tz, _tv.set(dx, dy, dz).normalize()); return _tm.compose(_tv.set(x, y, z), _tq, _ts.set(1, 1, 1)); }
+// Homing single-target spell; no collision sweep, retarget, AoE, tower credit or light slot.
+function shootSpiritBolt(x,y,z,target,damage,speed) {
+  G.spellBolts.push({x,y,z,target,damage,speed});
+}
+function updateSpiritBolts(dt) {
+  const bolts=G.spellBolts;
+  for(let i=bolts.length-1;i>=0;i--){
+    const b=bolts[i],m=b.target;
+    if(m.dead || m.hp<=0 || m.dying){swapRemove(bolts,i); continue;}
+    const dx=m.x-b.x,dy=m.y+m.hitH-b.y,dz=m.z-b.z,dist=Math.hypot(dx,dy,dz),step=b.speed*dt;
+    const k=dist ? Math.min(1,step/dist) : 1;
+    b.x+=dx*k; b.y+=dy*k; b.z+=dz*k;
+    if(inView(b.x,b.y,b.z,2)){
+      const trail=Math.min(.72,dist)/(dist || 1);
+      FX.segs.push(b.x,b.y,b.z,.085,b.x-dx*trail,b.y-dy*trail,b.z-dz*trail,0,.35,1.9,1.25,.85);
+      FX.add.push(b.x,b.y,b.z,.32,.32,0,0,1.2,3.4,2.15,1,0,0,0,0);
+      FX.add.push(b.x,b.y,b.z,.78,.78,0,0,.28,.95,.75,.38,2,0,0,0);
+    }
+    if(k===1){swapRemove(bolts,i); fxTimed(2,b.x,b.y,b.z,.8,.8,.4,1.8,1.2,.8,.14); hitMonster(m,b.damage,'magic',0,0,null);}
+  }
+}
 function updateProjectiles(dt) {
+  if(G.spellBolts.length) updateSpiritBolts(dt);
   const A = G.arrows, B = G.B;
   for (let i = A.length - 1; i >= 0; i--) {
     const a = A[i]; a.t += dt; const u = Math.min(1, a.t / a.T), m = a.m;
@@ -4701,21 +4760,23 @@ function updateProjectiles(dt) {
     const dx = a.x - px, dy = a.y - py, dz = a.z - pz, l = Math.hypot(dx, dy, dz) || 1; a.dx = dx / l; a.dy = dy / l; a.dz = dz / l;
     a.lx = a.x; a.ly = a.y; a.lz = a.z;
     if (inView(a.x, a.y, a.z, 5.0)) {
-      KIT.arrow.put(arrowMatrix(a.x, a.y, a.z, a.dx, a.dy, a.dz), 0, null);
-      const hx = a.x + a.dx * .25, hy = a.y + a.dy * .25, hz = a.z + a.dz * .25;
-      FX.segs.push(hx, hy, hz, .055, hx - a.dx * .95, hy - a.dy * .95, hz - a.dz * .95, .0, 2.6, 1.05, .25, .85);
-      FX.add.push(hx, hy, hz, .3, .3, 0, 0, 3.6, 1.9, .5, 1, 0, 0, 0, 0); FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 1, .45, .12, .22, 2, 0, 0, 0);
-      a.ember += dt * 26; while (a.ember > 1) { a.ember -= 1; fxPart(hx, hy, hz, rr(-.4, .4), rr(-.1, .6), rr(-.4, .4), rr(.25, .6), .05, 2.6, 1.1, .2, { drag: 1.5, rise: .6 }); }
+      (a.ammo.flame ? KIT.arrow : KIT.fieldArrow).put(arrowMatrix(a.x, a.y, a.z, a.dx, a.dy, a.dz), 0, null);
+      if (a.ammo.flame) {
+        const hx = a.x + a.dx * .25, hy = a.y + a.dy * .25, hz = a.z + a.dz * .25;
+        FX.segs.push(hx, hy, hz, .055, hx - a.dx * .95, hy - a.dy * .95, hz - a.dz * .95, .0, 2.6, 1.05, .25, .85);
+        FX.add.push(hx, hy, hz, .3, .3, 0, 0, 3.6, 1.9, .5, 1, 0, 0, 0, 0); FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 1, .45, .12, .22, 2, 0, 0, 0);
+        a.ember += dt * a.ammo.emberRate; while (a.ember > 1) { a.ember -= 1; fxPart(hx, hy, hz, rr(-.4, .4), rr(-.1, .6), rr(-.4, .4), rr(.25, .6), .05, 2.6, 1.1, .2, { drag: 1.5, rise: .6 }); }
+      }
     }
     if (u >= 1) {
       a.alive = false; swapRemove(A, i);
       if (m && !m.dead && m.hp > 0 && dist2(a.tx, a.tz, m.x, m.z) < 1.0) {
-        fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, .4, { size: .055, grav: 6 }); fxTimed(2, a.x, a.y, a.z, .9, .9, 1.6, .8, .25, .8, .12);
+        if (a.ammo.flame) { fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, .4, { size: .055, grav: 6 }); fxTimed(2, a.x, a.y, a.z, .9, .9, 1.6, .8, .25, .8, .12); }
         sfx('arrowHit', a.x, a.z, .55, rnd()); hitMonster(m, a.dmg, 'arrow', a.dx, a.dz, a.tower);
       } else if (!m || !m.fly) {
         const gy = B.heightAt(a.x, a.z);
-        G.stuck.push({ x: a.x, y: gy + .12, z: a.z, dx: a.dx, dy: Math.min(-.5, a.dy), dz: a.dz, life: 3.2 });
-        fxSparks(a.x, gy + .1, a.z, 3, 2, 3, 1.5, .4, { size: .05 });
+        G.stuck.push({ x: a.x, y: gy + .12, z: a.z, dx: a.dx, dy: Math.min(-.5, a.dy), dz: a.dz, flame:a.ammo.flame, life: 3.2 });
+        if (a.ammo.flame) fxSparks(a.x, gy + .1, a.z, 3, 2, 3, 1.5, .4, { size: .05 });
       }
     }
   }
@@ -4723,8 +4784,8 @@ function updateProjectiles(dt) {
   for (let i = St.length - 1; i >= 0; i--) {
     const s = St[i]; s.life -= dt; if (s.life <= 0) { swapRemove(St, i); continue; }
     if (!inView(s.x, s.y, s.z, 4.0)) continue;
-    KIT.arrow.put(arrowMatrix(s.x, s.y - Math.max(0, .5 - s.life) * .5, s.z, s.dx, s.dy, s.dz), 0, null);
-    if (s.life > 1.4) { FX.add.push(s.x - s.dx * .25, s.y - s.dy * .25 + .04, s.z - s.dz * .25, .2, .2, 0, 0, 3, 1.4, .3, Math.min(1, (s.life - 1.4)), 0, 0, 0, 0); if (rnd() < dt * 5) fxPart(s.x, s.y + .1, s.z, rr(-.1, .1), rr(.4, .9), rr(-.1, .1), .6, .045, 2.4, 1, .2, { drag: .5, wob: 1 }); }
+    (s.flame ? KIT.arrow : KIT.fieldArrow).put(arrowMatrix(s.x, s.y - Math.max(0, .5 - s.life) * .5, s.z, s.dx, s.dy, s.dz), 0, null);
+    if (s.flame && s.life > 1.4) { FX.add.push(s.x - s.dx * .25, s.y - s.dy * .25 + .04, s.z - s.dz * .25, .2, .2, 0, 0, 3, 1.4, .3, Math.min(1, (s.life - 1.4)), 0, 0, 0, 0); if (rnd() < dt * 5) fxPart(s.x, s.y + .1, s.z, rr(-.1, .1), rr(.4, .9), rr(-.1, .1), .6, .045, 2.4, 1, .2, { drag: .5, wob: 1 }); }
   }
   const Sh = G.shells;
   for (let i = Sh.length - 1; i >= 0; i--) {
@@ -4904,7 +4965,14 @@ function strike(a, b, dmg, byMan) {
   }
 }
 function drawFootman(f, showHbar) {
-  f.def.model(f);
+  const head = f.def.model(f);
+  if (f.isSummon && head) {
+    const eye=f.def.eyePos;
+    if(eye) for(let side=-1;side<=1;side+=2){
+      _tv.set(side*eye[0],eye[1],eye[2]).applyMatrix4(head);
+      FX.add.push(_tv.x,_tv.y,_tv.z,.115,.115,0,0,.65,3.1,1.9,1,0,0,0,0);
+    }
+  }
   if (f.torch && f.flame) { const p = RIGOUT.torch; f.flame.x = p.x; f.flame.y = p.y; f.flame.z = p.z; f.lx = p.x; f.ly = p.y + .2; f.lz = p.z; }
   if (showHbar && f.hp < f.maxHp) pushHbar(f.x, f.y + 1.55 * f.scale, f.z, sat(f.hp / f.maxHp), false, true, null);
 }
@@ -5160,7 +5228,7 @@ function winStageForTest() {
 function _clearBattleEntities() {
   for (const m of G.mons) if (!m.dead) removeMonster(m);
   for (const f of G.men) if (!f.dead) { f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
-  G.hero = null; G.gateSupport = null; UI.heroSelected = null;
+  G.hero = null; G.gateSupport = null; G.retinue = null; G.spellBolts.length = 0; UI.heroSelected = null;
   G.fallen.length = 0; G.mons.length = 0; G.men.length = 0; G.arrows.length = 0; G.shells.length = 0; G.stuck.length = 0;
   for (const t of G.towers) {
     t.em.alive = false; LT.emitters[t.idx] = null; removeFlame(t.flame); removeFlame(t.flame2); t.flame = t.flame2 = null; t.archers.length = 0; t.alive = false; t.state = 'gone';
@@ -5225,7 +5293,7 @@ function beginBattle(first) {
       spawnMonster(ty, { route: rIdx, s: cv.s + 2.2 + Math.floor(i / nR) * 1.25 / countMul, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
     }
   }
-  G.hero = spawnStageHero(B); UI.heroSelected = null;
+  G.hero = spawnStageHero(B); UI.heroSelected = G.hero;
   resetGateSupport(stageBattle()?.gateSupport);
   G.phase = 'play'; G.phaseT = 0;
   DIRECTOR.emit('onStart', first);
@@ -5324,6 +5392,7 @@ function drawFallenAllies(dt) {
 function killFootman(f, dx, dz, source) {
   f.dead = true; f.alive = false; f.gone = true; if (f.flame) { fxEmbers(f.flame.x, f.flame.y, f.flame.z, 6, .1); removeFlame(f.flame); f.flame = null; }
   if (f.target && !f.target.dead) { if (f.tower) f.target.men = Math.max(0, f.target.men - 1); if (f.target.foe === f) f.target.foe = null; }
+  if (f.isSummon && f.squad.members[f.slot] === f) { f.squad.members[f.slot] = null; f.squad.count--; }
   if (f.isHero) f.target = f.order = null;
   const clips=f.def.motion?.deaths;
   if(clips && !source?.def?.boss){
@@ -5334,10 +5403,15 @@ function killFootman(f, dx, dz, source) {
     }
   } else shatter(f.def.model, f, [(dx || 0) * 1.6, .8, (dz || 0) * 1.6], { spread: .9, life: .8 });
   fxDust(f.x, f.y + .1, f.z, 3, .5, { a: .35 }); sfx('footmanDie', f.x, f.z, .8);
-  if (f.isHero) respawnStageHero(f);
+  if (f.isHero) {
+    f.def.passive?.onOwnerDeath?.(f);
+    collapseRetinue(f);
+    respawnStageHero(f);
+  }
 }
 function hitAlly(f, dmg, dx, dz, source=null) {
-  if (f.dead || (f.isHero && f.respawnUntil > G.t)) return;
+  if (f.dead || f.riseLeft>0 || (f.isHero && f.respawnUntil > G.t)) return;
+  if (G.retinue && source && (f.isHero || f.isSummon)) signalRetinue(G.retinue,source,f);
   f.hp -= dmg; f.flash = f.flinch = 1; f.combatAt = G.t;
   if (f.hp <= 0) killFootman(f, dx, dz, source);
 }
@@ -5348,6 +5422,37 @@ function updateAllyRegen(f, dt) {
   if (f.foes > 0 || f.atk >= 0 || (target && !target.dead && target.hp > 0)) { f.combatAt = G.t; return; }
   const elapsed = G.t - f.combatAt - ALLY_REGEN_DELAY;
   if (elapsed > 0) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * (f.isHero ? HERO_REGEN_RATE : GUARD_REGEN_RATE) * Math.min(dt, elapsed));
+}
+
+﻿// One deployed hero. Re-evaluate friendly membership four times per simulation second;
+// never scan the monster grid, change shared definitions, or allocate a status per tick.
+function setAllyBaseStats(f, hp, dmg, fraction) {
+  f.baseAllyHp = hp; f.baseAllyDmg = dmg;
+  f.maxHp = hp * (f.aura?.health ?? 1);
+  f.hp = f.maxHp * fraction;
+  f.dmg = dmg * (f.aura?.damage ?? 1);
+}
+function pulseAllyAura(owner, cfg, clear=false) {
+  if (!clear && owner.auraNext > G.t) return;
+  owner.auraNext = G.t + .25;
+  const r2 = cfg.radius * cfg.radius;
+  for (const f of G.men) {
+    if (f.dead || f.gone || f === owner) continue;
+    const next = !clear && !f.leave && !(f.riseLeft > 0) && dist2(owner.x,owner.z,f.x,f.z) <= r2 ? cfg : null;
+    if ((f.aura ?? null) === next) continue;
+    const hp = f.aura ? f.baseAllyHp : f.maxHp, dmg = f.aura ? f.baseAllyDmg : f.dmg;
+    const fraction = f.hp / f.maxHp;
+    f.aura = next;
+    setAllyBaseStats(f,hp,dmg,fraction);
+  }
+  // Tower crew do not own HP or locomotion; only the archer's shot and draw speed change.
+  for (const t of G.towers) if (t.alive && t.archers?.length) for (const {e} of t.archers)
+    e.aura = !clear && dist2(owner.x,owner.z,e.x,e.z) <= r2 ? cfg : null;
+}
+function drawAllyAura(f) {
+  // Called only after the normal visibility test. One soft additive sprite, no light or emitter.
+  const k = f.scale ?? 1;
+  FX.add.push(f.x,f.y+.65*k,f.z,1.7*k,2.05*k,0,0,1.5,.08,.055,.26,2,0,0,0);
 }
 
 // Barracks own the rally point, unit level, and replacements.
@@ -5370,7 +5475,7 @@ function slotPos(f, out) {
 const _fp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 function footmanThink(f, dt) {
   const B = G.B, tw = f.tower, pad = tw.pad; f.age += dt;
-  if (f.lvlUp) { f.lvlUp = false; const d = tw.def, r = f.hp / f.maxHp; f.maxHp = d.hp[tw.lvl]; f.hp = f.maxHp * Math.max(r, .6); f.dmg = d.dmg[tw.lvl]; f.scale = f.def.scaleAtLevel(tw.lvl); }
+  if (f.lvlUp) { f.lvlUp = false; const d = tw.def, r = f.hp / f.maxHp; setAllyBaseStats(f, d.hp[tw.lvl], d.dmg[tw.lvl], Math.max(r, .6)); f.scale = f.def.scaleAtLevel(tw.lvl); }
   if (!tw.alive) f.leave = true;
   let gx, gz, face = null, speed = 2.1, fighting = false;
   const rally = slotPos(f, _fp), rx = pad.rx !== undefined ? pad.rx : rally.x, rz = pad.rz !== undefined ? pad.rz : rally.z;
@@ -5395,12 +5500,13 @@ function footmanThink(f, dt) {
     if (d < reach + .3) { fighting = true; if (!m.foe && !m.def.slip) m.foe = f; if (d < reach + .12) { gx = f.x; gz = f.z; } }
   } else { gx = rally.x; gz = rally.z; if (f.state === 'march' && Math.hypot(gx - f.x, gz - f.z) < .2) f.state = 'ready'; }
   const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
-  if (dl > .06) { const st = Math.min(dl, speed * dt); f.x += dx / dl * st; f.z += dz / dl * st; f.ph += st * 6.2; f.mv = damp(f.mv, 1, 12, dt); if (!fighting) face = Math.atan2(dx, dz); }
+  if (dl > .06) { const st = Math.min(dl, speed * (f.aura?.move ?? 1) * dt); f.x += dx / dl * st; f.z += dz / dl * st; f.ph += st * 6.2; f.mv = damp(f.mv, 1, 12, dt); if (!fighting) face = Math.atan2(dx, dz); }
   else { f.mv = damp(f.mv, 0, 10, dt); if (!m) face = Math.atan2(-(pad.rtx || rally.tx || 0), -(pad.rtz || rally.tz || 1)); }
   if (face !== null) f.yaw = angDamp(f.yaw, face, 12, dt);
-  f.cd -= dt;
+  const attackDt = dt * (f.aura?.attackRate ?? 1);
+  f.cd -= attackDt;
   if (f.atk >= 0) {
-    f.atk += dt / .58;
+    f.atk += attackDt / .58;
     if (f.atk >= .5 && !f.struck) { f.struck = true; if (m && !m.dead && Math.hypot(m.x - f.x, m.z - f.z) < m.rad + f.rad + .75) strike(f, m, f.dmg, true); }
     if (f.atk >= 1) { f.atk = -1; f.cd = rr(.3, .5); }
   } else if (fighting && f.cd <= 0) { f.atk = 0; f.struck = false; }
@@ -5412,11 +5518,167 @@ function footmanThink(f, dt) {
   }
 }
 
+﻿// Roads own march progress; a short sortie owns world coordinates until its return.
+// Only nearby allies offer targets, using the existing monster grid (no monster × ally scan).
+const PURSUIT_NOTICE = 6, PURSUIT_LEASH = 8.5, PURSUIT_TIMEOUT = 8;
+const PURSUIT_BURST = 2, PURSUIT_PROBES_PER_SECOND = 12, PURSUIT_MAX_LEGS = 16;
+let pursuitBudget = PURSUIT_BURST; // Shared path probes; time-based at all simulation speeds.
+
+function chaseAllyLive(f) {
+  return f && !f.dead && !f.gone && !f.leave && !f.rejoining && !(f.riseLeft > 0);
+}
+function canLeaveRoad(m, f) {
+  return m && m.vis && !m.dead && m.hp > 0 && !m.fly && !m.eth && !m.dying && !m.def.slip && !m.def.boss &&
+    m.spdMul>0 && !m.pursuit && (!m.foe || m.foe === f) && !(m.roadUntil > G.t);
+}
+// First try the direct approach. Two short doglegs handle isolated props; a wall or
+// river is not a reason to launch a general path search for every monster in the wave.
+function pursuitLeg(B,x,z,y,gx,gz,rad) {
+  const heights=[y];
+  if (!groundLineClear(B,x,z,gx,gz,rad,y,heights)) return null;
+  const dx=gx-x, dz=gz-z, len=Math.hypot(dx,dz);
+  return {x,z,ux:len?dx/len:0,uz:len?dz/len:0,len,end:len,heights};
+}
+function pursuitPath(m, f, side) {
+  const B = G.B, dx = f.x-m.x, dz = f.z-m.z, d = Math.hypot(dx,dz), stop = m.rad+f.rad+.16;
+  // Offset the two approach points so a pair does not occupy one melee slot.
+  const skew=d>stop ? side*.42*stop/d : 0, k=d>stop ? 1-.908*stop/d : 0;
+  const goal = {x:m.x+dx*k-dz*skew, z:m.z+dz*k+dx*skew};
+  const y = groundFloor(B,goal.x,goal.z,m.rad);
+  if (!Number.isFinite(y) || Math.abs(y-f.y)>.72 || !groundLineClear(B,goal.x,goal.z,f.x,f.z,0,y)) return null;
+  const direct=pursuitLeg(B,m.x,m.z,m.y,goal.x,goal.z,m.rad);
+  if (direct) return [direct];
+  if (d<1) return null;
+  for (const sign of [side,-side]) {
+    const offset = sign*Math.min(2.4,d*.55)/d;
+    const x = (m.x+goal.x)*.5-dz*offset, z = (m.z+goal.z)*.5+dx*offset;
+    const a=pursuitLeg(B,m.x,m.z,m.y,x,z,m.rad);
+    if (!a) continue;
+    const b=pursuitLeg(B,x,z,a.heights[a.heights.length-1],goal.x,goal.z,m.rad);
+    if (b) return [a,b];
+  }
+  return null;
+}
+function pursuitSlotAvailable(m, target) { return !m || m.dead || m.pursuit?.target !== target; }
+
+function offerRoadPursuit(f) {
+  if (!chaseAllyLive(f) || (f.state==='march' && !f.target) || (f.onRoad && !f.target) || f.noticeAt>G.t) return;
+  f.noticeAt=G.t+.32+(.04*(f.slot || 0))% .18;
+  // Keep most of the wave marching. Stale slots are reclaimable even on death/respawn.
+  const slots=f.pursuers;
+  const slot = pursuitSlotAvailable(slots?.[0], f) ? 0 : pursuitSlotAvailable(slots?.[1], f) ? 1 : -1;
+  if (slot<0 || pursuitBudget<1) return;
+  let m=f.target;
+  if (!canLeaveRoad(m,f) || dist2(f.x,f.z,m.x,m.z)>PURSUIT_LEASH**2) m=null;
+  if (f.onRoad) {
+    // A fighter on the shoulder may still count as onRoad. Leave the ordinary
+    // frontal interception alone unless the attacker is outside its lateral reach.
+    if (!m || m._tx===undefined || Math.abs(-(f.x-m.x)*m._tz+(f.z-m.z)*m._tx) <= m.rad+f.rad+.35) return;
+  } else if (!m) {
+    let best=PURSUIT_NOTICE**2;
+    forNearMons(f.x,f.z,PURSUIT_NOTICE,q=>{
+      if (!canLeaveRoad(q,f)) return;
+      const d=dist2(f.x,f.z,q.x,q.z); if(d<best){best=d;m=q;}
+    });
+  }
+  if (!m) return;
+  pursuitBudget--;
+  const side=slot ? -1 : 1, path=pursuitPath(m,f,side);
+  if (!path) {m.roadUntil=G.t+.9;return;}
+  const travelTime = Math.hypot(f.x - m.x, f.z - m.z) / (m.def.spd * m.spdMul);
+  m.pursuit = {target: f, path, at: 0, pos: 0, side, fx: f.x, fz: f.z,
+    review: G.t + .35, until: G.t + Math.max(PURSUIT_TIMEOUT, 3 + travelTime)};
+  (f.pursuers || (f.pursuers=[]))[slot]=m;
+  if (m._tx===undefined) {const p=pathAt(m.route || G.B,m.s,_ap);m._tx=p.tx;m._tz=p.tz;}
+  m.foe=null; m.atk=-1; m.ks=m.kl=0;
+}
+function pursuitContact(m,c) {
+  const f=c.target;
+  if (!chaseAllyLive(f) || m.eth || G.phase!=='play' || dist2(f.x,f.z,c.path[0].x,c.path[0].z)>PURSUIT_LEASH**2) return false;
+  const reach=m.rad+f.rad+.38;
+  if (!supportContact(f,m,reach)) return false;
+  // Stationary combat should not resample terrain every simulation step.
+  if (m.x!==c.cx || m.z!==c.cz || m.y!==c.cy || f.x!==c.tx || f.z!==c.tz || f.y!==c.ty) {
+    c.cx=m.x;c.cz=m.z;c.cy=m.y;c.tx=f.x;c.tz=f.z;c.ty=f.y;
+    c.clear=heroContact(f,m,reach);
+  }
+  return c.clear;
+}
+function updateRoadPursuit(m,c,want,dt) {
+  const f=c.target, home=c.path[0];
+  if (m.eth) m.foe=null;
+  if (f && !m.foe) {
+    let back = !chaseAllyLive(f) || m.eth || G.phase!=='play' || G.t>c.until ||
+      dist2(home.x,home.z,f.x,f.z)>PURSUIT_LEASH**2;
+    const arrived = c.at === c.path.length - 1 && c.pos === c.path[c.at].end;
+    const movedTarget = dist2(c.fx, c.fz, f.x, f.z) > .35 ** 2;
+    if (!back && G.t >= c.review && (movedTarget || arrived) && pursuitBudget >= 1) {
+      pursuitBudget--;
+      c.review = G.t + .4;
+      const path = c.at < PURSUIT_MAX_LEGS - 1 && pursuitPath(m, f, c.side);
+      if (path) {
+        // Seal only the part actually walked. Return uses these very same legs and
+        // height samples, including any bend or partial leg from a moving target.
+        c.path[c.at].end = c.pos;
+        c.path.length = c.at + (c.pos > 0 ? 1 : 0);
+        c.at = c.path.length;
+        c.pos = 0;
+        c.path.push(...path);
+        c.fx = f.x;
+        c.fz = f.z;
+      } else back=true;
+    }
+    if (back) {c.target=null; m.atk=-1;}
+  } else if (m.foe) c.until=G.t+PURSUIT_TIMEOUT; // Ongoing melee is not a failed chase.
+  const leg=c.path[c.at], oldPos=c.pos;
+  // Project hit impulses onto the checked corridor, never onto frozen road progress.
+  let push=0;
+  if (m.ks || m.kl) {
+    push=((m.ks*m._tx-m.kl*m._tz)*leg.ux+(m.ks*m._tz+m.kl*m._tx)*leg.uz);
+    const decay=Math.exp(-7*dt);m.ks*=decay;m.kl*=decay;
+  }
+  const speed=want*m.hopMul*(c.target ? (m.foe?0:1) : -1);
+  c.pos=clamp(oldPos+(speed+push)*dt,0,leg.end);
+  const ds=c.pos-oldPos, v=dt>0?ds/dt:0;
+  m.vx=v*leg.ux;m.vz=v*leg.uz;
+  if (ds) {
+    m.x=leg.x+leg.ux*c.pos;m.z=leg.z+leg.uz*c.pos;
+    const ys=leg.heights, t=c.pos/leg.len*(ys.length-1), i=Math.min(ys.length-2,Math.floor(t));
+    m.y=lerp(ys[i],ys[i+1],t-i);
+  }
+  if (m.foe) m.yaw=angDamp(m.yaw,Math.atan2(f.x-m.x,f.z-m.z),9,dt);
+  else if (v) m.yaw=angDamp(m.yaw,Math.atan2(m.vx,m.vz),9,dt);
+  if (!c.target && c.pos===0) {
+    if (c.at>0) c.pos=c.path[--c.at].end;
+    else {m.pursuit=null;m.ks=m.kl=0;m.roadUntil=G.t+2;}
+  } else if (c.target && c.pos===leg.end && c.at+1<c.path.length) {c.at++;c.pos=0;}
+  m.ph+=Math.abs(ds)*(m.def.death==='bug'?9:m.def.death==='fur'?7.5:5.6)/m.scale;
+  m.vf=m.spdNow=Math.abs(v);m.mv=damp(m.mv,sat(m.vf/(want*.5+.01)),10,dt);
+  m.pop=Math.max(0,m.pop-dt*3);
+}
+
+// Shared wind-up and impact. Pursuit targets become foes only in real melee contact.
+function updateMonsterAttack(m,dt) {
+  const def=m.def;
+  m.cd -= dt;
+  if (m.atk >= 0) {
+    m.atk += dt / def.atkT * 1.7;
+    if (m.atk >= .5 && !m.struck) { m.struck = true; const f = m.foe; if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8)) strike(m, f, def.dmg * G.dmgMul, false); }
+    if (m.atk >= 1) { m.atk = -1; m.cd = def.atkT * rr(.35, .5); }
+  } else if (m.foe && m.cd <= 0) { m.atk = 0; m.struck = false; if (def.boss) sfx('roar', m.x, m.z, .5, .7); }
+}
+
 // Simulation order for road march, interception, hero and support contacts.
 function updateUnits(dt) {
   R.stepDt = dt;
   const B = G.B, mons = G.mons, men = G.men, maxLatBase = ROAD_HALF + .04;
-  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
+  if (G.retinue && G.phase==='play') updateRetinueAnchor(G.retinue,dt);
+  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } if (f.isSummon) summonThink(f, dt); else if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
+  if (G.phase==='play' && mons.length) {
+    pursuitBudget = Math.min(PURSUIT_BURST, pursuitBudget + PURSUIT_PROBES_PER_SECOND * dt);
+    if (G.hero) offerRoadPursuit(G.hero);
+    for (const f of men) offerRoadPursuit(f);
+  }
   _units.length = 0;
   _sTick = (_sTick + 1) | 0; if (_sTick <= 0) { _sStamp.fill(0); _sTick = 1; }
   const U = _units;
@@ -5427,8 +5689,8 @@ function updateUnits(dt) {
     u._sNext = _sStamp[sb] === _sTick ? _sHead[sb] : -1;
     _sHead[sb] = idx; _sStamp[sb] = _sTick;
   };
-  for (const m of mons) { m.haste = 0; m.spdK = 1; m.hopMul = 1; if (!m.dead && !m.fly && !m.eth) addS(m); }
-  for (const f of men) if (!f.dead && f.onRoad) addS(f);
+  for (const m of mons) { m.haste = 0; m.spdK = 1; m.hopMul = 1; if (!m.dead && !m.fly && !m.eth && !m.pursuit) addS(m); }
+  for (const f of men) if (!f.dead && f.onRoad && !f.isSummon) addS(f); // Free-ground followers must not be pushed off a validated path.
   const nu = U.length;
   const useGuardIndex = men.length >= 16 && mons.length >= 16;
   let maxGuardRadius = null; // Build lazily, after guards move and only if a monster needs it.
@@ -5445,13 +5707,20 @@ function updateUnits(dt) {
       if (m.dying <= 0) finishBoss(m); continue;
     }
     const foe = m.foe;
-    if (foe && (foe.dead || foe.gone ||
+    if (m.pursuit) m.foe=pursuitContact(m,m.pursuit) ? m.pursuit.target : null;
+    else if (foe && (foe.dead || foe.gone ||
       (foe.isHero && !monsterCanEngageHero(m, foe, m.rad + foe.rad + (def.boss ? 1.07 : .52))) ||
-      (foe.isSupport && (m.eth || !supportContact(foe, m, m.rad + foe.rad + (def.boss ? 1.4 : .8)))))) m.foe = null;
+      (foe.isSummon && foe.rejoining) ||
+      ((foe.isSupport || foe.isSummon) && (m.eth || !supportContact(foe, m, m.rad + foe.rad + (def.boss ? 1.4 : .8)))))) m.foe = null;
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1);
     for (const fn of def._hooks.onTick) { fn(m, dt, CTX); if (m.dead) break; }
     if (m.dead) continue;
     const want = def.spd * m.spdMul * (1 - m.slowF) * (1 + m.haste) * m.spdK;
+    if (m.pursuit) {
+      updateRoadPursuit(m,m.pursuit,want,dt);
+      updateMonsterAttack(m,dt);
+      continue;
+    }
     let v = want * m.hopMul, obstacle = null, og = 9;
     const sb0 = Math.max(0, Math.floor(m.s / S_CELL));
     const pCur = pathAt(rt, m.s, _ap), h = G.hero;
@@ -5466,6 +5735,7 @@ function updateUnits(dt) {
         if (f.dead || !f.onRoad || (!def.boss && f.foes >= 2)) continue;
         const dx = f.x - m.x, dz = f.z - m.z, along = dx * pCur.tx + dz * pCur.tz, side = Math.abs(-dx * pCur.tz + dz * pCur.tx);
         if (along > -.25 && along < 1.85 + m.rad && side < m.rad + f.rad + (def.boss ? .95 : .35)) {
+          if (f.isSummon && (Math.abs(m.y-f.y)>.9 || !groundLineClear(B,m.x,m.z,f.x,f.z,0,m.y))) continue;
           if (def.boss) { m.foe = f; break; }
           const gap = along - (m.rad + f.rad), lim = Math.max(0, gap * 2.6);
           if (lim < v) { v = lim; obstacle = f; og = gap; }
@@ -5510,12 +5780,7 @@ function updateUnits(dt) {
     const moved = v * dt;
     if (def.death === 'fur' || def.death === 'bug') m.ph += moved * (def.boss ? 2.4 : def.death === 'bug' ? 9 / Math.sqrt(m.scale) : 7.5 / m.scale); else if (def.boss) m.ph += moved * 6.0 / m.scale * 1.15; else m.ph += moved * 5.6 / (m.scale || 1);
     m.mv = damp(m.mv, sat(v / (want * .5 + .01)), 10, dt);
-    m.cd -= dt;
-    if (m.atk >= 0) {
-      m.atk += dt / def.atkT * 1.7;
-      if (m.atk >= .5 && !m.struck) { m.struck = true; const f = m.foe; if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8)) strike(m, f, def.dmg * G.dmgMul, false); }
-      if (m.atk >= 1) { m.atk = -1; m.cd = def.atkT * rr(.35, .5); }
-    } else if (m.foe && m.cd <= 0) { m.atk = 0; m.struck = false; if (def.boss) sfx('roar', m.x, m.z, .5, .7); }
+    updateMonsterAttack(m,dt);
     if (def.boss && v > .05) { const st = Math.floor(m.ph / PI); if (st !== m.step) { m.step = st; const p = pathAt(rt, m.s, _ap), sd = (st & 1) ? 1 : -1; const fxp = m.x - p.tz * sd * .5, fzp = m.z + p.tx * sd * .5; fxDust(fxp, m.y + .05, fzp, 7, 1.0, { speed: 2.2 }); FX.shake = Math.min(1.1, FX.shake + .4); sfx('bossStep', m.x, m.z, 1, .6); FX.decals.add(B.heightAt, fxp, fzp, .55, .02, .017, .015, .5, 9); } }
     if (m.s >= rL - .35) { leak(m); continue; }
   }
@@ -5524,8 +5789,11 @@ function updateUnits(dt) {
   usedGuardBuckets.length = 0;
   for (const f of men) f.foes = 0;
   if (G.hero) G.hero.foes = 0;
-  for (const m of mons) if (!m.dead && m.foe) m.foe.foes++;
-  for (const m of mons) { if (m.dead || m.fly) continue; const rt = m.route || B, p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
+  for (const m of mons) if (!m.dead && m.foe) {
+    if(G.retinue && (m.foe.isHero || m.foe.isSummon) && !m.foe.foes) signalRetinue(G.retinue,m,m.foe);
+    m.foe.foes++;
+  }
+  for (const m of mons) { if (m.dead || m.fly || m.pursuit) continue; const rt = m.route || B, p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
   _uTick = (_uTick + 1) | 0; if (_uTick <= 0) { _uStamp.fill(0); _uTick = 1; }
   for (let i = 0; i < nu; i++) {
     const u = U[i]; if (u.dead) continue;
@@ -5554,7 +5822,7 @@ function updateUnits(dt) {
     }
   }
   for (const m of mons) {
-    if (m.dead || m.fly) continue;
+    if (m.dead || m.fly || m.pursuit) continue;
     const rt = m.route || B, cv = rt.cave || B.cave;
     const dx = m.x - m._x0, dz = m.z - m._z0, maxLat = Math.max(0, maxLatBase - m.rad * .7);
     if (dx || dz) { m.s = Math.max(.3, m.s + clamp(dx * m._tx + dz * m._tz, -.12, .12)); m.lat = clamp(m.lat + (-dx * m._tz + dz * m._tx), -maxLat, maxLat); }
@@ -5590,12 +5858,54 @@ function updateBat(m, dt) {
   if (e >= 1 && (dist2(goal.x, goal.z, m.x, m.z) < .8 || (m.endT = (m.endT || 0) + dt) > 3)) leak(m);
 }
 
+// Immediate chain: query the existing monster grid only on discharge, never a global scan.
+// maxTargets includes the first hit. A tower (if present) retains damage/kill credit.
+function castChainLightning(x, y, z, first, damage, maxTargets, chain, tower = null, slow = 0, slowTime = 0) {
+  const hit = [], radius = chain.jumpRange;
+  let from = [x, y, z], cur = first;
+  for (let i = 0; i < maxTargets && cur; i++) {
+    const cx = cur.x, cz = cur.z, to = [cx, cur.y + cur.hitH, cz];
+    hit.push(cur);
+    fxBolt(from, to, .26 - i * .015, [.5, .78, 1.6], .1 - i * .008);
+    fxSparks(cx, to[1], cz, 5, 3.5, 1.2, 2, 4, { grav: 3, size: .06 });
+    fxTimed(2, cx, to[1], cz, 1.6, 1.6, .5, .9, 2, .7, .16);
+    if (slow) slowMonster(cur, slow, slowTime);
+    hitMonster(cur, damage, 'bolt', 0, 0, tower);
+    if (i + 1 === maxTargets) break;
+    cur = null; let best = radius * radius;
+    forNearMons(cx, cz, radius, m => {
+      if (m.dead || m.hp <= 0 || !m.vis || hit.includes(m)) return;
+      const d = dist2(cx, cz, m.x, m.z);
+      if (d < best) { best = d; cur = m; }
+    });
+    from = to; damage *= chain.falloff;
+  }
+}
+
+// The content supplies a baked release socket in actor space, not a reference to the
+// last drawn hand. Hits, including off-screen hits, are independent of rendering.
+function fireHeroChain(h, target, spell) {
+  const {x,y,z} = heroSpellOrigin(h);
+  castChainLightning(x, y, z, target, h.dmg, spell.maxTargets, spell);
+  lightFlash(x, y, z, 0x9fd0ff, 230, .16, 9);
+  sfx('zap', x, z, .8, .25);
+}
+
 // Player orders, autonomous contact and lifecycle of the stage hero.
 const HERO_CHASE = 3.25, HERO_SCAN = 3.0;
+
+// Simulation-space release point: no dependence on the last rendered pose or camera.
+const _heroEmitter = {};
+function heroSpellOrigin(h) {
+  const [dx,dy,dz]=h.def.motion.socket, sn=Math.sin(h.yaw), cs=Math.cos(h.yaw), k=h.scale;
+  _heroEmitter.x=h.x+k*(dx*cs+dz*sn); _heroEmitter.y=h.y+k*dy; _heroEmitter.z=h.z+k*(dz*cs-dx*sn);
+  return _heroEmitter;
+}
 
 function spawnStageHero(B) {
   const def = SOLDIER[G.heroId ?? G.stage?.heroId ?? BATTLE_DEFAULTS.heroId], gate = B.gate;
   if (!def?.hero || !gate) return null;
+  ensureHeroKit(def);
   const r = B.routes.find(route => route.gate === gate), a = {}, candidates = [];
   if (r) for (let s = 2.25; s < 12; s += .65) {
     pathAt(r, r.L - s, a);
@@ -5623,13 +5933,24 @@ function respawnStageHero(fallen) {
   hero.respawnUntil = G.t + 2;
   if (selected) UI.heroSelected = hero;
 }
+function cancelHeroAttack(h) {
+  if (h.atk >= 0) {
+    const ranged = h.def.ranged;
+    const remaining = ranged?.continuousBow ? (1-h.atk)*h.def.atkT/(h.shotRate ?? 1) : (1-h.atk)*h.def.atkT+.28;
+    h.cd = Math.max(h.cd, ranged && h.struck ? remaining : .18);
+  }
+  h.atk = -1; h.struck = false;
+}
 function heroMoveTo(x, z) {
   const h = G.hero;
   if (!h || h.dead || G.phase !== 'play') return null;
   const path = planGroundOrder(G.B, h, x, z);
   if (!path) return null;
-  if (h.atk >= 0) h.cd = Math.max(h.cd, .18);
-  h.atk = -1; h.target = null; h.scan = 0;
+  cancelHeroAttack(h);
+  const ranged = h.def.ranged;
+  if (ranged?.sidearm) { h.weaponMode = 'melee'; h.meleeGoal = null; h.threatScanAt = 0; }
+  if (ranged?.sidearm || ranged?.continuousBow) h.draw = h.release = 0;
+  h.target = null; h.scan = 0;
   const goal = path[path.length - 1];
   h.holdX = goal.x; h.holdZ = goal.z; h.order = { path, at: 0 };
   return { ...goal, y: groundFloor(G.B, goal.x, goal.z, h.rad), adjusted: goal.x !== x || goal.z !== z };
@@ -5657,18 +5978,126 @@ function heroApproach(h, m) {
   const u = Math.max(0, 1 - (reach - .06) / Math.max(.001, d));
   const x = lerp(h.x, m.x, u), z = lerp(h.z, m.z, u);
   if (!groundLineClear(G.B, h.x, h.z, x, z, h.rad, h.y) || !groundLineClear(G.B, x, z, m.x, m.z, 0)) return null;
-  return { x, z, reach, d };
+  return { x, z, reach };
 }
-function updateHero(dt) {
+// Both dedicated melee heroes and sidearms use the same contact, swing and recovery.
+function advanceHeroMelee(h, m, p, dt) {
+  h.yaw = angDamp(h.yaw, Math.atan2(m.x - h.x, m.z - h.z), 14, dt);
+  if (h.atk >= 0) {
+    h.atk += dt / h.def.atkT;
+    if (h.atk >= .5 && !h.struck) { h.struck = true; if (heroContact(h, m, p.reach + .16)) strike(h, m, h.dmg, true); }
+    if (h.atk >= 1) { h.atk = -1; h.cd = .28; }
+  } else if (dist2(h.x,h.z,m.x,m.z) > p.reach*p.reach) return heroWalk(h, p.x, p.z, dt);
+  else if (h.cd <= 0) { h.atk = 0; h.struck = false; }
+  return 0;
+}
+function returnHeroToPost(h, dt) {
+  if (dist2(h.x, h.z, h.holdX, h.holdZ) <= .05 ** 2) return 0;
+  const moved = heroWalk(h, h.holdX, h.holdZ, dt);
+  if (!moved && dt > 0) { h.holdX = h.x; h.holdZ = h.z; }
+  return moved;
+}
+// Per-life simulation clock. A 5s period / 3s duration means [5,8), [10,13), ... .
+// Neither a target nor a selection is required; there is no bank of unused shots.
+function tickVolleyWindow(h,cfg,dt) {
+  h.volleyClock = (h.volleyClock ?? 0) + dt;
+  const t = h.volleyClock + 1e-9;
+  h.volleyActive = t >= cfg.period && t % cfg.period < cfg.duration;
+  h.shotRate = h.volleyActive ? cfg.rate : 1;
+}
+function updateHeroBowPose(h,m,drawing) {
+  h.draw = drawing && !h.struck ? sat(h.atk*2) : 0;
+  h.release = drawing && h.struck ? sat(2-2*h.atk) : 0;
+  if (drawing && m) h.pitch = clamp(Math.atan2(m.y+m.hitH-(h.y+1),Math.hypot(m.x-h.x,m.z-h.z))*.7+.2,-.5,.6);
+}
+// Unlike single casts, recovery is already in the bow cycle. Carry the fraction to
+// the next draw so a short rapid shot does not lose a simulation frame every cycle.
+function advanceContinuousBow(h,weapon,m,dt) {
+  if (!m || h.cd > 0) {h.atk=-1; h.struck=false; updateHeroBowPose(h,null,false); return;}
+  const start=Math.max(0,h.atk), end=start+dt*(h.shotRate ?? 1)/h.def.atkT;
+  if (Math.floor(end+.5)>Math.floor(start+.5)) weapon.fire(h,m,weapon);
+  h.atk=end%1; h.struck=h.atk>=.5;
+  updateHeroBowPose(h,m,true);
+}
+function updateRangedHero(h, spell, dt) {
+  const r = spell.range, r2 = r * r;
+  let m = h.target;
+  if (m && (m.dead || !m.vis || m.hp <= 0 || m.dying || (!spell.air && m.fly) || dist2(h.x,h.z,m.x,m.z) > r2)) h.target = m = null;
+  if (!m && h.atk >= 0 && !h.struck) { h.atk = -1; h.cd = .18; }
+  h.scan -= dt;
+  const ready = h.cd <= 0 && (!h.nextDrawAt || G.t >= h.nextDrawAt);
+  if ((!m || (spell.sidearm && ready)) && h.atk < 0 && h.scan <= 0) {
+    h.scan = .18; let best = Infinity;
+    forNearMons(h.x, h.z, r, q => {
+      if (q.dead || !q.vis || q.hp <= 0 || q.dying || (!spell.air && q.fly)) return;
+      const d = dist2(h.x, h.z, q.x, q.z);
+      if (d <= r2 && d <= best) { best = d; h.target = m = q; }
+    });
+  }
+  if (m) h.yaw = angDamp(h.yaw, Math.atan2(m.x-h.x, m.z-h.z), 14, dt);
+  if (spell.continuousBow) { advanceContinuousBow(h,spell,m,dt); return; }
+  if (h.atk >= 0) {
+    h.atk += dt / h.def.atkT;
+    if (!h.struck && m && h.atk >= .5) {
+      h.struck = true;
+      spell.fire(h, m, spell);
+      // Measured release-to-release. Switching weapons or issuing orders cannot reload a fired arrow.
+      if (spell.interval) h.nextDrawAt = G.t + spell.interval - h.def.atkT*.5;
+    }
+    if (h.atk >= 1) { h.atk = -1; h.cd = .28; }
+  } else if (m && ready) {
+    h.atk = 0; h.struck = false;
+  }
+}
+function updateSidearmHero(h, weapon, dt) {
+  const radius = weapon.sidearm.range, old = h.meleeGoal;
+  const lost = old && (!heroSees(h.target) || Math.abs(h.y-h.target.y) > .72 || dist2(h.x,h.z,h.target.x,h.target.z) > radius*radius);
+  // Keep a committed sword swing. Otherwise check the local grid periodically, and once
+  // before releasing an arrow so a threat arriving between scans can interrupt the draw.
+  const releasing = !old && h.atk >= 0 && !h.struck && h.atk + dt/h.def.atkT >= .5;
+  if (lost || ((!old || h.atk < 0) && (G.t >= (h.threatScanAt ?? 0) || releasing))) {
+    h.threatScanAt = G.t + .12;
+    let nearest = null, goal = null, best = radius*radius;
+    forNearMons(h.x, h.z, radius, q => {
+      if (!heroSees(q) || Math.abs(h.y-q.y) > .72) return;
+      const d = dist2(h.x,h.z,q.x,q.z);
+      if (d > best) return;
+      // No pursuit beyond the post's leash, but always defend a foe already within sword reach.
+      const reach = h.rad + q.rad + h.def.reach;
+      const p = d > reach*reach ? heroApproach(h,q) : heroContact(h,q,reach) ? {x:h.x,z:h.z,reach} : null;
+      if (p) { nearest = q; best = d; goal = p; }
+    });
+    if (goal || old) {
+      if (!old || nearest !== h.target) cancelHeroAttack(h);
+      h.target = nearest; h.meleeGoal = goal; h.scan = 0;
+    }
+  }
+  if (h.meleeGoal) {
+    h.weaponMode = 'melee'; h.draw = h.release = 0;
+    return advanceHeroMelee(h,h.target,h.meleeGoal,dt);
+  }
+  updateRangedHero(h,weapon,dt);
+  const bow = !!h.target || h.atk >= 0;
+  h.weaponMode = bow ? 'bow' : 'melee';
+  updateHeroBowPose(h,h.target,bow && h.atk >= 0);
+  return bow ? 0 : returnHeroToPost(h,dt);
+}
+function updateHero(dt, allowPassive=true) {
   const h = G.hero;
   if (!h || h.dead || G.phase !== 'play') return;
   h.flash = Math.max(0, h.flash - dt * 7); h.flinch = Math.max(0, h.flinch - dt * 4.5); h.cd -= dt;
+  const passive = allowPassive && dt>0 && !G.paused ? h.def.passive : null;
+  passive?.beforeAttack?.(h,dt);
   let moved = 0;
   if (h.order) {
     const o = h.order, p = o.path[o.at];
     moved = heroWalk(h, p.x, p.z, dt);
     if (dist2(h.x, h.z, p.x, p.z) <= 1e-10) { if (++o.at >= o.path.length) h.order = null; }
     else if (!moved && dt > 0) { h.order = null; h.holdX = h.x; h.holdZ = h.z; UI.heroBlocked(); }
+  } else if (h.def.ranged?.sidearm) {
+    moved = updateSidearmHero(h, h.def.ranged, dt);
+  } else if (h.def.ranged) {
+    updateRangedHero(h, h.def.ranged, dt);
   } else {
     let m = h.target, p = m && heroApproach(h, m);
     if (!p) { h.target = m = null; if (h.atk >= 0) { h.atk = -1; h.cd = .18; } }
@@ -5682,21 +6111,308 @@ function updateHero(dt) {
         if (next) { best = d; h.target = m = q; p = next; }
       });
     }
-    if (m) {
-      h.yaw = angDamp(h.yaw, Math.atan2(m.x - h.x, m.z - h.z), 14, dt);
-      if (h.atk >= 0) {
-        h.atk += dt / h.def.atkT;
-        if (h.atk >= .5 && !h.struck) { h.struck = true; if (heroContact(h, m, p.reach + .16)) strike(h, m, h.dmg, true); }
-        if (h.atk >= 1) { h.atk = -1; h.cd = .28; }
-      } else if (p.d > p.reach) moved = heroWalk(h, p.x, p.z, dt);
-      else if (h.cd <= 0) { h.atk = 0; h.struck = false; }
-    } else if (dist2(h.x, h.z, h.holdX, h.holdZ) > .05 ** 2) {
-      moved = heroWalk(h, h.holdX, h.holdZ, dt);
-      if (!moved && dt > 0) { h.holdX = h.x; h.holdZ = h.z; }
-    }
+    moved = m ? advanceHeroMelee(h,m,p,dt) : returnHeroToPost(h,dt);
   }
+  passive?.tick?.(h,dt);
   h.onRoad = G.B.dRoadAt(h.x, h.z) < ROAD_HALF + .25;
   h.mv = damp(h.mv, moved > 0 ? 1 : 0, 13, dt);
+}
+
+// One stage-owned retinue. Its members are allies: the hostile spawn, reward,
+// wave and trait pipelines never see them. Only the cooldown outlives the owner.
+const RETINUE_TINT = [.57,1.16,.91], RETINUE_TRAIL = 48;
+function retinueStatus(cfg) {
+  const s=G.retinue;
+  return {count:s?.count || 0, cap:cfg.cap, cd:Math.max(0,Math.ceil((s?.readyAt || 0)-G.t))};
+}
+function retinueSpot(h,rad,ox,oz,out={}) {
+  // A formation slot may be across a parapet or over water. Fold it toward the owner.
+  for(let i=0;i<3;i++){
+    const k=i===0?1:i===1?.55:0;
+    const x=h.x+ox*k,z=h.z+oz*k;
+    if(groundLineClear(G.B,h.x,h.z,x,z,rad,h.y)){
+      out.x=x; out.z=z; out.y=groundFloor(G.B,x,z,rad); return out;
+    }
+  }
+  return null;
+}
+function raiseRetinue(h,cfg) {
+  if(!h || h!==G.hero || h.dead || G.paused || G.phase!=='play' || h.def.passive!==cfg) return 0;
+  let s=G.retinue;
+  // Respawn unlocks the same stage cooldown; no old members or trail follow it.
+  if (s && (s.readyAt > G.t || s.count >= cfg.cap || s.retryAt > G.t)) return 0;
+  if (!s || s.owner !== h) {
+    const pool = s?.cfg === cfg ? s.pool : cfg.roster.map(id => MON[id]).filter(d => d && !d.boss && d.hp > 0 && d.dmg > 0);
+    if (!pool.length) return 0;
+    s=G.retinue={cfg,pool,owner:h,readyAt:0,retryAt:0,members:new Array(cfg.cap),count:0,rising:0,trail:[],seq:-1,
+      hx:h.x,hz:h.z,dirX:Math.sin(h.yaw),dirZ:Math.cos(h.yaw),rows:Array.from({length:Math.ceil(cfg.cap/2)},()=>({})),
+      moving:false,alert:null,epoch:0,retreat:false};
+    recordRetinueTrail(s,h);
+  }
+  let raised=0;
+  for(let slot=0;slot<cfg.cap && raised<cfg.batch;slot++) {
+    if(s.members[slot]) continue;
+    const def=s.pool[Math.floor(rnd()*s.pool.length)], a=(slot%4)*HPI+(slot>=4?PI/4:0);
+    const ox=Math.sin(a)*1.45,oz=Math.cos(a)*1.45;
+    const row=s.rows[slot>>1],side=(slot%2?1:-1)*.43;
+    const p=s.moving && s.owner===h && dist2(h.x,h.z,row.x,row.z)<6**2 ? retinueSpot(h,def.rad,row.x+row.tz*side-h.x,row.z-row.tx*side-h.z) : retinueSpot(h,def.rad,ox,oz); if(!p) continue;
+    const hp=def.hp*cfg.hpMul, ph=rnd()*TAU, walks=def.motion?.walks;
+    const f={...p,isMan:true,isSummon:true,riseLeft:cfg.riseTime,alive:false,dead:false,gone:false,def,slot,ox,oz,squad:s,
+      hp,maxHp:hp,dmg:def.dmg,rad:def.rad,scale:def.scale,mass:def.mass,hitH:def.hitH,tint:RETINUE_TINT,shieldTint:RETINUE_TINT,
+      ph,mv:0,yaw:h.yaw,atk:-1,cd:.22,foes:0,flash:0,flinch:0,combatAt:G.t,target:null,onRoad:false,
+      walkClip:walks?.[Math.floor(ph/TAU*walks.length)],scan:slot*.035,rejoining:false,gx:p.x,gz:p.z,trailAt:-1,blockedAt:null,formation:{}};
+    s.members[slot]=f; s.count++; s.rising++; raised++;
+    retinueRise(f);
+  }
+  if(raised){s.readyAt=G.t+cfg.cooldown; sfx('boneRattle',h.x,h.z,.8);}
+  else s.retryAt=G.t+.5; // No valid floor: do not probe four spawn points every simulation tick.
+  return raised;
+}
+function retinueRise(f) {
+  if(!inView(f.x,f.y,f.z,3)) return;
+  fxTimed(4,f.x,f.y+.055,f.z,1.3,1.3,.4,1.7,1.15,.65,.46,{ground:true});
+  fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
+}
+function dropRetinueTarget(f) {
+  if(f.target?.foe===f) f.target.foe=null;
+  f.target=null; f.atk=-1;
+}
+function collapseRetinue(owner) {
+  const squad = G.retinue;
+  if (squad?.owner !== owner) return;
+  for (const member of squad.members) {
+    if (!member) continue;
+    dropRetinueTarget(member);
+    member.hp = 0;
+    if (member.alive) {
+      killFootman(member, 0, 0);
+    } else {
+      // Reserved slots have no combat actor or completed model to shatter.
+      member.dead = member.gone = true;
+      member.riseLeft = 0;
+      member.riseParts = null;
+    }
+  }
+  squad.members.fill(null);
+  squad.count = squad.rising = 0;
+  squad.alert = squad.assist = squad.routeEnemy = squad.route = squad.owner = null;
+  squad.retryAt = 0;
+}
+function recordRetinueTrail(s,h) {
+  const last=s.trail[s.seq%RETINUE_TRAIL];
+  if(last && dist2(last.x,last.z,h.x,h.z)<.55**2) return;
+  const i=++s.seq%RETINUE_TRAIL, p=s.trail[i] || (s.trail[i]={}); p.x=h.x;p.z=h.z;
+}
+// Sample short rows along the *walked* polyline, not along a straight projection through
+// turns. Compute four row centers once per moving tick for the entire squad.
+function updateMarchRows(s,h){
+  let ax=h.x,az=h.z,tx=s.dirX,tz=s.dirZ,consumed=0,i=s.seq;
+  for(let row=0;row<s.rows.length;row++){
+    const back=1.05+row*.78;
+    while(i>=Math.max(0,s.seq-RETINUE_TRAIL+1)){
+      const p=s.trail[i%RETINUE_TRAIL],dx=ax-p.x,dz=az-p.z,len=Math.hypot(dx,dz);
+      if(len>.0001){tx=dx/len;tz=dz/len;if(consumed+len>=back) break;consumed+=len;}
+      ax=p.x;az=p.z;i--;
+    }
+    const r=s.rows[row];r.x=ax-tx*(back-consumed);r.z=az-tz*(back-consumed);r.tx=tx;r.tz=tz;
+  }
+}
+function retinueEnemy(m){return m && m.vis && !m.dead && m.hp>0 && !m.dying;}
+function signalRetinue(s,m,source){
+  if (!s.count || s.retreat || source.dead || source.rejoining || source.riseLeft > 0 ||
+      !retinueEnemy(m) || m === s.alert) return;
+  // A new target from the owner takes priority over a stale shared engagement.
+  // Followers can still choose nearby opponents instead of focusing the alert.
+  if (retinueEnemy(s.alert) && (source !== s.owner || source.target !== m)) return;
+  s.alert=m; s.alertX=s.owner.x; s.alertZ=s.owner.z; s.enemyX=m.x;s.enemyZ=m.z;s.assist=null;s.assistAt=0; s.epoch++;
+}
+function updateRetinueAnchor(s,dt) {
+  if(!s.count) return;
+  const h = s.owner;
+  const dx=h.x-s.hx,dz=h.z-s.hz,moved=Math.hypot(dx,dz);
+  const marching=!h.dead && moved>.00001;
+  if(marching){s.dirX=dx/moved;s.dirZ=dz/moved;updateMarchRows(s,h);}
+  if(marching!==s.moving){s.moving=marching;s.epoch++;}
+  s.hx=h.x;s.hz=h.z;recordRetinueTrail(s,h);
+  // Reserve the slot immediately, but enter G.men only when fully assembled. This
+  // excludes forming units from targeting, interception, crowd, area hits and vision.
+  if(s.rising && dt>0) for(const f of s.members) if(f?.riseLeft>0){
+    f.riseLeft=Math.max(0,f.riseLeft-dt);
+    if(!f.riseLeft){f.riseParts=null;f.alive=true;f.scan=0;s.rising--;G.men.push(f);}
+  }
+  const m=s.alert, leash2=s.cfg.leash**2;
+  if(s.retreat && !h.order && !marching) s.retreat=false;
+  if(m){
+    const far=dist2(h.x,h.z,m.x,m.z)>leash2;
+    // Release a remote fight when the owner actually moves away from it; a stray
+    // opponent running out of the defense area cannot drag stationary guards away.
+    if(far && marching && retinueEnemy(m) && dist2(h.x,h.z,m.x,m.z)>dist2(s.alertX,s.alertZ,m.x,m.z)+.01){
+      s.retreat=true;
+      for(const f of s.members) if(f && !f.riseLeft){dropRetinueTarget(f);f.rejoining=true;}
+    }
+    if(s.retreat || !retinueEnemy(m) || (far && dist2(s.enemyX,s.enemyZ,m.x,m.z)>2**2)){
+      s.alert=s.assist=null;s.epoch++;
+    }
+  }
+  if(!h.dead && h.target) signalRetinue(s,h.target,h);
+  if(s.alert && !heroSees(s.alert) && G.t>=s.assistAt){
+    const previous = s.assist;
+    // The mage may engage a flyer. The infantry can screen below it or answer
+    // a nearby *ground* fight; never hit a flyer/ethereal target with a sword.
+    s.assistAt=G.t+.3; s.assist=null; let best=3.5**2;
+    forNearMons(s.alert.x,s.alert.z,3.5,q=>{if(!heroSees(q))return;
+      const d=dist2(s.alert.x,s.alert.z,q.x,q.z);if(d<best){best=d;s.assist=q;}});
+    if (!s.assist) {
+      // The caster and the flyer can be on opposite sides of the line. A ground
+      // enemy threatening the caster is also a useful rally for distant skeletons.
+      best = leash2;
+      forNearMons(h.x, h.z, s.cfg.leash, q => {
+        if (!heroSees(q)) return;
+        const d = dist2(h.x, h.z, q.x, q.z);
+        if (d < best) {best = d; s.assist = q;}
+      });
+    }
+    if (previous !== s.assist) s.epoch++;
+  }
+}
+function retinueGoal(f,x,z) {
+  if(dist2(f.x,f.z,x,z)>.025**2 && !groundLineClear(G.B,f.x,f.z,x,z,f.rad,f.y)) return false;
+  f.gx=x; f.gz=z; return true;
+}
+function planRetinueFollow(f,h) {
+  const s=f.squad, d=dist2(f.x,f.z,h.x,h.z);
+  f.liveSlot=false;
+  if(d<7**2){
+    if(s.moving){
+      const r=s.rows[f.slot>>1],side=(f.slot%2?1:-1)*.43;
+      const x=r.x+side*r.tz,z=r.z-side*r.tx;
+      if(retinueGoal(f,x,z)){f.liveSlot=1;return true;}
+      if(retinueGoal(f,r.x,r.z)){f.liveSlot=2;return true;} // Fold to single file at a parapet.
+    } else {
+      if(f.anchorX!==h.x || f.anchorZ!==h.z){
+        f.anchorX=h.x;f.anchorZ=h.z;f.slotValid=!!retinueSpot(h,f.rad,f.ox,f.oz,f.formation);
+      }
+      if(f.slotValid && retinueGoal(f,f.formation.x,f.formation.z)) return true;
+    }
+    if(retinueGoal(f,h.x,h.z)){f.liveSlot=s.moving?3:0;return true;}
+  }
+  // Reuse the owner's actual route around bends and across bridges. Only try a
+  // handful of *local* swept segments, never eight independent A* searches.
+  let probes=0;
+  for(let i=s.seq;i>=Math.max(0,s.seq-RETINUE_TRAIL+1,f.trailAt);i--){
+    const p=s.trail[i%RETINUE_TRAIL],ds=dist2(f.x,f.z,p.x,p.z);
+    if(ds>5**2 || ds<.08**2) continue;
+    if(retinueGoal(f,p.x,p.z)){ f.trailAt=i; return true; }
+    if(++probes===4) break;
+  }
+  f.gx=f.x; f.gz=f.z; return false;
+}
+function retinueCanFight(f,m,h) {
+  return heroSees(m) && (dist2(h.x,h.z,m.x,m.z)<=f.squad.cfg.leash**2 ||
+    (f.squad.alert && dist2(f.squad.alert.x,f.squad.alert.z,m.x,m.z)<3.5**2));
+}
+function meleeRetinueGoal(f,m) {
+  const r=f.rad+m.rad+.08, d=Math.hypot(f.x-m.x,f.z-m.z);
+  if(d<r+.14 && heroContact(f,m,r+.14)){f.gx=f.x; f.gz=f.z; return true;}
+  // Different attack angles leave space for shield-bearers at the same target.
+  const angle = Math.atan2(f.x - m.x, f.z - m.z), spread = (f.slot % 3 - 1) * .38;
+  return retinueMeleeApproach(f, m, angle + spread, r) ||
+    (spread !== 0 && retinueMeleeApproach(f, m, angle, r));
+}
+function retinueMeleeApproach(f, m, angle, reach) {
+  const x = m.x + Math.sin(angle) * reach, z = m.z + Math.cos(angle) * reach;
+  return groundLineClear(G.B, m.x, m.z, x, z, 0, m.y) && retinueGoal(f, x, z);
+}
+// Only a blocked assist uses a detour. Cache one short corridor across the squad;
+// never start a per-follower A* or repeat a failed search at scan frequency.
+function retinueAssistPath(f,m){
+  const s=f.squad;
+  if(!s.alert || dist2(f.x,f.z,m.x,m.z)>10**2) return false;
+  const retry=!s.route && dist2(s.routeFromX,s.routeFromZ,f.x,f.z)>1.5**2;
+  if(G.t>=(s.routeAfter ?? 0) && (s.routeEnemy!==m || dist2(s.routeX,s.routeZ,m.x,m.z)>.8**2 || retry)){
+    s.routeEnemy=m;s.routeX=m.x;s.routeZ=m.z;s.routeFromX=f.x;s.routeFromZ=f.z;s.routeAfter=G.t+1.5;
+    s.route=searchGroundPath(G.B,f,m.x,m.z,[{x:m.x,z:m.z}],0,64);
+  }
+  if(s.routeEnemy===m && s.route) for(let i=s.route.length-1;i>=0;i--){
+    const p=s.route[i];if(dist2(f.x,f.z,p.x,p.z)>.12**2 && retinueGoal(f,p.x,p.z))return true;
+  }
+  return false;
+}
+function summonThink(f,dt) {
+  if(f.dead || f.riseLeft>0 || G.phase!=='play') return;
+  const s=f.squad,h=s.owner, hd=dist2(f.x,f.z,h.x,h.z);
+  if (f.epoch !== s.epoch) {
+    f.epoch = s.epoch;
+    f.scan = 0;
+    if (heroSees(s.alert) && f.target && f.target !== s.alert &&
+        !heroContact(f, f.target, f.rad + f.target.rad + .28)) dropRetinueTarget(f);
+  }
+  if(s.alert && !s.retreat) f.rejoining=false;
+  else if(s.retreat || hd>s.cfg.leash**2){
+    if(!f.rejoining){dropRetinueTarget(f); f.rejoining=true; f.scan=0;}
+  } else if(f.rejoining && hd<2.35**2 && !h.order){f.rejoining=false; f.scan=0;}
+  if(f.target && !retinueCanFight(f,f.target,h)){dropRetinueTarget(f);f.scan=0;}
+  f.scan-=dt;
+  if(f.scan<=0){
+    f.scan=.30+f.slot*.007;
+    if(f.def.retinueHaste){
+      const aura=f.def.retinueHaste;
+      for(const ally of s.members) if(ally?.alive && ally!==f && dist2(f.x,f.z,ally.x,ally.z)<aura.radius**2){ally.haste=aura.bonus; ally.hasteUntil=G.t+.4;}
+    }
+    if(!f.target && !f.rejoining){
+      let best=4.2**2, target=null;
+      forNearMons(f.x,f.z,4.2,m=>{ if(!retinueCanFight(f,m,h)) return;
+        const d=dist2(f.x,f.z,m.x,m.z); if(d<best){best=d;target=m;}});
+      if(target) signalRetinue(s,target,f);
+      // Local opponents first, otherwise answer the shared call even when the
+      // caller/target is outside this member's own detection radius.
+      f.target=target || (heroSees(s.alert)?s.alert:heroSees(s.assist)?s.assist:null);
+    }
+    if(f.target){
+      f.liveSlot=false;
+      if(!meleeRetinueGoal(f,f.target) && !retinueAssistPath(f,f.target)){
+        planRetinueFollow(f,h); // close on the owner/trail, retry the approach next scan
+      }
+    }
+    if(!f.target){
+      f.liveSlot=false;
+      const rally=s.alert;
+      const ok=(rally && !f.rejoining && !heroSees(rally) &&
+        retinueGoal(f,rally.x+f.ox*.6,rally.z+f.oz*.6)) || planRetinueFollow(f,h);
+      if(!ok && hd>2.35**2){
+        f.blockedAt ??= G.t;
+        // If even the trail was lost (e.g. cut off behind a newly blocked corner),
+        // reform at a legal owner-side slot rather than teleporting on every obstruction.
+        if(G.t-f.blockedAt>3){const p=retinueSpot(h,f.rad,f.ox,f.oz); if(p){Object.assign(f,p); f.gx=p.x;f.gz=p.z;f.trailAt=s.seq;retinueRise(f);} f.blockedAt=null;}
+      } else f.blockedAt=null;
+    } else f.blockedAt=null;
+  }
+  const m=f.target,reach=m ? f.rad+m.rad+.28 : 0;
+  const contact=m && supportContact(f,m,reach) && (f.atk>=0 || heroContact(f,m,reach));
+  if(f.liveSlot && s.moving && !m){
+    const row=s.rows[f.slot>>1],side=f.liveSlot===1?(f.slot%2?1:-1)*.43:0;
+    f.gx=f.liveSlot===3?h.x:row.x+side*row.tz;f.gz=f.liveSlot===3?h.z:row.z-side*row.tx;
+  }
+  const dx=f.gx-f.x,dz=f.gz-f.z,d=Math.hypot(dx,dz);
+  const step=!contact && d>.0001 ? Math.min(d,(f.rejoining?4.6:m?2.6:3.75)*(f.hasteUntil>G.t?1+f.haste:1)*(f.aura?.move ?? 1)*dt) : 0;
+  if(step){
+    const x=f.x+dx/d*step,z=f.z+dz/d*step,y=groundFloor(G.B,x,z,f.rad);
+    if(Number.isFinite(y) && Math.abs(y-f.y)<=.24+step*.4){f.x=x;f.z=z;f.y=y;f.ph+=step*5.6;}
+    else {f.gx=f.x;f.gz=f.z;f.liveSlot=false;}
+  }
+  f.mv=damp(f.mv,step?1:0,12,dt);
+  if(contact || step) f.yaw=angDamp(f.yaw,contact?Math.atan2(m.x-f.x,m.z-f.z):Math.atan2(dx,dz),13,dt);
+  if(contact && !m.foe && !m.def.slip) m.foe=f;
+  const attackDt=dt*(f.aura?.attackRate ?? 1);
+  f.cd-=attackDt;
+  if(f.atk>=0){
+    f.atk+=attackDt/f.def.atkT;
+    if(f.atk>=.5 && !f.struck){f.struck=true; if(contact && heroContact(f,m,reach)) strike(f,m,f.dmg,true);}
+    if(f.atk>=1){f.atk=-1; f.cd=.28;}
+  } else if(contact && f.cd<=0){f.atk=0; f.struck=false;}
+  f.flash=Math.max(0,f.flash-dt*7); f.flinch=Math.max(0,f.flinch-dt*4.5);
+  if(f.roadX!==f.x || f.roadZ!==f.z){f.roadX=f.x; f.roadZ=f.z; f.roadHere=G.B.dRoadAt(f.x,f.z)<ROAD_HALF+.25;}
+  f.onRoad=!f.rejoining && f.roadHere;
 }
 
 // Autonomous reinforcements share the friendly-unit combat, not barracks ownership.
@@ -5771,7 +6487,7 @@ function scanSupportTargets(s, hasMelee, hasBow) {
     if (hasBow && d < bowD) { bowD = d; s.bowTarget = m; }
     if (!hasMelee || m.fly || d >= meleeD) return;
     let ms = m.s;
-    if (m.route !== s.route) {
+    if (m.route !== s.route || m.pursuit) {
       // Other routes can share this stretch. Project locally, not across the map.
       ms = pathNear(s.route, m.x, m.z, s.s, Math.ceil((radius + 1) / PATH_STEP)).s;
       if (!supportContact(pathAt(s.route, ms, _supportPath), m, ROAD_HALF + .2)) return;
@@ -5786,12 +6502,14 @@ function updateGateSupport(dt) {
   let count = 0;
   for (let i = state.squads.length - 1; i >= 0; i--) {
     const s = state.squads[i];
-    let hasMelee = false, hasBow = false;
+    let hasMelee = false, hasBow = false, marchRate = Infinity;
     for (let j = s.members.length - 1; j >= 0; j--) {
       const f = s.members[j];
       if (f.gone || f.dead) swapRemove(s.members, j);
-      else if (f.ranged) hasBow = true;
-      else hasMelee = true;
+      else {
+        if (f.ranged) hasBow = true; else hasMelee = true;
+        marchRate = Math.min(marchRate, f.aura?.move ?? 1); // Keep the formation with its slowest member.
+      }
     }
     if (!s.members.length) { swapRemove(state.squads, i); continue; }
     count += s.members.length;
@@ -5799,10 +6517,10 @@ function updateGateSupport(dt) {
     if (!hasBow || !supportCanTarget(s.bowTarget)) s.bowTarget = null;
     s.scan -= dt;
     if (s.scan <= 0) { scanSupportTargets(s, hasMelee, hasBow); s.scan = .22; }
-    const step = SUPPORT_SPEED * dt;
+    const step = SUPPORT_SPEED * marchRate * dt;
     if (s.meleeTarget) {
       const m = s.meleeTarget;
-      if (m.route === s.route) s.meleeS = m.s;
+      if (m.route === s.route && !m.pursuit) s.meleeS = m.s;
       const delta = s.meleeS - s.s, gap = m.rad + .48;
       s.s = clamp(s.s + clamp(delta - clamp(delta, -gap, gap), -step, step), s.turn, s.home);
     } else if (!s.bowTarget) {
@@ -5832,7 +6550,7 @@ function supportThink(f, dt) {
     else if (s.meleeS >= s.turn && s.meleeS <= s.home && supportContact(f, m, 2.6)) { gx = m.x; gz = m.z; }
   }
   const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
-  const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_SPEED : 2.5) * dt) : 0;
+  const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_SPEED : 2.5) * (f.aura?.move ?? 1) * dt) : 0;
   if (step > 0) {
     f.x += dx / dl * step; f.z += dz / dl * step; f.ph += step * 6;
   }
@@ -5845,10 +6563,11 @@ function supportThink(f, dt) {
     f.onRoad = B.dRoadAt(f.x, f.z) <= ROAD_HALF + .35;
     f.y = f.onRoad ? B.yRoadAt(f.x, f.z) + .03 : B.heightAt(f.x, f.z);
   }
-  f.cd -= dt;
+  const attackDt = dt * (f.aura?.attackRate ?? 1);
+  f.cd -= attackDt;
   if (ranged) {
     f.release=Math.max(0,(f.release||0)-dt/.22);
-    f.draw = fighting && f.cd < .34 ? Math.min(1, f.draw + dt * 3.8) : Math.max(0, f.draw - dt * 5);
+    f.draw = fighting && f.cd < .34 ? Math.min(1, f.draw + attackDt * 3.8) : Math.max(0, f.draw - dt * 5);
     const pitch = fighting ? clamp(Math.atan2(m.y + m.hitH - (f.y + 1), d) * .7 + .2, -.5, .6) : 0;
     f.pitch = damp(f.pitch, pitch, 10, dt);
     if (fighting && f.cd <= 0 && f.draw >= .95) {
@@ -5857,7 +6576,7 @@ function supportThink(f, dt) {
       sfx('bow', f.x, f.z, .55, rnd());
     }
   } else if (f.atk >= 0) {
-    f.atk += dt / .62;
+    f.atk += attackDt / .62;
     if (f.atk >= .5 && !f.struck) { f.struck = true; if (active && supportContact(f, m, reach)) strike(f, m, f.dmg, true); }
     if (f.atk >= 1) { f.atk = -1; f.cd = rr(.55, .8); }
   } else if (fighting && f.cd <= 0) {
@@ -6127,6 +6846,7 @@ const PX = (() => {
     C: '#8fc7ff', c: '#4f86c6',
     S: '#9aa3b0', s: '#5b6472', k: '#353b49',
     W: '#8a6a48', w: '#5a4330',
+    F: '#84985e', f: '#41593d',
     o: '#0b0d14',
   };
 
@@ -6363,6 +7083,7 @@ const BATTLE_SETTINGS = (() => {
       tab.tabIndex = active ? 0 : -1;
       byId(tab.getAttribute('aria-controls')).hidden = !active;
     });
+    dialog.querySelector('.settings-content').scrollTop = 0;
     hideConfirm();
   }
 
@@ -6643,6 +7364,7 @@ const UI = (() => {
         if (U.menu || U.armed || U.heroSelected) { U.closeMenu(); U.heroSelected = null; }
         else BATTLE_SETTINGS.open();
       }
+      else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey && selectedHero()?.def.ability) { activateSelectedAbility(); e.preventDefault(); }
       else if (k === 'h' || k === 'H') { const h = liveHero(); if (h) { selectHero(h); CAM.za = null; camGrab(); clampCamPos(h.x, h.z, CAM.mzoom); } }
       else if (k === 'u' || k === 'U') { const t = (U.menu && U.menu.tower) || (U.hover && U.hover.tower); if (t) { touchInput(); doUpgrade(t); } }
       else if (k === 'x' || k === 'X' || k === 'Delete' || k === 'Backspace') { const t = U.menu && U.menu.tower; if (t) { touchInput(); if (U.menu.sellArm) doSell(t); else { U.menu.sellArm = true; sfx('uiHover', t.x, t.z, .8); } } }
@@ -6696,6 +7418,9 @@ const UI = (() => {
   function hudAt(x, y) { return inRect(U.menuRect, x, y, 0) || inRect(U.statusRect, x, y, 0) || inRect(U.waveRect, x, y, 0) || inRect(U.heroRect, x, y, 0); }
   function liveHero() { return G.phase === 'play' && G.hero && !G.hero.dead ? G.hero : null; }
   function selectedHero() { const h = liveHero(); return h && U.heroSelected === h ? h : null; }
+  function activateSelectedAbility() {
+    const h=selectedHero(); if(h && !G.paused) return h.def.ability?.activate(h);
+  }
   function heroBounds() {
     const h = liveHero();
     if (!h || !inView(h.x, h.y + .8, h.z, 1.8)) return null;
@@ -7077,6 +7802,14 @@ const UI = (() => {
       c.fillStyle = COLR.dark; c.fillRect(tx, y + h - pad - 3 * s, bw, 3 * s);
       c.fillStyle = COLR.ok; c.fillRect(tx, y + h - pad - 3 * s, bw * sat(hero.hp / hero.maxHp), 3 * s);
       c.restore(); U.heroRect = { x, y, w, h }; yUp = y - g3;
+      const ability=hero.def.ability;
+      if(ability){
+        const {cd,count,cap}=ability.status(), ready=!cd && (cap==null || count<cap) && !G.paused;
+        const title=`${tch?'':'[R] '}${T(ability.label)}${cap==null?'':`  ${count}/${cap}`}${cd?'  '+cd+'s':''}`;
+        const width=Math.min(Wr-iL-8*s,tw(title)+pad*2), bx=Math.round((iL+Wr-width)/2), by=yUp-zb;
+        sq('hero-ability',bx,width,activateSelectedAbility,null,(lx,ly)=>text(title,lx+width/2,ly+(zb-LH)/2,ready?COLR.ok:COLR.dim,{align:'c'}),ready,by);
+        yUp=by-g3;
+      }
       if (U.heroDeny > 0) {
         const caption = T('heroMoveBlocked'), dw = tw(caption) + pad * 2, dh = LH + pad * 2;
         const dx = Math.round((iL + Wr - dw) / 2), dy = yUp - dh;
@@ -7198,7 +7931,7 @@ const UI = (() => {
 })();
 
 const AU = (function () {
-  const api = { ready: false, muted: false, unlock: unlock, setMuted: setMuted, setPaused: setPaused, play: play, setAmbience: setAmbience, update: update };
+  const api = { ready: false, muted: false, unlock: unlock, setMuted: setMuted, setPaused: setPaused, play: play, setScore: setScore, setAmbience: setAmbience, update: update };
 
   let ctx = null, sr = 44100;
   let nMaster = null, nMute = null, nSfx = null, nAmb = null, nMusic = null, nRevIn = null;
@@ -7209,7 +7942,8 @@ const AU = (function () {
   const last = {};
   const tgt = { fire: 0, wind: 0, tension: 0 }, cur = { fire: 0, wind: 0, tension: 0 }, app = { fire: -1, wind: -1, tension: -1 };
   const bed = { windG: null, gustG: null, windLP: [], whG: null, whF: null, fireG: null, popBus: null, droneG: null, droneLP: null, timer: 0, popAcc: 0 };
-  const mus = { nextChord: 0, chord: 0, lastNote: -1, timpAt: 0, timpN: 0 };
+  let score = null, scoreTimer = null, scoreStart = null, scoreLoop = 0, scoreEvent = 0;
+  let timpAt = 0, timpN = 0, pausedByPage = false;
 
   const rnd = Math.random;
   const rr = (a, b) => a + (b - a) * rnd();
@@ -7626,6 +8360,7 @@ const AU = (function () {
     splash: [S.splash, 0.09, 0.3, 0, 0.5, 0.5],
   };
   const CAP = [16, 22, 28, 34];
+  const WIND_BED_GAIN = .28, FIRE_HISS_GAIN = .06;
 
   function play(name, pan, gain, p) {
     if (!api.ready) return;
@@ -7653,7 +8388,7 @@ const AU = (function () {
     for (let i = 0; i < 2; i++) { const lf = flt(flt(panNode(i ? 0.55 : -0.55, bed.gustG), 'highpass', 110, 0.5), 'lowpass', 420, 0.4); loopSrc(bufPink, gn(lf, 2.6), 0.8 + i * 0.13); bed.windLP.push(lf); }
     bed.whG = gn(bed.gustG, 0); bed.whF = flt(bed.whG, 'bandpass', 800, 7); loopSrc(bufPink, gn(bed.whF, 3), 1.0);
     bed.fireG = gn(nAmb, 0);
-    const hiss = flt(flt(gn(bed.fireG, 0.1), 'lowpass', 4500), 'highpass', 900); loopSrc(bufWhite, hiss, 1.0);
+    const hiss = flt(flt(gn(bed.fireG, FIRE_HISS_GAIN), 'lowpass', 4500), 'highpass', 900); loopSrc(bufWhite, hiss, 1.0);
     const roarG = gn(bed.fireG, 0.32), roarF = flt(flt(roarG, 'highpass', 75, 0.5), 'lowpass', 280, 0.5); loopSrc(bufBrown, roarF, 1.0);
     loopOsc('sine', 6.7, gn(roarG.gain, 0.1)); loopOsc('sine', 2.3, gn(roarG.gain, 0.07));
     bed.popBus = gn(bed.fireG, 2.0); bed.popBus.connect(gn(nRevIn, 0.1));
@@ -7676,34 +8411,30 @@ const AU = (function () {
     tgt.fire = cl(+fire || 0, 0, 1); tgt.wind = cl(+wind || 0, 0, 1); tgt.tension = cl(+tension || 0, 0, 1);
   }
 
-  const CH = [
-    { n: [38, 45, 50, 53, 57], m: [62, 65, 69, 72, 74, 76], to: [1, 2, 4, 3] },
-    { n: [34, 41, 50, 53, 58], m: [62, 65, 70, 74, 69], to: [2, 0, 4] },
-    { n: [31, 43, 46, 50, 55], m: [62, 67, 70, 74, 69], to: [0, 3, 1] },
-    { n: [33, 40, 45, 48, 52], m: [64, 69, 72, 76, 67], to: [0, 1] },
-    { n: [29, 41, 45, 48, 53], m: [60, 65, 69, 72, 77, 67], to: [2, 0, 1] },
-  ];
-  function padChord(t, c, dur) {
-    const v = voice(0, 1, 0.5, nMusic); V = v;
-    const env = gn(v.out), hp = flt(env, 'highpass', 50), sides = [], open = rr(560, 700);
+  function padChord(t, notes, dur) {
+    const v = voice(0, 1, 0.36, nMusic); V = v;
+    const env = gn(v.out), hp = flt(env, 'highpass', 50), sides = [];
+    // The new chord fades in under the previous one, including across the loop seam.
+    const attack = Math.min(2.1, dur * 0.6), release = 2.4;
     for (let s = 0; s < 2; s++) {
       const l = flt(panNode(s ? 0.4 : -0.4, hp), 'lowpass', 380, 0.5);
-      l.frequency.setValueAtTime(380, t); l.frequency.linearRampToValueAtTime(open, t + dur * 0.5); l.frequency.linearRampToValueAtTime(400, t + dur + 4);
+      l.frequency.setValueAtTime(380, t); l.frequency.linearRampToValueAtTime(620, t + dur * 0.5); l.frequency.linearRampToValueAtTime(400, t + dur + release);
       sides.push(l);
     }
-    const vib = gn(null, rr(2.5, 4)); osc('sine', rr(4.4, 5.2), t, dur + 7, vib);
-    for (let i = 0; i < c.n.length; i++) {
-      const f = mtof(c.n[i]);
-      for (let s = 0; s < 2; s++) { const o = osc('sawtooth', f, t, dur + 7, gn(sides[s], i === 0 ? 0.05 : 0.036)); o.detune.value = (s ? 1 : -1) * rr(4, 8); vib.connect(o.detune); }
+    const vib = gn(null, 3); osc('sine', 4.8, t, dur + release, vib);
+    for (let i = 0; i < notes.length; i++) {
+      const f = mtof(notes[i]);
+      for (let s = 0; s < 2; s++) { const o = osc('sawtooth', f, t, dur + release, gn(sides[s], i === 0 ? 0.05 : 0.04)); o.detune.value = s ? 6 : -6; vib.connect(o.detune); }
     }
-    env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(1, t + 3.5); env.gain.setTargetAtTime(0.0001, t + dur, 1.3);
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + attack);
+    env.gain.setValueAtTime(1, t + dur); env.gain.linearRampToValueAtTime(0, t + dur + release);
     finishVoice(v);
   }
   function pianoNote(t, m, vel) {
-    const f = mtof(m), v = voice(rr(-0.3, 0.3), 1, 0.8, nMusic); V = v;
+    const f = mtof(m), v = voice(cl((m - 62) * .022, -.22, .22), 1, 0.56, nMusic); V = v;
     const lp = flt(v.out, 'lowpass', 2200, 0.4);
     lp.frequency.setValueAtTime(Math.min(3200, f * 5), t); lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.3), t + 2.2);
-    const dec = 3.6 * Math.pow(440 / f, 0.35), H = [[1, 1, 1], [2.002, 0.3, 0.55], [3.006, 0.1, 0.35], [4.012, 0.04, 0.22]];
+    const dec = 2.7 * Math.pow(440 / f, 0.35), H = [[1, 1, 1], [2.002, 0.3, 0.55], [3.006, 0.1, 0.35], [4.012, 0.04, 0.22]];
     for (let i = 0; i < H.length; i++) { const h = H[i], g = gn(lp); osc('sine', f * h[0], t, dec * h[2] + 0.1, g); ad(g.gain, t, vel * 0.11 * h[1], 0.007, dec * h[2]); }
     const tg = gn(lp); osc('triangle', f, t, dec * 0.5, tg); ad(tg.gain, t, vel * 0.03, 0.006, dec * 0.4);
     const n = gn(v.out), nf = flt(n, 'lowpass', 900); noi(t, 0.05, nf); ad(n.gain, t, vel * 0.03, 0.002, 0.03);
@@ -7717,34 +8448,44 @@ const AU = (function () {
     const n = gn(v.out), nf = flt(n, 'lowpass', 200); noi(t, 0.1, nf); ad(n.gain, t, vel * 0.6, 0.003, 0.06);
     finishVoice(v);
   }
-  function pickNote(c) {
-    let m = c.m[(rnd() * c.m.length) | 0];
-    if (m === mus.lastNote) m = c.m[(c.m.indexOf(m) + 1) % c.m.length];
-    mus.lastNote = m; return m;
+  // Configure once before unlock. Keep the composition out of the synth and the battle clock.
+  function setScore({ bpm, beats, chords, melody }) {
+    const sec = 60 / bpm;
+    const events = chords.map(([beat, notes], i) => ({ at: beat * sec, notes, hold: ((chords[i + 1]?.[0] ?? beats) - beat) * sec }));
+    for (const [beat, note, vel] of melody) events.push({ at: beat * sec, note, vel });
+    events.sort((a, b) => a.at - b.at);
+    score = { period: beats * sec, events };
   }
-  function musicTick(now) {
-    if (now > mus.nextChord - 0.3) {
-      const t = Math.max(mus.nextChord, now + 0.05), c = CH[mus.chord], dur = rr(11, 15);
-      padChord(t, c, dur);
-      if (rnd() < 0.75) {
-        const t1 = t + rr(3, 6.5); pianoNote(t1, pickNote(c), rr(0.6, 1));
-        if (rnd() < 0.35) pianoNote(t1 + rr(2.4, 4.2), pickNote(c), rr(0.45, 0.8));
-      }
-      mus.nextChord = t + dur - 1.0;
-      mus.chord = c.to[(rnd() * c.to.length) | 0];
+  function scheduleScore() {
+    if (!api.ready) return;
+    const now = ctx.currentTime, until = now + .35;
+    scoreStart ??= now + .07;
+    const loop = Math.floor((now - scoreStart) / score.period);
+    if (loop > scoreLoop) { scoreLoop = loop; scoreEvent = 0; }
+    for (;;) {
+      const event = score.events[scoreEvent], at = scoreStart + scoreLoop * score.period + event.at;
+      if (at > until) break;
+      const t = Math.max(at, now + .01);
+      // Recover the active chord after a stalled frame; never dump missed melody notes at once.
+      if (event.notes) {
+        const hold = at + event.hold - t;
+        if (hold > .1) padChord(t, event.notes, hold);
+      } else if (at >= now - .06) pianoNote(t, event.note, event.vel);
+      if (++scoreEvent === score.events.length) { scoreEvent = 0; scoreLoop++; }
     }
+  }
+  function tensionTick(now) {
     if (cur.tension > 0.12) {
-      if (mus.timpAt < now - 1) mus.timpAt = now + 0.4;
-      if (now > mus.timpAt - 0.2) {
-        const t = Math.max(mus.timpAt, now + 0.03), vel = 0.22 * cur.tension;
-        timp(t, vel * (mus.timpN % 4 === 0 ? 1 : 0.7));
-        if (mus.timpN % 4 === 3) timp(t + 1.8, vel * 0.45);
-        mus.timpN++; mus.timpAt = t + 2.4;
+      if (timpAt < now - 1) timpAt = now + 0.4;
+      if (now > timpAt - 0.2) {
+        const t = Math.max(timpAt, now + 0.03), vel = 0.22 * cur.tension;
+        timp(t, vel * (timpN % 4 === 0 ? 1 : 0.7));
+        if (timpN % 4 === 3) timp(t + 1.8, vel * 0.45);
+        timpN++; timpAt = t + 2.4;
       }
     }
   }
 
-  function sync() { api.ready = !!ctx && ctx.state === 'running'; }
   function build() {
     sr = ctx.sampleRate;
     const lim = ctx.createDynamicsCompressor();
@@ -7758,25 +8499,47 @@ const AU = (function () {
     const conv = ctx.createConvolver(); conv.buffer = makeImpulse();
     conv.connect(gn(nMute, 0.5));
     nRevIn = gn(null, 1); nRevIn.connect(flt(conv, 'highpass', 120));
-    startBeds();
-    mus.nextChord = ctx.currentTime + 1.5; mus.chord = 0;
   }
-  function unlock() {
+  function sync() {
+    const running = ctx?.state === 'running';
+    if (running && pausedByPage) ctx.suspend().catch(() => {});
+    const ready = running && !pausedByPage;
+    if (ready === api.ready) return;
+    if (!ready) {
+      api.ready = false;
+      clearInterval(scoreTimer); scoreTimer = null;
+      return;
+    }
+    if (!nMaster) {
+      try { build(); }
+      catch (e) {
+        ctx.onstatechange = null; ctx.close().catch(() => {});
+        ctx = nMaster = null;
+        return;
+      }
+    }
+    api.ready = true;
+    if (score) { scheduleScore(); scoreTimer = setInterval(scheduleScore, 125); }
+  }
+  function resume() { ctx.resume().then(sync, () => {}); }
+  function unlock(gesture = true) {
+    if (pausedByPage || (!gesture && api.muted)) return false;
     if (!ctx) {
       const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
       if (!AC) return false;
-      try { ctx = new AC(); build(); ctx.onstatechange = sync; }
-      catch (e) { try { if (ctx && ctx.close) ctx.close(); } catch (e2) {} ctx = null; api.ready = false; return false; }
+      try { ctx = new AC(); ctx.onstatechange = sync; }
+      catch (e) { return false; }
     }
-    if (ctx.state !== 'running' && ctx.resume) { const pr = ctx.resume(); if (pr && pr.then) pr.then(sync, () => {}); }
+    // If autoplay is allowed the context starts on its own. Otherwise wait for input.
+    if (gesture && ctx.state !== 'running') resume();
     sync();
     return api.ready;
   }
-  let pausedByPage = false;
   function setPaused(b) {
+    pausedByPage = b;
     if (!ctx) return;
-    if (b && ctx.state === 'running') { pausedByPage = true; if (ctx.suspend) ctx.suspend(); }
-    else if (!b && pausedByPage) { pausedByPage = false; if (ctx.resume) { const pr = ctx.resume(); if (pr && pr.then) pr.then(sync, () => {}); } }
+    if (!b && nMaster) resume();
+    else sync();
   }
   function setMuted(b) {
     api.muted = !!b;
@@ -7784,14 +8547,13 @@ const AU = (function () {
   }
   function setP(key, param, v, now) { if (Math.abs(v - app[key]) > 0.004) { app[key] = v; param.setTargetAtTime(v, now, 0.12); } }
   function update(dt) {
-    if (!ctx) return;
-    sync();
     if (!api.ready) return;
+    if (!bed.windG) startBeds();
     dt = cl(+dt || 0.016, 0, 0.1);
     const now = ctx.currentTime, k = 1 - Math.exp(-dt * 2.5);
     cur.fire += (tgt.fire - cur.fire) * k; cur.wind += (tgt.wind - cur.wind) * k; cur.tension += (tgt.tension - cur.tension) * k;
     setP('fire', bed.fireG.gain, cur.fire, now);
-    setP('wind', bed.windG.gain, cur.wind, now);
+    setP('wind', bed.windG.gain, cur.wind * WIND_BED_GAIN, now);
     if (Math.abs(cur.tension - app.tension) > 0.004) {
       app.tension = cur.tension;
       bed.droneG.gain.setTargetAtTime(cur.tension * 0.1, now, 0.3);
@@ -7812,7 +8574,7 @@ const AU = (function () {
       while (bed.popAcc >= 1 && n++ < 4) { bed.popAcc -= rr(0.5, 1.5); pop(); }
       if (bed.popAcc > 4) bed.popAcc = 0;
     }
-    musicTick(now);
+    tensionTick(now);
   }
 
   return api;
@@ -7921,8 +8683,9 @@ function initMainMenu(onDeploy) {
   const menu = get('main-menu'), screens = ['menu-title', 'menu-heroes', 'menu-exit'].map(get);
   const start = get('menu-start'), settings = get('menu-settings'), quit = get('menu-quit');
   const deploy = get('hero-deploy'), portrait = get('hero-portrait');
-  const list = get('hero-options');
-  const heroes = Object.values(SOLDIER).filter(def => def.hero);
+  const list = get('hero-options'), compact = get('hero-choice');
+  const heroes = Object.values(SOLDIER).filter(def => def.hero)
+    .sort((a,b)=>(a.heroOrder ?? Infinity)-(b.heroOrder ?? Infinity));
   const portraits = new Map();
   let chosen = heroes.find(def => def.id === BATTLE_DEFAULTS.heroId) ?? heroes[0];
   let locked = false;
@@ -7937,9 +8700,11 @@ function initMainMenu(onDeploy) {
     get('hero-name').textContent = name(chosen);
     get('hero-role').textContent = profile?.role ?? '';
     get('hero-story').textContent = profile?.story ?? '';
+    get('hero-traits').textContent = profile?.traits ?? '';
     get('hero-health').textContent = chosen.hp ?? '-';
     get('hero-attack').textContent = chosen.dmg ?? '-';
     get('hero-speed').textContent = chosen.spd ?? '-';
+    get('hero-reading').scrollTop = 0;
     const [width, height] = PX.iconSize(chosen.id);
     portrait.hidden = !width;
     if (!width) return;
@@ -7959,10 +8724,14 @@ function initMainMenu(onDeploy) {
     button.className = 'hud-plate hud-button';
     button.onclick = () => { chosen = def; updateSelection(); };
     list.append(button);
+    compact.add(new Option('', def.id));
     return button;
   });
 
+  compact.onchange = () => { chosen = heroes[compact.selectedIndex]; updateSelection(); };
+
   function updateSelection() {
+    if (chosen) compact.value = chosen.id;
     buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(heroes[index] === chosen)));
     drawProfile();
   }
@@ -7970,7 +8739,7 @@ function initMainMenu(onDeploy) {
   function translate() {
     translateUI(menu);
     get('menu-english-title').hidden = !I18N.lang.startsWith('zh');
-    buttons.forEach((button, index) => { button.textContent = name(heroes[index]); });
+    buttons.forEach((button, index) => { compact.options[index].textContent = button.textContent = name(heroes[index]); });
   }
 
   function show(index, focus) {
@@ -7978,7 +8747,10 @@ function initMainMenu(onDeploy) {
     focus?.focus();
   }
 
-  start.onclick = () => { updateSelection(); show(1, buttons[heroes.indexOf(chosen)] ?? get('hero-back')); };
+  start.onclick = () => {
+    updateSelection(); show(1);
+    (compact.offsetWidth ? compact : buttons[heroes.indexOf(chosen)] ?? get('hero-back')).focus();
+  };
   settings.onclick = () => BATTLE_SETTINGS.openFromMenu(settings, translate);
   quit.onclick = () => show(2, get('menu-exit-back'));
   get('hero-back').onclick = () => show(0, start);
@@ -7994,12 +8766,19 @@ function initMainMenu(onDeploy) {
     menu.inert = true;
     onDeploy(menu, chosen.id);
   };
-  get('hero-profile').hidden = !chosen;
+  compact.hidden = get('hero-profile').hidden = !chosen;
   get('hero-empty').hidden = !!chosen;
   deploy.disabled = !chosen;
   translate();
   menu.hidden = false;
   show(0, start);
+  // Unlock on the first title interaction, even on its background or before opening settings.
+  const startSound = e => {
+    if (e.isTrusted && !e.repeat && navigator.userActivation?.isActive !== false) UI.audioGesture();
+  };
+  menu.addEventListener('click', startSound, true);
+  menu.addEventListener('keydown', startSound, true);
+  AU.unlock(false);
 }
 
 // Private, bounded cast. Road distance and lane are sufficient for this shot;
@@ -8370,7 +9149,7 @@ class PartBatch {
   }
   put(mat, flash = 0, tint = null) {
     if (RIG_CAPTURE) {
-      if (this.shatterPart !== false) RIG_CAPTURE(this, mat, tint);
+      if (this.shatterPart !== false || RIG_CAPTURE.allParts) RIG_CAPTURE(this, mat, tint);
       return;
     }
     const ci = (this.n / this.cap) | 0, i = this.n - ci * this.cap;
@@ -8600,6 +9379,33 @@ function shatter(rigFn, e, impulse, o = {}) {
   };
   try { rigFn(e); } finally { RIG_CAPTURE = null; }
 }
+// Reverse-shatter presentation: capture once on the first visible frame, including
+// boots and waist. Submit the same batches; no physics objects, extra meshes or lights.
+function captureAssembly(e) {
+  const parts=[], seed=(e.slot ?? 0)*.91, prev=RIG_CAPTURE;
+  const capture=(batch,mat,tint)=>{
+    const i=parts.length,a=i*2.39996+seed, p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+    mat.decompose(p,q,s);
+    // Lower bones emerge first; equipment and head settle last.
+    const height=clamp(p.y-e.y,0,1.8), spread=.32+.18*(i%4);
+    parts.push({batch,tint,p,q,s,dx:Math.sin(a)*spread,dz:Math.cos(a)*spread,
+      turn:new THREE.Quaternion().setFromAxisAngle(_ds.set(Math.cos(a),.32,Math.sin(a)).normalize(),(i%2?1:-1)*1.75), delay:height*.13+(i%3)*.025});
+  };
+  capture.allParts=true; RIG_CAPTURE=capture;
+  try {e.def.model(e);} finally {RIG_CAPTURE=prev;}
+  return parts;
+}
+function drawAssembly(e,phase) {
+  const parts=e.riseParts || (e.riseParts=captureAssembly(e));
+  for(const b of parts){
+    const t=smooth(b.delay,1,phase),back=1-t;
+    if(!t) continue; // In particular, do not show buried parts dangling under a bridge.
+    _ds.set(b.p.x+b.dx*back,lerp(e.y-.32,b.p.y,t)+.18*Math.sin(t*PI),b.p.z+b.dz*back);
+    _dq.identity().slerp(b.turn,back).multiply(b.q);
+    _rs.copy(b.s).multiplyScalar(lerp(.16,1,smooth(0,.26,t)));
+    b.batch.put(_dm.compose(_ds,_dq,_rs),0,b.tint);
+  }
+}
 function updateDebris(dt, groundAt, onCoin, visible = inView, pool = DEB) {
   for (let i = pool.length - 1; i >= 0; i--) {
     const d = pool[i]; d.life -= dt;
@@ -8685,7 +9491,7 @@ function putTorsoGear(e,M2,M3,fl) {
 function rigHumanoid(kit,sp,e,swordMount=null) {
   // Missing active channels use the original procedural performance on the same kit.
   // Only require locomotion clips while blending locomotion into/out of the strike.
-  const profile=e.def.motion, set=(e.torch && profile.torch) || profile;
+  const profile=e.def.motion, set=(e.bow && profile.bowStance) || (e.torch && profile.torch) || profile;
   if (set.spell && e.cast>0) {
     sampleRigid(set.spell,1-e.cast,rigidPose); if(e.flinch>.001) recoilRigid(set.hit,e.flinch,.85);
     return submitHumanoidPose(kit,sp,e,set.tip);
@@ -8738,7 +9544,7 @@ function submitBow(e,root){
   bowSegment(bow.string,_bowEnd.set(0,.36,-.12).applyMatrix4(m),_nock,s);
   bowSegment(bow.string,_bowEnd.set(0,-.36,-.12).applyMatrix4(m),_nock,s);
   // Same +Z yaw and pitch as the shot. The held arrow disappears on the release event.
-  _bowDir.set(0,0,.22).applyMatrix4(m).sub(RIGOUT.handL).add(_nock);m.setPosition(_bowDir);KIT.arrow.put(m);
+  _bowDir.set(0,0,.22).applyMatrix4(m).sub(RIGOUT.handL).add(_nock);m.setPosition(_bowDir);(e.nockedArrow || KIT.arrow).put(m);
 }
 // Submit the already sampled shared pose; clip/state selection is a caller concern.
 function submitHumanoidPose(kit,sp,e,tipHeight) {
@@ -8843,7 +9649,18 @@ function ensureInfantryItems() {
   E.bow=new PartBatch(S=>{stave(S);S.seg([0,-.36,-.12],[0,.36,-.12],.005,.005,COL.bone,{n:3,jit:0});},40,{rad:.1,shadow:false});
   E.bow.stave=new PartBatch(stave,40,{rad:.1,shadow:false});
   E.bow.string=new PartBatch(S=>S.box(.008,1,.008,0,0,0,COL.bone,{jit:0}),80,{shadow:false});
-  KIT.arrow = new PartBatch(S => { S.box(.022, .022, .5, 0, 0, 0, COL.woodL, { jit: 0 }); S.cone(.035, .09, 0, 0, .29, COL.ember, { n: 4, r: [HPI, 0, 0], emis: .9, jit: 0 }); for (const r of [0, HPI]) S.box(.07, .006, .1, 0, 0, -.2, COL.bone, { r: [0, 0, r], jit: 0 }); }, 120, { shadow: false });
+  KIT.arrow = makeArrowBatch(true);
+}
+function makeArrowBatch(flame) {
+  return new PartBatch(S=>{
+    S.box(.022,.022,.5,0,0,0,COL.woodL,{jit:0});
+    S.cone(.035,.09,0,0,.29,flame?COL.ember:COL.steel,{n:4,r:[HPI,0,0],emis:flame ? .9 : 0,jit:0});
+    for(const r of [0,HPI]) S.box(.07,.006,.1,0,0,-.2,COL.bone,{r:[0,0,r],jit:0});
+  },flame?120:12,{shadow:false});
+}
+// Only a unit using unlit field arrows requests this smaller pool.
+function ensureFieldArrows() {
+  if(KIT.fieldArrow?.scene!==R.scene) KIT.fieldArrow=makeArrowBatch(false);
 }
 
 registerKit(() => {
@@ -9167,6 +9984,14 @@ const SHIELD_MOTION = {
   hit: rigidClip(0.333333, 'dACd+i3/oe4q8agA8H06BZsA6wTLf2Duuf/8/cN+gOvYA3wTxnwsxHr+aAAkceEHd/GX6ht9/9C6Ee0HdnXl70P/vhDefWg0/g7B76py/O9N/RYcL4RgLgbX1xGdbhoi81KwNiNJAAAAAAAA/3+r7Wf1SgE6fuTdCRN3DSV5dACy+hD/Ku8s8ZcAA34dB54AeAS4f+TnbQADALR9SOqpAs8TjHzMwwAAfQHycBwE+/Qz7Oh9g8+6Db4Gd3Vw70X/3hDLfRs0Ag+278tydPBW/d0bE4QRLuLW5BGubgEkE1JhOOtHAAAAAAAA/3/s7XT1TwFEfhve+hJVDTp5dQDm+sn+dPAw8XEALn5aC5kAdgNxf/bgCwIFAiR8uOgqAWMUMXwKww4C5wJ9cCL/q/ny7Y5+v8wqCDIF43Ra7kr/KxGafV0zCw+Z7xtzkvFr/VYb0oNPLYzWARLZbrAlQVHbOc5GAAAAAAAA/3+L7pX1XQFdfqLe2BIDDW55dgAu+2f+Q/I08ToAZX6qEH0ANALjftTdOgQSAz17cOjmAIIUH3xEwp8CbwMLcDr+hvo47qB+NMqCBjQF2HPd7FL/mRFTfUUyGA9r745zH/OI/ZYafIMzLBTWJhIZb+0jCFJSOAxIAAAAAAAA/39v78b1cgGAfmffqBKQDLd5dwCD+/X9WfQ28fv/mn7FFUoAAQEgfnHerwaLA0l77+heAUgUQHzhwSsCSgPYb9f///jB7X9+CsmlBxsGLnM0613/HBL9fO8wJw8t7xZ04fSr/bcZIYPXKozVTBJnb7sfx1OZNMZKAAAAAAAA/39/8AT2jwGnflTgcxIKDAt6eADb+4T9b/Y08b3/x375GBwAQwCJfQ/sLwllAhR+uukgAvoTb3xCwiYBkgIVcF4Cnfbn7DF+aMpwCgQHjnOd6Wj/pRKifHwvNg/e7qJ0m/bO/dUYz4JgKQbVcBK8b1kar1W4L+pNAAAAAAAA/3+b8Un2tAHNflDhQRKAC2B6eQAo/CH9QPgw8Yb/5n7RGQ4AEQBefTL45ArKAEp/jerrArcTmnwGw/f/ogGHcPQEMPTm68J9Dc21DaAHXnRL6HT/IxNRfCIuQg+K7h91EPjr/RAYjoIBKJPUkRIJcIMVDldFK29QAAAAAAAA/3+b8on23AHtfjbiFxIDC6t6egBf/Nv8jfkt8V//+H7RGQ4AEQBefdv73wvi/2F/NeuPA4wTuXzKw/P+zADxcPwGTPID61N9sM92EOIHHXVk533/gxMVfBktTA9A7nl1E/kB/oMXY4L1JkLUrhJDcL0R61fJJzJSAAAAAAAA/39a87v2/wEEf+Li+hGkCuF6egB3/L78GPor8U///37RGQ4AEQBefXj8QgyT/1x/gOvYA3wTxnwsxHr+aAAkceEHd/GX6ht9/9C6Ee0HdnUG54H/rRP8e6YsTw8e7qB1fPkJ/kkXU4KAJiHUvRJccPoPRFgpJvNSAAAAAAAA/3+s89H2EAIOfyzj7hF6Cvd6'), // Hit_Chest
 };
 
+// Generated by tools/animation/promote.py. Hero-proportioned staff poses and release socket.
+const STORM_MOTION = {
+  idle:rigidClip(2.500000,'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'),
+  walk:rigidClip(1.333333,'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'),
+  attack:rigidClip(1.466666,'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'),
+  contact:0.51428571, tip:.87, socket:[-0.252931,1.033444,0.990448]
+};
+
 // Generated by tools/animation/bake-quaternius.py. Quaternius UAL1 Standard (CC0).
 const UNDEAD_CLIPS = {
   guard: rigidClip(2.500000, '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'), // Idle_Loop
@@ -9211,7 +10036,8 @@ const HUMANOID = (() => {
   const C=BATTLE_CLIPS, classic={pose:legacyHumanoidPose,hit:SHIELD_MOTION.hit};
   const deaths=[C.back,C.impact], guard={...classic,...SHIELD_MOTION,contact:.28,tip:.7,deaths};
   const undead={...classic,shamble:true,idle:UNDEAD_CLIPS.guard,attack:UNDEAD_CLIPS.slash,contact:.28,tip:.67};
-  return {classic,guard,hero:{...guard,hit:C.head,tip:.812,deaths:[C.heroBack,C.heroImpact]},
+  const hero={...guard,hit:C.head,tip:.812,deaths:[C.heroBack,C.heroImpact]};
+  return {classic,guard,hero,ranger:{...hero,shot:C.bow},veteran:{...hero,bowStance:{...hero,shot:C.bow}},staffHero:{...hero,...STORM_MOTION},
     bowman:{...classic,idle:SHIELD_MOTION.idle,walk:SHIELD_MOTION.walk,shot:C.bow,deaths},
     bone:{...undead,walk:C.front,walks:[C.front,C.left,C.right]},knight:{...undead,walk:UNDEAD_CLIPS.march},
     mummy:{...classic,shamble:true,idle:UNDEAD_CLIPS.reach,walk:UNDEAD_CLIPS.drag,attack:UNDEAD_CLIPS.strike,contact:7/24},
@@ -10757,11 +11583,17 @@ function buildBeaconWardenKit() {
 }
 
 registerSoldier({
-  id: 'hero-beacon-warden', motion: HUMANOID.hero, name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, attackPose: 'melee',
+  id: 'hero-beacon-warden', motion: HUMANOID.hero, name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, heroOrder:1, attackPose: 'melee',
   profile: {
-    zh: { role: '近战先锋', story: '罗恩是守护界碑烽火的领卫。敌军越过边境时，他会提剑持盾走出城门，在援军抵达前守住防线。' },
-    en: { role: 'Melee vanguard', story: 'Rowan guards the border beacon. When enemies cross the frontier, he takes sword and shield beyond the gate to hold the line until reinforcements arrive.' },
-    'zh-TW': { role: '近戰先鋒', story: '羅恩是守護界碑烽火的領衛。敵軍越過邊境時，他會提劍持盾走出城門，在援軍抵達前守住防線。' },
+    'zh': { role: '近战先锋',
+      story: '烽火一亮，罗恩就知道边境失守了。他照例提起门边的盾，走到城门外等候第一声战鼓。',
+      traits: '烽火鼓舞：周围 5 格内的友军生命上限和伤害提高 25%，攻速和移速提高 20%，身上泛起淡红光。罗恩本人不受加成。' },
+    'zh-TW': { role: '近戰先鋒',
+      story: '烽火一亮，羅恩就知道邊境失守了。他照例提起門邊的盾，走到城門外等候第一聲戰鼓。',
+      traits: '烽火鼓舞：周圍 5 格內的友軍生命上限和傷害提高 25%，攻速和移速提高 20%，身上泛起淡紅光。羅恩本人不受加成。' },
+    'en': { role: 'Melee vanguard',
+      story: 'When the border beacon flares, Rowan takes the shield from beside his door and goes outside the gate to wait for the first drumbeat.',
+      traits: 'Beacon Rally: allies within 5 tiles glow faintly red and gain 25% maximum health and damage, plus 20% attack and movement speed. Rowan himself is not affected.' },
   },
   portraitGrid: [
     '......eee....',
@@ -10777,7 +11609,9 @@ registerSoldier({
     '.oskGSSoseeo.',
     '..oksskooeeo.',
   ],
-  hp: 420, dmg: 38, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  hp: 420, dmg: 24, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  passive: { radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2,
+    tick(h) { pulseAllyAura(h,this); }, onOwnerDeath(h) { pulseAllyAura(h,this,true); } },
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e, rig = rigHumanoid) {
     const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;
@@ -10792,13 +11626,345 @@ registerSoldier({
   },
 });
 
+// The undertaker still wears the town's brass keys; only one half of his face is bone.
+const GRAVE_KEEPER_RIG = { ...SPEC.foot, hip:.61, shX:.25, stride:.51 };
+let graveKeeperKit;
+function buildGraveKeeperKit() {
+  const soot=C(0x292832), plum=C(0x533d59), veil=C(0x34444a), bone=C(0xe0d5b6),
+    brass=C(0xae8853), skin=C(0xb99885), soul=C(0x278f70), dark=C(0x171722);
+  const cloth={l:L_CLOTH,rough:.96}, metal={l:L_METAL,rough:.56};
+  const part=(make,r)=>new PartBatch(make,4,{rad:r});
+  function wisp(S,x,y,z,w,h){S.add(gOct(),{p:[x,y,z],s:[w,h,w],c:soul,emis:.46,jit:0});}
+  const rig={
+    pelvis:part(S=>{S.box(.34,.14,.23,0,0,0,soot,cloth); S.box(.35,.045,.245,0,.025,0,brass,metal);
+      // Brass-bound register of the dead, carried opposite the ring of keys.
+      S.box(.092,.154,.13,-.161,-.057,.059,bone,{});
+      for(const x of [-.214,-.112]) S.box(.016,.177,.151,x,-.055,.06,plum,cloth);
+      S.box(.115,.028,.155,-.16,-.045,.061,brass,metal);
+      for(const x of [.085,.12]){S.seg([x,.02,.13],[x,-.074,.145],.009,.009,brass,{n:4}); S.box(.027,.018,.017,x+.008,-.064,.146,brass,metal);}},.2),
+    waist:part(S=>S.box(.30,.17,.22,0,.08,0,veil,cloth),.16),
+    torso:part(S=>{S.box(.325,.29,.22,0,.27,0,soot,cloth); S.ico(.25,0,.36,-.01,plum,{...cloth,d:1,sc:[1.12,.55,.71]});
+      // Funerary stole with two mismatched ends and a clasp cut from a single rib.
+      for(const s of [-1,1]){S.seg([s*.13,.39,.11],[s*.085,.17,.13],.043,.028,veil,{...cloth,n:4});
+        S.seg([s*.2,.413,.116],[s*.106,.38,.173],.022,.019,bone,{n:5});
+        S.seg([s*.106,.38,.173],[s*.024,.303,.175],.019,.012,bone,{n:5});
+        S.seg([s*.127,.386,.161],[s*.123,.326,.17],.015,.005,bone,{n:4});}
+      wisp(S,0,.304,.181,.028,.04); S.box(.29,.35,.045,0,.22,-.135,plum,cloth);},.27),
+    head:part(S=>{S.ico(.151,0,.155,-.042,plum,{...cloth,d:1,sc:[1,1.22,1]});
+      S.box(.182,.19,.144,0,.127,.025,skin,{}); S.box(.098,.135,.036,-.044,.148,.104,bone,{});
+      S.box(.056,.036,.016,-.043,.156,.125,dark,{}); wisp(S,-.043,.156,.137,.012,.014);
+      S.box(.042,.013,.018,.045,.154,.101,dark,{});
+      S.box(.044,.016,.018,-.038,.096,.127,dark,{});
+      for(const x of [-.066,-.045,-.024]) S.box(.014,.032,.022,x,.078,.119,bone,{});
+      S.seg([-.137,.184,.032],[-.108,-.023,.08],.044,.029,soot,{...cloth,n:5});
+      S.seg([.127,.18,.018],[.125,-.045,.033],.046,.024,plum,{...cloth,n:5});
+      S.seg([-.13,.208,.076],[.098,.245,.061],.038,.053,plum,{...cloth,n:5});},.21),
+    uArm:part(S=>{S.box(.114,.26,.122,0,-.13,0,plum,cloth); S.ico(.111,0,-.03,0,soot,{...cloth,d:0,sc:[1,.7,1]});},.1),
+    lArm:part(S=>{S.seg([0,0,0],[0,-.20,0],.064,.081,veil,{...cloth,n:6}); S.cyl(.078,.025,0,-.195,0,brass,{...metal,n:6}); S.box(.08,.102,.086,0,-.249,0,skin,{});},.085),
+    uLeg:part(S=>{S.seg([0,.012,0],[0,-.285,-.012],.103,.122,soot,{...cloth,n:5}); S.box(.078,.28,.033,0,-.133,.091,plum,cloth);},.13),
+    lLeg:KIT.foot.lLeg, boot:KIT.foot.boot,
+  };
+  finishHumanoidKit(rig,.145);
+  const staff=part(S=>{ // A crooked ossuary crook, open on one side around the captive flame.
+    S.seg([0,-.45,0],[0,.61,0],.031,.027,soot,{l:L_WOOD,n:7});
+    for(const y of [-.42,-.065,.055,.55]) S.cyl(.037,.03,0,y,0,brass,{...metal,n:6});
+    const p=[[0,.6,0],[-.104,.73,0],[-.125,.88,0],[-.056,.986,0],[.07,.962,0],[.106,.90,0]];
+    for(let i=1;i<p.length;i++) S.seg(p[i-1],p[i],.041-i*.003,.039-i*.005,bone,{n:5});
+    S.seg([0,.61,0],[.07,.73,0],.036,.012,bone,{n:5}); wisp(S,0,.87,0,.058,.10);
+  },.29);
+  return {rig,staff};
+}
+registerSoldier({
+  id:'hero-grave-keeper', hero:true, heroOrder:3, name:'维尔 · 死者', enName:'Vael · The Dead One',
+  motion:HUMANOID.staffHero, attackPose:'spell',
+  profile: {
+    'zh': { role: '死灵法师 · 骸骨召唤',
+      story: '传言，这场灾难就是他带来的，如今，他带着亡灵大军来抵御灾厄，到底谁才是天灾？',
+      traits: '魂火弹攻击单个敌人。每 30 秒自动召唤最多 4 名双倍生命的骷髅，场上最多 8 名。它们随维尔迎战或撤退，维尔阵亡时也会倒下。' },
+    'zh-TW': { role: '死靈法師 · 骸骨召喚',
+      story: '傳言，這場災難就是他帶來的，如今，他帶著亡靈大軍來抵禦災厄，到底誰才是天災？',
+      traits: '魂火彈攻擊單個敵人。每 30 秒自動召喚最多 4 名雙倍生命的骷髏，場上最多 8 名。牠們隨維爾迎戰或撤退，維爾陣亡時也會倒下。' },
+    'en': { role: 'Necromancer · Bone retinue',
+      story: 'Rumor has it he brought this calamity upon us. Now he comes with an undead army to ward it off. Who is the real scourge?',
+      traits: 'Soul bolts strike one foe. Every 30 seconds Vael automatically raises up to four skeletons with double health, to a maximum of eight. They follow him into battle or retreat, and fall when he does.' },
+  },
+  portraitGrid:['....okko.....','...okssko....','..okssskko.C.','..okBbbkkoBCB','..oBoBbkko.B.','..okBwbko..W.','...oBbkoo..W.','..osgGgkso.W.','.osksCskksoW.','.okskkkskkoW.'],
+  hp:240,dmg:16,spd:3.05,atkT:1.18,scale:1.08,rad:.30,mass:6,hitH:.98,
+  ranged:{range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
+  passive:{riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
+    tick(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}},
+  initKit(){graveKeeperKit=buildGraveKeeperKit();},
+  model(e,rig=rigHumanoid){e.weapon=graveKeeperKit.staff; return rig(graveKeeperKit.rig,GRAVE_KEEPER_RIG,e);},
+});
+
+﻿// Ashwood scout: hood, split mantle and a high quiver silhouette; no spare blade.
+// The mantle and arrows are baked into the torso, not simulated as separate props.
+let rangerKit;
+function buildRangerKit() {
+  const k={...KIT.foot}, pine=C(0x38533f), moss=C(0x798757), shade=C(0x253a32),
+    rawhide=C(0x794d34), tan=C(0xc39768), ember=C(0xd66c3c), skin=C(0xc59672);
+  const cloth={l:L_CLOTH,rough:.95}, hide={rough:.88}, wood={l:L_WOOD,n:5};
+  k.head=new PartBatch(S=>{
+    S.box(.17,.166,.15,0,.112,.009,skin,hide);
+    for(const side of [-1,1]) S.box(.032,.014,.012,side*.042,.14,.089,COL.black,hide);
+    const rim=[[-.103,.003,.09],[.103,.003,.09],[.136,.112,.128],[.106,.216,.15],
+      [0,.265,.173],[-.106,.216,.15],[-.136,.112,.128]];
+    const opening=rim.map(([x,y,z])=>[x*.72,.111+(y-.111)*.63,z-.03]);
+    const rear=rim.map(([x,y])=>[x*.91,y+.004,-.081]);
+    for(let i=0;i<rim.length;i++){
+      const j=(i+1)%rim.length;
+      S.quad(rim[i],rim[j],opening[j],opening[i],i%2?pine:moss,L_CLOTH,.94);
+      S.quad(rear[i],rear[j],rim[j],rim[i],pine,L_CLOTH,.94);
+      S.tri(rear[j],rear[i],[0,.115,-.199],shade,L_CLOTH,.96);
+    }
+  },4,{rad:.17});
+  k.torso=new PartBatch(S=>{
+    S.box(.32,.286,.22,0,.268,0,rawhide,hide);
+    S.cyl(.207,.109,0,.377,0,moss,{...cloth,rz:.155,n:8,rt:.76});
+    S.seg([-.131,.405,.119],[.108,.14,.121],.023,.026,tan,{n:4});
+    // Two unequal tails leave room for the quiver and keep the archer's hands clear.
+    for(const s of [-1,1]){
+      const a=[s*.032,.386,-.132], b=[s*.19,.365,-.094], c=[s*.221,.002,-.178],
+        d=[s*.089,s<0?-.09:-.045,-.188];
+      S.quad(a,b,c,d,pine,L_CLOTH,.94); S.quad(d,c,b,a,shade,L_CLOTH,.96);
+    }
+    S.seg([.063,.09,-.205],[-.146,.445,-.18],.05,.068,rawhide,wood);
+    S.seg([-.128,.409,-.183],[-.147,.448,-.18],.07,.07,tan,wood);
+    for(let i=0;i<3;i++){
+      const x=-.157+.026*i,y=.55+(i%2)*.038;
+      S.seg([x+.024,.43,-.18],[x-.032,y,-.18],.007,.007,tan,wood);
+      S.box(.031,.05,.013,x-.027,y-.01,-.18,ember,{r:[0,0,-.45]});
+    }
+  },4,{rad:.22});
+  k.torso.geo.translate(0,-k.waistHeight,0);
+  k.uArm=new PartBatch(S=>{S.seg([0,.026,0],[0,-.237,0],.081,.057,pine,{...cloth,n:7});},8,{rad:.09});
+  k.lArm=new PartBatch(S=>{
+    S.seg([0,.009,0],[0,-.218,0],.063,.048,rawhide,wood);
+    S.cyl(.062,.023,0,-.05,0,tan,{n:6}); S.box(.081,.086,.08,0,-.244,0,skin,hide);
+  },8,{rad:.09});
+  return k;
+}
+registerSoldier({
+  id:'hero-ranger', hero:true, heroOrder:5, name:'林恩 · 游侠', enName:'Linn · Ranger', motion:HUMANOID.ranger, attackPose:'bow',
+  profile:{
+    zh:{role:'远程弓手 · 烬羽连射',story:'林恩曾是灰林里的巡路人。镇上看不见烽火台的那些雨夜，守门人就靠她射过树梢的一支火箭辨认归路。',
+      traits:'用弓对付地面和空中敌人，平时随机射出普通箭或火焰箭。每 5 秒触发「烬羽连射」：接下来 3 秒射速变为 3 倍，每一箭都是火焰箭。'},
+    'zh-TW':{role:'遠程弓手 · 燼羽連射',story:'林恩曾是灰林裡的巡路人。鎮上看不見烽火臺的那些雨夜，守門人就靠她射過樹梢的一支火箭辨認歸路。',
+      traits:'用弓對付地面和空中敵人，平時隨機射出普通箭或火焰箭。每 5 秒觸發「燼羽連射」：接下來 3 秒射速變為 3 倍，每一箭都是火焰箭。'},
+    en:{role:'Archer · Ember Volley',story:'Linn used to patrol the ash woods. On wet nights when the watch could no longer see the beacon, one burning arrow above the treetops showed them the way home.',
+      traits:'Linn draws a plain or flaming arrow at random against ground and flying foes. Every 5 seconds, Ember Volley triples her fire rate for 3 seconds and sets every arrow alight.'},
+  },
+  portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
+    '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
+  hp:255,dmg:20,spd:3.4,atkT:1/1.625,rad:.29,mass:6,hitH:.98,scale:1.09,
+  passive:{period:5,duration:3,rate:3,beforeAttack(h,dt){
+    tickVolleyWindow(h,this,dt);
+    if (!h.volleyActive) h.fieldAmmo ??= h.def.ranged.pickFieldAmmo();
+  }},
+  ranged:{range:9.25,air:true,continuousBow:true,
+    field:{flame:false,light:0,emberRate:0}, fireArrow:{flame:true,light:0,emberRate:8},
+    pickFieldAmmo(){return rnd()<.5 ? this.field : this.fireArrow;},
+    fire(h,m,weapon){
+      shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,
+        h.volleyActive ? weapon.fireArrow : (h.fieldAmmo ?? weapon.pickFieldAmmo()));
+      if (!h.volleyActive) h.fieldAmmo=null;
+      sfx('bow',h.x,h.z,h.volleyActive ? .37 : .55,rnd());
+    }},
+  initKit(){ensureFieldArrows(); rangerKit=buildRangerKit();},
+  model(e,rig=rigHumanoid){e.bow=true; e.nockedArrow=e.volleyActive || e.fieldAmmo?.flame ? KIT.arrow : KIT.fieldArrow; return rig(rangerKit,SPEC.foot,e);},
+});
+
+// 伊瑟 · 引雷使。晶体和铜叉在同一法杖批次中，不为随身装备占用动态灯名额。
+const STORM_CALLER_RIG = { ...SPEC.foot, hip: .61, shX: .25, stride: .51 };
+let stormCallerKit;
+
+function buildStormCallerKit() {
+  const ivory=C(0xf1e9d8), pearl=C(0xe2e6e4), linen=C(0xd5ccb9), slate=C(0x9ca9ac);
+  const pewter=C(0x889196), leather=C(0x625449), wood=C(0xc4b69c), trim=C(0xb48d58), crystal=C(0x3da9e9);
+  const cloth={l:L_CLOTH,rough:.94,jit:.012,uvs:.85}, metal={l:L_METAL,rough:.4,jit:0};
+  const part=(build,rad,limb=false)=>new PartBatch(build,limb?8:4,{rad});
+  function gem(S,x,y,z,width,height) {
+    S.add(gOct(),{p:[x,y,z],s:[width,height,width],c:crystal,emis:.46,rough:.18,jit:0});
+  }
+  // Tailor the outer robe around the hips. The open front reveals the moving inner
+  // tunic and boots; the folds and cape are baked into existing joints, not cloth sims.
+  function skirt(S) {
+    const steps=14;
+    const ring=hem=>Array.from({length:steps+1},(_,n)=>{
+      const gap=hem ? .29 : .04, a=gap+(TAU-2*gap)*n/steps, pleat=n%2 ? .91 : 1;
+      return [Math.sin(a)*(hem ? .274 : .166)*pleat, hem ? -.47+.044*Math.cos(a) : .035,
+        Math.cos(a)*(hem ? .202 : .121)*pleat];
+    });
+    const waist=ring(false), hem=ring(true);
+    for(let i=0;i<steps;i++) S.quad(waist[i],hem[i],hem[i+1],waist[i+1],i%2?ivory:linen,L_PLAIN,.94,cloth);
+  }
+  function hat(S) {
+    // The tilted tip and crown share the same ring, so the bend has no visible cut.
+    const ring=(x,y,z,rx,rz)=>Array.from({length:9},(_,i)=>[x+rx*Math.sin(i*TAU/9),y,z+rz*Math.cos(i*TAU/9)]);
+    const brim=ring(0,.222,0,.144,.136), bend=ring(-.018,.375,-.02,.074,.072), tip=[-.134,.45,-.079];
+    for(let i=0;i<9;i++){
+      const j=(i+1)%9;
+      S.quad(brim[i],brim[j],bend[j],bend[i],ivory,L_PLAIN,.94,cloth);
+      S.tri(bend[i],bend[j],tip,pearl,L_PLAIN,.94,cloth);
+    }
+  }
+  function cloak(S) {
+    // Alternating ridges and valleys run from the shoulders to the long back hem.
+    const neck=[[.021,.385,.134],[.126,.413,.097],[.18,.42,.025],[.17,.411,-.058],[.09,.416,-.109],[0,.416,-.128]];
+    const shoulder=[[.072,.30,.158],[.195,.287,.126],[.265,.284,.025],[.245,.291,-.103],[.15,.287,-.142],[0,.285,-.176]];
+    const hem=[[.186,-.082,.158],[.254,-.16,.072],[.286,-.267,-.076],[.273,-.38,-.24],[.146,-.435,-.192],[0,-.47,-.292]];
+    const border=hem.map((p,i)=>p.map((v,k)=>v+(shoulder[i][k]-v)*.038));
+    for(const side of [-1,1]) {
+      const rows=[neck,shoulder,border,hem].map(row=>row.map(([x,y,z])=>[x*side,y,z]));
+      for(let j=0;j<rows.length-1;j++) for(let i=0;i<5;i++) {
+        let a=rows[j][i], b=rows[j+1][i], c=rows[j+1][i+1], d=rows[j][i+1];
+        if(side<0) [a,b,c,d]=[d,c,b,a];
+        S.quad(a,b,c,d,j===2?slate:i%2?pearl:ivory,L_PLAIN,.93,cloth);
+        S.quad(d,c,b,a,slate,L_CLOTH,.96,cloth);
+      }
+    }
+  }
+  const rig={
+    pelvis:part(S=>{
+      skirt(S); S.cyl(.179,.045,0,.032,0,leather,{...cloth,n:10,rz:.135});
+      S.box(.049,.043,.026,0,.032,.135,trim,metal);
+    },.22),
+    waist:part(S=>{S.cyl(.158,.19,0,.078,0,linen,{...cloth,n:8,rz:.121});},.15),
+    torso:part(S=>{
+      S.box(.32,.301,.224,0,.267,0,linen,cloth); cloak(S);
+      for(const side of [-1,1]) S.seg([side*.117,.402,.095],[side*.022,.365,.143],.012,.009,trim,{...metal,n:5});
+      gem(S,0,.363,.15,.027,.042);
+    },.26),
+    head:part(S=>{
+      S.box(.183,.19,.166,0,.123,.014,COL.skin,{});
+      for(const side of [-1,1]){
+        S.box(.035,.014,.016,side*.045,.145,.103,leather,{});
+        S.seg([side*.091,.203,-.028],[side*.116,-.043,.045],.044,.024,pearl,{n:5});
+      }
+      S.ico(.119,0,.105,-.075,pewter,{d:1,sc:[.94,1.46,.56]});
+      S.cyl(.234,.033,0,.222,0,linen,{...cloth,n:9,rz:.209,r:[-.06,.12,.08]});
+      hat(S);
+      S.cyl(.138,.022,-.004,.251,-.004,slate,{...cloth,n:8});
+    },.22),
+    uArm:part(S=>{S.seg([0,.026,0],[0,-.264,0],.084,.074,ivory,{...cloth,n:7});},.10,true),
+    lArm:part(S=>{
+      S.seg([0,.012,0],[0,-.211,0],.074,.104,pearl,{...cloth,n:7});
+      S.cyl(.104,.021,0,-.207,0,linen,{...cloth,n:7}); S.box(.083,.102,.081,0,-.245,0,COL.skin,{});
+    },.10,true),
+    uLeg:part(S=>{S.seg([0,.016,0],[0,-.31,0],.091,.098,linen,{...cloth,n:7});},.11,true),
+    lLeg:part(S=>{S.seg([0,.018,0],[0,-.176,0],.098,.104,linen,{...cloth,n:7});
+      S.seg([0,-.15,0],[0,-.285,0],.069,.052,leather,{n:6});},.10,true),
+    boot:KIT.foot.boot,
+  };
+  finishHumanoidKit(rig,.145);
+  const staff=part(S=>{
+    S.seg([0,-.44,0],[0,.62,0],.030,.025,wood,{l:L_WOOD,n:7});
+    for(const y of [-.42,-.086,.065,.61]) S.cyl(.037,.035,0,y,0,trim,{...metal,n:7});
+    // Three lightning rods cradle the floating crystal; the central core is the emitter.
+    for(let i=0;i<3;i++){
+      const a=i*TAU/3, x=Math.cos(a),z=Math.sin(a);
+      S.seg([.023*x,.60,.023*z],[.108*x,.77,.108*z],.027,.024,trim,{...metal,n:5});
+      S.seg([.108*x,.77,.108*z],[.083*x,.96,.083*z],.024,.007,pearl,{...metal,n:5});
+    }
+    gem(S,0,.87,0,.068,.144);
+  },.27);
+  return {rig,staff};
+}
+
+registerSoldier({
+  id:'hero-storm-caller', hero:true, heroOrder:2, name:'伊瑟 · 引雷使', enName:'Ise · Stormcaller',
+  motion:HUMANOID.staffHero, attackPose:'spell',
+  profile: {
+    'zh': { role: '远程法师 · 连锁闪电',
+      story: '伊瑟曾在界碑镇的尖塔上记录每一场雷暴。离开尖塔那天，她把一根引雷铜针嵌进手杖，披上白袍走下了石阶。',
+      traits: '连锁闪电可攻击地面和空中敌人。每次施法最多命中 4 个不同目标，每跳保留上一击 75% 的伤害。' },
+    'zh-TW': { role: '遠程法師 · 連鎖閃電',
+      story: '伊瑟曾在界碑鎮的尖塔上記錄每一場雷暴。離開尖塔那天，她把一根引雷銅針嵌進手杖，披上白袍走下了石階。',
+      traits: '連鎖閃電可攻擊地面和空中敵人。每次施法最多命中 4 個不同目標，每跳保留上一擊 75% 的傷害。' },
+    'en': { role: 'Ranged mage · Chain lightning',
+      story: 'Ise kept a record of every storm from the town spire. On her last morning there, she set a copper lightning rod into her staff, drew her white cloak around her, and descended the steps.',
+      traits: 'Chain lightning strikes up to four different enemies on the ground or in the air. Each jump deals 75% of the previous hit’s damage.' },
+  },
+  portraitGrid:[
+    '...ob........','....oBb......','....oBBbo....','...oBBBSbo...','..oSbBBbSbo..',
+    '.oBBBBBBBbbo.','...SBobSo....','...SBBbSo..C.','...SobbSo.cCc',
+    '..oBBCBBbo.G.','.oBBbBbBSboW.','.oBbbSbBSboW.',
+  ],
+  hp:265, dmg:36, spd:3.05, atkT:1.12, rad:.30, mass:7, hitH:.98, scale:1.08,
+  ranged:{range:6.4, air:true, maxTargets:4, jumpRange:3, falloff:.75,
+    fire(hero,target,spell){fireHeroChain(hero,target,spell);}},
+  initKit(){stormCallerKit=buildStormCallerKit();},
+  model(e,rig=rigHumanoid){e.weapon=stormCallerKit.staff;return rig(stormCallerKit.rig,STORM_CALLER_RIG,e);},
+});
+
+﻿// The Veteran wears plain campaign gear. Share infantry limbs, blade, bow and arrow batches;
+// only his face and quilted coat/quiver need new geometry, and only for the deployed hero.
+let veteranKit;
+function buildVeteranKit() {
+  const k={...KIT.foot}, wool=C(0x64634d), mantle=C(0x727b60), rawhide=C(0x664733),
+    grey=C(0xb5a996), skin=C(0xc69b78), iron=C(0x717779), linen=C(0xdbcfaf);
+  const cloth={l:L_CLOTH,rough:.97}, hide={rough:.91}, steel={l:L_METAL,rough:.74};
+  k.head=new PartBatch(S=>{
+    S.box(.19,.19,.17,0,.117,.01,skin,hide);
+    S.box(.194,.068,.174,0,.194,-.003,grey,cloth);
+    S.box(.193,.109,.046,0,.145,-.075,grey,hide);
+    for(const s of [-1,1]) {
+      S.box(.031,.017,.014,s*.047,.14,.098,COL.black,hide);
+      S.box(.047,.013,.019,s*.049,.157,.098,grey,{r:[0,0,s*.11]});
+    }
+    S.box(.116,.019,.021,0,.085,.096,grey,hide);
+    S.box(.031,.037,.029,0,.109,.099,skin,hide);
+  },4,{rad:.14});
+  k.torso=new PartBatch(S=>{
+    S.box(.327,.28,.222,0,.27,0,wool,cloth);
+    S.box(.373,.074,.244,0,.394,0,mantle,cloth);
+    S.seg([-.132,.405,.12],[.12,.15,.124],.028,.03,rawhide,{n:4});
+    S.box(.042,.036,.02,.03,.243,.148,iron,steel);
+    S.seg([-.112,.14,-.134],[.13,.46,-.158],.054,.072,rawhide,{l:L_WOOD,n:7});
+    for(let i=0;i<3;i++) {
+      const x=.102+i*.023,y=.53+(i%2)*.034;
+      S.seg([x-.05,.43,-.15],[x+.018,y,-.16],.007,.007,rawhide,{n:4});
+      S.box(.019,.052,.015,x+.012,y-.004,-.16,linen,{r:[0,0,-.48]});
+    }
+    // A worn empty scabbard, rather than a second blade dangling from the sword hand.
+    S.seg([-.155,.18,.015],[-.198,-.22,-.13],.034,.026,rawhide,{n:5});
+  },4,{rad:.22});
+  k.torso.geo.translate(0,-k.waistHeight,0);
+  return k;
+}
+registerSoldier({
+  id:'hero-veteran',hero:true,heroOrder:4,name:'老兵',enName:'The Veteran',motion:HUMANOID.veteran,attackPose:'melee',
+  profile:{
+    zh:{role:'剑与弓 · 真名不详',story:'没人知道老兵的真名。他只是个没有过人天赋的普通人，唯一的优势是在一场场战斗中积攒下来的经验。',
+      traits:'没有特殊能力，但生命、单次伤害和移速都高于其他英雄。他用剑迎击近身的地面敌人，用弓对付远处或空中的敌人。'},
+    'zh-TW':{role:'劍與弓 · 真名不詳',story:'沒人知道老兵的真名。他只是個沒有過人天賦的普通人，唯一的優勢是在一場場戰鬥中累積下來的經驗。',
+      traits:'沒有特殊能力，但生命、單次傷害和移速都高於其他英雄。他用劍迎擊近身的地面敵人，用弓對付遠處或空中的敵人。'},
+    en:{role:'Sword and bow · Name unknown',story:'No one knows the Veteran’s real name. He is an ordinary man with no special gifts. His only advantage is the experience he has earned, battle after battle.',
+      traits:'No special abilities, but his health, damage per hit, and movement speed are higher than any other hero’s. He uses a sword against nearby ground enemies and a bow against distant or flying foes.'},
+  },
+  portraitGrid:['....obbbbo...','...obSSSSbo..','...obBbBbo.W.','...oBoBobo..W','...oBBbbbo..W','...obSbbbo..W','....owwwo...W','..ossbwkkbo.W','.ossswssksoW.','.osswsssksoW.'],
+  hp:520,dmg:46,spd:3.6,atkT:.52,reach:.42,rad:.33,mass:11,hitH:.98,scale:1.1,
+  ranged:{range:7.6,air:true,interval:1.6,sidearm:{range:2},fire(h,m){
+    shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null);
+    sfx('bow',h.x,h.z,.62,rnd());
+  }},
+  initKit(){veteranKit=buildVeteranKit();},
+  model(e,rig=rigHumanoid){
+    e.bow=e.weaponMode==='bow'; e.weapon=e.bow?null:KIT.item.blade;
+    return rig(veteranKit,SPEC.foot,e);
+  },
+});
+
 // ============================================================================
 // content/towers/01-archer.js — 箭塔（独立可插拔防御塔模块：数值 + 图标 + 1~3级建模 + 射击行为）
 // ============================================================================
 
 function drawTowerArcher(a) {
   const e = a.e;
-  if (inView(e.x, e.y + .8, e.z, 2.2)) a.soldier.model(e);
+  if (inView(e.x, e.y + .8, e.z, 2.2)) {
+    a.soldier.model(e);
+    if (e.aura) drawAllyAura(e);
+  }
 }
 
 registerTower({
@@ -10900,15 +12066,16 @@ registerTower({
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true);
     for (const a of tw.archers) {
       const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = a.soldier.scale * (.3 + .7 * tw.appear);
-      e.release=Math.max(0,(e.release||0)-dt/.22); a.cool -= dt;
+      const attackDt = dt * (e.aura?.attackRate ?? 1);
+      e.release=Math.max(0,(e.release||0)-dt/.22); a.cool -= attackDt;
       if (tgt) {
         const T = clamp(Math.hypot(tgt.x - p.x, tgt.z - p.z) / 14, .22, .62), q = aimPoint(tgt, T, _ap2);
         a.yaw = angDamp(a.yaw, Math.atan2(q.x - p.x, q.z - p.z), 12, dt);
         e.pitch = clamp(Math.atan2(q.y - (p.y + 1), Math.hypot(q.x - p.x, q.z - p.z)) * .7 + .2, -.5, .6);
-        a.draw = a.cool < .34 ? Math.min(1, a.draw + dt * 3.6) : Math.max(0, a.draw - dt * 6);
+        a.draw = a.cool < .34 ? Math.min(1, a.draw + attackDt * 3.6) : Math.max(0, a.draw - dt * 6);
         if (a.cool <= 0 && a.draw > .95) {
           a.cool = d.rate[lvl] * rr(.9, 1.12); a.draw = 0; e.release=1;
-          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, d.dmg[lvl], tw);
+          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, d.dmg[lvl] * (e.aura?.damage ?? 1), tw);
           sfx('bow', p.x, p.z, .6, rnd());
         }
       } else { a.draw = Math.max(0, a.draw - dt * 3); a.yaw = angDamp(a.yaw, tw.yaw + Math.sin(G.t * .5 + a.l[0] * 3) * .5, 2, dt); e.pitch = damp(e.pitch, 0, 4, dt); if (a.cool < .3) a.cool = .3; }
@@ -11047,7 +12214,7 @@ registerTower({
   cost: [110, 120, 180],
   range: [5.5, 6.0, 6.5],
   dmg: [17, 25, 35],
-  jumps: [3, 4, 6],
+  jumps: [3, 4, 6], chain: { jumpRange: 3, falloff: .86 },
   rate: [2.3, 2.1, 1.9],
   slow: [.36, .42, .48],
   slowT: [1.3, 1.5, 1.7],
@@ -11114,16 +12281,8 @@ registerTower({
       if (c > .5 && rnd() < dt * 14 * c) { const a = rnd() * TAU; fxBolt([cp.x, cp.y, cp.z], [cp.x + Math.cos(a) * .7, cp.y + rr(-.5, .5), cp.z + Math.sin(a) * .7], .1, [.45, .7, 1.4], .035); }
     }
     if (c >= 1 && tgt) {
-      tw.charge = 0; let from = [cp.x, cp.y, cp.z], cur = tgt, dmg = d.dmg[lvl]; const hit = [];
-      for (let j = 0; j < d.jumps[lvl] && cur; j++) {
-        hit.push(cur); const to = [cur.x, cur.y + cur.hitH, cur.z];
-        fxBolt(from, to, .26 - j * .015, [.5, .78, 1.6], .1 - j * .008);
-        fxSparks(to[0], to[1], to[2], 5, 3.5, 1.2, 2, 4, { grav: 3, size: .06 }); fxTimed(2, to[0], to[1], to[2], 1.6, 1.6, .5, .9, 2, .7, .16);
-        const cx = cur.x, cz = cur.z; slowMonster(cur, d.slow[lvl], d.slowT[lvl]); hitMonster(cur, dmg, 'bolt', 0, 0, tw);
-        dmg *= .86; from = to; let nb = null, nd = 3.0 * 3.0;
-        forNearMons(cx, cz, 3.0, m => { if (m.dead || m.hp <= 0 || !m.vis || hit.includes(m)) return; const dd = dist2(cx, cz, m.x, m.z); if (dd < nd) { nd = dd; nb = m; } });
-        cur = nb;
-      }
+      tw.charge = 0;
+      castChainLightning(cp.x, cp.y, cp.z, tgt, d.dmg[lvl], d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
       lightFlash(tgt.x, tgt.y + 1.2, tgt.z, 0x9fd0ff, 520, .22, 16); lightFlash(cp.x, cp.y, cp.z, 0x9fd0ff, 300, .18, 12);
       sfx('zap', tw.x, tw.z, 1, lvl / 2); FX.shake = Math.min(1, FX.shake + .08);
     }
@@ -11216,7 +12375,7 @@ registerTower({
 
 registerMonster({
   id: 'bat', name: 'Bat',
-  i18n: { zh: { name: '夜蝠', tip: '从空中掠过道路，只有箭塔与尖塔能命中它。' }, en: { name: 'Bat', tip: 'Flies over the road. Only archers and spires reach it.' } },
+  i18n: { zh: { name: '夜蝠', tip: '从空中掠过道路，可用箭矢或闪电将它击落。' }, en: { name: 'Bat', tip: 'Flies over the road. Bring it down with arrows or lightning.' } },
   roster: [4.2, 3, 5, .35, 2, 1.3],
   hp: 20, spd: 2.3, rad: .22, mass: .3, bounty: 6, lives: 1, hitH: 0, top: .35, dmg: 0, atkT: 1,
   eye: [3.2, .5, .3], eyePos: [.04, .03, .16, .05], scale: 1.25, fly: true, death: 'bat', cat: 'air', alt: [2.9, 3.8], flap: 21,
@@ -11329,6 +12488,7 @@ registerMonster({
   roster: [13, 1, 1, 1, 6, .9],
   hp: 92, spd: 1.15, rad: .3, mass: 1.6, bounty: 14, lives: 1, hitH: .8, top: 2.35, dmg: 6, atkT: 1,
   eye: [3.6, .6, .2], eyePos: SKEL_EYE, scale: 1.05, death: 'bones',
+  retinueHaste: {radius:3.4, bonus:.3}, // The friendly version boosts only its own retinue.
   traits: [TRAIT.auraHaste(3.4, .3)],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.stick; m.drum = true; m.standard = true; return rig(KIT.skel, SPEC.skel, m); },
 });
@@ -12125,6 +13285,31 @@ const WEST_BRIDGE_SHOWCASE = {
   ],
 };
 
+// 烽火守夜 / Beacon Vigil — 16 bars in 4/4. All offsets are in beats.
+const BEACON_VIGIL = {
+  bpm: 64, beats: 64,
+  chords: [ // [beat, MIDI voicing], held until the next chord
+    [0,  [38, 45, 53, 64]], // Dm(add9)
+    [8,  [34, 41, 50, 57]], // Bbmaj7
+    [16, [33, 41, 48, 55]], // F(add9)/A
+    [24, [31, 43, 50, 58]], // Gm
+    [32, [41, 45, 50, 52]], // Dm(add9)/F
+    [40, [34, 41, 50, 57]], // Bbmaj7
+    [48, [31, 43, 50, 58]], // Gm
+    [56, [33, 40, 50, 57]], // Asus4 -> back to Dm
+  ],
+  melody: [ // [beat, MIDI note, velocity]
+    [0.75, 62, .76], [2.5, 69, .56], [4, 65, .63], [6.5, 64, .44],
+    [8.5, 62, .64], [11.5, 65, .48], [13, 57, .58],
+    [16.75, 60, .64], [18.5, 67, .52], [20, 65, .60], [22.5, 60, .44],
+    [24.5, 62, .66], [27, 58, .54], [29.5, 55, .53],
+    [32.75, 62, .76], [34.5, 69, .56], [36, 65, .63], [38.5, 72, .49],
+    [40.5, 70, .64], [43.5, 65, .48], [45, 62, .58],
+    [48.5, 67, .60], [50.5, 65, .48], [52, 62, .62], [54.5, 58, .52],
+    [56.75, 57, .58], [59.5, 64, .47], [62.5, 62, .36],
+  ],
+};
+
 
 // ============================================================================
 // main.js — 相机系统（含不规则边界 SDF 软限制）、主循环调度与启动入口 (boot)
@@ -12261,7 +13446,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     rebuildMonGrid();
     if (!revealing) updateGateSupport(dt);
     for (const t of G.towers) if (t.alive) t.update(dt);
-    updateHero(dt);
+    updateHero(dt,!revealing);
     updateUnits(dt);
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i);
     rebuildMonGrid();
@@ -12276,16 +13461,23 @@ function step(rdt, hudDt = rdt, revealing = false) {
       if (inView(m.x, m.y + 1, m.z, 2.8 + m.rad)) { drawMonster(m, G.t, live); drawnMons++; }
       else if (m.torch && m.flame) { m.flame.x = m.x; m.flame.y = m.y + .9 * m.scale; m.flame.z = m.z; m.lx = m.x; m.ly = m.y + 1.1; m.lz = m.z; }
     }
+    const squad=G.retinue;
+    if (squad?.rising) for(const f of squad.members) {
+      if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) drawAssembly(f,1-f.riseLeft/squad.cfg.riseTime);
+    }
     for (const f of G.men) if (!f.dead) {
       if (live) updateAllyRegen(f, dt);
-      if (inView(f.x, f.y + .8, f.z, 2.2)) drawFootman(f, live);
+      if (inView(f.x, f.y + .8, f.z, 2.2)) {
+        drawFootman(f, live);
+        if (f.aura) drawAllyAura(f);
+      }
       else if (f.torch && f.flame) { f.flame.x = f.x; f.flame.y = f.y + .9; f.flame.z = f.z; f.lx = f.x; f.ly = f.y + 1.1; f.lz = f.z; }
     }
     const hero = G.hero;
     if (live && hero) updateAllyRegen(hero, dt);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
       hero.def.model(hero);
-      if (live && (hero.hp < hero.maxHp || (G.phase === 'play' && UI.heroSelected === hero))) {
+      if (live) {
         pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true);
       }
     }
@@ -12307,7 +13499,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     }
   }
   for (const f of G.men) if (f.torch && !f.dead && inView(f.lx, f.ly, f.lz, 9.0)) _torch.push(f);
-  for (const a of G.arrows) if (inView(a.lx, a.ly, a.lz, 9.0)) _torch.push(a);
+  for (const a of G.arrows) if (a.lI && inView(a.lx, a.ly, a.lz, 9.0)) _torch.push(a);
   updateTorchLights(dt, _torch, CAM.x, CAM.z);
   collectMistLights();
   endParts(); endFX();
@@ -12415,7 +13607,7 @@ function enableBattle() {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);
   R.canvas.addEventListener('webglcontextlost', e => e.preventDefault());
   R.canvas.addEventListener('webglcontextrestored', () => location.reload());
-  document.addEventListener('visibilitychange', () => { AU.setPaused(document.hidden); UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
+  document.addEventListener('visibilitychange', () => { UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
   window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerSoldier, registerMap, registerStage, step, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor: groundFloor, planHeroPath: planGroundPath, camPan, camZoomAt, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
@@ -12503,6 +13695,9 @@ async function deployFromMenu(menu, heroId) {
 }
 
 BATTLE_SETTINGS.init();
+AU.setScore(BEACON_VIGIL);
+AU.setPaused(document.hidden);
+document.addEventListener('visibilitychange', () => AU.setPaused(document.hidden));
 document.documentElement.lang = I18N.lang === 'zh' ? 'zh-CN' : I18N.lang;
 // Preserve existing direct links and the benchmark's manual stepping contract.
 const directBattle = HASH.manual || HASH.ff || HASH.map || HASH.play || HASH.batch ||

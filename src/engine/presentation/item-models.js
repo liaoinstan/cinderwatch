@@ -15,7 +15,18 @@ function ensureInfantryItems() {
   E.bow=new PartBatch(S=>{stave(S);S.seg([0,-.36,-.12],[0,.36,-.12],.005,.005,COL.bone,{n:3,jit:0});},40,{rad:.1,shadow:false});
   E.bow.stave=new PartBatch(stave,40,{rad:.1,shadow:false});
   E.bow.string=new PartBatch(S=>S.box(.008,1,.008,0,0,0,COL.bone,{jit:0}),80,{shadow:false});
-  KIT.arrow = new PartBatch(S => { S.box(.022, .022, .5, 0, 0, 0, COL.woodL, { jit: 0 }); S.cone(.035, .09, 0, 0, .29, COL.ember, { n: 4, r: [HPI, 0, 0], emis: .9, jit: 0 }); for (const r of [0, HPI]) S.box(.07, .006, .1, 0, 0, -.2, COL.bone, { r: [0, 0, r], jit: 0 }); }, 120, { shadow: false });
+  KIT.arrow = makeArrowBatch(true);
+}
+function makeArrowBatch(flame) {
+  return new PartBatch(S=>{
+    S.box(.022,.022,.5,0,0,0,COL.woodL,{jit:0});
+    S.cone(.035,.09,0,0,.29,flame?COL.ember:COL.steel,{n:4,r:[HPI,0,0],emis:flame ? .9 : 0,jit:0});
+    for(const r of [0,HPI]) S.box(.07,.006,.1,0,0,-.2,COL.bone,{r:[0,0,r],jit:0});
+  },flame?120:12,{shadow:false});
+}
+// Only a unit using unlit field arrows requests this smaller pool.
+function ensureFieldArrows() {
+  if(KIT.fieldArrow?.scene!==R.scene) KIT.fieldArrow=makeArrowBatch(false);
 }
 
 registerKit(() => {

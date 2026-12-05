@@ -134,7 +134,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     rebuildMonGrid();
     if (!revealing) updateGateSupport(dt);
     for (const t of G.towers) if (t.alive) t.update(dt);
-    updateHero(dt);
+    updateHero(dt,!revealing);
     updateUnits(dt);
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i);
     rebuildMonGrid();
@@ -149,16 +149,23 @@ function step(rdt, hudDt = rdt, revealing = false) {
       if (inView(m.x, m.y + 1, m.z, 2.8 + m.rad)) { drawMonster(m, G.t, live); drawnMons++; }
       else if (m.torch && m.flame) { m.flame.x = m.x; m.flame.y = m.y + .9 * m.scale; m.flame.z = m.z; m.lx = m.x; m.ly = m.y + 1.1; m.lz = m.z; }
     }
+    const squad=G.retinue;
+    if (squad?.rising) for(const f of squad.members) {
+      if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) drawAssembly(f,1-f.riseLeft/squad.cfg.riseTime);
+    }
     for (const f of G.men) if (!f.dead) {
       if (live) updateAllyRegen(f, dt);
-      if (inView(f.x, f.y + .8, f.z, 2.2)) drawFootman(f, live);
+      if (inView(f.x, f.y + .8, f.z, 2.2)) {
+        drawFootman(f, live);
+        if (f.aura) drawAllyAura(f);
+      }
       else if (f.torch && f.flame) { f.flame.x = f.x; f.flame.y = f.y + .9; f.flame.z = f.z; f.lx = f.x; f.ly = f.y + 1.1; f.lz = f.z; }
     }
     const hero = G.hero;
     if (live && hero) updateAllyRegen(hero, dt);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
       hero.def.model(hero);
-      if (live && (hero.hp < hero.maxHp || (G.phase === 'play' && UI.heroSelected === hero))) {
+      if (live) {
         pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true);
       }
     }
@@ -180,7 +187,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     }
   }
   for (const f of G.men) if (f.torch && !f.dead && inView(f.lx, f.ly, f.lz, 9.0)) _torch.push(f);
-  for (const a of G.arrows) if (inView(a.lx, a.ly, a.lz, 9.0)) _torch.push(a);
+  for (const a of G.arrows) if (a.lI && inView(a.lx, a.ly, a.lz, 9.0)) _torch.push(a);
   updateTorchLights(dt, _torch, CAM.x, CAM.z);
   collectMistLights();
   endParts(); endFX();
@@ -288,7 +295,7 @@ function enableBattle() {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);
   R.canvas.addEventListener('webglcontextlost', e => e.preventDefault());
   R.canvas.addEventListener('webglcontextrestored', () => location.reload());
-  document.addEventListener('visibilitychange', () => { AU.setPaused(document.hidden); UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
+  document.addEventListener('visibilitychange', () => { UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
   window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerSoldier, registerMap, registerStage, step, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor: groundFloor, planHeroPath: planGroundPath, camPan, camZoomAt, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
@@ -376,6 +383,9 @@ async function deployFromMenu(menu, heroId) {
 }
 
 BATTLE_SETTINGS.init();
+AU.setScore(BEACON_VIGIL);
+AU.setPaused(document.hidden);
+document.addEventListener('visibilitychange', () => AU.setPaused(document.hidden));
 document.documentElement.lang = I18N.lang === 'zh' ? 'zh-CN' : I18N.lang;
 // Preserve existing direct links and the benchmark's manual stepping contract.
 const directBattle = HASH.manual || HASH.ff || HASH.map || HASH.play || HASH.batch ||

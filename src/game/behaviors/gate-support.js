@@ -70,7 +70,7 @@ function scanSupportTargets(s, hasMelee, hasBow) {
     if (hasBow && d < bowD) { bowD = d; s.bowTarget = m; }
     if (!hasMelee || m.fly || d >= meleeD) return;
     let ms = m.s;
-    if (m.route !== s.route) {
+    if (m.route !== s.route || m.pursuit) {
       // Other routes can share this stretch. Project locally, not across the map.
       ms = pathNear(s.route, m.x, m.z, s.s, Math.ceil((radius + 1) / PATH_STEP)).s;
       if (!supportContact(pathAt(s.route, ms, _supportPath), m, ROAD_HALF + .2)) return;
@@ -85,12 +85,14 @@ function updateGateSupport(dt) {
   let count = 0;
   for (let i = state.squads.length - 1; i >= 0; i--) {
     const s = state.squads[i];
-    let hasMelee = false, hasBow = false;
+    let hasMelee = false, hasBow = false, marchRate = Infinity;
     for (let j = s.members.length - 1; j >= 0; j--) {
       const f = s.members[j];
       if (f.gone || f.dead) swapRemove(s.members, j);
-      else if (f.ranged) hasBow = true;
-      else hasMelee = true;
+      else {
+        if (f.ranged) hasBow = true; else hasMelee = true;
+        marchRate = Math.min(marchRate, f.aura?.move ?? 1); // Keep the formation with its slowest member.
+      }
     }
     if (!s.members.length) { swapRemove(state.squads, i); continue; }
     count += s.members.length;
@@ -98,10 +100,10 @@ function updateGateSupport(dt) {
     if (!hasBow || !supportCanTarget(s.bowTarget)) s.bowTarget = null;
     s.scan -= dt;
     if (s.scan <= 0) { scanSupportTargets(s, hasMelee, hasBow); s.scan = .22; }
-    const step = SUPPORT_SPEED * dt;
+    const step = SUPPORT_SPEED * marchRate * dt;
     if (s.meleeTarget) {
       const m = s.meleeTarget;
-      if (m.route === s.route) s.meleeS = m.s;
+      if (m.route === s.route && !m.pursuit) s.meleeS = m.s;
       const delta = s.meleeS - s.s, gap = m.rad + .48;
       s.s = clamp(s.s + clamp(delta - clamp(delta, -gap, gap), -step, step), s.turn, s.home);
     } else if (!s.bowTarget) {
@@ -131,7 +133,7 @@ function supportThink(f, dt) {
     else if (s.meleeS >= s.turn && s.meleeS <= s.home && supportContact(f, m, 2.6)) { gx = m.x; gz = m.z; }
   }
   const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
-  const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_SPEED : 2.5) * dt) : 0;
+  const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_SPEED : 2.5) * (f.aura?.move ?? 1) * dt) : 0;
   if (step > 0) {
     f.x += dx / dl * step; f.z += dz / dl * step; f.ph += step * 6;
   }
@@ -144,10 +146,11 @@ function supportThink(f, dt) {
     f.onRoad = B.dRoadAt(f.x, f.z) <= ROAD_HALF + .35;
     f.y = f.onRoad ? B.yRoadAt(f.x, f.z) + .03 : B.heightAt(f.x, f.z);
   }
-  f.cd -= dt;
+  const attackDt = dt * (f.aura?.attackRate ?? 1);
+  f.cd -= attackDt;
   if (ranged) {
     f.release=Math.max(0,(f.release||0)-dt/.22);
-    f.draw = fighting && f.cd < .34 ? Math.min(1, f.draw + dt * 3.8) : Math.max(0, f.draw - dt * 5);
+    f.draw = fighting && f.cd < .34 ? Math.min(1, f.draw + attackDt * 3.8) : Math.max(0, f.draw - dt * 5);
     const pitch = fighting ? clamp(Math.atan2(m.y + m.hitH - (f.y + 1), d) * .7 + .2, -.5, .6) : 0;
     f.pitch = damp(f.pitch, pitch, 10, dt);
     if (fighting && f.cd <= 0 && f.draw >= .95) {
@@ -156,7 +159,7 @@ function supportThink(f, dt) {
       sfx('bow', f.x, f.z, .55, rnd());
     }
   } else if (f.atk >= 0) {
-    f.atk += dt / .62;
+    f.atk += attackDt / .62;
     if (f.atk >= .5 && !f.struck) { f.struck = true; if (active && supportContact(f, m, reach)) strike(f, m, f.dmg, true); }
     if (f.atk >= 1) { f.atk = -1; f.cd = rr(.55, .8); }
   } else if (fighting && f.cd <= 0) {

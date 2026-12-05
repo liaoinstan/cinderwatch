@@ -57,8 +57,8 @@ BATTLE_SOURCES = (
     'game/ui/i18n.js', 'game/rules/state.js', 'engine/world/navigation.js',
     'engine/combat/spatial-index.js', 'engine/combat/towers.js', 'engine/combat/projectiles.js', 'engine/combat/units.js',
     'game/rules/campaign.js', 'game/rules/battle.js',
-    'game/rules/allies.js', 'game/behaviors/garrison.js', 'game/behaviors/unit-step.js',
-    'game/behaviors/hero.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
+    'game/rules/allies.js', 'game/behaviors/ally-aura.js', 'game/behaviors/garrison.js', 'game/behaviors/road-pursuit.js', 'game/behaviors/unit-step.js',
+    'game/behaviors/chain-lightning.js', 'game/behaviors/hero.js', 'game/behaviors/summon-retinue.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
     'engine/presentation/pixel-font.js', 'game/ui/settings.js', 'game/ui/hud.js', 'engine/presentation/audio.js',
     'engine/presentation/entry-fog.js', 'game/ui/main-menu.js',
     'game/showcase/road-cast.js', 'game/showcase/menu-scene.js',
@@ -77,7 +77,7 @@ def content_sources(groups=CONTENT_GROUPS):
 
 def game(extra_sources=()):
     ordered = source_paths(SHARED_SOURCES + BATTLE_SOURCES + DEFINITION_SOURCES)
-    ordered += content_sources(CONTENT_GROUPS + ('maps', 'stages', 'showcases'))
+    ordered += content_sources(CONTENT_GROUPS + ('maps', 'stages', 'showcases', 'music'))
     ordered.extend(extra_sources)  # Optional fixtures for a separate benchmark build.
     ordered.extend(source_paths(('main.js',)))
     return bundle(ordered)

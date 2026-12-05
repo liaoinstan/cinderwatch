@@ -10,6 +10,11 @@ for (const dir of ['soldiers', 'maps', 'stages']) for (const name of fs.readdirS
   if (name.endsWith('.js')) load('content/' + dir + '/' + name);
 }
 vm.runInContext(`
+  const heroes=Object.values(SOLDIER).filter(d=>d.hero), orders=heroes.map(d=>d.heroOrder);
+  for(const h of heroes) for(const lang of ['zh','zh-TW','en']) for(const key of ['role','story','traits']) {
+    assert.ok(h.profile?.[lang]?.[key]?.trim(), h.id+' missing '+lang+' '+key);
+  }
+  assert.ok(orders.every(n=>Number.isInteger(n) && n>0) && new Set(orders).size===orders.length,'unique creation order for each hero');
   const first = battlefieldForLevel(0), map = first.map, stage = first.stage;
   assert.equal(map.id, 'stonebound_forest');
   for (const m of CUSTOM_MAPS) for (const k of ['battle','story','startGold']) assert.ok(!(k in m));

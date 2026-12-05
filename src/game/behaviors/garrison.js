@@ -18,7 +18,7 @@ function slotPos(f, out) {
 const _fp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 function footmanThink(f, dt) {
   const B = G.B, tw = f.tower, pad = tw.pad; f.age += dt;
-  if (f.lvlUp) { f.lvlUp = false; const d = tw.def, r = f.hp / f.maxHp; f.maxHp = d.hp[tw.lvl]; f.hp = f.maxHp * Math.max(r, .6); f.dmg = d.dmg[tw.lvl]; f.scale = f.def.scaleAtLevel(tw.lvl); }
+  if (f.lvlUp) { f.lvlUp = false; const d = tw.def, r = f.hp / f.maxHp; setAllyBaseStats(f, d.hp[tw.lvl], d.dmg[tw.lvl], Math.max(r, .6)); f.scale = f.def.scaleAtLevel(tw.lvl); }
   if (!tw.alive) f.leave = true;
   let gx, gz, face = null, speed = 2.1, fighting = false;
   const rally = slotPos(f, _fp), rx = pad.rx !== undefined ? pad.rx : rally.x, rz = pad.rz !== undefined ? pad.rz : rally.z;
@@ -43,12 +43,13 @@ function footmanThink(f, dt) {
     if (d < reach + .3) { fighting = true; if (!m.foe && !m.def.slip) m.foe = f; if (d < reach + .12) { gx = f.x; gz = f.z; } }
   } else { gx = rally.x; gz = rally.z; if (f.state === 'march' && Math.hypot(gx - f.x, gz - f.z) < .2) f.state = 'ready'; }
   const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
-  if (dl > .06) { const st = Math.min(dl, speed * dt); f.x += dx / dl * st; f.z += dz / dl * st; f.ph += st * 6.2; f.mv = damp(f.mv, 1, 12, dt); if (!fighting) face = Math.atan2(dx, dz); }
+  if (dl > .06) { const st = Math.min(dl, speed * (f.aura?.move ?? 1) * dt); f.x += dx / dl * st; f.z += dz / dl * st; f.ph += st * 6.2; f.mv = damp(f.mv, 1, 12, dt); if (!fighting) face = Math.atan2(dx, dz); }
   else { f.mv = damp(f.mv, 0, 10, dt); if (!m) face = Math.atan2(-(pad.rtx || rally.tx || 0), -(pad.rtz || rally.tz || 1)); }
   if (face !== null) f.yaw = angDamp(f.yaw, face, 12, dt);
-  f.cd -= dt;
+  const attackDt = dt * (f.aura?.attackRate ?? 1);
+  f.cd -= attackDt;
   if (f.atk >= 0) {
-    f.atk += dt / .58;
+    f.atk += attackDt / .58;
     if (f.atk >= .5 && !f.struck) { f.struck = true; if (m && !m.dead && Math.hypot(m.x - f.x, m.z - f.z) < m.rad + f.rad + .75) strike(f, m, f.dmg, true); }
     if (f.atk >= 1) { f.atk = -1; f.cd = rr(.3, .5); }
   } else if (fighting && f.cd <= 0) { f.atk = 0; f.struck = false; }

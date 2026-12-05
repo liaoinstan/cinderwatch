@@ -43,7 +43,7 @@ def boot(c, hash_value):
     c.call('Page.navigate', url=HTML + '#' + hash_value)
     wait(c, "window.__cw?.G.phase === 'play'")
     return c.evaluate('''(() => {const {G,heroFloor}=__cw, h=G.hero, b=G.B;
-      if(!h || h.hp!==h.maxHp || G.men.includes(h) || !Number.isFinite(heroFloor(b,h.x,h.z,h.rad)))
+      if(!h || __cw.UI.heroSelected!==h || h.hp!==h.maxHp || G.men.includes(h) || !Number.isFinite(heroFloor(b,h.x,h.z,h.rad)))
         throw Error('missing or blocked stage hero');
       return {id:b.custom?.id ?? 'random', mirror:b.mirrored, gate:b.gate.id, distance:Math.hypot(h.x-b.gate.x,h.z-b.gate.z)};
     })()''')
@@ -88,6 +88,9 @@ def controls_and_battle(c):
     key(c, 'h')
     advance(c, 1)
     key(c, 'Escape')
+    advance(c, 1)
+    assert c.evaluate('!__cw.UI.heroRect && !__cw.UI.heroSelected && __cw.G.hbars.some(b=>b.hero && b.f===1)')
+    assert hud_overlay(c)['bar'], 'unselected full-health hero crest was not drawn'
     pos = screen(c, hero_point(c))
     click(c, pos)
     assert c.evaluate('__cw.G.hero===__cw.UI.heroSelected && !__cw.UI.manual')
@@ -135,7 +138,7 @@ def controls_and_battle(c):
     })()''')
     advance(c, 72)
     assert c.evaluate('foe.hp < foe.maxHp && __cw.G.hero.hp < __cw.G.hero.maxHp && foe.foe===__cw.G.hero')
-    # Test immediate cancellation of a wind-up with a mouse move; enemy still has a route, not a chase path.
+    # Test immediate cancellation of a wind-up with a mouse move; the immobile test enemy cannot follow.
     c.evaluate('(()=>{Object.assign(__cw.G.hero,{atk:.25,struck:false})})()')
     click(c, screen(c, offroad), 'right')
     assert c.evaluate('Boolean(__cw.G.hero.order && __cw.G.hero.atk===-1 && !__cw.G.hero.target)')
@@ -150,6 +153,7 @@ def controls_and_battle(c):
 
 def ally_focus_and_recovery(c):
     quiet(c)
+    key(c, 'Escape')
     # Inspect the focus texture with an isolated enemy and an unselected hero.
     c.evaluate('''(() => {const {G,spawnMonster}=__cw,h=G.hero,r=G.B.routes.find(r=>r.gate===G.B.gate);
       const m=spawnMonster('skel',{route:r.id,s:r.L-18,lat:0});m.vis=true;m.spdMul=0;
@@ -472,7 +476,7 @@ def check(c):
     c.call('Emulation.setDeviceMetricsOverride',width=1280,height=720,deviceScaleFactor=1,mobile=False)
     a = boot(c,'manual=1&seed=4&map=stonebound_forest')
     assert a['id']=='stonebound_forest' and a['gate']=='main' and a['distance']<6,a
-    assert c.evaluate('(()=>{const h=__cw.G.hero;return h.hp===420 && h.dmg===38 && h.def.spd===3.25 && h.def.atkT===.60})()')
+    assert c.evaluate('(()=>{const h=__cw.G.hero;return h.hp===420 && h.dmg===24 && h.def.spd===3.25 && h.def.atkT===.60})()')
     gates(c)
     controls_and_battle(c)
     boot(c,'manual=1&seed=4&map=stonebound_forest')

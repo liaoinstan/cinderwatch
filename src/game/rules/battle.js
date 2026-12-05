@@ -217,7 +217,7 @@ function winStageForTest() {
 function _clearBattleEntities() {
   for (const m of G.mons) if (!m.dead) removeMonster(m);
   for (const f of G.men) if (!f.dead) { f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
-  G.hero = null; G.gateSupport = null; UI.heroSelected = null;
+  G.hero = null; G.gateSupport = null; G.retinue = null; G.spellBolts.length = 0; UI.heroSelected = null;
   G.fallen.length = 0; G.mons.length = 0; G.men.length = 0; G.arrows.length = 0; G.shells.length = 0; G.stuck.length = 0;
   for (const t of G.towers) {
     t.em.alive = false; LT.emitters[t.idx] = null; removeFlame(t.flame); removeFlame(t.flame2); t.flame = t.flame2 = null; t.archers.length = 0; t.alive = false; t.state = 'gone';
@@ -282,7 +282,7 @@ function beginBattle(first) {
       spawnMonster(ty, { route: rIdx, s: cv.s + 2.2 + Math.floor(i / nR) * 1.25 / countMul, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
     }
   }
-  G.hero = spawnStageHero(B); UI.heroSelected = null;
+  G.hero = spawnStageHero(B); UI.heroSelected = G.hero;
   resetGateSupport(stageBattle()?.gateSupport);
   G.phase = 'play'; G.phaseT = 0;
   DIRECTOR.emit('onStart', first);

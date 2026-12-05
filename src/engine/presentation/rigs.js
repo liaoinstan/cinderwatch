@@ -35,7 +35,7 @@ class PartBatch {
   }
   put(mat, flash = 0, tint = null) {
     if (RIG_CAPTURE) {
-      if (this.shatterPart !== false) RIG_CAPTURE(this, mat, tint);
+      if (this.shatterPart !== false || RIG_CAPTURE.allParts) RIG_CAPTURE(this, mat, tint);
       return;
     }
     const ci = (this.n / this.cap) | 0, i = this.n - ci * this.cap;
@@ -264,6 +264,33 @@ function shatter(rigFn, e, impulse, o = {}) {
       { hold: o.hold ? range(0, o.hold) : 0 }, pool, range);
   };
   try { rigFn(e); } finally { RIG_CAPTURE = null; }
+}
+// Reverse-shatter presentation: capture once on the first visible frame, including
+// boots and waist. Submit the same batches; no physics objects, extra meshes or lights.
+function captureAssembly(e) {
+  const parts=[], seed=(e.slot ?? 0)*.91, prev=RIG_CAPTURE;
+  const capture=(batch,mat,tint)=>{
+    const i=parts.length,a=i*2.39996+seed, p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+    mat.decompose(p,q,s);
+    // Lower bones emerge first; equipment and head settle last.
+    const height=clamp(p.y-e.y,0,1.8), spread=.32+.18*(i%4);
+    parts.push({batch,tint,p,q,s,dx:Math.sin(a)*spread,dz:Math.cos(a)*spread,
+      turn:new THREE.Quaternion().setFromAxisAngle(_ds.set(Math.cos(a),.32,Math.sin(a)).normalize(),(i%2?1:-1)*1.75), delay:height*.13+(i%3)*.025});
+  };
+  capture.allParts=true; RIG_CAPTURE=capture;
+  try {e.def.model(e);} finally {RIG_CAPTURE=prev;}
+  return parts;
+}
+function drawAssembly(e,phase) {
+  const parts=e.riseParts || (e.riseParts=captureAssembly(e));
+  for(const b of parts){
+    const t=smooth(b.delay,1,phase),back=1-t;
+    if(!t) continue; // In particular, do not show buried parts dangling under a bridge.
+    _ds.set(b.p.x+b.dx*back,lerp(e.y-.32,b.p.y,t)+.18*Math.sin(t*PI),b.p.z+b.dz*back);
+    _dq.identity().slerp(b.turn,back).multiply(b.q);
+    _rs.copy(b.s).multiplyScalar(lerp(.16,1,smooth(0,.26,t)));
+    b.batch.put(_dm.compose(_ds,_dq,_rs),0,b.tint);
+  }
 }
 function updateDebris(dt, groundAt, onCoin, visible = inView, pool = DEB) {
   for (let i = pool.length - 1; i >= 0; i--) {

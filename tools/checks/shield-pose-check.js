@@ -6,7 +6,7 @@ const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
 const three = html.match(/var THREE=\(function\(\)\{[\s\S]*?\}\)\(\);<\/script>/);
 assert(three); const ctx = vm.createContext({assert, atob, console, registerKit(){}});
 vm.runInContext(three[0].slice(0,-9),ctx);
-for (const f of ['engine/core/math','engine/presentation/rigs','engine/presentation/rigid-motion','engine/presentation/humanoid-procedural','content/animations/procedural','content/animations/clips-shield','content/animations/clips-undead','content/animations/clips-battle','content/animations/profiles']) {
+for (const f of ['engine/core/math','engine/presentation/rigs','engine/presentation/rigid-motion','engine/presentation/humanoid-procedural','content/animations/procedural','content/animations/clips-shield','content/animations/clips-undead','content/animations/clips-battle','content/animations/clips-storm','content/animations/profiles']) {
   vm.runInContext(fs.readFileSync(path.join(root,'src',f+'.js'),'utf8'),ctx);
 }
 vm.runInContext(`
@@ -92,6 +92,9 @@ for(const [name,profile,sp] of [['guard',HUMANOID.guard,SPEC.foot],['hero',HUMAN
 }
 Object.assign(e,{def:{motion:HUMANOID.great},atk:-1,mv:1});
 for(let i=0;i<48;i++){e.ph=TAU*i/48;rigHumanoid(kit,SPEC.skel,e);assert(v.set(0,-.12,0).applyMatrix4(_M[8]).distanceTo(RIGOUT.handL)<.003,'second hand leaves the greatsword during march');}
+Object.assign(e,{def:{motion:HUMANOID.staffHero},atk:.5, mv:0,flinch:0,yaw:0,ph:0,scale:1,visualContact:.5});
+rigHumanoid(kit,{...SPEC.foot,hip:.61,shX:.25},e);
+assert(RIGOUT.tip.distanceTo(v.fromArray(HUMANOID.staffHero.socket))<.0001,'lightning must start at the posed crystal');
 const held=[],strings=[];KIT.arrow={put(m){held.push(m.clone());}};KIT.item.bow={put(){},stave:blank,string:{put(m){strings.push(m.clone());}}};
 Object.assign(e,{def:{motion:HUMANOID.bowman},bow:true,draw:1,release:0,atk:-1,pitch:.18,weapon:null});rigHumanoid(kit,SPEC.foot,e);
 assert.equal(held.length,1);assert.equal(strings.length,2);

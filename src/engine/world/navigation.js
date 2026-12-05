@@ -85,13 +85,14 @@ function groundFloor(B, x, z, rad) {
   if (B.waterSurfaceAt(x, z, rad) >= Math.max(B.heightAt(x, z), gate ?? -Infinity) - .02) return NaN;
   return Math.max(dryGroundSurface(B, x, z), gate ?? -Infinity);
 }
-function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad)) {
+function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad), heights = null) {
   if (!Number.isFinite(ay)) return false;
   const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(d / .23));
   let last = ay;
   for (let i = 1; i <= n; i++) {
     const t = i / n, y = groundFloor(B, ax + dx * t, az + dz * t, rad);
     if (!Number.isFinite(y) || Math.abs(y - last) > .24 + d / n * .4) return false;
+    if (heights) heights.push(y); // Optional height profile for replaying this checked segment.
     last = y;
   }
   return true;
@@ -105,14 +106,14 @@ function planGroundPath(B, from, x, z) {
   if (groundLineClear(B, from.x, from.z, x, z, from.rad, from.y)) return [goal];
   return searchGroundPath(B, from, x, z, [goal], 0);
 }
-function searchGroundPath(B, from, x, z, goals, radius) {
+function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780) {
   const reach2 = (radius + 1.5) ** 2;
   const dx = (x - from.x) / NAV_CELL, dz = (z - from.z) / NAV_CELL, extra = 8;
   const xmin = Math.floor(Math.min(0, dx)) - extra, xmax = Math.ceil(Math.max(0, dx)) + extra;
   const zmin = Math.floor(Math.min(0, dz)) - extra, zmax = Math.ceil(Math.max(0, dz)) + extra;
   const root = { x: from.x, z: from.z, y: from.y, ix: 0, iz: 0, g: 0, f: Math.hypot(dx, dz) };
   const open = [root], nodes = new Map([[0, root]]);
-  for (let iter = 0; open.length && iter < 780; iter++) {
+  for (let iter = 0; open.length && iter < maxNodes; iter++) {
     let first = 0;
     for (let i = 1; i < open.length; i++) if (open[i].f < open[first].f) first = i;
     const p = open[first]; swapRemove(open, first); p.closed = true;

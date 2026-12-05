@@ -10,6 +10,7 @@ function drawFallenAllies(dt) {
 function killFootman(f, dx, dz, source) {
   f.dead = true; f.alive = false; f.gone = true; if (f.flame) { fxEmbers(f.flame.x, f.flame.y, f.flame.z, 6, .1); removeFlame(f.flame); f.flame = null; }
   if (f.target && !f.target.dead) { if (f.tower) f.target.men = Math.max(0, f.target.men - 1); if (f.target.foe === f) f.target.foe = null; }
+  if (f.isSummon && f.squad.members[f.slot] === f) { f.squad.members[f.slot] = null; f.squad.count--; }
   if (f.isHero) f.target = f.order = null;
   const clips=f.def.motion?.deaths;
   if(clips && !source?.def?.boss){
@@ -20,10 +21,15 @@ function killFootman(f, dx, dz, source) {
     }
   } else shatter(f.def.model, f, [(dx || 0) * 1.6, .8, (dz || 0) * 1.6], { spread: .9, life: .8 });
   fxDust(f.x, f.y + .1, f.z, 3, .5, { a: .35 }); sfx('footmanDie', f.x, f.z, .8);
-  if (f.isHero) respawnStageHero(f);
+  if (f.isHero) {
+    f.def.passive?.onOwnerDeath?.(f);
+    collapseRetinue(f);
+    respawnStageHero(f);
+  }
 }
 function hitAlly(f, dmg, dx, dz, source=null) {
-  if (f.dead || (f.isHero && f.respawnUntil > G.t)) return;
+  if (f.dead || f.riseLeft>0 || (f.isHero && f.respawnUntil > G.t)) return;
+  if (G.retinue && source && (f.isHero || f.isSummon)) signalRetinue(G.retinue,source,f);
   f.hp -= dmg; f.flash = f.flinch = 1; f.combatAt = G.t;
   if (f.hp <= 0) killFootman(f, dx, dz, source);
 }

@@ -124,11 +124,17 @@ function buildBeaconWardenKit() {
 }
 
 registerSoldier({
-  id: 'hero-beacon-warden', motion: HUMANOID.hero, name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, attackPose: 'melee',
+  id: 'hero-beacon-warden', motion: HUMANOID.hero, name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, heroOrder:1, attackPose: 'melee',
   profile: {
-    zh: { role: '近战先锋', story: '罗恩是守护界碑烽火的领卫。敌军越过边境时，他会提剑持盾走出城门，在援军抵达前守住防线。' },
-    en: { role: 'Melee vanguard', story: 'Rowan guards the border beacon. When enemies cross the frontier, he takes sword and shield beyond the gate to hold the line until reinforcements arrive.' },
-    'zh-TW': { role: '近戰先鋒', story: '羅恩是守護界碑烽火的領衛。敵軍越過邊境時，他會提劍持盾走出城門，在援軍抵達前守住防線。' },
+    'zh': { role: '近战先锋',
+      story: '烽火一亮，罗恩就知道边境失守了。他照例提起门边的盾，走到城门外等候第一声战鼓。',
+      traits: '烽火鼓舞：周围 5 格内的友军生命上限和伤害提高 25%，攻速和移速提高 20%，身上泛起淡红光。罗恩本人不受加成。' },
+    'zh-TW': { role: '近戰先鋒',
+      story: '烽火一亮，羅恩就知道邊境失守了。他照例提起門邊的盾，走到城門外等候第一聲戰鼓。',
+      traits: '烽火鼓舞：周圍 5 格內的友軍生命上限和傷害提高 25%，攻速和移速提高 20%，身上泛起淡紅光。羅恩本人不受加成。' },
+    'en': { role: 'Melee vanguard',
+      story: 'When the border beacon flares, Rowan takes the shield from beside his door and goes outside the gate to wait for the first drumbeat.',
+      traits: 'Beacon Rally: allies within 5 tiles glow faintly red and gain 25% maximum health and damage, plus 20% attack and movement speed. Rowan himself is not affected.' },
   },
   portraitGrid: [
     '......eee....',
@@ -144,7 +150,9 @@ registerSoldier({
     '.oskGSSoseeo.',
     '..oksskooeeo.',
   ],
-  hp: 420, dmg: 38, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  hp: 420, dmg: 24, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  passive: { radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2,
+    tick(h) { pulseAllyAura(h,this); }, onOwnerDeath(h) { pulseAllyAura(h,this,true); } },
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e, rig = rigHumanoid) {
     const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;

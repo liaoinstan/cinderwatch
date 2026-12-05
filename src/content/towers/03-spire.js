@@ -13,7 +13,7 @@ registerTower({
   cost: [110, 120, 180],
   range: [5.5, 6.0, 6.5],
   dmg: [17, 25, 35],
-  jumps: [3, 4, 6],
+  jumps: [3, 4, 6], chain: { jumpRange: 3, falloff: .86 },
   rate: [2.3, 2.1, 1.9],
   slow: [.36, .42, .48],
   slowT: [1.3, 1.5, 1.7],
@@ -80,16 +80,8 @@ registerTower({
       if (c > .5 && rnd() < dt * 14 * c) { const a = rnd() * TAU; fxBolt([cp.x, cp.y, cp.z], [cp.x + Math.cos(a) * .7, cp.y + rr(-.5, .5), cp.z + Math.sin(a) * .7], .1, [.45, .7, 1.4], .035); }
     }
     if (c >= 1 && tgt) {
-      tw.charge = 0; let from = [cp.x, cp.y, cp.z], cur = tgt, dmg = d.dmg[lvl]; const hit = [];
-      for (let j = 0; j < d.jumps[lvl] && cur; j++) {
-        hit.push(cur); const to = [cur.x, cur.y + cur.hitH, cur.z];
-        fxBolt(from, to, .26 - j * .015, [.5, .78, 1.6], .1 - j * .008);
-        fxSparks(to[0], to[1], to[2], 5, 3.5, 1.2, 2, 4, { grav: 3, size: .06 }); fxTimed(2, to[0], to[1], to[2], 1.6, 1.6, .5, .9, 2, .7, .16);
-        const cx = cur.x, cz = cur.z; slowMonster(cur, d.slow[lvl], d.slowT[lvl]); hitMonster(cur, dmg, 'bolt', 0, 0, tw);
-        dmg *= .86; from = to; let nb = null, nd = 3.0 * 3.0;
-        forNearMons(cx, cz, 3.0, m => { if (m.dead || m.hp <= 0 || !m.vis || hit.includes(m)) return; const dd = dist2(cx, cz, m.x, m.z); if (dd < nd) { nd = dd; nb = m; } });
-        cur = nb;
-      }
+      tw.charge = 0;
+      castChainLightning(cp.x, cp.y, cp.z, tgt, d.dmg[lvl], d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
       lightFlash(tgt.x, tgt.y + 1.2, tgt.z, 0x9fd0ff, 520, .22, 16); lightFlash(cp.x, cp.y, cp.z, 0x9fd0ff, 300, .18, 12);
       sfx('zap', tw.x, tw.z, 1, lvl / 2); FX.shake = Math.min(1, FX.shake + .08);
     }

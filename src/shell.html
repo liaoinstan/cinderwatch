@@ -114,7 +114,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     calc(env(safe-area-inset-bottom, 0px) + 10px) calc(env(safe-area-inset-left, 0px) + 10px);
   width: auto;
   max-width: 560px;
-  height: fit-content;
+  height: 490px;
   max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px);
   margin: auto;
   padding: 3px;
@@ -130,7 +130,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .settings-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px 10px 6px; flex: none; }
 #battle-settings select { min-height: 44px; padding: 6px 10px; font: inherit; }
 #battle-settings .settings-tabs button { font-size: 14px; line-height: 1.2; padding: 4px 2px; overflow-wrap: anywhere; }
-.settings-content { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: var(--hud-bd) var(--hud-dark); padding: 4px 14px 14px; }
+.settings-content { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-gutter: stable; scrollbar-color: var(--hud-bd) var(--hud-dark); }
+.settings-content { padding: 4px 14px 14px; }
 .settings-footer { display: flex; justify-content: flex-end; border-top: 2px solid var(--hud-bd); }
 .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px 16px; margin: 6px 0; }
 .settings-grid dt, .settings-help { color: var(--hud-dim); }
@@ -188,15 +189,23 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .menu-panel { --pixel: 3px; --plate-border: var(--hud-bdHi); --plate-bg: var(--hud-bg2); padding: clamp(17px, 4vw, 28px); box-sizing: border-box; }
 .menu-panel h2 { margin: 0 0 14px; color: var(--hud-amber); font-size: 25px; font-weight: normal; }
 .menu-panel footer { display: flex; justify-content: space-between; gap: 8px; border-top: 2px solid var(--hud-bd); padding-top: 14px; margin-top: 18px; }
-.hero-picker { display: grid; grid-template-columns: minmax(132px, 1fr) minmax(0, 2.55fr); gap: 16px; }
+#menu-heroes { display: flex; flex-direction: column; width: min(100%, 820px); height: min(100%, 610px); }
+.hero-picker { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(132px, 1fr) minmax(0, 2.55fr); gap: 16px; }
 .hero-options { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-.hero-options button { text-align: left; }
+.hero-options button { flex: none; text-align: left; }
+.hero-options, .hero-reading { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: var(--hud-bd) var(--hud-dark); }
+.hero-profile { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+#hero-choice { display: none; width: 100%; min-height: 44px; padding: 4px 8px; font: inherit; color: var(--hud-tx); background: var(--hud-dark); border: 2px solid var(--hud-bd); border-radius: 0; }
 .hero-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
 .hero-portrait { min-width: 68px; min-height: 68px; width: min(21vw, 104px); height: fit-content; aspect-ratio: 1; display: grid; place-items: center; }
 .hero-portrait img { width: 84%; height: 84%; object-fit: contain; image-rendering: pixelated; }
 .hero-summary h3 { margin: 0; font-size: 22px; font-weight: normal; }
 .hero-role { color: var(--hud-amber); }
-.hero-profile p { margin: 8px 0 12px; color: var(--hud-tx); }
+.hero-profile p { margin: 8px 0 12px; }
+.hero-reading p:last-child { margin-bottom: 0; }
+.hero-profile p:empty { display: none; }
+#hero-story { color: #fff; }
+#hero-traits { color: #b6b6b6; }
 .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
 .hero-stats div { background: var(--hud-dark); border-bottom: 2px solid var(--hud-bd); padding: 6px 8px; }
 .hero-stats dt { color: var(--hud-dim); font-size: 13px; }
@@ -205,8 +214,22 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 #battle-settings[data-source=menu] .settings-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 560px) {
   #menu-title { margin-inline: auto; }
-  .hero-picker { grid-template-columns: minmax(0, 1fr); }
-  .hero-options { flex-direction: row; flex-wrap: wrap; }
+  #menu-heroes { padding: 14px; }
+  #menu-heroes h2 { font-size: 23px; line-height: 1.25; margin-bottom: 8px; }
+  #menu-heroes footer { margin-top: 8px; padding-top: 8px; }
+  .hero-stats div { padding-block: 4px; }
+  .hero-picker { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .hero-options { display: none; }
+  #hero-choice { display: block; }
+  .hero-portrait { width: 68px; }
+  .hero-reading { line-height: 1.4; }
+}
+@media (max-height: 480px) {
+  #menu-heroes { padding: 10px 14px; }
+  #menu-heroes h2 { font-size: 21px; margin-bottom: 5px; }
+  #menu-heroes footer { margin-top: 6px; padding-top: 6px; }
+  .hero-portrait { min-width: 54px; min-height: 54px; width: 54px; }
+  .hero-stats div { padding-block: 2px; }
 }
 </style>
 </head>
@@ -228,12 +251,16 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     <h2 id="hero-picker-title" data-ui-text="menuChooseHero"></h2>
     <div class="hero-picker">
       <div id="hero-options" class="hero-options"></div>
+      <select id="hero-choice" aria-labelledby="hero-picker-title"></select>
       <article id="hero-profile" class="hero-profile" aria-labelledby="hero-name">
-        <div class="hero-summary">
-          <div class="hero-portrait hud-plate"><img id="hero-portrait" alt="" hidden></div>
-          <div><h3 id="hero-name"></h3><div id="hero-role" class="hero-role"></div></div>
+        <div class="hero-reading" id="hero-reading" tabindex="0" aria-labelledby="hero-name">
+          <div class="hero-summary">
+            <div class="hero-portrait hud-plate"><img id="hero-portrait" alt="" hidden></div>
+            <div><h3 id="hero-name"></h3><div id="hero-role" class="hero-role"></div></div>
+          </div>
+          <p id="hero-story"></p>
+          <p id="hero-traits"></p>
         </div>
-        <p id="hero-story"></p>
         <dl class="hero-stats">
           <div><dt data-ui-text="menuHeroHealth"></dt><dd id="hero-health"></dd></div>
           <div><dt data-ui-text="menuHeroAttack"></dt><dd id="hero-attack"></dd></div>

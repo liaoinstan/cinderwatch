@@ -1,6 +1,6 @@
 registerMonster({
   id: 'bat', name: 'Bat',
-  i18n: { zh: { name: '夜蝠', tip: '从空中掠过道路，只有箭塔与尖塔能命中它。' }, en: { name: 'Bat', tip: 'Flies over the road. Only archers and spires reach it.' } },
+  i18n: { zh: { name: '夜蝠', tip: '从空中掠过道路，可用箭矢或闪电将它击落。' }, en: { name: 'Bat', tip: 'Flies over the road. Bring it down with arrows or lightning.' } },
   roster: [4.2, 3, 5, .35, 2, 1.3],
   hp: 20, spd: 2.3, rad: .22, mass: .3, bounty: 6, lives: 1, hitH: 0, top: .35, dmg: 0, atkT: 1,
   eye: [3.2, .5, .3], eyePos: [.04, .03, .16, .05], scale: 1.25, fly: true, death: 'bat', cat: 'air', alt: [2.9, 3.8], flap: 21,

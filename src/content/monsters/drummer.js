@@ -4,6 +4,7 @@ registerMonster({
   roster: [13, 1, 1, 1, 6, .9],
   hp: 92, spd: 1.15, rad: .3, mass: 1.6, bounty: 14, lives: 1, hitH: .8, top: 2.35, dmg: 6, atkT: 1,
   eye: [3.6, .6, .2], eyePos: SKEL_EYE, scale: 1.05, death: 'bones',
+  retinueHaste: {radius:3.4, bonus:.3}, // The friendly version boosts only its own retinue.
   traits: [TRAIT.auraHaste(3.4, .3)],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.stick; m.drum = true; m.standard = true; return rig(KIT.skel, SPEC.skel, m); },
 });

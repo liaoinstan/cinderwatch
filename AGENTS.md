@@ -28,7 +28,7 @@
   python -B tools/map-preview/build.py
   ```
 
-- [打包脚本](src/build.py)把 JS 拼入同一个 IIFE。共享内核 → 正式战斗模块 → 定义辅助（骨架、武器模型、特性）→ 内容（animations、props、biomes、soldiers、towers、monsters、maps、stages、showcases，各自按文件名排序）→ 可选压测夹具 → `src/main.js`。新增引擎或玩法模块要列入对应源码清单；在上述内容目录增加定义则自动发现。塔的注册顺序影响菜单和数字快捷键；关卡顺序决定战役顺序。
+- [打包脚本](src/build.py)把 JS 拼入同一个 IIFE。共享内核 → 正式战斗模块 → 定义辅助（骨架、武器模型、特性）→ 内容（animations、props、biomes、soldiers、towers、monsters、maps、stages、showcases、music，各自按文件名排序）→ 可选压测夹具 → `src/main.js`。新增引擎或玩法模块要列入对应源码清单；在上述内容目录增加定义则自动发现。塔的注册顺序影响菜单和数字快捷键；关卡顺序决定战役顺序。
 - 内容脚本加载时可以注册定义，但此时 `R.scene` 和 `MAT.inst` 还没就绪。专属 `PartBatch` 等渲染资源留到 `initKit()` 或其他渲染器就绪后的路径创建，不在内容文件顶层实例化。原因见[启动顺序](src/main.js)和[实例批次构造](src/engine/presentation/rigs.js)。
 
 ## 默认做法：从哪里改

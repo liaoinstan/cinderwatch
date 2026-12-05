@@ -40,6 +40,7 @@ const BATTLE_SETTINGS = (() => {
       tab.tabIndex = active ? 0 : -1;
       byId(tab.getAttribute('aria-controls')).hidden = !active;
     });
+    dialog.querySelector('.settings-content').scrollTop = 0;
     hideConfirm();
   }
 

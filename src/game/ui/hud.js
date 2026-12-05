@@ -155,6 +155,7 @@ const UI = (() => {
         if (U.menu || U.armed || U.heroSelected) { U.closeMenu(); U.heroSelected = null; }
         else BATTLE_SETTINGS.open();
       }
+      else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey && selectedHero()?.def.ability) { activateSelectedAbility(); e.preventDefault(); }
       else if (k === 'h' || k === 'H') { const h = liveHero(); if (h) { selectHero(h); CAM.za = null; camGrab(); clampCamPos(h.x, h.z, CAM.mzoom); } }
       else if (k === 'u' || k === 'U') { const t = (U.menu && U.menu.tower) || (U.hover && U.hover.tower); if (t) { touchInput(); doUpgrade(t); } }
       else if (k === 'x' || k === 'X' || k === 'Delete' || k === 'Backspace') { const t = U.menu && U.menu.tower; if (t) { touchInput(); if (U.menu.sellArm) doSell(t); else { U.menu.sellArm = true; sfx('uiHover', t.x, t.z, .8); } } }
@@ -208,6 +209,9 @@ const UI = (() => {
   function hudAt(x, y) { return inRect(U.menuRect, x, y, 0) || inRect(U.statusRect, x, y, 0) || inRect(U.waveRect, x, y, 0) || inRect(U.heroRect, x, y, 0); }
   function liveHero() { return G.phase === 'play' && G.hero && !G.hero.dead ? G.hero : null; }
   function selectedHero() { const h = liveHero(); return h && U.heroSelected === h ? h : null; }
+  function activateSelectedAbility() {
+    const h=selectedHero(); if(h && !G.paused) return h.def.ability?.activate(h);
+  }
   function heroBounds() {
     const h = liveHero();
     if (!h || !inView(h.x, h.y + .8, h.z, 1.8)) return null;
@@ -589,6 +593,14 @@ const UI = (() => {
       c.fillStyle = COLR.dark; c.fillRect(tx, y + h - pad - 3 * s, bw, 3 * s);
       c.fillStyle = COLR.ok; c.fillRect(tx, y + h - pad - 3 * s, bw * sat(hero.hp / hero.maxHp), 3 * s);
       c.restore(); U.heroRect = { x, y, w, h }; yUp = y - g3;
+      const ability=hero.def.ability;
+      if(ability){
+        const {cd,count,cap}=ability.status(), ready=!cd && (cap==null || count<cap) && !G.paused;
+        const title=`${tch?'':'[R] '}${T(ability.label)}${cap==null?'':`  ${count}/${cap}`}${cd?'  '+cd+'s':''}`;
+        const width=Math.min(Wr-iL-8*s,tw(title)+pad*2), bx=Math.round((iL+Wr-width)/2), by=yUp-zb;
+        sq('hero-ability',bx,width,activateSelectedAbility,null,(lx,ly)=>text(title,lx+width/2,ly+(zb-LH)/2,ready?COLR.ok:COLR.dim,{align:'c'}),ready,by);
+        yUp=by-g3;
+      }
       if (U.heroDeny > 0) {
         const caption = T('heroMoveBlocked'), dw = tw(caption) + pad * 2, dh = LH + pad * 2;
         const dx = Math.round((iL + Wr - dw) / 2), dy = yUp - dh;

@@ -1,5 +1,5 @@
 const AU = (function () {
-  const api = { ready: false, muted: false, unlock: unlock, setMuted: setMuted, setPaused: setPaused, play: play, setAmbience: setAmbience, update: update };
+  const api = { ready: false, muted: false, unlock: unlock, setMuted: setMuted, setPaused: setPaused, play: play, setScore: setScore, setAmbience: setAmbience, update: update };
 
   let ctx = null, sr = 44100;
   let nMaster = null, nMute = null, nSfx = null, nAmb = null, nMusic = null, nRevIn = null;
@@ -10,7 +10,8 @@ const AU = (function () {
   const last = {};
   const tgt = { fire: 0, wind: 0, tension: 0 }, cur = { fire: 0, wind: 0, tension: 0 }, app = { fire: -1, wind: -1, tension: -1 };
   const bed = { windG: null, gustG: null, windLP: [], whG: null, whF: null, fireG: null, popBus: null, droneG: null, droneLP: null, timer: 0, popAcc: 0 };
-  const mus = { nextChord: 0, chord: 0, lastNote: -1, timpAt: 0, timpN: 0 };
+  let score = null, scoreTimer = null, scoreStart = null, scoreLoop = 0, scoreEvent = 0;
+  let timpAt = 0, timpN = 0, pausedByPage = false;
 
   const rnd = Math.random;
   const rr = (a, b) => a + (b - a) * rnd();
@@ -427,6 +428,7 @@ const AU = (function () {
     splash: [S.splash, 0.09, 0.3, 0, 0.5, 0.5],
   };
   const CAP = [16, 22, 28, 34];
+  const WIND_BED_GAIN = .28, FIRE_HISS_GAIN = .06;
 
   function play(name, pan, gain, p) {
     if (!api.ready) return;
@@ -454,7 +456,7 @@ const AU = (function () {
     for (let i = 0; i < 2; i++) { const lf = flt(flt(panNode(i ? 0.55 : -0.55, bed.gustG), 'highpass', 110, 0.5), 'lowpass', 420, 0.4); loopSrc(bufPink, gn(lf, 2.6), 0.8 + i * 0.13); bed.windLP.push(lf); }
     bed.whG = gn(bed.gustG, 0); bed.whF = flt(bed.whG, 'bandpass', 800, 7); loopSrc(bufPink, gn(bed.whF, 3), 1.0);
     bed.fireG = gn(nAmb, 0);
-    const hiss = flt(flt(gn(bed.fireG, 0.1), 'lowpass', 4500), 'highpass', 900); loopSrc(bufWhite, hiss, 1.0);
+    const hiss = flt(flt(gn(bed.fireG, FIRE_HISS_GAIN), 'lowpass', 4500), 'highpass', 900); loopSrc(bufWhite, hiss, 1.0);
     const roarG = gn(bed.fireG, 0.32), roarF = flt(flt(roarG, 'highpass', 75, 0.5), 'lowpass', 280, 0.5); loopSrc(bufBrown, roarF, 1.0);
     loopOsc('sine', 6.7, gn(roarG.gain, 0.1)); loopOsc('sine', 2.3, gn(roarG.gain, 0.07));
     bed.popBus = gn(bed.fireG, 2.0); bed.popBus.connect(gn(nRevIn, 0.1));
@@ -477,34 +479,30 @@ const AU = (function () {
     tgt.fire = cl(+fire || 0, 0, 1); tgt.wind = cl(+wind || 0, 0, 1); tgt.tension = cl(+tension || 0, 0, 1);
   }
 
-  const CH = [
-    { n: [38, 45, 50, 53, 57], m: [62, 65, 69, 72, 74, 76], to: [1, 2, 4, 3] },
-    { n: [34, 41, 50, 53, 58], m: [62, 65, 70, 74, 69], to: [2, 0, 4] },
-    { n: [31, 43, 46, 50, 55], m: [62, 67, 70, 74, 69], to: [0, 3, 1] },
-    { n: [33, 40, 45, 48, 52], m: [64, 69, 72, 76, 67], to: [0, 1] },
-    { n: [29, 41, 45, 48, 53], m: [60, 65, 69, 72, 77, 67], to: [2, 0, 1] },
-  ];
-  function padChord(t, c, dur) {
-    const v = voice(0, 1, 0.5, nMusic); V = v;
-    const env = gn(v.out), hp = flt(env, 'highpass', 50), sides = [], open = rr(560, 700);
+  function padChord(t, notes, dur) {
+    const v = voice(0, 1, 0.36, nMusic); V = v;
+    const env = gn(v.out), hp = flt(env, 'highpass', 50), sides = [];
+    // The new chord fades in under the previous one, including across the loop seam.
+    const attack = Math.min(2.1, dur * 0.6), release = 2.4;
     for (let s = 0; s < 2; s++) {
       const l = flt(panNode(s ? 0.4 : -0.4, hp), 'lowpass', 380, 0.5);
-      l.frequency.setValueAtTime(380, t); l.frequency.linearRampToValueAtTime(open, t + dur * 0.5); l.frequency.linearRampToValueAtTime(400, t + dur + 4);
+      l.frequency.setValueAtTime(380, t); l.frequency.linearRampToValueAtTime(620, t + dur * 0.5); l.frequency.linearRampToValueAtTime(400, t + dur + release);
       sides.push(l);
     }
-    const vib = gn(null, rr(2.5, 4)); osc('sine', rr(4.4, 5.2), t, dur + 7, vib);
-    for (let i = 0; i < c.n.length; i++) {
-      const f = mtof(c.n[i]);
-      for (let s = 0; s < 2; s++) { const o = osc('sawtooth', f, t, dur + 7, gn(sides[s], i === 0 ? 0.05 : 0.036)); o.detune.value = (s ? 1 : -1) * rr(4, 8); vib.connect(o.detune); }
+    const vib = gn(null, 3); osc('sine', 4.8, t, dur + release, vib);
+    for (let i = 0; i < notes.length; i++) {
+      const f = mtof(notes[i]);
+      for (let s = 0; s < 2; s++) { const o = osc('sawtooth', f, t, dur + release, gn(sides[s], i === 0 ? 0.05 : 0.04)); o.detune.value = s ? 6 : -6; vib.connect(o.detune); }
     }
-    env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(1, t + 3.5); env.gain.setTargetAtTime(0.0001, t + dur, 1.3);
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + attack);
+    env.gain.setValueAtTime(1, t + dur); env.gain.linearRampToValueAtTime(0, t + dur + release);
     finishVoice(v);
   }
   function pianoNote(t, m, vel) {
-    const f = mtof(m), v = voice(rr(-0.3, 0.3), 1, 0.8, nMusic); V = v;
+    const f = mtof(m), v = voice(cl((m - 62) * .022, -.22, .22), 1, 0.56, nMusic); V = v;
     const lp = flt(v.out, 'lowpass', 2200, 0.4);
     lp.frequency.setValueAtTime(Math.min(3200, f * 5), t); lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.3), t + 2.2);
-    const dec = 3.6 * Math.pow(440 / f, 0.35), H = [[1, 1, 1], [2.002, 0.3, 0.55], [3.006, 0.1, 0.35], [4.012, 0.04, 0.22]];
+    const dec = 2.7 * Math.pow(440 / f, 0.35), H = [[1, 1, 1], [2.002, 0.3, 0.55], [3.006, 0.1, 0.35], [4.012, 0.04, 0.22]];
     for (let i = 0; i < H.length; i++) { const h = H[i], g = gn(lp); osc('sine', f * h[0], t, dec * h[2] + 0.1, g); ad(g.gain, t, vel * 0.11 * h[1], 0.007, dec * h[2]); }
     const tg = gn(lp); osc('triangle', f, t, dec * 0.5, tg); ad(tg.gain, t, vel * 0.03, 0.006, dec * 0.4);
     const n = gn(v.out), nf = flt(n, 'lowpass', 900); noi(t, 0.05, nf); ad(n.gain, t, vel * 0.03, 0.002, 0.03);
@@ -518,34 +516,44 @@ const AU = (function () {
     const n = gn(v.out), nf = flt(n, 'lowpass', 200); noi(t, 0.1, nf); ad(n.gain, t, vel * 0.6, 0.003, 0.06);
     finishVoice(v);
   }
-  function pickNote(c) {
-    let m = c.m[(rnd() * c.m.length) | 0];
-    if (m === mus.lastNote) m = c.m[(c.m.indexOf(m) + 1) % c.m.length];
-    mus.lastNote = m; return m;
+  // Configure once before unlock. Keep the composition out of the synth and the battle clock.
+  function setScore({ bpm, beats, chords, melody }) {
+    const sec = 60 / bpm;
+    const events = chords.map(([beat, notes], i) => ({ at: beat * sec, notes, hold: ((chords[i + 1]?.[0] ?? beats) - beat) * sec }));
+    for (const [beat, note, vel] of melody) events.push({ at: beat * sec, note, vel });
+    events.sort((a, b) => a.at - b.at);
+    score = { period: beats * sec, events };
   }
-  function musicTick(now) {
-    if (now > mus.nextChord - 0.3) {
-      const t = Math.max(mus.nextChord, now + 0.05), c = CH[mus.chord], dur = rr(11, 15);
-      padChord(t, c, dur);
-      if (rnd() < 0.75) {
-        const t1 = t + rr(3, 6.5); pianoNote(t1, pickNote(c), rr(0.6, 1));
-        if (rnd() < 0.35) pianoNote(t1 + rr(2.4, 4.2), pickNote(c), rr(0.45, 0.8));
-      }
-      mus.nextChord = t + dur - 1.0;
-      mus.chord = c.to[(rnd() * c.to.length) | 0];
+  function scheduleScore() {
+    if (!api.ready) return;
+    const now = ctx.currentTime, until = now + .35;
+    scoreStart ??= now + .07;
+    const loop = Math.floor((now - scoreStart) / score.period);
+    if (loop > scoreLoop) { scoreLoop = loop; scoreEvent = 0; }
+    for (;;) {
+      const event = score.events[scoreEvent], at = scoreStart + scoreLoop * score.period + event.at;
+      if (at > until) break;
+      const t = Math.max(at, now + .01);
+      // Recover the active chord after a stalled frame; never dump missed melody notes at once.
+      if (event.notes) {
+        const hold = at + event.hold - t;
+        if (hold > .1) padChord(t, event.notes, hold);
+      } else if (at >= now - .06) pianoNote(t, event.note, event.vel);
+      if (++scoreEvent === score.events.length) { scoreEvent = 0; scoreLoop++; }
     }
+  }
+  function tensionTick(now) {
     if (cur.tension > 0.12) {
-      if (mus.timpAt < now - 1) mus.timpAt = now + 0.4;
-      if (now > mus.timpAt - 0.2) {
-        const t = Math.max(mus.timpAt, now + 0.03), vel = 0.22 * cur.tension;
-        timp(t, vel * (mus.timpN % 4 === 0 ? 1 : 0.7));
-        if (mus.timpN % 4 === 3) timp(t + 1.8, vel * 0.45);
-        mus.timpN++; mus.timpAt = t + 2.4;
+      if (timpAt < now - 1) timpAt = now + 0.4;
+      if (now > timpAt - 0.2) {
+        const t = Math.max(timpAt, now + 0.03), vel = 0.22 * cur.tension;
+        timp(t, vel * (timpN % 4 === 0 ? 1 : 0.7));
+        if (timpN % 4 === 3) timp(t + 1.8, vel * 0.45);
+        timpN++; timpAt = t + 2.4;
       }
     }
   }
 
-  function sync() { api.ready = !!ctx && ctx.state === 'running'; }
   function build() {
     sr = ctx.sampleRate;
     const lim = ctx.createDynamicsCompressor();
@@ -559,25 +567,47 @@ const AU = (function () {
     const conv = ctx.createConvolver(); conv.buffer = makeImpulse();
     conv.connect(gn(nMute, 0.5));
     nRevIn = gn(null, 1); nRevIn.connect(flt(conv, 'highpass', 120));
-    startBeds();
-    mus.nextChord = ctx.currentTime + 1.5; mus.chord = 0;
   }
-  function unlock() {
+  function sync() {
+    const running = ctx?.state === 'running';
+    if (running && pausedByPage) ctx.suspend().catch(() => {});
+    const ready = running && !pausedByPage;
+    if (ready === api.ready) return;
+    if (!ready) {
+      api.ready = false;
+      clearInterval(scoreTimer); scoreTimer = null;
+      return;
+    }
+    if (!nMaster) {
+      try { build(); }
+      catch (e) {
+        ctx.onstatechange = null; ctx.close().catch(() => {});
+        ctx = nMaster = null;
+        return;
+      }
+    }
+    api.ready = true;
+    if (score) { scheduleScore(); scoreTimer = setInterval(scheduleScore, 125); }
+  }
+  function resume() { ctx.resume().then(sync, () => {}); }
+  function unlock(gesture = true) {
+    if (pausedByPage || (!gesture && api.muted)) return false;
     if (!ctx) {
       const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
       if (!AC) return false;
-      try { ctx = new AC(); build(); ctx.onstatechange = sync; }
-      catch (e) { try { if (ctx && ctx.close) ctx.close(); } catch (e2) {} ctx = null; api.ready = false; return false; }
+      try { ctx = new AC(); ctx.onstatechange = sync; }
+      catch (e) { return false; }
     }
-    if (ctx.state !== 'running' && ctx.resume) { const pr = ctx.resume(); if (pr && pr.then) pr.then(sync, () => {}); }
+    // If autoplay is allowed the context starts on its own. Otherwise wait for input.
+    if (gesture && ctx.state !== 'running') resume();
     sync();
     return api.ready;
   }
-  let pausedByPage = false;
   function setPaused(b) {
+    pausedByPage = b;
     if (!ctx) return;
-    if (b && ctx.state === 'running') { pausedByPage = true; if (ctx.suspend) ctx.suspend(); }
-    else if (!b && pausedByPage) { pausedByPage = false; if (ctx.resume) { const pr = ctx.resume(); if (pr && pr.then) pr.then(sync, () => {}); } }
+    if (!b && nMaster) resume();
+    else sync();
   }
   function setMuted(b) {
     api.muted = !!b;
@@ -585,14 +615,13 @@ const AU = (function () {
   }
   function setP(key, param, v, now) { if (Math.abs(v - app[key]) > 0.004) { app[key] = v; param.setTargetAtTime(v, now, 0.12); } }
   function update(dt) {
-    if (!ctx) return;
-    sync();
     if (!api.ready) return;
+    if (!bed.windG) startBeds();
     dt = cl(+dt || 0.016, 0, 0.1);
     const now = ctx.currentTime, k = 1 - Math.exp(-dt * 2.5);
     cur.fire += (tgt.fire - cur.fire) * k; cur.wind += (tgt.wind - cur.wind) * k; cur.tension += (tgt.tension - cur.tension) * k;
     setP('fire', bed.fireG.gain, cur.fire, now);
-    setP('wind', bed.windG.gain, cur.wind, now);
+    setP('wind', bed.windG.gain, cur.wind * WIND_BED_GAIN, now);
     if (Math.abs(cur.tension - app.tension) > 0.004) {
       app.tension = cur.tension;
       bed.droneG.gain.setTargetAtTime(cur.tension * 0.1, now, 0.3);
@@ -613,7 +642,7 @@ const AU = (function () {
       while (bed.popAcc >= 1 && n++ < 4) { bed.popAcc -= rr(0.5, 1.5); pop(); }
       if (bed.popAcc > 4) bed.popAcc = 0;
     }
-    musicTick(now);
+    tensionTick(now);
   }
 
   return api;

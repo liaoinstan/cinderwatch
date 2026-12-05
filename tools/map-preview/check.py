@@ -132,7 +132,7 @@ def audition_check(c):
       for(let i=0;i<10 && read().audition.phase<1;i++)await frame();
       check(read().audition.phase===1 && $('model-motion').getAttribute('aria-pressed')==='true','death end hold');
       change('audit-mode','unit');check(!read().audition && $('audit-panel').hidden,'did not leave audition');
-      check(bodies.size===5 && units===18 && clips===38,'coverage '+[bodies.size,units,clips]);
+      check(bodies.size===5 && units===22 && clips===38,'coverage '+[bodies.size,units,clips]);
       return {clips,models:units,bodies:[...bodies]};
     })()""")
     print('Free motion combinations, attachments, death hold and unchanged defaults:',result,flush=True)
@@ -163,7 +163,9 @@ def model_check(c):
     assert not result['errors'], result['errors']
     assert len(result['counts']) >= 8 and result['counts']['防御塔'] >= 4, result
     for unit, file, action in [('foot','footman','攻击'), ('torchbearer','footman','攻击'), ('bowman','bowman','拉弓攻击'),
-                               ('hero-beacon-warden','hero-beacon-warden','攻击')]:
+                               ('hero-beacon-warden','hero-beacon-warden','攻击'),('hero-storm-caller','hero-storm-caller','施法攻击'),
+                               ('hero-grave-keeper','hero-grave-keeper','施法攻击'),('hero-veteran','hero-veteran','挥剑攻击'),
+                               ('hero-ranger','hero-ranger','拉弓攻击')]:
         info, label = result['soldiers'][unit]
         assert f'src/content/soldiers/{file}.js' in info and label == action, (info, label)
     audition_check(c)
@@ -186,17 +188,17 @@ def model_check(c):
             if unit=='foot':
                 source('ual'); assert c.evaluate('__mapPreview.model.drawnSource')==('ual' if action in ('walk','idle') else 'refined')
             source('refined'); assert c.evaluate('__mapPreview.model.shin')==before['shin']
-    for unit in ['torchbearer', 'bowman', 'hero-beacon-warden', 'foot']:
+    for unit in ['torchbearer', 'bowman', 'hero-beacon-warden', 'hero-storm-caller', 'foot']:
         c.evaluate(f"(() => {{const m={q}('#model-id');m.value='{unit}';m.onchange();}})()")
         assert not c.evaluate(f"{q}('#gait-label').hidden")
     foot_radius = c.evaluate('__mapPreview.model.radius')
-    for unit in ['foot', 'hero-beacon-warden']:
+    for unit in ['foot', 'hero-storm-caller', 'hero-grave-keeper', 'hero-beacon-warden', 'hero-veteran', 'hero-ranger']:
         c.evaluate(f"""(() => {{ const model = {q}('#model-id'); model.value = '{unit}';
                     model.dispatchEvent(new Event('change')); }})()""")
         wait(c, f"__mapPreview.model.id==='{unit}' && __mapPreview.model.parts>0")
         if unit.startswith('hero-'):
             assert 1.05 < c.evaluate('__mapPreview.model.radius') / foot_radius < 1.55
-        for action in ['walk','attack','hit','death','death','idle']:
+        for action in ['walk','attack',*({'hero-veteran':['shoot'],'hero-ranger':['volley']}.get(unit,[])),'hit','death','death','idle']:
             c.evaluate(f"{q}('#model-actions [value={action}]').click()")
             wait(c, f"__mapPreview.model.action==='{action}' && __mapPreview.model.age>0 && __mapPreview.model.parts>0")
     c.evaluate(f"{q}('#model-motion').click()")

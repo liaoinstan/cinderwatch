@@ -24,7 +24,7 @@ function findTarget(x, z, range, air, ground, minRange = 0) {
 }
 
 function aimPoint(m, dt, out) {
-  if (m.fly) { out.x = m.x + m.vx * dt; out.y = m.y; out.z = m.z + m.vz * dt; return out; }
+  if (m.fly || m.pursuit) { out.x = m.x + m.vx * dt; out.y = m.fly ? m.y : m.y + m.hitH; out.z = m.z + m.vz * dt; return out; }
   const R = m.route || G.B, adv = m.blocked ? 0 : m.spdNow * dt, s2 = Math.min(R.L - .1, m.s + adv);
   pathAt(R, s2, out); out.x += -out.tz * m.lat; out.z += out.tx * m.lat; out.y += m.hitH; return out;
 }

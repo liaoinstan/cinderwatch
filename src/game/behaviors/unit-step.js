@@ -1,8 +1,25 @@
+// Shared wind-up and impact. Pursuit targets become foes only in real melee contact.
+function updateMonsterAttack(m,dt) {
+  const def=m.def;
+  m.cd -= dt;
+  if (m.atk >= 0) {
+    m.atk += dt / def.atkT * 1.7;
+    if (m.atk >= .5 && !m.struck) { m.struck = true; const f = m.foe; if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8)) strike(m, f, def.dmg * G.dmgMul, false); }
+    if (m.atk >= 1) { m.atk = -1; m.cd = def.atkT * rr(.35, .5); }
+  } else if (m.foe && m.cd <= 0) { m.atk = 0; m.struck = false; if (def.boss) sfx('roar', m.x, m.z, .5, .7); }
+}
+
 // Simulation order for road march, interception, hero and support contacts.
 function updateUnits(dt) {
   R.stepDt = dt;
   const B = G.B, mons = G.mons, men = G.men, maxLatBase = ROAD_HALF + .04;
-  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
+  if (G.retinue && G.phase==='play') updateRetinueAnchor(G.retinue,dt);
+  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } if (f.isSummon) summonThink(f, dt); else if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
+  if (G.phase==='play' && mons.length) {
+    pursuitBudget = Math.min(PURSUIT_BURST, pursuitBudget + PURSUIT_PROBES_PER_SECOND * dt);
+    if (G.hero) offerRoadPursuit(G.hero);
+    for (const f of men) offerRoadPursuit(f);
+  }
   _units.length = 0;
   _sTick = (_sTick + 1) | 0; if (_sTick <= 0) { _sStamp.fill(0); _sTick = 1; }
   const U = _units;
@@ -13,8 +30,8 @@ function updateUnits(dt) {
     u._sNext = _sStamp[sb] === _sTick ? _sHead[sb] : -1;
     _sHead[sb] = idx; _sStamp[sb] = _sTick;
   };
-  for (const m of mons) { m.haste = 0; m.spdK = 1; m.hopMul = 1; if (!m.dead && !m.fly && !m.eth) addS(m); }
-  for (const f of men) if (!f.dead && f.onRoad) addS(f);
+  for (const m of mons) { m.haste = 0; m.spdK = 1; m.hopMul = 1; if (!m.dead && !m.fly && !m.eth && !m.pursuit) addS(m); }
+  for (const f of men) if (!f.dead && f.onRoad && !f.isSummon) addS(f); // Free-ground followers must not be pushed off a validated path.
   const nu = U.length;
   const useGuardIndex = men.length >= 16 && mons.length >= 16;
   let maxGuardRadius = null; // Build lazily, after guards move and only if a monster needs it.
@@ -31,13 +48,20 @@ function updateUnits(dt) {
       if (m.dying <= 0) finishBoss(m); continue;
     }
     const foe = m.foe;
-    if (foe && (foe.dead || foe.gone ||
+    if (m.pursuit) m.foe=pursuitContact(m,m.pursuit) ? m.pursuit.target : null;
+    else if (foe && (foe.dead || foe.gone ||
       (foe.isHero && !monsterCanEngageHero(m, foe, m.rad + foe.rad + (def.boss ? 1.07 : .52))) ||
-      (foe.isSupport && (m.eth || !supportContact(foe, m, m.rad + foe.rad + (def.boss ? 1.4 : .8)))))) m.foe = null;
+      (foe.isSummon && foe.rejoining) ||
+      ((foe.isSupport || foe.isSummon) && (m.eth || !supportContact(foe, m, m.rad + foe.rad + (def.boss ? 1.4 : .8)))))) m.foe = null;
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1);
     for (const fn of def._hooks.onTick) { fn(m, dt, CTX); if (m.dead) break; }
     if (m.dead) continue;
     const want = def.spd * m.spdMul * (1 - m.slowF) * (1 + m.haste) * m.spdK;
+    if (m.pursuit) {
+      updateRoadPursuit(m,m.pursuit,want,dt);
+      updateMonsterAttack(m,dt);
+      continue;
+    }
     let v = want * m.hopMul, obstacle = null, og = 9;
     const sb0 = Math.max(0, Math.floor(m.s / S_CELL));
     const pCur = pathAt(rt, m.s, _ap), h = G.hero;
@@ -52,6 +76,7 @@ function updateUnits(dt) {
         if (f.dead || !f.onRoad || (!def.boss && f.foes >= 2)) continue;
         const dx = f.x - m.x, dz = f.z - m.z, along = dx * pCur.tx + dz * pCur.tz, side = Math.abs(-dx * pCur.tz + dz * pCur.tx);
         if (along > -.25 && along < 1.85 + m.rad && side < m.rad + f.rad + (def.boss ? .95 : .35)) {
+          if (f.isSummon && (Math.abs(m.y-f.y)>.9 || !groundLineClear(B,m.x,m.z,f.x,f.z,0,m.y))) continue;
           if (def.boss) { m.foe = f; break; }
           const gap = along - (m.rad + f.rad), lim = Math.max(0, gap * 2.6);
           if (lim < v) { v = lim; obstacle = f; og = gap; }
@@ -96,12 +121,7 @@ function updateUnits(dt) {
     const moved = v * dt;
     if (def.death === 'fur' || def.death === 'bug') m.ph += moved * (def.boss ? 2.4 : def.death === 'bug' ? 9 / Math.sqrt(m.scale) : 7.5 / m.scale); else if (def.boss) m.ph += moved * 6.0 / m.scale * 1.15; else m.ph += moved * 5.6 / (m.scale || 1);
     m.mv = damp(m.mv, sat(v / (want * .5 + .01)), 10, dt);
-    m.cd -= dt;
-    if (m.atk >= 0) {
-      m.atk += dt / def.atkT * 1.7;
-      if (m.atk >= .5 && !m.struck) { m.struck = true; const f = m.foe; if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8)) strike(m, f, def.dmg * G.dmgMul, false); }
-      if (m.atk >= 1) { m.atk = -1; m.cd = def.atkT * rr(.35, .5); }
-    } else if (m.foe && m.cd <= 0) { m.atk = 0; m.struck = false; if (def.boss) sfx('roar', m.x, m.z, .5, .7); }
+    updateMonsterAttack(m,dt);
     if (def.boss && v > .05) { const st = Math.floor(m.ph / PI); if (st !== m.step) { m.step = st; const p = pathAt(rt, m.s, _ap), sd = (st & 1) ? 1 : -1; const fxp = m.x - p.tz * sd * .5, fzp = m.z + p.tx * sd * .5; fxDust(fxp, m.y + .05, fzp, 7, 1.0, { speed: 2.2 }); FX.shake = Math.min(1.1, FX.shake + .4); sfx('bossStep', m.x, m.z, 1, .6); FX.decals.add(B.heightAt, fxp, fzp, .55, .02, .017, .015, .5, 9); } }
     if (m.s >= rL - .35) { leak(m); continue; }
   }
@@ -110,8 +130,11 @@ function updateUnits(dt) {
   usedGuardBuckets.length = 0;
   for (const f of men) f.foes = 0;
   if (G.hero) G.hero.foes = 0;
-  for (const m of mons) if (!m.dead && m.foe) m.foe.foes++;
-  for (const m of mons) { if (m.dead || m.fly) continue; const rt = m.route || B, p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
+  for (const m of mons) if (!m.dead && m.foe) {
+    if(G.retinue && (m.foe.isHero || m.foe.isSummon) && !m.foe.foes) signalRetinue(G.retinue,m,m.foe);
+    m.foe.foes++;
+  }
+  for (const m of mons) { if (m.dead || m.fly || m.pursuit) continue; const rt = m.route || B, p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
   _uTick = (_uTick + 1) | 0; if (_uTick <= 0) { _uStamp.fill(0); _uTick = 1; }
   for (let i = 0; i < nu; i++) {
     const u = U[i]; if (u.dead) continue;
@@ -140,7 +163,7 @@ function updateUnits(dt) {
     }
   }
   for (const m of mons) {
-    if (m.dead || m.fly) continue;
+    if (m.dead || m.fly || m.pursuit) continue;
     const rt = m.route || B, cv = rt.cave || B.cave;
     const dx = m.x - m._x0, dz = m.z - m._z0, maxLat = Math.max(0, maxLatBase - m.rad * .7);
     if (dx || dz) { m.s = Math.max(.3, m.s + clamp(dx * m._tx + dz * m._tz, -.12, .12)); m.lat = clamp(m.lat + (-dx * m._tz + dz * m._tx), -maxLat, maxLat); }

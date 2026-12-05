@@ -67,7 +67,7 @@ function registerSoldier(def) {
   if (!def || !def.id || typeof def.model !== 'function') return;
   SOLDIER[def.id] = def;
   if (def.portraitGrid && typeof PX !== 'undefined') PX.registerIcon(def.id, def.portraitGrid);
-  if (def.initKit) registerKit(def.initKit);
+  if (!def.hero && def.initKit) registerKit(def.initKit);
 }
 
 function _compileHooks(def) {
@@ -94,8 +94,14 @@ function registerMonster(def) {
   if (def.i18n && typeof I18N !== 'undefined' && I18N.extend) I18N.extend('monsters', def.id, def.i18n);
 }
 
-function initKits() {
+// A battle builds only its selected hero's batches. A catalog can opt in to all of them.
+const _heroKitScene = new WeakMap();
+function ensureHeroKit(def) {
+  if (def.initKit && _heroKitScene.get(def) !== R.scene) { def.initKit(); _heroKitScene.set(def, R.scene); }
+}
+function initKits(includeHeroes = false) {
   for (const fn of _KIT_INITS) fn();
+  if (includeHeroes) for (const def of Object.values(SOLDIER)) if (def.hero) ensureHeroKit(def);
 }
 
 // 递给所有怪物/防御塔钩子的高级语义化战场工具箱（无需触碰底层渲染与哈希网格）
