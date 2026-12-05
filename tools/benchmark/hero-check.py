@@ -67,11 +67,14 @@ def quiet(c):
 
 def hud_overlay(c):
     # Observe the real canvas drawing, not just the UI command state.
-    return c.evaluate('''(() => {const {UI}=__cw,ctx=UI.ctx,events={rings:[], dashed:[], arrow:0, bar:null}, saved={};
+    return c.evaluate('''(() => {const {UI}=__cw,ctx=UI.ctx,events={rings:[], dashed:[], routeStarts:[], arrow:0, bar:null}, saved={};
+      let start=null;
       const hook=(key,fn)=>{saved[key]=ctx[key];ctx[key]=function(...args){fn(...args);return saved[key].apply(this,args);};};
       try {
         hook('ellipse',(x,y,rx,ry)=>events.rings.push([x,y,rx,ry]));
-        hook('stroke',()=>{if(ctx.getLineDash().length)events.dashed.push(ctx.strokeStyle);});
+        hook('beginPath',()=>{start=null;});
+        hook('moveTo',(x,y)=>{start??=[x,y];});
+        hook('stroke',()=>{if(ctx.getLineDash().length){events.dashed.push(ctx.strokeStyle);events.routeStarts.push(start);}});
         hook('rotate',()=>events.arrow++);
         hook('fillRect',(x,y,w,h)=>{if(ctx.fillStyle==='#4eae9d')events.bar=[w,h];});
         UI.draw();
@@ -248,8 +251,15 @@ def detour(c):
     })()''')
     initial_hud = hud_overlay(c)
     assert len(initial_hud['rings']) == 1 and initial_hud['arrow'] == 1 and '#9ff2bc' in initial_hud['dashed']
+    # Once moving, only the pending portion is drawn, starting at the hero, not the original click origin.
+    advance(c, 45)
+    during = hud_overlay(c)
+    here = c.evaluate('(()=>{const h=__cw.G.hero;return __cw.UI.proj(h.x,h.y+.05,h.z)})()')
+    assert len(during['dashed']) == 2 and during['dashed'] == initial_hud['dashed']
+    assert all(math.dist(xy, [here['x'], here['y']]) < .01 for xy in during['routeStarts'])
+    assert math.dist(during['routeStarts'][0], initial_hud['routeStarts'][0]) > 1
     # The destination marker and its bent route expire together while the order is still moving.
-    advance(c, 76)
+    advance(c, 31)
     assert c.evaluate('Boolean(__cw.G.hero.order && __cw.UI.heroMark)')
     advance(c, 12)
     assert c.evaluate('Boolean(__cw.G.hero.order && !__cw.UI.heroMark)')
@@ -268,9 +278,13 @@ def detour(c):
     assert 1.36 < math.dist(fallback, pad[::2]) < 3.6
     expected = c.evaluate('(()=>{const m=__cw.UI.heroMark.goal;return __cw.UI.proj(m.x,m.y+.05,m.z)})()')
     adjusted_hud = hud_overlay(c)
-    assert len(adjusted_hud['rings']) == 1 and adjusted_hud['arrow'] == 1 and '#e8b04a' in adjusted_hud['dashed']
+    assert len(adjusted_hud['rings']) == 1 and adjusted_hud['arrow'] == 1 and adjusted_hud['dashed'] == initial_hud['dashed']
     assert math.dist(adjusted_hud['rings'][0][:2], [expected['x'], expected['y']]) < .01
-    advance(c, 180)
+    # Hold the HUD clock to observe arrival before the marker expires.
+    assert c.evaluate('''(() => {const {G,UI,step}=__cw;for(let i=0;i<180 && G.hero.order;i++)step(1/60,0);
+      return !G.hero.order && Boolean(UI.heroMark);})()''')
+    completed = hud_overlay(c)
+    assert len(completed['rings']) == 1 and completed['arrow'] == 1 and not completed['dashed']
     assert math.dist(hero_point(c)[::2], fallback) < .05
 
 

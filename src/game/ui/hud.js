@@ -207,7 +207,7 @@ const UI = (() => {
     const order = h.order, route = previewHeroRoute(G.B, h, order, goal);
     const last = route[route.length - 1], len = Math.hypot(last.dx, last.dz);
     const dx = len > 1e-4 ? last.dx / len : Math.sin(h.yaw), dz = len > 1e-4 ? last.dz / len : Math.cos(h.yaw);
-    U.heroMark = { h, goal, order, route, origin: { x: h.x, y: h.y, z: h.z }, dx, dz, t: HERO_MARK_TIME }; U.heroDeny = 0;
+    U.heroMark = { h, goal, order, route, dx, dz, t: HERO_MARK_TIME }; U.heroDeny = 0;
     sfx('uiClick', goal.x, goal.z, .55);
   }
   function previewHeroRoute(B, h, order, goal) {
@@ -232,34 +232,22 @@ const UI = (() => {
   function drawHeroMark(c) {
     const m = U.heroMark;
     if (!m || m.h !== liveHero()) return;
-    const d = R.dpr || 1, alpha = sat(m.t / .3), color = !m.goal ? '#ff796c' : m.goal.adjusted ? COLR.amber : '#9ff2bc';
+    const d = R.dpr || 1, alpha = sat(m.t / .3), color = m.goal ? '#9ff2bc' : '#ff796c';
     const project = p => proj(p.x, p.y + .05, p.z);
     c.save(); c.lineCap = c.lineJoin = 'round';
     // HUD projection intentionally shows the route through roofs, arches and props.
     // Use only the exact order associated with this marker.
-    const active = m.goal && m.h.order === m.order;
-    const complete = m.goal && !m.h.order && m.order.at >= m.order.path.length;
-    if (active || complete) {
+    if (m.goal && m.h.order === m.order) {
       const h = m.h, i0 = m.order.at, seg = m.route[i0];
-      const passed = !active ? 1 : seg.len2 ? ((h.x - seg.x) * seg.dx + (h.z - seg.z) * seg.dz) / seg.len2 : 0;
-      const trace = (from, first, end, keep) => {
-        const v = project(from); c.beginPath(); c.moveTo(v.x, v.y);
-        for (let i = first; i < end; i++) for (const p of m.route[i].points) {
-          if (i !== i0 || keep(p.t)) { const v = project(p); c.lineTo(v.x, v.y); }
-        }
-      };
-      const dashed = opacity => {
-        c.globalAlpha = alpha * opacity; c.strokeStyle = COLR.dark; c.lineWidth = 3.8 * d; c.stroke();
-        c.strokeStyle = color; c.lineWidth = 1.6 * d; c.stroke();
-      };
-      c.setLineDash([4 * d, 5 * d]);
-      // Dim the walked portion rather than popping it out on arrival.
-      if (i0 > 0 || passed > .01) {
-        trace(m.origin, 0, Math.min(m.route.length, i0 + 1), t => t <= passed);
-        if (active) { const v = project(h); c.lineTo(v.x, v.y); }
-        dashed(.32);
+      const passed = seg.len2 ? ((h.x - seg.x) * seg.dx + (h.z - seg.z) * seg.dz) / seg.len2 : 0;
+      const start = project(h); c.beginPath(); c.moveTo(start.x, start.y);
+      for (let i = i0; i < m.route.length; i++) for (const p of m.route[i].points) {
+        if (i === i0 && p.t <= passed) continue;
+        const v = project(p); c.lineTo(v.x, v.y);
       }
-      if (active) { trace(h, i0, m.route.length, t => t > passed); dashed(.78); }
+      c.setLineDash([4 * d, 5 * d]);
+      c.globalAlpha = alpha * .78; c.strokeStyle = COLR.dark; c.lineWidth = 3.8 * d; c.stroke();
+      c.strokeStyle = color; c.lineWidth = 1.6 * d; c.stroke();
       c.setLineDash([]);
     }
     const at = m.goal ? m.goal : m.at, p = at ? project(at) : { x: m.x, y: m.y };
