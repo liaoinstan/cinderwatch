@@ -191,7 +191,7 @@ function ensureSpiderKit() {
 
 registerKit(ensureHumanKits);
 
-const RIGOUT = { headM: _M[3], handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), torch: new THREE.Vector3() };
+const RIGOUT = { headM: _M[3], torsoM: _M[2], handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), torch: new THREE.Vector3() };
 function rigHuman(kit, sp, e) {
   const s = e.scale || 1, mv = e.mv, ph = e.ph, fl = e.flash || 0, tint = e.tint || null, fz = e.flinch || 0;
   const sw = Math.sin(ph) * sp.stride * mv, cw = Math.cos(ph);

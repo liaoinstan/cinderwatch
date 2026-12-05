@@ -3393,7 +3393,7 @@ function ensureSpiderKit() {
 
 registerKit(ensureHumanKits);
 
-const RIGOUT = { headM: _M[3], handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), torch: new THREE.Vector3() };
+const RIGOUT = { headM: _M[3], torsoM: _M[2], handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), torch: new THREE.Vector3() };
 function rigHuman(kit, sp, e) {
   const s = e.scale || 1, mv = e.mv, ph = e.ph, fl = e.flash || 0, tint = e.tint || null, fz = e.flinch || 0;
   const sw = Math.sin(ph) * sp.stride * mv, cw = Math.cos(ph);
@@ -5202,6 +5202,146 @@ registerSoldier({
 });
 
 recordModelOrigins(SOLDIER, "src/content/soldiers/footman.js");
+// 罗恩 · 烽火领卫。属性是之后接入战斗的起点；当前只注册模型与动作。
+const BEACON_WARDEN_RIG = { ...SPEC.foot, hip: .61, shX: .25, stride: .51 };
+let beaconWardenKit;
+
+function buildBeaconWardenKit() {
+  const plate = C(0x516272), edge = C(0x92a5b2), dark = C(0x283542), brass = C(0xcba15b);
+  const leather = C(0x413132), wine = C(0x8e2432), scarlet = C(0xb7333d), gold = C(0xf6cc78);
+  const metal = { l: L_METAL, rough: .43, jit: 0 }, cloth = { l: L_CLOTH, rough: .9, jit: 0 };
+  const part = (build, rad, limb = false) => new PartBatch(build, limb ? 8 : 4, { rad });
+
+  // A gate and a flame, repeated on the breastplate and the shield.
+  function badge(S, y, z, k) {
+    for (const x of [-.074, .074]) S.box(k * .024, k * .112, .012, x * k, y - .034 * k, z, brass, metal);
+    S.box(k * .17, k * .023, .012, 0, y - .087 * k, z, brass, metal);
+    const p = (x, dy) => [x * k, y + dy * k, z + .008];
+    const a = p(-.041, -.037), b = p(.041, -.037), c = p(.065, .012), d = p(.004, .116), e = p(-.049, .034), f = p(0, .017);
+    S.quad(a, b, c, f, brass, L_METAL, .4); S.quad(a, f, d, e, gold, L_METAL, .4);
+    S.tri(f, c, d, gold, L_METAL, .4);
+  }
+
+  // Two articulated cloth panels, with matching cross-sections at the hinge.
+  function cape(S, lower) {
+    const cut = (w, y, z, notch = 0) => [[-w, y, z], [0, y + notch, z - .036], [w, y, z]];
+    const a = lower ? cut(.244, 0, 0) : cut(.202, 0, .025);
+    const b = lower ? cut(.259, -.278, -.065, .052) : cut(.244, -.298, 0);
+    for (let i = 0; i < 2; i++) {
+      S.quad(a[i], a[i + 1], b[i + 1], b[i], i ? wine : scarlet, L_CLOTH, .88);
+      S.quad(a[i + 1], a[i], b[i], b[i + 1], wine, L_CLOTH, .94);
+      if (lower) S.seg(b[i], b[i + 1], .009, .009, brass, { l: L_CLOTH, n: 4 });
+    }
+    for (const i of [0, 2]) S.seg(a[i], b[i], .009, .009, brass, { l: L_CLOTH, n: 4 });
+  }
+
+  const rig = {
+    pelvis: part(S => {
+      S.box(.32, .145, .22, 0, 0, 0, dark, cloth);
+      S.box(.345, .055, .24, 0, .056, .006, leather, { jit: 0 });
+      S.box(.076, .062, .029, 0, .056, .133, brass, metal);
+      for (const s of [-1, 1]) S.box(.097, .13, .025, .106 * s, -.045, .103, plate, { ...metal, r: [-.2, 0, s * .13] });
+    }, .17),
+    torso: part(S => {
+      S.box(.35, .397, .25, 0, .215, 0, dark, cloth);
+      S.ico(.256, 0, .253, .035, plate, { ...metal, d: 1, sc: [.91, .78, .54] });
+      S.box(.32, .068, .203, 0, .14, .046, edge, metal);
+      S.box(.22, .06, .23, 0, .43, .005, dark, metal);
+      for (const s of [-1, 1]) {
+        S.seg([s * .182, .332, .108], [s * .102, .392, .149], .016, .013, brass, { ...metal, n: 5 });
+        S.ico(.039, s * .161, .407, .107, brass, { ...metal, d: 1 });
+      }
+      S.ico(.108, 0, .295, .149, dark, { ...metal, d: 1, sc: [.99, 1.15, .23] });
+      badge(S, .295, .18, .68);
+    }, .27),
+    head: part(S => {
+      S.box(.175, .172, .179, 0, .109, .018, COL.skin, { jit: 0 });
+      S.box(.146, .048, .064, 0, .055, .095, leather, { jit: 0 });
+      S.box(.025, .052, .027, 0, .122, .113, COL.skin, { jit: 0 });
+      for (const s of [-1, 1]) {
+        S.box(.036, .018, .016, s * .052, .147, .113, COL.black, { jit: 0 });
+        S.box(.039, .117, .187, s * .083, .134, .009, plate, { ...metal, r: [0, 0, s * .11] });
+      }
+      S.add(gDome(10, 3), { ...metal, p: [0, .181, -.012], s: [.134, .118, .14], c: plate });
+      S.cyl(.137, .026, 0, .181, -.012, brass, { ...metal, n: 10, rz: .143 });
+      S.seg([0, .264, .082], [0, .28, -.098], .027, .036, brass, { ...metal, n: 6 });
+      S.ico(.097, 0, .31, -.068, scarlet, { ...cloth, d: 1, sc: [.37, .53, 1.25] });
+      S.ico(.072, 0, .28, -.148, wine, { ...cloth, d: 0, sc: [.44, .58, 1.32] });
+    }, .19),
+    uArm: part(S => {
+      S.box(.117, .261, .115, 0, -.128, 0, dark, cloth);
+      S.ico(.107, 0, -.035, .005, plate, { ...metal, d: 1, sc: [1.14, 1, 1.16] });
+      S.box(.167, .04, .176, 0, -.099, .003, brass, metal);
+    }, .115, true),
+    lArm: part(S => {
+      S.box(.101, .243, .106, 0, -.119, 0, leather, { jit: 0 });
+      S.box(.113, .151, .098, 0, -.14, .021, plate, metal);
+      S.box(.118, .034, .125, 0, -.19, .019, brass, metal);
+      S.box(.092, .083, .093, 0, -.263, 0, dark, { jit: 0 });
+    }, .088, true),
+    uLeg: part(S => {
+      S.box(.133, .284, .129, 0, -.14, 0, dark, cloth);
+      S.box(.128, .166, .051, 0, -.136, .065, plate, metal);
+    }, .09, true),
+    lLeg: part(S => {
+      S.box(.109, .265, .12, 0, -.138, 0, leather, { jit: 0 });
+      S.box(.116, .195, .06, 0, -.127, .051, plate, metal);
+      S.ico(.075, 0, -.02, .054, edge, { ...metal, d: 1, sc: [1, .82, .6] });
+      S.box(.128, .061, .211, 0, -.284, .042, dark, { jit: 0 });
+    }, .11, true),
+  };
+  const blade = part(S => {
+    S.box(.047, .161, .043, 0, -.03, 0, leather, { jit: 0 });
+    S.ico(.039, 0, -.122, 0, brass, { ...metal, d: 1 });
+    S.seg([-.145, .077, 0], [0, .096, 0], .027, .039, brass, { ...metal, n: 6 });
+    S.seg([0, .096, 0], [.145, .077, 0], .039, .027, brass, { ...metal, n: 6 });
+    const l = [-.057, .111, 0], r = [.057, .111, 0], lh = [-.041, .676, 0], rh = [.041, .676, 0], tip = [0, .812, 0];
+    const front = [0, .111, .025], high = [0, .696, .017], back = [0, .111, -.025], backHigh = [0, .696, -.017];
+    S.quad(l, front, high, lh, edge, L_METAL, .37); S.quad(front, r, rh, high, plate, L_METAL, .43);
+    S.tri(lh, high, tip, edge, L_METAL, .37); S.tri(high, rh, tip, plate, L_METAL, .43);
+    S.quad(back, l, lh, backHigh, plate, L_METAL, .43); S.quad(r, back, backHigh, rh, edge, L_METAL, .37);
+    S.tri(backHigh, lh, tip, plate, L_METAL, .43); S.tri(rh, backHigh, tip, edge, L_METAL, .37);
+  }, .24);
+  const shield = part(out => {
+    const S = new Soup();
+    const shape = [[0, -.329], [.185, -.15], [.212, .179], [.135, .246], [-.135, .246], [-.212, .179], [-.185, -.15]];
+    const front = shape.map(([x, y]) => [x, y, .045]), rear = shape.map(([x, y]) => [x, y, -.023]);
+    const inner = shape.map(([x, y]) => [x * .86, y * .88, .075]);
+    for (let i = 0; i < shape.length; i++) {
+      const j = (i + 1) % shape.length;
+      S.quad(rear[i], rear[j], front[j], front[i], dark, L_METAL, .68);
+      S.quad(front[i], front[j], inner[j], inner[i], brass, L_METAL, .41);
+      S.tri(inner[i], inner[j], [0, 0, .091], i % 2 ? wine : scarlet, L_CLOTH, .79);
+      if (i) S.ico(.018, front[i][0] * .925, front[i][1] * .931, .068, gold, { ...metal, d: 0 });
+      S.tri(rear[j], rear[i], [0, 0, -.023], leather, L_WOOD, .9);
+    }
+    badge(S, .024, .096, 1.16);
+    // Clear the forward knuckles in the shield guard pose; the grip bridges the gap.
+    S.box(.048, .168, .069, -.078, .012, -.05, leather, { jit: 0 });
+    out.merge(S, { p: [0, 0, .11] });
+  }, .26);
+  return { rig, blade, shield, upper: part(S => cape(S, false), .24), lower: part(S => cape(S, true), .25),
+    upperM: new THREE.Matrix4(), lowerM: new THREE.Matrix4() };
+}
+
+registerSoldier({
+  id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', hero: true, attackPose: 'melee',
+  hp: 280, dmg: 26, spd: 2.65, atkT: .76, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  initKit() { beaconWardenKit = buildBeaconWardenKit(); },
+  model(e) {
+    const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;
+    e.weapon = k.blade; e.shield = k.shield; e.wScale = 1;
+    const head = rigHuman(k.rig, BEACON_WARDEN_RIG, e);
+    const swing = e.atk >= 0 ? Math.sin(PI * sat(e.atk)) : 0;
+    const wave = Math.sin(ph), lift = .12 + mv * (.32 + .08 * wave) + .38 * swing + .16 * (e.flinch || 0);
+    xf(k.upperM, RIGOUT.torsoM, 0, .4, -.134, lift, .06 * wave * mv - .18 * swing, 0);
+    xf(k.lowerM, k.upperM, 0, -.298, 0, .10 + .14 * Math.sin(ph - .8) * mv, -.08 * Math.sin(ph) * mv, .045 * wave);
+    k.upper.put(k.upperM, fl); k.lower.put(k.lowerM, fl);
+    return head;
+  },
+});
+
+recordModelOrigins(SOLDIER, "src/content/soldiers/hero-beacon-warden.js");
 // ============================================================================
 // content/towers/01-archer.js — 箭塔（独立可插拔防御塔模块：数值 + 图标 + 1~3级建模 + 射击行为）
 // ============================================================================

@@ -120,13 +120,21 @@ def model_check(c):
     })()""")
     assert not result['errors'], result['errors']
     assert len(result['counts']) >= 8 and result['counts']['防御塔'] >= 4, result
-    for unit, file, action in [('foot','footman','攻击'), ('torchbearer','footman','攻击'), ('bowman','bowman','拉弓攻击')]:
+    for unit, file, action in [('foot','footman','攻击'), ('torchbearer','footman','攻击'), ('bowman','bowman','拉弓攻击'),
+                               ('hero-beacon-warden','hero-beacon-warden','攻击')]:
         info, label = result['soldiers'][unit]
         assert f'src/content/soldiers/{file}.js' in info and label == action, (info, label)
     q = "document.querySelector"
-    for action in ['walk','attack','hit','death','death','idle']:
-        c.evaluate(f"{q}('#model-actions [value={action}]').click()")
-        wait(c, f"__mapPreview.model.action==='{action}' && __mapPreview.model.age>0 && __mapPreview.model.parts>0")
+    foot_radius = c.evaluate('__mapPreview.model.radius')
+    for unit in ['foot', 'hero-beacon-warden']:
+        c.evaluate(f"""(() => {{ const model = {q}('#model-id'); model.value = '{unit}';
+                    model.dispatchEvent(new Event('change')); }})()""")
+        wait(c, f"__mapPreview.model.id==='{unit}' && __mapPreview.model.parts>0")
+        if unit.startswith('hero-'):
+            assert 1.05 < c.evaluate('__mapPreview.model.radius') / foot_radius < 1.55
+        for action in ['walk','attack','hit','death','death','idle']:
+            c.evaluate(f"{q}('#model-actions [value={action}]').click()")
+            wait(c, f"__mapPreview.model.action==='{action}' && __mapPreview.model.age>0 && __mapPreview.model.parts>0")
     c.evaluate(f"{q}('#model-motion').click()")
     original = c.evaluate('__mapPreview.model')
     x,y = c.evaluate('[innerWidth*.6,innerHeight*.8]')
