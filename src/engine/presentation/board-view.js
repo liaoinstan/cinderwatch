@@ -38,6 +38,22 @@ function inView(x, y, z, pad = 2.5) {
   return v >= -_vHalfH - pad && v <= _vHalfH + pad;
 }
 
+const FRAME_MIN_MS = 10.5;
+// Both scene owners use the same frame gate and adaptive resolution policy.
+// Sampling history belongs to the owner, not to the next scene.
+function createQualityGovernor() {
+  let _slow = 0, _fast = 0, _hold = 0, _back = 12;
+  return (ms, seconds) => {
+    if (ms > 22.5) { _slow++; _fast = 0; } else { _slow = 0; _fast = ms < 18.6 ? _fast + 1 : 0; }
+    _hold -= seconds;
+    if (!HASH.noscale) {
+      if (_slow >= 3 && R.quality <= .55 && !R.lite) { R.lite = 1; _slow = 0; LT.moon.shadow.mapSize.set(1024, 1024); if (LT.moon.shadow.map) { LT.moon.shadow.map.dispose(); LT.moon.shadow.map = null; } }
+      if (_slow >= 2 && R.quality > .55) { R.quality = Math.max(.55, R.quality - .15); resizeRenderer(); _slow = 0; _hold = _back; _back = Math.min(480, _back * 2); }
+      else if (_fast >= 3 && R.quality < 1 && _hold <= 0) { R.quality = Math.min(1, R.quality + .15); resizeRenderer(); _fast = 0; }
+    }
+  };
+}
+
 function initBoardRenderer() {
   initRenderer(); initMaterials(); resizeRenderer(); initLights(); initFX(); initWeather();
 }

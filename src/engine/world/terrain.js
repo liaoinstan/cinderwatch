@@ -206,7 +206,12 @@ function* pickRoadPuddles(roads, junctions, spacing, override, rng) {
   return placed;
 }
 
-function* boardSteps(seed, index, customDef) {
+function* decorateBattleBoard(B) {
+  yield {op:'建造桥梁'}; BOARD_BUILDERS.bridge(B); yield* BOARD_BUILDERS.pads(B); yield '城堡'; BOARD_BUILDERS.keep(B); yield '洞穴'; BOARD_BUILDERS.cave(B);
+  yield* BOARD_BUILDERS.scenery(B);
+}
+
+function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
   const paged = !customDef || customDef.buildVariant !== 'legacy';
   let lay = null, ls = seed;
   if (customDef) {
@@ -866,8 +871,7 @@ function* boardSteps(seed, index, customDef) {
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; const ch=chunkAt(x,z); if(paged) sealChunkPage(ch); ch.soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
     putOutskirt(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).outSoup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? null : o.ao }); },
   };
-  yield {op:'建造桥梁'}; BOARD_BUILDERS.bridge(B); yield* BOARD_BUILDERS.pads(B); yield '城堡'; BOARD_BUILDERS.keep(B); yield '洞穴'; BOARD_BUILDERS.cave(B);
-  yield* BOARD_BUILDERS.scenery(B);
+  yield* decorate(B);
   if (paged) for (const ch of chunks) { if (ch.outSoup.verts || ch.pages) yield '汇集区块'; yield* joinChunkPages(ch); }
   yield* finalizeBoard(B);
   return B;

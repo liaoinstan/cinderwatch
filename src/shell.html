@@ -173,19 +173,10 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   font: 16px/1.55 'CinderPixel', 'Microsoft YaHei UI', 'PingFang SC', monospace;
   color: var(--hud-tx);
-  background: radial-gradient(ellipse at 57% 33%, #3e4449 0, #212d37 34%, #10151e 70%, #06080d 100%);
+  background: linear-gradient(90deg, #080d16db 0%, #101821ad 24%, #11182236 48%, transparent 70%);
 }
-.menu-landscape, .menu-landscape::before, .menu-landscape::after { position: absolute; inset: 0; pointer-events: none; }
-.menu-landscape::before, .menu-landscape::after { content: ''; }
-.menu-landscape::before {
-  background: #121b23;
-  clip-path: polygon(0 54%, 9% 47%, 15% 52%, 29% 42%, 40% 50%, 49% 46%, 55% 50%, 70% 38%, 79% 43%, 85% 37%, 100% 49%, 100% 100%, 0 100%);
-}
-.menu-landscape::after {
-  background: linear-gradient(#141b22, #070a10 88%);
-  clip-path: polygon(0 79%, 13% 71%, 23% 73%, 35% 68%, 50% 70%, 57% 63%, 66% 64%, 66% 49%, 68% 49%, 68% 46%, 72% 46%, 72% 49%, 74% 49%, 74% 57%, 79% 57%, 79% 53%, 81% 53%, 81% 50%, 85% 50%, 85% 53%, 87% 53%, 87% 67%, 100% 71%, 100% 100%, 0 100%);
-}
-.menu-beacon { position: absolute; z-index: 1; top: 43%; left: 70%; width: 8px; height: 12px; background: var(--hud-amber); box-shadow: 0 2px 24px 8px #d77c3d88; }
+#main-menu::before { content: ''; position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+#main-menu[data-live]::before { opacity: 0; transition: opacity .75s ease-out; }
 .menu-screen { z-index: 1; margin: auto; width: min(100%, 720px); }
 #menu-title { width: min(100%, 370px); margin-inline: clamp(0px, (100vw - 560px) / 2, 18vw) auto; }
 #menu-title h1 { margin: 0; color: var(--hud-tx); font-size: clamp(42px, 8vw, 84px); line-height: 1; font-weight: normal; text-shadow: 0 4px #080c12; }
@@ -214,7 +205,6 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 #battle-settings[data-source=menu] .settings-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 560px) {
   #menu-title { margin-inline: auto; }
-  .menu-beacon { left: 77%; }
   .hero-picker { grid-template-columns: minmax(0, 1fr); }
   .hero-options { flex-direction: row; flex-wrap: wrap; }
 }
@@ -225,7 +215,6 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="hud"></canvas>
 <div id="safe"></div>
 <main id="main-menu" hidden>
-  <div class="menu-landscape" aria-hidden="true"><span class="menu-beacon"></span></div>
   <section id="menu-title" class="menu-screen" aria-labelledby="game-title">
     <h1 id="game-title" data-ui-text="menuTitle"></h1>
     <div class="menu-subtitle"><span id="menu-english-title">Stonebound</span> <span class="menu-beta">BETA</span></div>
@@ -265,7 +254,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   </section>
 </main>
 <div id="entry-fog" aria-hidden="true" hidden></div>
-<div id="load">
+<div id="load" hidden>
   <div class="hud-plate load-panel">
     <p id="load-title" role="status">界碑镇 · Stonebound</p>
     <small id="load-detail" hidden></small>

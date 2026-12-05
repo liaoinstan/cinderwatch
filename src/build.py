@@ -61,6 +61,7 @@ BATTLE_SOURCES = (
     'game/behaviors/hero.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
     'engine/presentation/pixel-font.js', 'game/ui/settings.js', 'game/ui/hud.js', 'engine/presentation/audio.js',
     'engine/presentation/entry-fog.js', 'game/ui/main-menu.js',
+    'game/showcase/road-cast.js', 'game/showcase/menu-scene.js',
 )
 CONTENT_GROUPS = ('props', 'biomes', 'soldiers', 'towers', 'monsters')
 
@@ -76,7 +77,7 @@ def content_sources(groups=CONTENT_GROUPS):
 
 def game(extra_sources=()):
     ordered = source_paths(SHARED_SOURCES + BATTLE_SOURCES + DEFINITION_SOURCES)
-    ordered += content_sources(CONTENT_GROUPS + ('maps', 'stages'))
+    ordered += content_sources(CONTENT_GROUPS + ('maps', 'stages', 'showcases'))
     ordered.extend(extra_sources)  # Optional fixtures for a separate benchmark build.
     ordered.extend(source_paths(('main.js',)))
     return bundle(ordered)

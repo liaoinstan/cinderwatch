@@ -149,9 +149,12 @@ function golemKit(cap) {
 }
 
 // 按需惰性创建共享骨架（仅当存在使用该骨架的单位时才分配显存）
-function ensureHumanKits() {
+function ensureInfantryRigs() {
   if (!KIT.skel) KIT.skel = humanKit('skel', 96);
   if (!KIT.foot) KIT.foot = humanKit('foot', 40);
+}
+function ensureHumanKits() {
+  ensureInfantryRigs();
   if (!KIT.giant) { KIT.giant = humanKit('giant', 2); for (const k of ['uArm', 'lArm', 'uLeg', 'lLeg']) KIT.giant[k].mesh.castShadow = true; }
   if (!KIT.ogre) KIT.ogre = humanKit('ogre', 30);
   if (!KIT.golem) KIT.golem = golemKit(8);
@@ -276,20 +279,27 @@ function rigSpider(e) {
 
 const DEB = [];
 const _dq = new THREE.Quaternion(), _ds = new THREE.Vector3(), _dm = new THREE.Matrix4();
-function addDebris(batch, mat, tint, vx, vy, vz, spin, life, o = {}) {
-  if (!batch || DEB.length > 520) return null;
-  const d = { batch, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), vx, vy, vz, w: new THREE.Vector3(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize(), ws: spin, life, max: life, tint: tint ? tint.slice() : null, rad: o.rad || batch.rad, rest: false, coin: o.coin || 0, bounce: o.bounce === undefined ? .32 : o.bounce, flash: o.flash || 0, goo: o.goo || 0, hold: o.hold || 0 };
-  mat.decompose(d.p, d.q, d.s); d.rad *= Math.max(d.s.x, d.s.y); DEB.push(d); return d;
+function addDebris(batch, mat, tint, vx, vy, vz, spin, life, o = {}, pool = DEB, range = rr) {
+  if (!batch || pool.length > 520) return null;
+  const d = { batch, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), vx, vy, vz, w: new THREE.Vector3(range(-1, 1), range(-1, 1), range(-1, 1)).normalize(), ws: spin, life, max: life, tint: tint ? tint.slice() : null, rad: o.rad || batch.rad, rest: false, coin: o.coin || 0, bounce: o.bounce === undefined ? .32 : o.bounce, flash: o.flash || 0, goo: o.goo || 0, hold: o.hold || 0 };
+  mat.decompose(d.p, d.q, d.s); d.rad *= Math.max(d.s.x, d.s.y); pool.push(d); return d;
 }
 function shatter(rigFn, e, impulse, o = {}) {
   const ix = impulse[0], iy = impulse[1], iz = impulse[2], spread = o.spread === undefined ? 1.6 : o.spread;
-  RIG_CAPTURE = (batch, mat, tint) => { addDebris(batch, mat, tint, ix + rr(-spread, spread), iy + rr(.4, 2.2) * (o.up || 1), iz + rr(-spread, spread), rr(3, 11), rr(3.2, 5.5) * (o.life || 1), { hold: o.hold ? rr(0, o.hold) : 0 }); };
+  const pool = o.pool ?? DEB, range = o.range ?? rr, limit = o.limit ?? 521;
+  if (pool.length >= limit) return;
+  RIG_CAPTURE = (batch, mat, tint) => {
+    if (pool.length >= limit) return;
+    addDebris(batch, mat, tint, ix + range(-spread, spread), iy + range(.4, 2.2) * (o.up || 1),
+      iz + range(-spread, spread), range(3, 11), range(3.2, 5.5) * (o.life || 1),
+      { hold: o.hold ? range(0, o.hold) : 0 }, pool, range);
+  };
   try { rigFn(e); } finally { RIG_CAPTURE = null; }
 }
-function updateDebris(dt, groundAt, onCoin, visible = inView) {
-  for (let i = DEB.length - 1; i >= 0; i--) {
-    const d = DEB[i]; d.life -= dt;
-    if (d.life <= 0) { swapRemove(DEB, i); continue; }
+function updateDebris(dt, groundAt, onCoin, visible = inView, pool = DEB) {
+  for (let i = pool.length - 1; i >= 0; i--) {
+    const d = pool[i]; d.life -= dt;
+    if (d.life <= 0) { swapRemove(pool, i); continue; }
     if (d.hold > 0) { d.hold -= dt; }
     else if (!d.rest) {
       d.vy -= 13 * dt; d.p.x += d.vx * dt; d.p.y += d.vy * dt; d.p.z += d.vz * dt;
@@ -302,7 +312,7 @@ function updateDebris(dt, groundAt, onCoin, visible = inView) {
         d.vx *= .55; d.vz *= .55; d.ws *= .5;
       }
     } else if (d.life < .9 && !d.coin) { d.p.y -= dt * .22; }
-    if (d.coin && d.max - d.life > d.coin) { onCoin(d); swapRemove(DEB, i); continue; }
+    if (d.coin && d.max - d.life > d.coin) { onCoin(d); swapRemove(pool, i); continue; }
     if (!visible(d.p.x, d.p.y, d.p.z, 1.8)) continue;
     let sc = 1; if (!d.coin && d.life < .5) sc = Math.max(.01, d.life / .5);
     _dm.compose(d.p, d.q, _ds.copy(d.s).multiplyScalar(sc));

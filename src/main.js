@@ -189,8 +189,8 @@ function step(rdt, hudDt = rdt, revealing = false) {
   if (AU.ready) { let lit = 0; for (const t of G.towers) if (t.alive && t.em.on > .5 && t.def.spot !== false) lit++; AU.setAmbience(sat((.3 + lit * .06) * LT.beaconOn + .05), sat((G.phase === 'play' ? .5 : .85) * B.bio.wind), G.bossAlive && G.phase === 'play' ? 1 : 0); AU.update(rdt); }
 }
 
-const FRAME_MIN_MS = 10.5;
-let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0, _slow = 0, _fast = 0, _hold = 0, _back = 12;
+const battleQuality = createQualityGovernor();
+let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - _last < FRAME_MIN_MS) return;
@@ -220,13 +220,7 @@ function frame(now) {
   if (_acc >= 2) {
     const ms = _acc / _frames * 1000;
     R.fpsText = (1000 / ms).toFixed(0) + ' fps  ' + R.iw + 'x' + R.ih + '  calls ' + R.renderer.info.render.calls + '  mons ' + (R.drawnMons || 0) + '/' + G.mons.length;
-    if (ms > 22.5) { _slow++; _fast = 0; } else { _slow = 0; _fast = ms < 18.6 ? _fast + 1 : 0; }
-    _hold -= _acc;
-    if (!HASH.noscale) {
-      if (_slow >= 3 && R.quality <= .55 && !R.lite) { R.lite = 1; _slow = 0; LT.moon.shadow.mapSize.set(1024, 1024); if (LT.moon.shadow.map) { LT.moon.shadow.map.dispose(); LT.moon.shadow.map = null; } }
-      if (_slow >= 2 && R.quality > .55) { R.quality = Math.max(.55, R.quality - .15); resizeRenderer(); _slow = 0; _hold = _back; _back = Math.min(480, _back * 2); }
-      else if (_fast >= 3 && R.quality < 1 && _hold <= 0) { R.quality = Math.min(1, R.quality + .15); resizeRenderer(); _fast = 0; }
-    }
+    battleQuality(ms, _acc);
     _acc = 0; _frames = 0;
   }
 }
@@ -245,12 +239,20 @@ function paintLoadingScreen() {
   return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
+let menuShowcase = null;
+let rendererReady = false;
+function ensureGameRenderer() {
+  if (rendererReady) return;
+  if (matchMedia('(pointer: coarse)').matches && !HASH.noscale) R.quality = .85;
+  initBoardRenderer();
+  rendererReady = true;
+}
+
 async function prepareBattle(heroId) {
   G.heroId = heroId;
   const interactive = !!heroId;
-  if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !HASH.noscale) R.quality = .85;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) FX.shakeK = .25;
-  initBoardRenderer(); initKits();
+  ensureGameRenderer(); initKits();
   initPadMarker();
   G.boardSeed = HASH.seed ? +HASH.seed : 1 + Math.floor(Math.random() * 9000);
   G.boardIndex = +(HASH.board || 0); G.level = +(HASH.level || 0);
@@ -327,8 +329,10 @@ async function startDirect() {
 async function deployFromMenu(menu, heroId) {
   let fog;
   try {
+    menuShowcase?.depart();
     fog = createEntryFog(document.getElementById('entry-fog'));
     await fog.animate(1, 950);
+    menuShowcase?.stop(); menuShowcase = null;
     menu.hidden = true;
     showLoading(0, 'loadRenderer');
     await paintLoadingScreen();
@@ -363,6 +367,7 @@ async function deployFromMenu(menu, heroId) {
     fog.finish();
     enableBattle();
   } catch (error) {
+    menuShowcase?.stop(); menuShowcase = null;
     fog?.finish();
     menu.hidden = true;
     showStartError(error, true);
@@ -380,4 +385,5 @@ if (directBattle) {
 } else {
   document.getElementById('load').hidden = true;
   initMainMenu(deployFromMenu);
+  menuShowcase = startMenuShowcase(document.getElementById('main-menu'), WEST_BRIDGE_SHOWCASE, ensureGameRenderer);
 }

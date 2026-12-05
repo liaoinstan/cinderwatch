@@ -12,6 +12,7 @@
 | `engine/presentation` | 场景、后处理、光效、音频、实例骨架和武器模型 | 装备来源、加成和穿戴规则 |
 | `game/rules` | 战斗状态、战役选择、开局和换关、波次、导演、友方恢复与复活 | 具体地图几何 |
 | `game/behaviors`、`game/traits` | 角色何时移动、接敌、巡逻或归队；可重复组合的特性。目前特性库服务怪物 | 每种弓手各写一份巡逻和索敌 |
+| `game/showcase` | 标题演出的生命周期、单路布阵与镜头外回收，管理私有演员、飞箭和死亡碎片 | 启动正式战斗、写入 `G` 或生成奖励 |
 | `game/ui` | 主界面、选英雄、设置、输入、HUD 与语言；`src/main.js` 在确认出征后装配战场 | 靠绘制操作改变战斗结果 |
 | `content/` | 兵种、怪物、塔、生态、场景模型、地图、关卡；各文件注册定义 | 通用寻路、主循环、工具代码 |
 
@@ -20,6 +21,7 @@
 - **兵种与来源**：参见[弓手](../src/content/soldiers/bowman.js)、[城门巡逻](../src/game/behaviors/gate-support.js)和[首关配置](../src/content/stages/01-stonebound-forest.js)。援军名单至少含两种不同非英雄兵种；`hp/dmg` 是基础属性，`attack` 选 `melee` 或 `bow`，与预览用的 `attackPose` 独立。`model(e)` 和 `scale` 或 `scaleAtLevel` 决定外观。援军在开战时解析名单，派兵时混编。营地则由[塔定义](../src/content/towers/04-guard.js)指定兵种与各等级数值。每关只能直接操控英雄；默认英雄由[出场默认值](../src/content/stages/00-defaults.js)指定，关卡可覆盖 `heroId`。
 - **怪物与特性**：具体属性、模型、波次候选和专属效果在 `content/monsters/`；已有特性组合见 [TRAIT](../src/game/traits/monster-traits.js)。不要为新怪物 ID 往模拟循环加分支。若真的需要新机制，先判断它是伤害、空间查询等通用能力，还是仅仅换了触发条件和数值。
 - **地图与关卡**：[`content/maps/`](../src/content/maps) 的 `registerMap` 定义地形、生态、模型布置、道路和城门，可单独拖入预览器。[`content/stages/`](../src/content/stages) 的 `registerStage` 通过 `mapId` 选地图，管理剧情、初始金币和战斗规则。同一地图可以承载多个战役关卡；`#map=<id>` 固定选该图第一个登记的关卡，随机地图不继承上关规则。桥、门和植被的建造器由场景内容在加载时注册，而不是由地形模块查找具体模型文件。
+- **菜单演出**：在 [`content/showcases/west-bridge.js`](../src/content/showcases/west-bridge.js) 调整取景、地形、守军驻点、怪物队列和出场间隔。交战位置由驻点和射程自然形成，不为镜头限制开火。该目录不参与 `registerMap` / `registerStage`，不读取测试关配置。小图复用道路、石桥、森林模型和箭塔外观蓝图。河岸箭塔的驻塔弓手由演出自己控制。菜单在黑底上先显示，演出分片建图，复用战场画布和所需的实例批次，首帧渲染完成后渐显。后台不排帧，出征时已就绪的背景继续播放至满雾，未就绪则取消；交还渲染器之前释放地形、演员、箭矢、死亡碎片和监听器。直进地图与压测不启动演出。
 - **构建**：继续输出无服务器、可双击打开的单文件，不引入运行时插件加载器。引擎和玩法脚本顺序由 [`src/build.py`](../src/build.py) 明确列出，内容按目录和文件名自动收集。可选预览器复用同一份共享清单；正式构建不读取 `tools/`。重建压测页不表示执行了帧率压测。
 
 ## 装备预留（未实现）
@@ -38,4 +40,4 @@
 
 快速验证内容边界：`node tools/checks/content-check.js` 用独立进程验证一张地图承载多关、按 ID/序号选图，以及第三种临时兵种只靠定义和名单就能加入混编援军。它不需要启动浏览器，也不往正式内容中加测试兵种。
 
-主界面交互可用 `python -B tools/checks/menu-check.py` 验证。检查从正式页进入战场的加载顺序、设置复用和 `#manual=1` 手动步进。
+主界面交互可用 `python -B tools/checks/menu-check.py` 验证。检查菜单实景、后台暂停、快速出征、减少动态效果、云雾交接及直进模式。`node tools/checks/showcase-check.js` 独立验证持续交战、四名固定守军、桥东近战、提前射击、火把、怪物补充和镜外回收，不是帧率压测。

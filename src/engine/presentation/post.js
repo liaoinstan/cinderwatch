@@ -5,7 +5,7 @@
 // 【渲染管线顺序 (renderFrame)】
 // 1. T.scene : 内部分辨率的 HDR 场景颜色 + 深度。满雾时通常跳过；换图预热通过 R.forceSceneRender 强制提交场景，景深仍跳过。
 // 2. M.atmo  : 屏幕空间环境光遮蔽 (SSAO) + 低洼流雾 + 边界距离场薄雾 (uPlayMap) + 屏幕空间云层转场 (evalCloud)
-// 3. M.dof   : 基于单位焦点图 (uFocusMap) 的微缩移轴散景模糊（保护战斗单位与防御塔清晰度）
+// 3. M.dof   : 基于单位焦点图 (uFocusMap) 的微缩移轴散景模糊（保护友方附近区域，不按模型豁免景深）
 // 4. M.bright / M.blur : 双金字塔泛光 (Bloom)
 // 5. M.comp / M.up     : Filmic 色调映射、暗角、8×8 Bayer 有序抖动与亚像素锐利上采样
 // ============================================================================
@@ -130,19 +130,18 @@ void main(){
       return;
     }
   }
-  vec4 cIn = texture2D(tColor, vUv);
-  vec3 col = cIn.rgb;
+  vec3 col = texture2D(tColor, vUv).rgb;
   float d = texture2D(tDepth, vUv).x;
   vec2 qc = (vUv - 0.5) * vec2(1.0, 0.9);
   float centerBlur = smoothstep(0.18, 0.42, length(qc));
-  float unitBlur = cIn.a < 0.5 ? 0.0 : 1.0;
+  float unitBlur = 1.0;
   vec3 P;
   vec3 L = uMistAmb;
   if (d < 0.9999) {
     P = wpos(vUv, d);
     vec2 fuv = (P.xz - uFocusOrigin.xy) / uFocusOrigin.z + 0.5;
     if (fuv.x >= 0.0 && fuv.x <= 1.0 && fuv.y >= 0.0 && fuv.y <= 1.0) {
-      unitBlur = min(unitBlur, 1.0 - smoothstep(0.08, 0.42, texture2D(uFocusMap, fuv).r));
+      unitBlur = 1.0 - smoothstep(0.08, 0.42, texture2D(uFocusMap, fuv).r);
     }
     float dr = texture2D(tDepth, vUv + vec2(uPx.x, 0.0)).x, dl = texture2D(tDepth, vUv - vec2(uPx.x, 0.0)).x;
     float du = texture2D(tDepth, vUv + vec2(0.0, uPx.y)).x, dd = texture2D(tDepth, vUv - vec2(0.0, uPx.y)).x;
@@ -336,7 +335,16 @@ function fsPass(mat, target) {
   R.fsMesh.material = mat; R.renderer.setRenderTarget(target); R.renderer.render(R.fsScene, R.fsCam);
 }
 
-function updateFocusMap() {
+function stampBattleFocus(stamp) {
+  if (typeof G !== 'undefined') {
+    const h = G.hero;
+    if (h && !h.dead) stamp(h.x, h.z, 4);
+    for (const f of G.men) if (!f.dead) stamp(f.x, f.z, 4);
+    for (const t of G.towers) if (t.alive && (t.kind === 'archer' || t.kind === 'guard')) stamp(t.x, t.z, 4);
+  }
+}
+
+function updateFocusMap(writeSources = stampBattleFocus) {
   const data = R.focusData, u32 = R.focusU32;
   if (!data || !u32) return;
   u32.fill(0);
@@ -360,24 +368,19 @@ function updateFocusMap() {
       }
     }
   };
-  if (typeof G !== 'undefined') {
-    const h = G.hero;
-    if (h && !h.dead) stamp(h.x, h.z, 4);
-    for (const f of G.men) if (!f.dead) stamp(f.x, f.z, 4);
-    for (const t of G.towers) if (t.alive && (t.kind === 'archer' || t.kind === 'guard')) stamp(t.x, t.z, 4);
-  }
+  writeSources(stamp);
   R.focusTex.needsUpdate = true;
 }
 
 const _ivp = new THREE.Matrix4();
-function renderFrame() {
+function renderFrame(refreshFocus = true) {
   const r = R.renderer, M = R.mats, T = R.rt, cam = R.cam;
   r.info.reset();
   const fullFog = R.fogCover >= FULL_FOG;
   if (!fullFog || R.forceSceneRender) {
     scheduleShadows(false);
     r.setRenderTarget(T.scene); r.render(R.scene, cam);
-    if (!fullFog) updateFocusMap();
+    if (!fullFog && refreshFocus) updateFocusMap();
     R.forceSceneRender = 0;
   }
   const px = M.atmo.uniforms.uPx.value.set(1 / R.iw, 1 / R.ih);
