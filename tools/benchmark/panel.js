@@ -1,4 +1,4 @@
-// Benchmark page only. Set defaults before 90-main chooses a map or starts its rAF loop.
+// Benchmark page only. Set defaults before main.js chooses a map or starts its rAF loop.
 const useBenchPanel = !HASH.batch && !HASH.play;
 const benchLoadMode = HASH.loader || (useBenchPanel ? 'batched' : 'sync');
 for (const m of CUSTOM_MAPS) {

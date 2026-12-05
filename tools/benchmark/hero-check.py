@@ -62,7 +62,7 @@ def hero_point(c):
 
 
 def quiet(c):
-    c.evaluate('''Object.assign(__cw.G,{nextIn:1e8,spawning:false});__cw.G.queue.length=__cw.G.mons.length=0;__cw.AI.think=1e8''')
+    c.evaluate('''Object.assign(__cw.G,{nextIn:1e8,spawning:false,gateSupport:null});__cw.G.queue.length=__cw.G.mons.length=0;__cw.AI.think=1e8''')
 
 
 def hud_overlay(c):
@@ -128,10 +128,10 @@ def controls_and_battle(c):
     advance(c, 300)
     assert math.dist(hero_point(c)[::2], offroad[::2]) < .14
     assert c.evaluate('!foe.foe && !__cw.G.hero.order && !__cw.G.hero.target && __cw.G.phase===\'play\'')
-    c.evaluate('''(() => {const h=__cw.G.hero;Object.assign(h,{x:foe.x,y:foe.y,z:foe.z+.25,hp:1e-3,scan:0,atk:-1,cd:10});
+    c.evaluate('''(() => {const h=__cw.G.hero;window.fallen=h;Object.assign(h,{x:foe.x,y:foe.y,z:foe.z+.25,hp:1e-3,scan:0,atk:-1,cd:10});
       Object.assign(foe,{atk:-1,cd:0,foe:null});})()''')
     advance(c, 105)
-    assert c.evaluate("__cw.G.hero.dead && !__cw.UI.heroSelected && !__cw.UI.heroRect && __cw.G.phase==='play'")
+    assert c.evaluate("fallen.dead && __cw.G.phase==='play' && __cw.G.hero!==fallen && __cw.UI.heroSelected===__cw.G.hero && __cw.G.hero.hp===__cw.G.hero.maxHp && Math.hypot(__cw.G.hero.x-__cw.G.B.gate.x,__cw.G.hero.z-__cw.G.B.gate.z)<6")
 
 
 def ally_focus_and_recovery(c):

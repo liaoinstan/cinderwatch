@@ -1,4 +1,4 @@
-"""Build the offline previewer, not the game or any authored stages."""
+"""Build the offline previewer, not the game or any authored maps."""
 from pathlib import Path
 import json
 import sys
@@ -10,14 +10,10 @@ from src import build as pack
 
 def main():
     src = Path(pack.ROOT) / 'src'
-    engine = ('00-util', '10-gfx', '20-post', '25-registry', '29-biome-core',
-              '30-layout', '31-terrain', '40-fx', '41-weather', '42-board-view',
-              '59-tower-blueprint')
-    sources = [src / 'engine' / (name + '.js') for name in engine]
+    sources = list(map(Path, pack.source_paths(pack.SHARED_SOURCES)))
     sources.append(HERE / 'model-catalog.js')
-    sources.extend(sorted((src / 'kits').glob('*.js')))
-    for group in ('props', 'biomes', 'soldiers', 'towers', 'monsters'):
-        sources.extend(sorted((src / 'content' / group).glob('*.js')))
+    sources.extend(map(Path, pack.source_paths(pack.DEFINITION_SOURCES)))
+    sources.extend(map(Path, pack.content_sources()))
     sources.extend([HERE / 'stage-loader.js', HERE / 'file-browser.js', HERE / 'model-studio.js', HERE / 'main.js'])
     # Attribute actual registrations to their defining file; one file may register many IDs.
     def model_origins(p):

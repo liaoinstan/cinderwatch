@@ -23,8 +23,8 @@ function makeModelCatalog() {
   for (const [id, fn] of Object.entries(PROP)) {
     const source = modelOrigins.get(fn); add(propGroups[source.split('/').pop()] || '场景物件','prop',id,source,fn,fn.displayName);
   }
-  for (const [id, part] of Object.entries(KIT.item)) add('武器与装备','part',id,'src/kits/20-items.js',part);
-  for (const [id, part] of Object.entries(KIT)) if (part instanceof PartBatch && id !== 'marker') add('弹药与掉落物','part',id,'src/kits/20-items.js',part);
+  for (const [id, part] of Object.entries(KIT.item)) add('武器与装备','part',id,'src/engine/presentation/item-models.js',part);
+  for (const [id, part] of Object.entries(KIT)) if (part instanceof PartBatch && id !== 'marker') add('弹药与掉落物','part',id,'src/engine/presentation/item-models.js',part);
   for (const [id,name] of [['keep','要塞与烽火塔'],['subGate','副城门'],['cave','山洞入口'],['fog','迷雾界碑'],['bridge','石桥'],['pad','塔位基座']]) add('地图建筑','structure',id,'src/content/props/10-town.js',null,name);
   return all;
 }
@@ -44,10 +44,10 @@ function sampleStructure(id, rng, mesh) {
   const n = 41, flat = Array(n).fill(0), rd = {n, px:flat.map((_,i)=>(i-20)*PATH_STEP), py:flat, pz:flat, tx:Array(n).fill(1), tz:flat, bridges:[{i:20,wlc:-1.5}]};
   const b = {rng, bio:{key:'forest'}, kx:0, keepY:0, keepOZ:0, rawGates:[{id:'main'},{id:'side',x:0,y:0,z:0}], rawCaves:[{id:'entry',x:0,z:0,kind:id}], routes:[rd], roadSegs:[rd], pads:[{x:0,y0:0,z:0}], fires:[], structs:[], heightAt:()=>0, playSdfAt:()=>0,
     put(s,x,z,o) { const m=mesh(s); m.position.set(x,o.y,z); m.rotation.y=o.ry || 0; }};
-  if (id === 'pad') { for (const step of buildPads(b)) { /* exhaust builder */ } }
-  else if (id === 'bridge') buildBridge(b);
-  else if (id === 'keep' || id === 'subGate') buildKeep(b);
-  else buildCave(b);
+  if (id === 'pad') { for (const step of BOARD_BUILDERS.pads(b)) { /* exhaust builder */ } }
+  else if (id === 'bridge') BOARD_BUILDERS.bridge(b);
+  else if (id === 'keep' || id === 'subGate') BOARD_BUILDERS.keep(b);
+  else BOARD_BUILDERS.cave(b);
   for (const part of b.structs) {
     if (id === 'subGate' ? part.kind !== id : part.kind === 'subGate') continue;
     mesh(part.soup); for (const extra of part.extras || []) mesh(extra.soup,extra.mat);

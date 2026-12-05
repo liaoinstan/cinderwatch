@@ -5,10 +5,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const biomes = new Map();
-const ctx = vm.createContext({ THREE: { Color: class {} }, soupRng: null,
+const ctx = vm.createContext({ Math, THREE: { Color: class {} }, soupRng: null,
   registerBiome: b => biomes.set(b.key, b), biomeByKey: k => biomes.get(k), applyBiomePalette() {} });
-for (const file of ['src/engine/00-util.js', 'src/engine/30-layout.js', 'src/engine/31-terrain.js',
-  'src/content/biomes/01-forest.js', 'src/stages/01-stonebound-forest.js', 'tools/benchmark/map.js']) {
+for (const file of ['src/engine/core/math.js', 'src/engine/world/layout.js', 'src/engine/world/terrain.js',
+  'src/content/biomes/01-forest.js', 'src/content/maps/01-stonebound-forest.js', 'tools/benchmark/map.js']) {
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8'), ctx, { filename: file });
 }
 const api = vm.runInContext(`({ indexRoadWeldSamples, weldRoadHeights, boardSteps, maps: CUSTOM_MAP_BY_ID, smooth, step: PATH_STEP,

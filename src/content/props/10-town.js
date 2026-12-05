@@ -358,3 +358,5 @@ function buildCave(B) {
   }
   B.cave = B.caves[0];
 }
+
+registerBoardBuilders({ bridge: buildBridge, pads: buildPads, keep: buildKeep, cave: buildCave });

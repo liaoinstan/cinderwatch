@@ -2,10 +2,10 @@
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const root = path.resolve(__dirname, '../..'), biomes = path.join(root, 'src/content/biomes');
-const ctx = vm.createContext({ THREE: { Color: class {} }, COL: {}, soupRng: null });
-for (const file of ['src/engine/00-util.js', 'src/engine/25-registry.js', 'src/engine/29-biome-core.js',
-  'src/engine/30-layout.js', 'src/engine/31-terrain.js', ...fs.readdirSync(biomes).filter(f => f.endsWith('.js')).sort().map(f => path.join(biomes, f)),
-  'src/stages/01-stonebound-forest.js', 'tools/benchmark/map.js']) {
+const ctx = vm.createContext({ Math, THREE: { Color: class {} }, COL: {}, soupRng: null });
+for (const file of ['src/engine/core/math.js', 'src/engine/core/registry.js', 'src/engine/world/biomes.js',
+  'src/engine/world/layout.js', 'src/engine/world/terrain.js', ...fs.readdirSync(biomes).filter(f => f.endsWith('.js')).sort().map(f => path.join(biomes, f)),
+  'src/content/maps/01-stonebound-forest.js', 'tools/benchmark/map.js']) {
   vm.runInContext(fs.readFileSync(path.resolve(root, file), 'utf8'), ctx, { filename: file });
 }
 const api = vm.runInContext(`(() => {

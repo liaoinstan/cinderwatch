@@ -1,4 +1,7 @@
 // Only bundled into the benchmark page, before boot. Time real building code.
+// Scale geometry only; benchmark the same battle settings, without a campaign slot or story.
+const { battle: benchBattle, startGold: benchGold } = DEFAULT_STAGE_BY_MAP.get('stonebound_forest');
+registerStage({ mapId: 'bench20', battle: benchBattle, startGold: benchGold }, { campaign: false });
 const baseline = window.baseline = {};
 const originalBuild = buildBoard;
 function timed(fn, report) {return function(...a){const t=performance.now();const val=fn(...a);report(performance.now()-t);return val;};}
@@ -10,7 +13,7 @@ function timedSteps(fn,key) { return function*(...args) {
     if(part.done){baseline.stages[key]=active;return part.value;} yield part.value;}
 }; }
 finalizeBoard=timedSteps(finalizeBoard,'finalize');
-scatterProps=timedSteps(scatterProps,'scatter');
+BOARD_BUILDERS.scenery=timedSteps(BOARD_BUILDERS.scenery,'scatter');
 compileCustomMap=timed(compileCustomMap, ms=>baseline.stages.layout=ms);
 let unitMs=0, footmanDeaths=0;
 const originalKillFootman=killFootman;

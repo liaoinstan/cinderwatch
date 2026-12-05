@@ -168,7 +168,7 @@ def check(c):
     node = c.call('DOM.querySelector', nodeId=doc, selector='#file')['nodeId']
     for i, (key, name) in enumerate([*stages, stages[0]]):
         c.evaluate('void(window.oldGroup = __mapPreview.board?.group)')
-        path = ROOT / 'src/stages' / name
+        path = ROOT / 'src/content/maps' / name
         if i == 0: c.call('DOM.setFileInputFiles', nodeId=node, files=[str(path)])
         else: disk_drop(c, path, x=20 if i==1 else 480, y=20 if i==1 else 320)
         wait(c, "__mapPreview.board?.custom.id === %s && document.querySelector('#status').dataset.state==='ready'" % json.dumps(key))
@@ -212,9 +212,10 @@ def check(c):
     drop(c, 'not valid JS!')
     wait(c, "document.querySelector('#status').dataset.state==='error'")
     # Simulate saving and re-dropping the same stage, with a new ID, pad list and a story trap.
-    source = (ROOT / 'src/stages' / stages[1][1]).read_text(encoding='utf8')
+    source = (ROOT / 'src/content/maps' / stages[1][1]).read_text(encoding='utf8')
     source = source.replace("id: 'crescent_oasis'", "id: 'edited'").replace('pads: [[-21,15],', 'pads: [')
-    drop(c, source.replace('dir.focusCam', "(() => {window.storyRan=true;})"))
+    # Wrap the edited standalone map in the former inline-stage format; never execute its story.
+    drop(c, "{ const registerMap = map => registerStage({map, story:{onStart(){window.storyRan=true;}}});\n" + source + "\n}")
     wait(c, "__mapPreview.board?.custom.id==='edited' && document.querySelector('#status').dataset.state==='ready'")
     assert c.evaluate('!window.storyRan && __mapPreview.board.pads.length===17')
     c.evaluate("const dt = new DataTransfer();dt.setData('text/plain','file:///path.js');window.dispatchEvent(new DragEvent('drop',{dataTransfer:dt}))")
@@ -222,7 +223,7 @@ def check(c):
     # Chromium treats the OS temp tree as sensitive; use an isolated sibling of this test.
     with tempfile.TemporaryDirectory(prefix='cw-stages-check-', dir=HERE) as tmp:
         folder = Path(tmp).resolve(); assert folder.parent == HERE
-        directory_check(c, folder, ROOT / 'src/stages' / stages[1][1])
+        directory_check(c, folder, ROOT / 'src/content/maps' / stages[1][1])
     print('Native file drops, dynamic directory, disk reload, animation/pause, orbit, recovery and no story: OK')
 
 

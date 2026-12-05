@@ -400,3 +400,5 @@ function* scatterProps(B) {
     }
   }
 }
+
+registerBoardBuilders({ scenery: scatterProps });

@@ -6,7 +6,7 @@ registerTower({
   id: 'guard',
   name: 'Guard post',
   short: 'Guards',
-  isGuard: true,
+  isGuard: true, soldierId: 'footman',
   i18n: {
     zh: { name: '卫兵营地', short: '卫兵', desc: ['派遣步兵驻守道路，', '拦截敌人近身肉搏。'] },
     en: { name: 'Guard post', short: 'Guards', desc: ['Footmen who block', 'and duel on the road.'] },

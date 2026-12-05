@@ -16,7 +16,7 @@ header{position:absolute;top:12px;left:12px;max-width:calc(100% - 24px);backgrou
 <div id="menu" hidden><small id="dir-info" role="status"></small><div id="entries"></div><button id="change-dir" hidden>更换目录…</button></div></div>
 <button id="open">打开单个 JS…</button><input type="file" id="file" accept=".js" hidden><button id="reload" disabled>重新加载</button><button id="motion" disabled aria-pressed="false">暂停动画</button><button id="fit" disabled>全图</button></div>
 <p><small>仅打开可信的关卡 JS。左键平移，右键或 Shift + 拖动旋转，滚轮缩放。</small></p>
-<output id="status" role="status" data-state="empty">点「选择地图」浏览 src/stages，或从文件管理器拖入一个 JS 到页面。</output></section>
+<output id="status" role="status" data-state="empty">点「选择地图」浏览 src/content/maps，或从文件管理器拖入一个 JS 到页面。</output></section>
 <section id="model-panel" hidden><div class="bar"><label>分类 <select id="model-category"></select></label><label>模型 <select id="model-id"></select></label>
 <label id="tier-label" hidden>等级 <select id="model-tier"><option value="0">Ⅰ</option><option value="1">Ⅱ</option><option value="2">Ⅲ</option></select></label></div>
 <div id="model-actions" class="bar" aria-label="模型动作"></div><div class="bar"><button id="model-fit">复位视角</button><button id="model-motion" aria-pressed="false">暂停动画</button></div>
@@ -106,14 +106,14 @@ const HASH = (() => {
 
 
 // ============================================================================
-// engine/10-gfx.js — 程序化材质贴图阵列 (DataArrayTexture)、通用 PBR 着色器与 Soup 静态建模器
+// engine/presentation/graphics.js — 程序化材质贴图阵列 (DataArrayTexture)、通用 PBR 着色器与 Soup 静态建模器
 //
 // 【建模架构说明】
 // 游戏中没有任何外部模型文件，所有静态建筑、防御塔、树木与地形均通过 Soup 类拼装：
 // - Soup 提供 box / cyl / cone / ico / sph / rock / seg / tri / quad / merge 等基础几何原语；
 // - 每个顶点除位置、法线、颜色、UV 外，还携带 aSurf = [材质层 L_*, 粗糙度, 风吹摇曳权重, 自发光]；
 // - 拼装完成后调用 soup.build() 生成带紧致包围体 (fastBounds) 的 THREE.BufferGeometry。
-// （注：高频动态移动的角色/怪物肢体不使用静态 Mesh，而是通过 kits/10-rig-base.js 的 PartBatch 实例化渲染）
+// （注：高频动态移动的角色/怪物肢体不使用静态 Mesh，而是通过 engine/presentation/rigs.js 的 PartBatch 实例化渲染）
 // ============================================================================
 
 const L_DIRT = 0, L_ROCK = 1, L_MASON = 2, L_WOOD = 3, L_COBBLE = 4, L_METAL = 5, L_SLATE = 6, L_CLOTH = 7, L_PLAIN = 8, L_BONE = 9, L_THATCH = 10;
@@ -520,7 +520,7 @@ const COL = {
 
 
 // ============================================================================
-// engine/20-post.js — 屏幕空间后处理管线 (SSAO + 云海/边界浓雾 + 移轴景深 + Bloom + 调色)
+// engine/presentation/post.js — 屏幕空间后处理管线 (SSAO + 云海/边界浓雾 + 移轴景深 + Bloom + 调色)
 //
 // 【渲染管线顺序 (renderFrame)】
 // 1. T.scene : 内部分辨率的 HDR 场景颜色 + 深度。满雾时通常跳过；换图预热通过 R.forceSceneRender 强制提交场景，景深仍跳过。
@@ -916,7 +916,7 @@ function renderFrame() {
 
 
 // ============================================================================
-// engine/25-registry.js — 插件化实体注册中心与战场语义工具箱 (CTX)
+// engine/core/registry.js — 插件化实体注册中心与战场语义工具箱 (CTX)
 // 按 ID 注册内容；召唤、波次与测试夹具可能引用这些 ID。
 //
 // 【注册契约速查】
@@ -933,7 +933,7 @@ function renderFrame() {
 //    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
 //    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
 //    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
-// 3. registerSoldier(def) -> src/content/soldiers/；model(e) 负责组装外观，不接管战斗。
+// 3. registerSoldier(def) -> src/content/soldiers/；hp/dmg/attack 可供援军读取；model(e) 只负责外观。
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
@@ -982,6 +982,7 @@ function registerTower(def) {
 function registerSoldier(def) {
   if (!def || !def.id || typeof def.model !== 'function') return;
   SOLDIER[def.id] = def;
+  if (def.portraitGrid && typeof PX !== 'undefined') PX.registerIcon(def.id, def.portraitGrid);
   if (def.initKit) registerKit(def.initKit);
 }
 
@@ -1047,7 +1048,7 @@ const CTX = {
 
 
 // ============================================================================
-// engine/29-biome-core.js — 生态群系调色盘与光影氛围平滑过渡核心（具体生态在 content/biomes/）
+// engine/world/biomes.js — 生态群系调色盘与光影氛围平滑过渡核心（具体生态在 content/biomes/）
 // ============================================================================
 
 const COL0 = Object.assign({}, COL);
@@ -1093,10 +1094,9 @@ function updateBiomeLook(dt) {
 
 
 // ============================================================================
-// engine/30-layout.js — 随机战场生成 (genLayoutSteps) 与手工关卡多路网编译 (compileCustomMap)
+// engine/world/layout.js — 随机战场生成 (genLayoutSteps) 与手工关卡多路网编译 (compileCustomMap)
 //
-// 【手工关卡 registerStage / registerMap 配置结构（详见 src/stages/01-stonebound-forest.js）】
-// - battle          : 可选的正式战斗参数（测试关的生命、波数、复活与城门援军），不影响地图几何
+// 【手工关卡 registerMap 配置结构（详见 src/content/maps/01-stonebound-forest.js）】
 // - playablePolygon : [[x, z], ...] 定义任意不规则可游玩区多边形（生成 128×128 有符号距离场）
 // - outskirts       : { width, fogStart, fogEnd, ridge, density, landmarks } 外围低模迷雾区与远景叙事地标
 // - seas            : [{ level, depth, shoreWidth, coastNoise, polygon }] 大型边缘海域/湖泊
@@ -1109,26 +1109,19 @@ function updateBiomeLook(dt) {
 
 let BH = 18, CHUNK = 6, NCH = 6;
 const CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
-const CUSTOM_MAPS = [], CUSTOM_MAP_BY_ID = {}, CAMPAIGN_STAGES = [];
+const CUSTOM_MAPS = [], CUSTOM_MAP_BY_ID = Object.create(null);
 // map.chunk quantizes the authored board extent only; terrain render chunks use a fixed world grid.
 function setBoardScale(bh = 18, chunk = 6) {
   CHUNK = Math.max(4, Math.round(chunk / CELL) * CELL);
   NCH = Math.max(4, Math.round(2 * bh / CHUNK));
   BH = CHUNK * NCH / 2;
 }
-function stageMapDefinition(def) {
-  const mapDef = def && def.map ? Object.assign({ id: def.id, name: def.name, story: def.story }, def.map) : def;
-  if (def && def.story && !mapDef.story) mapDef.story = def.story;
-  return mapDef;
-}
 function registerMap(def) {
-  const mapDef = stageMapDefinition(def);
-  CUSTOM_MAPS.push(mapDef);
-  if (mapDef && mapDef.id) CUSTOM_MAP_BY_ID[mapDef.id] = mapDef;
-  return mapDef;
+  if (!def?.id || CUSTOM_MAP_BY_ID[def.id]) throw new Error('Missing or duplicate map id: ' + def?.id);
+  CUSTOM_MAPS.push(def);
+  CUSTOM_MAP_BY_ID[def.id] = def;
+  return def;
 }
-// Standalone maps (e.g. benchmark fixtures) remain addressable without entering the campaign.
-function registerStage(def) { CAMPAIGN_STAGES.push(registerMap(def)); }
 
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
@@ -1503,15 +1496,18 @@ function compileCustomMap(def) {
 }
 
 
-
 // ============================================================================
-// engine/31-terrain.js — 分帧地形构建器 (boardSteps)、自适应粗细网格与海域生成
+// engine/world/terrain.js — 分帧地形构建器 (boardSteps)、自适应粗细网格与海域生成
 //
 // boardSteps 同时供同步和分批建图路径消费。换图时 fogBuild 只在 next() 返回后检查预算，
 // 不能中断尚未 yield 的操作。调切片时分别看最长阻塞和总建图时间，两者未必同时改善。
 // isFine 决定局部采样精度，粗细网格在边缘缝合；渲染分块则按世界坐标归属，两者不是同一个网格。
 // 静态几何与阴影代理分别生成；修改地块归属时还要验证边界物件及遮挡高度。
 // ============================================================================
+
+// World construction calls registered builders only during map generation.
+const BOARD_BUILDERS = Object.create(null);
+function registerBoardBuilders(builders) { Object.assign(BOARD_BUILDERS, builders); }
 
 const MAT = {};
 function initMaterials() {
@@ -2368,8 +2364,8 @@ function* boardSteps(seed, index, customDef) {
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; const ch=chunkAt(x,z); if(paged) sealChunkPage(ch); ch.soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
     putOutskirt(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).outSoup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? null : o.ao }); },
   };
-  yield {op:'建造桥梁'}; buildBridge(B); yield* buildPads(B); yield '城堡'; buildKeep(B); yield '洞穴'; buildCave(B);
-  yield* scatterProps(B);
+  yield {op:'建造桥梁'}; BOARD_BUILDERS.bridge(B); yield* BOARD_BUILDERS.pads(B); yield '城堡'; BOARD_BUILDERS.keep(B); yield '洞穴'; BOARD_BUILDERS.cave(B);
+  yield* BOARD_BUILDERS.scenery(B);
   if (paged) for (const ch of chunks) { if (ch.outSoup.verts || ch.pages) yield '汇集区块'; yield* joinChunkPages(ch); }
   yield* finalizeBoard(B);
   return B;
@@ -3185,8 +3181,8 @@ function makeModelCatalog() {
   for (const [id, fn] of Object.entries(PROP)) {
     const source = modelOrigins.get(fn); add(propGroups[source.split('/').pop()] || '场景物件','prop',id,source,fn,fn.displayName);
   }
-  for (const [id, part] of Object.entries(KIT.item)) add('武器与装备','part',id,'src/kits/20-items.js',part);
-  for (const [id, part] of Object.entries(KIT)) if (part instanceof PartBatch && id !== 'marker') add('弹药与掉落物','part',id,'src/kits/20-items.js',part);
+  for (const [id, part] of Object.entries(KIT.item)) add('武器与装备','part',id,'src/engine/presentation/item-models.js',part);
+  for (const [id, part] of Object.entries(KIT)) if (part instanceof PartBatch && id !== 'marker') add('弹药与掉落物','part',id,'src/engine/presentation/item-models.js',part);
   for (const [id,name] of [['keep','要塞与烽火塔'],['subGate','副城门'],['cave','山洞入口'],['fog','迷雾界碑'],['bridge','石桥'],['pad','塔位基座']]) add('地图建筑','structure',id,'src/content/props/10-town.js',null,name);
   return all;
 }
@@ -3206,10 +3202,10 @@ function sampleStructure(id, rng, mesh) {
   const n = 41, flat = Array(n).fill(0), rd = {n, px:flat.map((_,i)=>(i-20)*PATH_STEP), py:flat, pz:flat, tx:Array(n).fill(1), tz:flat, bridges:[{i:20,wlc:-1.5}]};
   const b = {rng, bio:{key:'forest'}, kx:0, keepY:0, keepOZ:0, rawGates:[{id:'main'},{id:'side',x:0,y:0,z:0}], rawCaves:[{id:'entry',x:0,z:0,kind:id}], routes:[rd], roadSegs:[rd], pads:[{x:0,y0:0,z:0}], fires:[], structs:[], heightAt:()=>0, playSdfAt:()=>0,
     put(s,x,z,o) { const m=mesh(s); m.position.set(x,o.y,z); m.rotation.y=o.ry || 0; }};
-  if (id === 'pad') { for (const step of buildPads(b)) { /* exhaust builder */ } }
-  else if (id === 'bridge') buildBridge(b);
-  else if (id === 'keep' || id === 'subGate') buildKeep(b);
-  else buildCave(b);
+  if (id === 'pad') { for (const step of BOARD_BUILDERS.pads(b)) { /* exhaust builder */ } }
+  else if (id === 'bridge') BOARD_BUILDERS.bridge(b);
+  else if (id === 'keep' || id === 'subGate') BOARD_BUILDERS.keep(b);
+  else BOARD_BUILDERS.cave(b);
   for (const part of b.structs) {
     if (id === 'subGate' ? part.kind !== id : part.kind === 'subGate') continue;
     mesh(part.soup); for (const extra of part.extras || []) mesh(extra.soup,extra.mat);
@@ -3218,7 +3214,7 @@ function sampleStructure(id, rng, mesh) {
 
 
 // ============================================================================
-// kits/10-rig-base.js — 分块实例化渲染池 (PartBatch)、物理碎块与通用角色骨架库
+// engine/presentation/rigs.js — 分块实例化渲染池 (PartBatch)、物理碎块与通用角色骨架库
 //
 // 【动态角色渲染原理】
 // - 每个身体部件（头、胸、上下肢、盾、剑、蜘蛛腿等）对应一个 PartBatch；
@@ -3532,7 +3528,7 @@ function clearDebris() { DEB.length = 0; }
 
 
 // ============================================================================
-// kits/20-items.js — 公共武器、盾牌、铠甲、法器、弹药与战场碎块零件盒
+// engine/presentation/item-models.js — 公共武器、盾牌、铠甲、法器、弹药与战场碎块零件盒
 // ============================================================================
 
 registerKit(() => {
@@ -3622,7 +3618,7 @@ registerKit(() => {
 
 
 // ============================================================================
-// kits/30-traits.js — 可复用的怪物特殊机制词条库 (Composable Trait Library)
+// game/traits/monster-traits.js — 可复用的怪物特殊机制词条库 (Composable Trait Library)
 // 在 content/monsters/*.js 中通过 traits: [TRAIT.xxx(...)] 自由组合特性，零耦合！
 // ============================================================================
 
@@ -4196,6 +4192,8 @@ function buildCave(B) {
   B.cave = B.caves[0];
 }
 
+registerBoardBuilders({ bridge: buildBridge, pads: buildPads, keep: buildKeep, cave: buildCave });
+
 recordModelOrigins(PROP, "src/content/props/10-town.js");
 // ============================================================================
 // content/props/20-ruins.js — 荒野废墟、墓碑、马车、骸骨与地貌岩石装饰模型
@@ -4727,6 +4725,8 @@ function* scatterProps(B) {
   }
 }
 
+registerBoardBuilders({ scenery: scatterProps });
+
 recordModelOrigins(PROP, "src/content/props/30-flora.js");
 // 湖谷镇：局部原点是地面中心，建筑正面朝 +Z。静态 Soup 道具，不创建逐帧更新或独立灯光。
 {
@@ -5231,6 +5231,7 @@ registerBiome({
 
 
 registerSoldier({
+  hp: 31, dmg: 4.8, attack: 'bow',
   id: 'bowman', name: '驻塔弓手', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
   model(e) {
     e.bow = true;
@@ -5241,6 +5242,7 @@ registerSoldier({
 recordModelOrigins(SOLDIER, "src/content/soldiers/bowman.js");
 // 兵营决定派哪名步兵；持盾与持火把只是同一兵种的两种外观。
 registerSoldier({
+  hp: 44, dmg: 6.2, attack: 'melee',
   id: 'footman', attackPose: 'melee',
   variants: [
     { id: 'foot', name: '持盾步兵', pose: { torch: false } },
@@ -5748,7 +5750,7 @@ registerTower({
   id: 'guard',
   name: 'Guard post',
   short: 'Guards',
-  isGuard: true,
+  isGuard: true, soldierId: 'footman',
   i18n: {
     zh: { name: '卫兵营地', short: '卫兵', desc: ['派遣步兵驻守道路，', '拦截敌人近身肉搏。'] },
     en: { name: 'Guard post', short: 'Guards', desc: ['Footmen who block', 'and duel on the road.'] },
@@ -6256,8 +6258,13 @@ recordModelOrigins(MON, "src/content/monsters/wraith.js");
 // Project JS, not JSON or a sandbox. Capture the registration in this call only.
 function readStageScript(text) {
   let count = 0, map;
-  function capture(def) { count++; map = stageMapDefinition(def); }
-  new Function('registerStage', 'registerMap', '"use strict";\n' + text)(capture, capture);
+  function capture(def) { count++; map = def; }
+  // Archived inline stages are still independently previewable. New stages only reference a map.
+  function legacyStage(def) {
+    if (!def?.map) throw new Error('这是关卡规则文件，请打开 src/content/maps/ 中对应的地图。');
+    capture({ id: def.id, name: def.name, ...def.map });
+  }
+  new Function('registerStage', 'registerMap', '"use strict";\n' + text)(legacyStage, capture);
   if (count !== 1 || !map || typeof map !== 'object') {
     throw new Error('文件必须通过 registerStage 或 registerMap 注册一张手工地图。');
   }

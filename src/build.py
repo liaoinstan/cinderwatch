@@ -40,24 +40,44 @@ def three_classic():
     return out
 
 
+# Shared with the offline map/model preview. Keep explicit order where scripts
+# have top-level dependencies; the HTML pages need no JS module loader.
+SHARED_SOURCES = (
+    'engine/core/math.js',
+    'engine/presentation/graphics.js', 'engine/presentation/post.js',
+    'engine/core/registry.js',
+    'engine/world/biomes.js', 'engine/world/layout.js', 'engine/world/terrain.js',
+    'engine/presentation/effects.js', 'engine/presentation/weather.js',
+    'engine/presentation/board-view.js', 'engine/presentation/tower-blueprint.js',
+)
+# Definition-time helpers shared by the game and the model catalog.
+DEFINITION_SOURCES = ('engine/presentation/rigs.js', 'engine/presentation/item-models.js',
+                      'game/traits/monster-traits.js')
+BATTLE_SOURCES = (
+    'game/ui/i18n.js', 'game/rules/state.js', 'engine/world/navigation.js',
+    'engine/combat/spatial-index.js', 'engine/combat/towers.js', 'engine/combat/projectiles.js', 'engine/combat/units.js',
+    'game/rules/campaign.js', 'game/rules/battle.js',
+    'game/rules/allies.js', 'game/behaviors/garrison.js', 'game/behaviors/unit-step.js',
+    'game/behaviors/hero.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
+    'engine/presentation/pixel-font.js', 'game/ui/hud.js', 'engine/presentation/audio.js',
+)
+CONTENT_GROUPS = ('props', 'biomes', 'soldiers', 'towers', 'monsters')
+
+
+def source_paths(paths):
+    return [os.path.join(ROOT, 'src', p) for p in paths]
+
+
+def content_sources(groups=CONTENT_GROUPS):
+    return [p for group in groups for p in sorted(glob.glob(
+        os.path.join(ROOT, 'src', 'content', group, '*.js')))]
+
+
 def game(extra_sources=()):
-    src_root = os.path.join(ROOT, 'src')
-    engine_files = sorted(glob.glob(os.path.join(src_root, 'engine', '*.js')))
-    boot_file = os.path.join(src_root, 'engine', '90-main.js')
-    ordered = [p for p in engine_files if os.path.normcase(p) != os.path.normcase(boot_file)]
-    for group in (
-        ('kits',),
-        ('content', 'props'),
-        ('content', 'biomes'),
-        ('content', 'soldiers'),
-        ('content', 'towers'),
-        ('content', 'monsters'),
-        ('stages',),
-    ):
-        ordered.extend(sorted(glob.glob(os.path.join(src_root, *group, '*.js'))))
+    ordered = source_paths(SHARED_SOURCES + BATTLE_SOURCES + DEFINITION_SOURCES)
+    ordered += content_sources(CONTENT_GROUPS + ('maps', 'stages'))
     ordered.extend(extra_sources)  # Optional fixtures for a separate benchmark build.
-    if os.path.exists(boot_file):
-        ordered.append(boot_file)
+    ordered.extend(source_paths(('main.js',)))
     return bundle(ordered)
 
 

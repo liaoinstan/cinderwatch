@@ -74,6 +74,13 @@ def campaign_check(c, html, screenshot):
         time.sleep(.1)
     assert c.evaluate("__cw.G.B.custom.id==='stonebound_forest' && __cw.G.hero && __cw.G.hero.hp===__cw.G.hero.maxHp")
 
+    assert c.evaluate("__cw.G.maxLives===9999 && __cw.G.gold===460 && __cw.G.stage.battle.waves===9999 && __cw.G.gateSupport.roster.length===2")
+    # Dispatch through the normal simulation, not by instantiating a test soldier.
+    assert c.evaluate("""(() => {const {G,step}=__cw;G.gateSupport.timer=0;step(1/30);
+      const squad=G.gateSupport.squads[0], ids=new Set(squad.members.map(f=>f.def.id));
+      return ids.size===2 && squad.members.length>=3 && squad.members.length<=6 &&
+        squad.members.every(f=>!f.def.hero && f.hp===f.def.hp && f.dmg===f.def.dmg);})()""")
+
     def click_hud(key):
         x,y=c.evaluate("""(()=>{const {UI,R}=__cw;UI.draw();const b=UI.hud.find(b=>b.id===%s);
           return [(b.x+b.w/2)/R.dpr,(b.y+b.h/2)/R.dpr]})()""" % json.dumps(key))
@@ -92,6 +99,7 @@ def campaign_check(c, html, screenshot):
         assert c.evaluate("""(() => {const {G,UI,heroFloor}=__cw,h=G.hero,b=G.B;
           return h && h!==prevHero && h.hp===h.maxHp && !h.order && !UI.heroSelected &&
             Math.hypot(h.x-b.gate.x,h.z-b.gate.z)<6 && Number.isFinite(heroFloor(b,h.x,h.z,h.rad));})()""")
+        assert c.evaluate('!__cw.G.gateSupport && __cw.G.maxLives!==9999')
         if level==1:
             lake=c.evaluate("""(()=>{const b=__cw.G.B, d=b.seaSdfAt;
               return {map:b.custom.id, biome:b.bio.key, routes:b.routes.length, bridges:b.bridges.length,
@@ -107,6 +115,7 @@ def campaign_check(c, html, screenshot):
                 import base64
                 screenshot.write_bytes(base64.b64decode(c.call('Page.captureScreenshot',format='png')['data']))
         elif level==2:
+            assert c.evaluate('__cw.G.gold===560')
             vale=c.evaluate("""(()=>{const b=__cw.G.B, m=b.custom, d=b.seaSdfAt;
               const area=p=>Math.abs(p.reduce((s,[x,z],i)=>{const [u,v]=p[(i+1)%p.length];return s+x*v-z*u},0))/2;
               const benchmark=__cw.CUSTOM_MAPS.find(m=>m.id==='bench20');
