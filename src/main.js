@@ -119,7 +119,7 @@ function sfx(name, x, z, gain = 1, p = 0) {
 }
 
 const _torch = [];
-function step(rdt, hudDt = rdt) {
+function step(rdt, hudDt = rdt, revealing = false) {
   G.slowmo = Math.max(0, G.slowmo - rdt);
   const dt = rdt * (G.slowmo > 0 ? lerp(1, .32, sat(G.slowmo / .35)) : 1);
   G.t += dt; SH.uTime.value = G.t;
@@ -129,9 +129,10 @@ function step(rdt, hudDt = rdt) {
   updateFX(dt, G.t);
   const live = G.phase === 'play' || G.phase === 'defeat' || G.phase === 'clear';
   if (live) {
-    updateWaves(dt); aiThink(dt);
+    // Let deployed units march during the reveal without spending the player's opening countdown.
+    if (!revealing) { updateWaves(dt); aiThink(dt); }
     rebuildMonGrid();
-    updateGateSupport(dt);
+    if (!revealing) updateGateSupport(dt);
     for (const t of G.towers) if (t.alive) t.update(dt);
     updateHero(dt);
     updateUnits(dt);
@@ -182,15 +183,17 @@ function step(rdt, hudDt = rdt) {
   updateTorchLights(dt, _torch, CAM.x, CAM.z);
   collectMistLights();
   endParts(); endFX();
+  if (revealing) return;
   DIRECTOR.update(rdt);
   UI.update(rdt, hudDt);
   if (AU.ready) { let lit = 0; for (const t of G.towers) if (t.alive && t.em.on > .5 && t.def.spot !== false) lit++; AU.setAmbience(sat((.3 + lit * .06) * LT.beaconOn + .05), sat((G.phase === 'play' ? .5 : .85) * B.bio.wind), G.bossAlive && G.phase === 'play' ? 1 : 0); AU.update(rdt); }
 }
 
+const FRAME_MIN_MS = 10.5;
 let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0, _slow = 0, _fast = 0, _hold = 0, _back = 12;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (now - _last < 10.5) return;
+  if (now - _last < FRAME_MIN_MS) return;
   const raw = (now - _last) / 1000, rdt = Math.min(.05, Math.max(.001, raw)); _last = now; R.frameDt = rdt;
   if (G.paused) {
     if (!BATTLE_SETTINGS.active) { updateCamera(rdt); UI.update(rdt); }
@@ -228,7 +231,23 @@ function frame(now) {
   }
 }
 
-async function boot() {
+function showLoading(value, title) {
+  document.getElementById('load').hidden = false;
+  document.getElementById('load-title').textContent = T(title);
+  const progress = document.getElementById('load-progress');
+  progress.hidden = false;
+  progress.value = value;
+  document.getElementById('load-detail').hidden = true;
+}
+
+// Leave a paint between changing the loading screen and a synchronous build or draw.
+function paintLoadingScreen() {
+  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
+async function prepareBattle(heroId) {
+  G.heroId = heroId;
+  const interactive = !!heroId;
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !HASH.noscale) R.quality = .85;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) FX.shakeK = .25;
   initBoardRenderer(); initKits();
@@ -237,15 +256,30 @@ async function boot() {
   G.boardIndex = +(HASH.board || 0); G.level = +(HASH.level || 0);
   { const bi = HASH.biome === undefined ? -1 : BIOMES.findIndex(b => b.key === HASH.biome || b.name.toLowerCase() === String(HASH.biome).toLowerCase()); BIOME.start = (bi >= 0 ? bi : HASH.biome !== undefined && isFinite(+HASH.biome) ? +HASH.biome : HASH.seed ? 0 : Math.floor(Math.random() * BIOMES.length)) - G.boardIndex; }
   const { map: initCustom, stage } = battlefieldForLevel(G.level);
-  const B = G.B = initCustom && initCustom.batchInitialBuild
-    ? await buildBoardBatched(G.boardSeed++, G.boardIndex++, initCustom, (stage, n) => {
-      const ld = document.getElementById('load'); if (ld) ld.textContent = `正在生成战场 · ${stage} · 第 ${n} 批`;
-    }) : buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  showLoading(1, 'loadTerrain');
+  if (interactive) await paintLoadingScreen();
+  const detail = document.getElementById('load-detail');
+  const B = G.B = interactive || initCustom?.batchInitialBuild
+    ? await buildBoardBatched(G.boardSeed++, G.boardIndex++, initCustom, (_, n) => {
+      detail.textContent = T('loadBatch', { n });
+      detail.hidden = false;
+    })
+    : buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  if (interactive) {
+    showLoading(2, 'loadUnits');
+    await paintLoadingScreen();
+    if (R.cssW !== innerWidth || R.cssH !== innerHeight) resizeRenderer();
+    R.canvas.inert = true;
+  }
   UI.init();
   bindBattleStage(stage);
   R.scene.add(B.group); activateBoard(B, true);
   beginBattle(true);
-  BATTLE_SETTINGS.init();
+}
+
+function enableBattle() {
+  R.canvas.inert = false;
+  BATTLE_SETTINGS.showBattleButton();
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);
@@ -259,14 +293,91 @@ async function boot() {
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);
   if (HASH.cam) { const c = HASH.cam.split(',').map(Number); window.__cw.lock = c; }
-  const ld = document.getElementById('load'); if (ld) ld.remove();
+  document.getElementById('load').hidden = true;
   window.dispatchEvent(new Event('cw-ready'));
   if (HASH.manual) return;
   _last = performance.now();
   requestAnimationFrame(frame);
 }
-async function start() {
-  try { await boot(); }
-  catch (e) { const ld = document.getElementById('load'); if (ld) ld.innerHTML = T('webglError'); throw e; }
+function showStartError(error, returnToMenu) {
+  console.error('Stonebound could not start', error);
+  document.getElementById('load').hidden = false;
+  document.getElementById('load-progress').hidden = true;
+  const title = document.getElementById('load-title');
+  if (!R.renderer) title.innerHTML = T('webglError');
+  else title.textContent = T('loadFailed');
+  const detail = document.getElementById('load-detail');
+  detail.hidden = !R.renderer;
+  detail.textContent = error.message || String(error);
+  if (returnToMenu) {
+    const back = document.getElementById('load-back');
+    back.hidden = false;
+    back.textContent = T('menuBack');
+    // Reload to release any partially initialized renderer and battle state.
+    back.onclick = () => location.reload();
+    back.focus();
+  }
 }
-if (HASH.manual || HASH.ff) start(); else requestAnimationFrame(() => setTimeout(start, 0));
+
+async function startDirect() {
+  try { await prepareBattle(null); enableBattle(); }
+  catch (error) { showStartError(error, false); }
+}
+
+async function deployFromMenu(menu, heroId) {
+  let fog;
+  try {
+    fog = createEntryFog(document.getElementById('entry-fog'));
+    await fog.animate(1, 950);
+    menu.hidden = true;
+    showLoading(0, 'loadRenderer');
+    await paintLoadingScreen();
+    await prepareBattle(heroId);
+    showLoading(3, 'loadFrame');
+    await paintLoadingScreen();
+    // Populate the initial instance batches without advancing the battle clock.
+    UI.gp.waitNeutral = true;
+    R.frameDt = 0;
+    step(0);
+    R.fade = 1;
+    applyCamera();
+    renderFrame();
+    UI.draw();
+    showLoading(4, 'loadReady');
+    await paintLoadingScreen();
+    document.getElementById('load').hidden = true;
+    let lastDraw;
+    await fog.animate(0, 1150, now => {
+      lastDraw ??= now;
+      const elapsed = now - lastDraw;
+      if (elapsed < FRAME_MIN_MS) return;
+      lastDraw = now;
+      // One battle draw on the fog's clock; the normal loop starts only after handoff.
+      const dt = Math.min(.05, elapsed / 1000);
+      R.frameDt = dt;
+      step(dt, dt, true);
+      applyCamera();
+      renderFrame();
+      UI.draw();
+    });
+    fog.finish();
+    enableBattle();
+  } catch (error) {
+    fog?.finish();
+    menu.hidden = true;
+    showStartError(error, true);
+  }
+}
+
+BATTLE_SETTINGS.init();
+document.documentElement.lang = I18N.lang === 'zh' ? 'zh-CN' : I18N.lang;
+// Preserve existing direct links and the benchmark's manual stepping contract.
+const directBattle = HASH.manual || HASH.ff || HASH.map || HASH.play || HASH.batch ||
+  ['seed', 'level', 'board', 'biome', 'phase', 'cam', 'k'].some(key => HASH[key] !== undefined);
+if (directBattle) {
+  if (HASH.manual || HASH.ff) startDirect();
+  else requestAnimationFrame(() => setTimeout(startDirect, 0));
+} else {
+  document.getElementById('load').hidden = true;
+  initMainMenu(deployFromMenu);
+}

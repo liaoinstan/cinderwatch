@@ -19,8 +19,18 @@ html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;width:100%;heigh
 body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:'CinderPixel',monospace}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #hud{pointer-events:none}
-#load{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#e8b04a;font:600 20px/1.5 'CinderPixel',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;pointer-events:none}
-#load small{color:#a79e8a;font-weight:400;font-size:13px;letter-spacing:.02em}
+[hidden]{display:none!important}
+#load{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:24px;color:var(--hud-amber,#e8b04a);pointer-events:none}
+.load-panel{padding:18px 22px;width:min(100%,360px);box-sizing:border-box;text-align:center}
+.load-panel p{margin:0;font-size:20px;line-height:1.4}
+.load-panel small{display:block;color:var(--hud-tx,#efe4cd);margin-top:10px;line-height:1.4}
+.load-panel progress{display:block;width:100%;height:10px;margin-top:12px;appearance:none;border:0;background:var(--hud-dark);color:var(--hud-amber)}
+.load-panel progress::-webkit-progress-bar{background:var(--hud-dark)}
+.load-panel progress::-webkit-progress-value{background:var(--hud-amber)}
+.load-panel progress::-moz-progress-bar{background:var(--hud-amber)}
+.load-panel button{margin-top:14px;pointer-events:auto}
+#entry-fog{position:fixed;inset:0;z-index:2;pointer-events:auto}
+#entry-fog canvas{touch-action:auto}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 /* The same stepped plates and palette as the canvas HUD. */
 .hud-plate {
@@ -56,6 +66,23 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   inset: var(--pixel);
   background: var(--plate-bg);
 }
+.hud-button {
+  min-height: 44px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.hud-button:is(:hover:not(:disabled), :focus-visible, [aria-selected=true], [aria-pressed=true]), .hud-primary {
+  --plate-bg: var(--hud-bg2);
+  --plate-border: var(--hud-bdHi);
+  color: var(--hud-amber);
+}
+.hud-button:focus-visible, #battle-settings :focus-visible {
+  outline: 2px solid var(--hud-bdHi);
+  outline-offset: 2px;
+}
+.hud-button:active:not(:disabled) { transform: translateY(2px); }
+.hud-button:disabled { opacity: .5; cursor: default; }
 #battle-settings-button {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
@@ -65,20 +92,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   width: 44px;
   height: 44px;
   padding: 0;
-  cursor: pointer;
 }
-#battle-settings-button[hidden], #battle-settings [hidden] { display: none; }
-#battle-settings-button:hover, #battle-settings-button:focus-visible,
-#battle-settings button:hover:not(:disabled), #battle-settings [aria-selected=true] {
-  --plate-bg: var(--hud-bg2);
-  --plate-border: var(--hud-bdHi);
-  color: var(--hud-amber);
-}
-#battle-settings-button:focus-visible, #battle-settings :focus-visible {
-  outline: 2px solid var(--hud-bdHi);
-  outline-offset: 2px;
-}
-#battle-settings-button:active, #battle-settings button:active:not(:disabled) { transform: translateY(2px); }
 .settings-gear {
   width: 22px;
   height: 22px;
@@ -114,9 +128,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .settings-heading h2 { margin: 0; color: var(--hud-amber); font-size: 21px; font-weight: normal; }
 .settings-heading span { color: var(--hud-dim); }
 .settings-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px 10px 6px; flex: none; }
-#battle-settings button, #battle-settings select { min-height: 44px; padding: 6px 10px; font: inherit; }
-#battle-settings button { cursor: pointer; }
-#battle-settings button:disabled { opacity: .5; cursor: default; }
+#battle-settings select { min-height: 44px; padding: 6px 10px; font: inherit; }
 #battle-settings .settings-tabs button { font-size: 14px; line-height: 1.2; padding: 4px 2px; overflow-wrap: anywhere; }
 .settings-content { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: var(--hud-bd) var(--hud-dark); padding: 4px 14px 14px; }
 .settings-footer { display: flex; justify-content: flex-end; border-top: 2px solid var(--hud-bd); }
@@ -149,21 +161,126 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   .settings-heading, .settings-footer { padding-block: 5px; }
   .settings-tabs { padding-block: 4px; }
 }
+/* Front end shares the same plates, buttons, and palette as battle settings. */
+#main-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  font: 16px/1.55 'CinderPixel', 'Microsoft YaHei UI', 'PingFang SC', monospace;
+  color: var(--hud-tx);
+  background: radial-gradient(ellipse at 57% 33%, #3e4449 0, #212d37 34%, #10151e 70%, #06080d 100%);
+}
+.menu-landscape, .menu-landscape::before, .menu-landscape::after { position: absolute; inset: 0; pointer-events: none; }
+.menu-landscape::before, .menu-landscape::after { content: ''; }
+.menu-landscape::before {
+  background: #121b23;
+  clip-path: polygon(0 54%, 9% 47%, 15% 52%, 29% 42%, 40% 50%, 49% 46%, 55% 50%, 70% 38%, 79% 43%, 85% 37%, 100% 49%, 100% 100%, 0 100%);
+}
+.menu-landscape::after {
+  background: linear-gradient(#141b22, #070a10 88%);
+  clip-path: polygon(0 79%, 13% 71%, 23% 73%, 35% 68%, 50% 70%, 57% 63%, 66% 64%, 66% 49%, 68% 49%, 68% 46%, 72% 46%, 72% 49%, 74% 49%, 74% 57%, 79% 57%, 79% 53%, 81% 53%, 81% 50%, 85% 50%, 85% 53%, 87% 53%, 87% 67%, 100% 71%, 100% 100%, 0 100%);
+}
+.menu-beacon { position: absolute; z-index: 1; top: 43%; left: 70%; width: 8px; height: 12px; background: var(--hud-amber); box-shadow: 0 2px 24px 8px #d77c3d88; }
+.menu-screen { z-index: 1; margin: auto; width: min(100%, 720px); }
+#menu-title { width: min(100%, 370px); margin-inline: clamp(0px, (100vw - 560px) / 2, 18vw) auto; }
+#menu-title h1 { margin: 0; color: var(--hud-tx); font-size: clamp(42px, 8vw, 84px); line-height: 1; font-weight: normal; text-shadow: 0 4px #080c12; }
+.menu-subtitle { display: flex; align-items: center; gap: 12px; margin: 10px 0 28px; font-size: clamp(20px, 4vw, 30px); }
+.menu-beta { padding: 2px 6px; color: var(--hud-amber); border: 2px solid var(--hud-bd); font-size: 13px; letter-spacing: .08em; }
+.menu-actions { display: grid; gap: 8px; width: min(100%, 225px); }
+.menu-actions button { text-align: left; padding-inline: 16px; }
+.menu-actions .hud-primary { font-size: 19px; min-height: 50px; }
+.menu-panel { --pixel: 3px; --plate-border: var(--hud-bdHi); --plate-bg: var(--hud-bg2); padding: clamp(17px, 4vw, 28px); box-sizing: border-box; }
+.menu-panel h2 { margin: 0 0 14px; color: var(--hud-amber); font-size: 25px; font-weight: normal; }
+.menu-panel footer { display: flex; justify-content: space-between; gap: 8px; border-top: 2px solid var(--hud-bd); padding-top: 14px; margin-top: 18px; }
+.hero-picker { display: grid; grid-template-columns: minmax(132px, 1fr) minmax(0, 2.55fr); gap: 16px; }
+.hero-options { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.hero-options button { text-align: left; }
+.hero-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+.hero-portrait { min-width: 68px; min-height: 68px; width: min(21vw, 104px); height: fit-content; aspect-ratio: 1; display: grid; place-items: center; }
+.hero-portrait img { width: 84%; height: 84%; object-fit: contain; image-rendering: pixelated; }
+.hero-summary h3 { margin: 0; font-size: 22px; font-weight: normal; }
+.hero-role { color: var(--hud-amber); }
+.hero-profile p { margin: 8px 0 12px; color: var(--hud-tx); }
+.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.hero-stats div { background: var(--hud-dark); border-bottom: 2px solid var(--hud-bd); padding: 6px 8px; }
+.hero-stats dt { color: var(--hud-dim); font-size: 13px; }
+.hero-stats dd { color: var(--hud-amber); margin: 0; font-size: 19px; }
+#menu-exit { width: min(100%, 440px); }
+#battle-settings[data-source=menu] .settings-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) {
+  #menu-title { margin-inline: auto; }
+  .menu-beacon { left: 77%; }
+  .hero-picker { grid-template-columns: minmax(0, 1fr); }
+  .hero-options { flex-direction: row; flex-wrap: wrap; }
+}
 </style>
 </head>
 <body>
 <canvas id="gl" tabindex="-1"></canvas>
 <canvas id="hud"></canvas>
 <div id="safe"></div>
-<div id="load">界碑镇 · Stonebound<br><small>点亮界碑烽火 · Lighting the beacon</small></div>
-<button class="hud-plate" id="battle-settings-button" type="button" aria-haspopup="dialog" aria-controls="battle-settings" hidden><span class="settings-gear" aria-hidden="true"></span></button>
+<main id="main-menu" hidden>
+  <div class="menu-landscape" aria-hidden="true"><span class="menu-beacon"></span></div>
+  <section id="menu-title" class="menu-screen" aria-labelledby="game-title">
+    <h1 id="game-title" data-ui-text="menuTitle"></h1>
+    <div class="menu-subtitle"><span id="menu-english-title">Stonebound</span> <span class="menu-beta">BETA</span></div>
+    <nav class="menu-actions">
+      <button id="menu-start" class="hud-plate hud-button hud-primary" type="button" data-ui-text="menuStart"></button>
+      <button id="menu-settings" class="hud-plate hud-button" type="button" aria-haspopup="dialog" aria-controls="battle-settings" data-ui-text="settingsTitle"></button>
+      <button id="menu-quit" class="hud-plate hud-button" type="button" data-ui-text="menuQuit"></button>
+    </nav>
+  </section>
+  <section id="menu-heroes" class="menu-screen menu-panel hud-plate" aria-labelledby="hero-picker-title" hidden>
+    <h2 id="hero-picker-title" data-ui-text="menuChooseHero"></h2>
+    <div class="hero-picker">
+      <div id="hero-options" class="hero-options"></div>
+      <article id="hero-profile" class="hero-profile" aria-labelledby="hero-name">
+        <div class="hero-summary">
+          <div class="hero-portrait hud-plate"><img id="hero-portrait" alt="" hidden></div>
+          <div><h3 id="hero-name"></h3><div id="hero-role" class="hero-role"></div></div>
+        </div>
+        <p id="hero-story"></p>
+        <dl class="hero-stats">
+          <div><dt data-ui-text="menuHeroHealth"></dt><dd id="hero-health"></dd></div>
+          <div><dt data-ui-text="menuHeroAttack"></dt><dd id="hero-attack"></dd></div>
+          <div><dt data-ui-text="menuHeroSpeed"></dt><dd id="hero-speed"></dd></div>
+        </dl>
+      </article>
+      <p id="hero-empty" data-ui-text="menuNoHeroes" hidden></p>
+    </div>
+    <footer>
+      <button id="hero-back" class="hud-plate hud-button" type="button" data-ui-text="menuBack"></button>
+      <button id="hero-deploy" class="hud-plate hud-button hud-primary" type="button" data-ui-text="menuDeploy"></button>
+    </footer>
+  </section>
+  <section id="menu-exit" class="menu-screen menu-panel hud-plate" aria-labelledby="menu-exit-title" hidden>
+    <h2 id="menu-exit-title" data-ui-text="menuQuit"></h2>
+    <p data-ui-text="menuQuitHint"></p>
+    <footer><button id="menu-exit-back" class="hud-plate hud-button" type="button" data-ui-text="menuBack"></button></footer>
+  </section>
+</main>
+<div id="entry-fog" aria-hidden="true" hidden></div>
+<div id="load">
+  <div class="hud-plate load-panel">
+    <p id="load-title" role="status">界碑镇 · Stonebound</p>
+    <small id="load-detail" hidden></small>
+    <progress id="load-progress" max="4" aria-labelledby="load-title" hidden></progress>
+    <button id="load-back" class="hud-plate hud-button" type="button" hidden></button>
+  </div>
+</div>
+<button class="hud-plate hud-button" id="battle-settings-button" type="button" aria-haspopup="dialog" aria-controls="battle-settings" hidden><span class="settings-gear" aria-hidden="true"></span></button>
 <dialog class="hud-plate" id="battle-settings" aria-labelledby="settings-title">
-  <header class="settings-heading"><h2 id="settings-title" data-ui-text="settingsTitle"></h2><span data-ui-text="paused"></span></header>
+  <header class="settings-heading"><h2 id="settings-title" data-ui-text="settingsTitle"></h2><span id="settings-paused" data-ui-text="paused"></span></header>
   <div class="settings-tabs" role="tablist">
-    <button class="hud-plate" id="settings-tab-battle" type="button" role="tab" aria-controls="settings-battle" data-ui-text="settingsBattle"></button>
-    <button class="hud-plate" id="settings-tab-prefs" type="button" role="tab" aria-controls="settings-prefs" data-ui-text="settingsPrefs"></button>
-    <button class="hud-plate" id="settings-tab-controls" type="button" role="tab" aria-controls="settings-controls" data-ui-text="settingsControls"></button>
-    <button class="hud-plate" id="settings-tab-tests" type="button" role="tab" aria-controls="settings-tests" data-ui-text="settingsTests"></button>
+    <button class="hud-plate hud-button" id="settings-tab-battle" type="button" role="tab" aria-controls="settings-battle" data-ui-text="settingsBattle"></button>
+    <button class="hud-plate hud-button" id="settings-tab-prefs" type="button" role="tab" aria-controls="settings-prefs" data-ui-text="settingsPrefs"></button>
+    <button class="hud-plate hud-button" id="settings-tab-controls" type="button" role="tab" aria-controls="settings-controls" data-ui-text="settingsControls"></button>
+    <button class="hud-plate hud-button" id="settings-tab-tests" type="button" role="tab" aria-controls="settings-tests" data-ui-text="settingsTests"></button>
   </div>
   <div class="settings-content">
     <section id="settings-battle" role="tabpanel" aria-labelledby="settings-tab-battle">
@@ -177,13 +294,13 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     <section id="settings-prefs" role="tabpanel" aria-labelledby="settings-tab-prefs" hidden>
       <label class="settings-option"><span data-ui-text="settingsSound"></span><input id="settings-sound" type="checkbox"></label>
       <label class="settings-option"><span data-ui-text="settingsLanguage"></span><select id="settings-language"></select></label>
-      <button class="hud-plate" id="settings-fullscreen" type="button" data-ui-text="fullScreenTip"></button>
+      <button class="hud-plate hud-button" id="settings-fullscreen" type="button" data-ui-text="fullScreenTip"></button>
     </section>
     <section id="settings-controls" role="tabpanel" aria-labelledby="settings-tab-controls" hidden>
       <div class="settings-range"><label for="settings-pan"><span data-ui-text="settingsPan"></span><output id="settings-pan-value" for="settings-pan"></output></label><input id="settings-pan" type="range" min="50" max="200" step="5" value="100"></div>
       <div class="settings-range"><label for="settings-yaw"><span data-ui-text="settingsYaw"></span><output id="settings-yaw-value" for="settings-yaw"></output></label><input id="settings-yaw" type="range" min="50" max="200" step="5" value="100"></div>
       <div class="settings-range"><label for="settings-orbit"><span data-ui-text="settingsOrbit"></span><output id="settings-orbit-value" for="settings-orbit"></output></label><input id="settings-orbit" type="range" min="50" max="200" step="5" value="100"></div>
-      <button class="hud-plate" id="settings-reset-camera" type="button" data-ui-text="settingsResetCamera"></button>
+      <button class="hud-plate hud-button" id="settings-reset-camera" type="button" data-ui-text="settingsResetCamera"></button>
       <ul class="settings-help" id="settings-mouse-help">
         <li data-ui-text="settingsHeroHelp"></li><li data-ui-text="settingsMouseHelp"></li><li data-ui-text="settingsKeysHelp"></li><li data-ui-text="settingsBattleHelp"></li>
       </ul>
@@ -193,15 +310,15 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     </section>
     <section id="settings-tests" role="tabpanel" aria-labelledby="settings-tab-tests" hidden>
       <label class="settings-option"><span data-ui-text="settingsPerf"></span><input id="settings-fps" type="checkbox"></label>
-      <button class="hud-plate" id="settings-test-win" type="button" data-ui-text="testWin"></button>
+      <button class="hud-plate hud-button" id="settings-test-win" type="button" data-ui-text="testWin"></button>
       <div id="settings-confirm-win" class="hud-plate settings-confirm" hidden>
         <p data-ui-text="settingsWinPrompt"></p>
-        <button class="hud-plate" id="settings-accept-win" type="button" data-ui-text="settingsConfirm"></button>
-        <button class="hud-plate" id="settings-cancel-win" type="button" data-ui-text="settingsCancel"></button>
+        <button class="hud-plate hud-button" id="settings-accept-win" type="button" data-ui-text="settingsConfirm"></button>
+        <button class="hud-plate hud-button" id="settings-cancel-win" type="button" data-ui-text="settingsCancel"></button>
       </div>
     </section>
   </div>
-  <footer class="settings-footer"><button class="hud-plate" id="settings-return" type="button" data-ui-text="settingsReturn"></button></footer>
+  <footer class="settings-footer"><button class="hud-plate hud-button" id="settings-return" type="button" data-ui-text="settingsReturn"></button></footer>
 </dialog>
 <script>var THREE=(function(){/**
  * @license
@@ -730,8 +847,43 @@ float bayer8(vec2 a){ return bayer4(0.5 * a) * 0.25 + bayer2(a); }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 `;
 
+const GLSL_CLOUD = `
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
+vec3 evalCloud(vec2 cloudXZ, out float cb){
+  float c1 = vn(cloudXZ * 0.065 + uWind * 1.35);
+  float c2 = vn(cloudXZ * 0.17 - uWind * 2.05);
+  float c3 = vn(cloudXZ * 0.38 + uWind * 3.1);
+  cb = c1 * 0.55 + c2 * 0.32 + c3 * 0.13;
+  return mix(uFogDeep * 0.95, uFogCol * (1.35 + 0.65 * cb), 0.35 + 0.65 * smoothstep(0.22, 0.82, cb));
+}
+// Screen-anchored banks, shared by the campaign and the title-screen transition.
+float cloudTransition(vec2 uv, float aspect, float cover, out vec3 color){
+  const float fullFog = ${FULL_FOG};
+  vec2 cloudXZ = uv * vec2(66.0 * clamp(aspect, 0.6, 2.5), 66.0);
+  float billow;
+  color = evalCloud(cloudXZ + cover * vec2(13.0, -8.0), billow);
+  if (cover >= fullFog) return 1.0;
+  // Two offset banks roll across from opposite sides, with broad lobes and a veil ahead of them.
+  float x = uv.x - 0.5;
+  float travel = min(1.0 - uv.y + 0.48 * x, uv.y + 0.18 - 0.38 * x);
+  float front = mix(-0.50, 0.78, cover / fullFog) - travel + (billow - 0.5) * 0.76;
+  float veil = 0.34 * smoothstep(-0.27, 0.08, front);
+  float fog = mix(veil, 1.0, smoothstep(-0.11, 0.24, front)) * smoothstep(0.0, 0.14, cover);
+  return mix(fog, 1.0, smoothstep(0.77, fullFog, cover));
+}
+`;
+const GLSL_FILMIC = `vec3 filmic(vec3 x){ x = max(x, 0.0); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }`;
+
 function fsMat(frag, uniforms) {
   return new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
+}
+
+function screenTriangle() {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
+  return g;
 }
 
 function initRenderer() {
@@ -747,11 +899,8 @@ function initRenderer() {
   R.scene.add(R.cam);
   for (let i = 0; i < R.NL; i++) { R.lightPos.push(new THREE.Vector3()); R.lightCol.push(new THREE.Vector3()); }
 
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
   R.fsScene = new THREE.Scene(); R.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  R.fsMesh = new THREE.Mesh(g, null); R.fsMesh.frustumCulled = false; R.fsScene.add(R.fsMesh);
+  R.fsMesh = new THREE.Mesh(screenTriangle(), null); R.fsMesh.frustumCulled = false; R.fsScene.add(R.fsMesh);
 
   R.focusData = new Uint8Array(64 * 64 * 4);
   R.focusU32 = new Uint32Array(R.focusData.buffer);
@@ -785,36 +934,13 @@ uniform vec2 uDither; uniform vec2 uWind;
 ${GLSL_BAYER}
 vec3 wpos(vec2 uv, float d){ vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
 vec2 planeXZ(vec3 p, vec3 dir, float h){ return p.xz + dir.xz * ((h - p.y) / min(dir.y, -0.2)); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
-vec3 evalCloud(vec2 cloudXZ, out float cb){
-  float c1 = vn(cloudXZ * 0.065 + uWind * 1.35);
-  float c2 = vn(cloudXZ * 0.17 - uWind * 2.05);
-  float c3 = vn(cloudXZ * 0.38 + uWind * 3.1);
-  cb = c1 * 0.55 + c2 * 0.32 + c3 * 0.13;
-  return mix(uFogDeep * 0.95, uFogCol * (1.35 + 0.65 * cb), 0.35 + 0.65 * smoothstep(0.22, 0.82, cb));
-}
+${GLSL_CLOUD}
 void main(){
-  const float fullFog = ${FULL_FOG};
-  float cover = min(uFogP.z, fullFog);
+  float cover = min(uFogP.z, ${FULL_FOG});
   float tFog = 0.0;
   vec3 transitionCloud = vec3(0.0);
   if (cover > 0.0) {
-    // Screen-anchored so a camera jump or a new map cannot move the cloud banks.
-    vec2 cloudXZ = vUv * vec2(66.0 * clamp(uPx.y / uPx.x, 0.6, 2.5), 66.0);
-    float billow;
-    transitionCloud = evalCloud(cloudXZ + cover * vec2(13.0, -8.0), billow);
-    if (cover >= fullFog) {
-      gl_FragColor = vec4(transitionCloud, 0.0);
-      return;
-    }
-    // Two offset banks roll across from opposite sides, with broad lobes and a veil ahead of them.
-    float x = vUv.x - 0.5;
-    float travel = min(1.0 - vUv.y + 0.48 * x, vUv.y + 0.18 - 0.38 * x);
-    float front = mix(-0.50, 0.78, cover / fullFog) - travel + (billow - 0.5) * 0.76;
-    float veil = 0.34 * smoothstep(-0.27, 0.08, front);
-    tFog = mix(veil, 1.0, smoothstep(-0.11, 0.24, front)) * smoothstep(0.0, 0.14, cover);
-    tFog = mix(tFog, 1.0, smoothstep(0.77, fullFog, cover));
+    tFog = cloudTransition(vUv, uPx.y / uPx.x, cover, transitionCloud);
     if (tFog >= 1.0) {
       gl_FragColor = vec4(transitionCloud, 0.0);
       return;
@@ -956,7 +1082,7 @@ uniform vec4 uGrade;
 uniform vec3 uBloom;
 uniform vec3 uLift; uniform vec2 uDither; uniform vec2 uRes;
 ${GLSL_BAYER}
-vec3 filmic(vec3 x){ x = max(x, 0.0); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${GLSL_FILMIC}
 void main(){
   vec3 c = texture2D(tColor, vUv).rgb;
   c += texture2D(tBloomA, vUv).rgb * uBloom.x + texture2D(tBloomB, vUv).rgb * uBloom.y;
@@ -1741,7 +1867,7 @@ async function buildBoardBatched(seed, index, def, onSlice) {
       slowest.push({batch:slices,ms,op,opMs}); slowest.sort((a,b)=>b.ms-a.ms);slowest.length=Math.min(5,slowest.length);
     }
     if (part.done) {
-      part.value.loadTiming = { mode:def.buildVariant || 'batched', wallMs:performance.now()-start, activeMs:active, maxSliceMs:maxSlice, slices,over50,slowest };
+      part.value.loadTiming = { mode:def?.buildVariant || 'batched', wallMs:performance.now()-start, activeMs:active, maxSliceMs:maxSlice, slices,over50,slowest };
       return part.value;
     }
     onSlice(operation, slices);
@@ -3401,6 +3527,11 @@ const I18N = (() => {
       },
       ui: {
         testWin: '一键获胜',
+        menuTitle: '界碑镇', menuStart: '开始游戏', menuQuit: '退出', menuBack: '返回主界面',
+        menuQuitHint: '现在可以关闭此页面。', menuChooseHero: '选择英雄', menuDeploy: '出征', menuNoHeroes: '当前没有可用英雄。',
+        menuHeroHealth: '生命', menuHeroAttack: '攻击', menuHeroSpeed: '移速',
+        loadRenderer: '正在初始化渲染器', loadTerrain: '正在生成战场', loadUnits: '正在部署英雄与守军', loadFrame: '正在准备战场画面', loadReady: '战场已就绪',
+        loadBatch: '第 {n} 批', loadFailed: '战场加载失败',
         settingsTitle: '设置', settingsBattle: '战况', settingsPrefs: '偏好', settingsControls: '操作与镜头', settingsTests: '测试与诊断',
         settingsStage: '当前关卡', settingsWave: '波次', settingsLives: '城镇生命', settingsKills: '累计击杀',
         settingsSound: '开启声音', settingsLanguage: '语言', settingsReturn: '返回战场',
@@ -3526,6 +3657,11 @@ const I18N = (() => {
       },
       ui: {
         testWin: 'Win stage',
+        menuTitle: 'Stonebound', menuStart: 'Start Game', menuQuit: 'Exit', menuBack: 'Back to Main Menu',
+        menuQuitHint: 'You can close this page now.', menuChooseHero: 'Choose a Hero', menuDeploy: 'Deploy', menuNoHeroes: 'No heroes are available.',
+        menuHeroHealth: 'Health', menuHeroAttack: 'Attack', menuHeroSpeed: 'Speed',
+        loadRenderer: 'Initializing the renderer', loadTerrain: 'Generating the battlefield', loadUnits: 'Deploying the hero and defenders', loadFrame: 'Preparing the first frame', loadReady: 'Battlefield ready',
+        loadBatch: 'Batch {n}', loadFailed: 'Could not load the battlefield',
         settingsTitle: 'Settings', settingsBattle: 'Battle', settingsPrefs: 'Preferences', settingsControls: 'Controls & Camera', settingsTests: 'Tests & Diagnostics',
         settingsStage: 'Current stage', settingsWave: 'Wave', settingsLives: 'Town health', settingsKills: 'Total kills',
         settingsSound: 'Enable sound', settingsLanguage: 'Language', settingsReturn: 'Return to battle',
@@ -3644,6 +3780,11 @@ const I18N = (() => {
       },
       ui: {
         testWin: '一鍵獲勝', testStageWave: '測試關 · 第 {n} 波',
+        menuTitle: '界碑鎮', menuStart: '開始遊戲', menuQuit: '退出', menuBack: '返回主選單',
+        menuQuitHint: '現在可以關閉此頁面。', menuChooseHero: '選擇英雄', menuDeploy: '出征', menuNoHeroes: '目前沒有可用英雄。',
+        menuHeroHealth: '生命', menuHeroAttack: '攻擊', menuHeroSpeed: '移速',
+        loadRenderer: '正在初始化渲染器', loadTerrain: '正在生成戰場', loadUnits: '正在部署英雄與守軍', loadFrame: '正在準備戰場畫面', loadReady: '戰場已就緒',
+        loadBatch: '第 {n} 批', loadFailed: '戰場載入失敗',
         settingsTitle: '設定', settingsBattle: '戰況', settingsPrefs: '偏好', settingsControls: '操作與鏡頭', settingsTests: '測試與診斷',
         settingsStage: '目前關卡', settingsWave: '波次', settingsLives: '城鎮生命', settingsKills: '累計擊殺',
         settingsSound: '開啟聲音', settingsLanguage: '語言', settingsReturn: '返回戰場',
@@ -4138,9 +4279,13 @@ const I18N = (() => {
 
 const T = I18N.t;
 
+function translateUI(root) {
+  for (const el of root.querySelectorAll('[data-ui-text]')) el.textContent = T(el.dataset.uiText);
+}
+
 // Shared battle state, reset per board by the game rules.
 const G = {
-  B: null, stage: null, t: 0, gold: 0, lives: 20, maxLives: 20, wave: 0, slain: 0, level: 0, run: 1,
+  B: null, stage: null, heroId: null, t: 0, gold: 0, lives: 20, maxLives: 20, wave: 0, slain: 0, level: 0, run: 1,
   towers: [], mons: [], men: [], arrows: [], shells: [], stuck: [], hbars: [], phase: 'play',
 };
 
@@ -5421,7 +5566,7 @@ function updateBat(m, dt) {
 const HERO_CHASE = 3.25, HERO_SCAN = 3.0;
 
 function spawnStageHero(B) {
-  const def = SOLDIER[G.stage?.heroId ?? BATTLE_DEFAULTS.heroId], gate = B.gate;
+  const def = SOLDIER[G.heroId ?? G.stage?.heroId ?? BATTLE_DEFAULTS.heroId], gate = B.gate;
   if (!def?.hero || !gate) return null;
   const r = B.routes.find(route => route.gate === gate), a = {}, candidates = [];
   if (r) for (let s = 2.25; s < 12; s += .65) {
@@ -6147,12 +6292,12 @@ const PX = (() => {
   return { LINE, CAP, measure, text, icon, iconSize, registerIcon, clearCache, get icons() { return Object.keys(ICONS); }, palette: PAL };
 })();
 
-// Paused settings dialog and persistent camera preferences. No work on the render loop.
+// Shared settings for the title screen and the paused battlefield.
 const BATTLE_SETTINGS = (() => {
   const storageKey = 'cinderwatch.cameraControls';
   const axes = ['pan', 'yaw', 'orbit'];
   const camera = { pan: 1, yaw: 1, orbit: 1 };
-  let dialog, gear, tabs, byId, activeTab, wasPaused;
+  let dialog, gear, tabs, byId, activeTab, wasPaused, menuTrigger, menuTranslate;
 
   function writeCamera() {
     try { localStorage.setItem(storageKey, JSON.stringify(camera)); } catch (e) {}
@@ -6167,7 +6312,8 @@ const BATTLE_SETTINGS = (() => {
   function translate() {
     gear.title = T('settingsTitle');
     gear.setAttribute('aria-label', gear.title);
-    for (const el of dialog.querySelectorAll('[data-ui-text]')) el.textContent = T(el.dataset.uiText);
+    translateUI(dialog);
+    if (!G.B || menuTrigger) { byId('settings-return').textContent = T('menuBack'); return; }
     const name = G.B.custom?.name;
     byId('settings-map').textContent = (typeof name === 'string' ? name : name?.[I18N.lang] || name?.en || name?.zh) || I18N.biome(G.B.bio);
     byId('settings-wave').textContent = T('wave', { n: waveNumber() });
@@ -6191,20 +6337,29 @@ const BATTLE_SETTINGS = (() => {
     hideConfirm();
   }
 
-  function open(tab = 0) {
+  function open(tab = 0, trigger = null, onLanguage = null) {
     if (dialog.open) return;
-    UI.audioGesture();
-    wasPaused = G.paused;
-    G.paused = true;
-    UI.suspendInput();
+    menuTrigger = trigger;
+    menuTranslate = onLanguage;
+    const inBattle = !trigger;
+    dialog.dataset.source = inBattle ? 'battle' : 'menu';
+    if (inBattle) {
+      UI.audioGesture();
+      wasPaused = G.paused;
+      G.paused = true;
+      UI.suspendInput();
+    }
     translate();
+    byId('settings-paused').hidden = !inBattle;
+    tabs[0].hidden = tabs[3].hidden = !inBattle;
     byId('settings-language').value = I18N.lang;
     byId('settings-sound').checked = !AU.muted;
     byId('settings-fullscreen').hidden = !UI.fullscreenOK();
     byId('settings-fps').checked = UI.showFps;
     byId('settings-test-win').disabled = G.phase !== 'play';
-    byId('settings-mouse-help').hidden = UI.touch;
-    byId('settings-touch-help').hidden = !UI.touch;
+    const touch = inBattle ? UI.touch : matchMedia('(pointer: coarse)').matches;
+    byId('settings-mouse-help').hidden = touch;
+    byId('settings-touch-help').hidden = !touch;
     selectTab(tab);
     dialog.showModal();
     tabs[tab].focus();
@@ -6213,9 +6368,14 @@ const BATTLE_SETTINGS = (() => {
   function close() {
     if (!dialog.open) return;
     dialog.close();
-    G.paused = wasPaused;
-    UI.suspendInput();
-    R.canvas.focus({ preventScroll: true }); // Return Space, Enter and Tab to the battlefield.
+    if (menuTrigger) {
+      menuTrigger.focus();
+      menuTrigger = menuTranslate = null;
+    } else {
+      G.paused = wasPaused;
+      UI.suspendInput();
+      R.canvas.focus({ preventScroll: true });
+    }
   }
 
   function init() {
@@ -6228,6 +6388,7 @@ const BATTLE_SETTINGS = (() => {
     const tablist = dialog.querySelector('[role=tablist]');
     tabs = Array.from(tablist.querySelectorAll('[role=tab]'));
     try {
+      AU.setMuted(localStorage.getItem('cinderwatch.muted') === '1');
       const saved = JSON.parse(localStorage.getItem(storageKey));
       for (const axis of axes) if (Number.isFinite(saved?.[axis])) camera[axis] = clamp(saved[axis], .5, 2);
     } catch (e) {}
@@ -6246,7 +6407,7 @@ const BATTLE_SETTINGS = (() => {
     };
     const language = byId('settings-language');
     for (const meta of I18N.list()) language.add(new Option(meta.name, meta.code));
-    language.onchange = () => { I18N.setLang(language.value); translate(); };
+    language.onchange = () => { I18N.setLang(language.value); translate(); menuTranslate?.(); };
     byId('settings-sound').onchange = e => UI.setMute(!e.target.checked);
     byId('settings-fullscreen').onclick = UI.toggleFull;
     byId('settings-fps').onchange = e => UI.setFps(e.target.checked);
@@ -6272,21 +6433,28 @@ const BATTLE_SETTINGS = (() => {
     dialog.addEventListener('contextmenu', e => e.preventDefault());
     tabs.forEach((tab, index) => { tab.onclick = () => selectTab(index); });
     tablist.addEventListener('keydown', e => {
-      let index;
-      if (e.key === 'ArrowLeft') index = (activeTab + tabs.length - 1) % tabs.length;
-      else if (e.key === 'ArrowRight') index = (activeTab + 1) % tabs.length;
-      else if (e.key === 'Home') index = 0;
-      else if (e.key === 'End') index = tabs.length - 1;
+      const visible = tabs.filter(tab => !tab.hidden);
+      const current = visible.indexOf(tabs[activeTab]);
+      let next;
+      if (e.key === 'ArrowLeft') next = (current + visible.length - 1) % visible.length;
+      else if (e.key === 'ArrowRight') next = (current + 1) % visible.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = visible.length - 1;
       else return;
       e.preventDefault();
+      const index = tabs.indexOf(visible[next]);
       selectTab(index);
       tabs[index].focus();
     });
     translate();
-    gear.hidden = false;
   }
 
-  return { init, open, camera, get active() { return !!dialog?.open; } };
+  return {
+    init, open, camera,
+    openFromMenu: (trigger, translateMenu) => open(1, trigger, translateMenu),
+    showBattleButton: () => { gear.hidden = false; },
+    get active() { return !!dialog?.open; },
+  };
 })();
 
 
@@ -6427,7 +6595,6 @@ const UI = (() => {
     }, { passive: false });
     if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, fixPageZoom);
     try {
-      if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true;
       U.showFps = localStorage.getItem('cinderwatch.fps') === '1';
       if (HASH.fps !== undefined) U.showFps = HASH.fps !== '0';
       G.best = +localStorage.getItem('cinderwatch.best') || 0;
@@ -6436,7 +6603,7 @@ const UI = (() => {
     window.addEventListener('blur', () => U.keys.clear());
     surface.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
     window.addEventListener('keydown', e => {
-      if (BATTLE_SETTINGS.active || e.defaultPrevented) return;
+      if (surface.inert || BATTLE_SETTINGS.active || e.defaultPrevented) return;
       if (e.target instanceof HTMLElement && e.target.closest('button, input, select, textarea, a[href], [contenteditable=true]')) return;
       if ((PAN[e.code] || ROT[e.code]) && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
@@ -7621,6 +7788,190 @@ const AU = (function () {
 
   return api;
 })();
+
+// A small transparent overlay lets the same cloud banks pass over HTML. Its
+// renderer is created on demand and released before the battle loop starts.
+function createEntryFog(layer) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let renderer, material, triangle, drawCloud;
+  const canvas = document.createElement('canvas');
+  let covered = 0, startedAt = null;
+
+  function dispose() {
+    material?.dispose();
+    triangle?.dispose();
+    if (renderer) {
+      renderer.dispose();
+      renderer.forceContextLoss();
+      renderer = null;
+    }
+    canvas.remove();
+  }
+
+  if (!reduced) {
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, depth: false, stencil: false });
+      const scene = new THREE.Scene(), camera = new THREE.Camera();
+      triangle = screenTriangle();
+      material = fsMat(`
+precision highp float;
+varying vec2 vUv;
+uniform vec3 uFogCol, uFogDeep;
+uniform vec2 uWind;
+uniform float uCover, uAspect;
+${GLSL_BAYER}
+${GLSL_CLOUD}
+${GLSL_FILMIC}
+void main(){
+  vec3 color;
+  float fog = cloudTransition(vUv, uAspect, uCover, color);
+  color = pow(filmic(color + vec3(0.010, 0.016, 0.030)), vec3(1.0 / 2.2));
+  gl_FragColor = vec4(color * fog, fog);
+}`, {
+        uFogCol: { value: new THREE.Vector3(.028, .070, .072) },
+        uFogDeep: { value: new THREE.Vector3(.016, .042, .045) },
+        uWind: { value: new THREE.Vector2() }, uAspect: { value: 1 }, uCover: { value: 0 },
+      });
+      const mesh = new THREE.Mesh(triangle, material);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      layer.append(canvas);
+      const u = material.uniforms, gl = renderer.getContext();
+      drawCloud = (cover, time) => {
+        if (gl.isContextLost()) { dispose(); drawCloud = null; return false; }
+        const width = window.innerWidth, height = window.innerHeight;
+        const ratio = Math.min(1, 320 / Math.max(width, height));
+        const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
+        if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+        u.uWind.value.set(time * .05, time * .021);
+        u.uAspect.value = w / h;
+        u.uCover.value = cover * FULL_FOG;
+        renderer.render(scene, camera);
+        return true;
+      };
+    } catch (error) {
+      console.warn('Cloud overlay unavailable', error);
+      dispose();
+    }
+  }
+
+  return {
+    animate(to, duration, beforeDraw) {
+      layer.hidden = false;
+      const from = covered;
+      return new Promise((resolve, reject) => {
+        let start;
+        function frame(now) {
+          start ??= now;
+          startedAt ??= now;
+          const t = reduced ? 1 : Math.min((now - start) / duration, 1);
+          covered = lerp(from, to, easeInOut(t));
+          try { beforeDraw?.(now); }
+          catch (error) { reject(error); return; }
+          let drawn = false;
+          try { drawn = drawCloud?.(covered, (now - startedAt) / 1000); }
+          catch (error) { console.warn('Cloud overlay draw failed', error); dispose(); drawCloud = null; }
+          if (!drawn) layer.style.backgroundColor = `rgba(53, 87, 93, ${covered})`;
+          if (t < 1) requestAnimationFrame(frame);
+          // Make the endpoint visible before switching the DOM or starting work.
+          else requestAnimationFrame(resolve);
+        }
+        requestAnimationFrame(frame);
+      });
+    },
+    finish() {
+      dispose();
+      layer.hidden = true;
+    },
+  };
+}
+
+// HTML title screen and data-driven hero picker. The battle owns startup and simulation.
+function initMainMenu(onDeploy) {
+  const get = id => document.getElementById(id);
+  const menu = get('main-menu'), screens = ['menu-title', 'menu-heroes', 'menu-exit'].map(get);
+  const start = get('menu-start'), settings = get('menu-settings'), quit = get('menu-quit');
+  const deploy = get('hero-deploy'), portrait = get('hero-portrait');
+  const list = get('hero-options');
+  const heroes = Object.values(SOLDIER).filter(def => def.hero);
+  const portraits = new Map();
+  let chosen = heroes.find(def => def.id === BATTLE_DEFAULTS.heroId) ?? heroes[0];
+  let locked = false;
+
+  function name(def) {
+    return (I18N.lang.startsWith('zh') ? def.name : def.enName) || def.name || def.id;
+  }
+
+  function drawProfile() {
+    if (!chosen) return;
+    const profile = chosen.profile?.[I18N.lang] ?? chosen.profile?.en ?? chosen.profile?.zh;
+    get('hero-name').textContent = name(chosen);
+    get('hero-role').textContent = profile?.role ?? '';
+    get('hero-story').textContent = profile?.story ?? '';
+    get('hero-health').textContent = chosen.hp ?? '-';
+    get('hero-attack').textContent = chosen.dmg ?? '-';
+    get('hero-speed').textContent = chosen.spd ?? '-';
+    const [width, height] = PX.iconSize(chosen.id);
+    portrait.hidden = !width;
+    if (!width) return;
+    if (!portraits.has(chosen.id)) {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      PX.icon(canvas.getContext('2d'), chosen.id, 0, 0, 1);
+      portraits.set(chosen.id, canvas.toDataURL());
+    }
+    portrait.src = portraits.get(chosen.id);
+  }
+
+  const buttons = heroes.map(def => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hud-plate hud-button';
+    button.onclick = () => { chosen = def; updateSelection(); };
+    list.append(button);
+    return button;
+  });
+
+  function updateSelection() {
+    buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(heroes[index] === chosen)));
+    drawProfile();
+  }
+
+  function translate() {
+    translateUI(menu);
+    get('menu-english-title').hidden = !I18N.lang.startsWith('zh');
+    buttons.forEach((button, index) => { button.textContent = name(heroes[index]); });
+  }
+
+  function show(index, focus) {
+    screens.forEach((screen, i) => { screen.hidden = i !== index; });
+    focus?.focus();
+  }
+
+  start.onclick = () => { updateSelection(); show(1, buttons[heroes.indexOf(chosen)] ?? get('hero-back')); };
+  settings.onclick = () => BATTLE_SETTINGS.openFromMenu(settings, translate);
+  quit.onclick = () => show(2, get('menu-exit-back'));
+  get('hero-back').onclick = () => show(0, start);
+  get('menu-exit-back').onclick = () => show(0, quit);
+  menu.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || locked || BATTLE_SETTINGS.active) return;
+    if (!screens[1].hidden) show(0, start);
+    else if (!screens[2].hidden) show(0, quit);
+  });
+  deploy.onclick = () => {
+    if (locked || !chosen) return;
+    locked = true;
+    menu.inert = true;
+    onDeploy(menu, chosen.id);
+  };
+  get('hero-profile').hidden = !chosen;
+  get('hero-empty').hidden = !!chosen;
+  deploy.disabled = !chosen;
+  translate();
+  menu.hidden = false;
+  show(0, start);
+}
 
 // ============================================================================
 // engine/presentation/rigs.js — 分块实例化渲染池 (PartBatch)、物理碎块与通用角色骨架库
@@ -9773,6 +10124,11 @@ function buildBeaconWardenKit() {
 
 registerSoldier({
   id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, attackPose: 'melee',
+  profile: {
+    zh: { role: '近战先锋', story: '罗恩是守护界碑烽火的领卫。敌军越过边境时，他会提剑持盾走出城门，在援军抵达前守住防线。' },
+    en: { role: 'Melee vanguard', story: 'Rowan guards the border beacon. When enemies cross the frontier, he takes sword and shield beyond the gate to hold the line until reinforcements arrive.' },
+    'zh-TW': { role: '近戰先鋒', story: '羅恩是守護界碑烽火的領衛。敵軍越過邊境時，他會提劍持盾走出城門，在援軍抵達前守住防線。' },
+  },
   portraitGrid: [
     '......eee....',
     '.....eEEed...',
@@ -11188,7 +11544,7 @@ function sfx(name, x, z, gain = 1, p = 0) {
 }
 
 const _torch = [];
-function step(rdt, hudDt = rdt) {
+function step(rdt, hudDt = rdt, revealing = false) {
   G.slowmo = Math.max(0, G.slowmo - rdt);
   const dt = rdt * (G.slowmo > 0 ? lerp(1, .32, sat(G.slowmo / .35)) : 1);
   G.t += dt; SH.uTime.value = G.t;
@@ -11198,9 +11554,10 @@ function step(rdt, hudDt = rdt) {
   updateFX(dt, G.t);
   const live = G.phase === 'play' || G.phase === 'defeat' || G.phase === 'clear';
   if (live) {
-    updateWaves(dt); aiThink(dt);
+    // Let deployed units march during the reveal without spending the player's opening countdown.
+    if (!revealing) { updateWaves(dt); aiThink(dt); }
     rebuildMonGrid();
-    updateGateSupport(dt);
+    if (!revealing) updateGateSupport(dt);
     for (const t of G.towers) if (t.alive) t.update(dt);
     updateHero(dt);
     updateUnits(dt);
@@ -11251,15 +11608,17 @@ function step(rdt, hudDt = rdt) {
   updateTorchLights(dt, _torch, CAM.x, CAM.z);
   collectMistLights();
   endParts(); endFX();
+  if (revealing) return;
   DIRECTOR.update(rdt);
   UI.update(rdt, hudDt);
   if (AU.ready) { let lit = 0; for (const t of G.towers) if (t.alive && t.em.on > .5 && t.def.spot !== false) lit++; AU.setAmbience(sat((.3 + lit * .06) * LT.beaconOn + .05), sat((G.phase === 'play' ? .5 : .85) * B.bio.wind), G.bossAlive && G.phase === 'play' ? 1 : 0); AU.update(rdt); }
 }
 
+const FRAME_MIN_MS = 10.5;
 let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0, _slow = 0, _fast = 0, _hold = 0, _back = 12;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (now - _last < 10.5) return;
+  if (now - _last < FRAME_MIN_MS) return;
   const raw = (now - _last) / 1000, rdt = Math.min(.05, Math.max(.001, raw)); _last = now; R.frameDt = rdt;
   if (G.paused) {
     if (!BATTLE_SETTINGS.active) { updateCamera(rdt); UI.update(rdt); }
@@ -11297,7 +11656,23 @@ function frame(now) {
   }
 }
 
-async function boot() {
+function showLoading(value, title) {
+  document.getElementById('load').hidden = false;
+  document.getElementById('load-title').textContent = T(title);
+  const progress = document.getElementById('load-progress');
+  progress.hidden = false;
+  progress.value = value;
+  document.getElementById('load-detail').hidden = true;
+}
+
+// Leave a paint between changing the loading screen and a synchronous build or draw.
+function paintLoadingScreen() {
+  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
+async function prepareBattle(heroId) {
+  G.heroId = heroId;
+  const interactive = !!heroId;
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !HASH.noscale) R.quality = .85;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) FX.shakeK = .25;
   initBoardRenderer(); initKits();
@@ -11306,15 +11681,30 @@ async function boot() {
   G.boardIndex = +(HASH.board || 0); G.level = +(HASH.level || 0);
   { const bi = HASH.biome === undefined ? -1 : BIOMES.findIndex(b => b.key === HASH.biome || b.name.toLowerCase() === String(HASH.biome).toLowerCase()); BIOME.start = (bi >= 0 ? bi : HASH.biome !== undefined && isFinite(+HASH.biome) ? +HASH.biome : HASH.seed ? 0 : Math.floor(Math.random() * BIOMES.length)) - G.boardIndex; }
   const { map: initCustom, stage } = battlefieldForLevel(G.level);
-  const B = G.B = initCustom && initCustom.batchInitialBuild
-    ? await buildBoardBatched(G.boardSeed++, G.boardIndex++, initCustom, (stage, n) => {
-      const ld = document.getElementById('load'); if (ld) ld.textContent = `正在生成战场 · ${stage} · 第 ${n} 批`;
-    }) : buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  showLoading(1, 'loadTerrain');
+  if (interactive) await paintLoadingScreen();
+  const detail = document.getElementById('load-detail');
+  const B = G.B = interactive || initCustom?.batchInitialBuild
+    ? await buildBoardBatched(G.boardSeed++, G.boardIndex++, initCustom, (_, n) => {
+      detail.textContent = T('loadBatch', { n });
+      detail.hidden = false;
+    })
+    : buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  if (interactive) {
+    showLoading(2, 'loadUnits');
+    await paintLoadingScreen();
+    if (R.cssW !== innerWidth || R.cssH !== innerHeight) resizeRenderer();
+    R.canvas.inert = true;
+  }
   UI.init();
   bindBattleStage(stage);
   R.scene.add(B.group); activateBoard(B, true);
   beginBattle(true);
-  BATTLE_SETTINGS.init();
+}
+
+function enableBattle() {
+  R.canvas.inert = false;
+  BATTLE_SETTINGS.showBattleButton();
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);
@@ -11328,17 +11718,94 @@ async function boot() {
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);
   if (HASH.cam) { const c = HASH.cam.split(',').map(Number); window.__cw.lock = c; }
-  const ld = document.getElementById('load'); if (ld) ld.remove();
+  document.getElementById('load').hidden = true;
   window.dispatchEvent(new Event('cw-ready'));
   if (HASH.manual) return;
   _last = performance.now();
   requestAnimationFrame(frame);
 }
-async function start() {
-  try { await boot(); }
-  catch (e) { const ld = document.getElementById('load'); if (ld) ld.innerHTML = T('webglError'); throw e; }
+function showStartError(error, returnToMenu) {
+  console.error('Stonebound could not start', error);
+  document.getElementById('load').hidden = false;
+  document.getElementById('load-progress').hidden = true;
+  const title = document.getElementById('load-title');
+  if (!R.renderer) title.innerHTML = T('webglError');
+  else title.textContent = T('loadFailed');
+  const detail = document.getElementById('load-detail');
+  detail.hidden = !R.renderer;
+  detail.textContent = error.message || String(error);
+  if (returnToMenu) {
+    const back = document.getElementById('load-back');
+    back.hidden = false;
+    back.textContent = T('menuBack');
+    // Reload to release any partially initialized renderer and battle state.
+    back.onclick = () => location.reload();
+    back.focus();
+  }
 }
-if (HASH.manual || HASH.ff) start(); else requestAnimationFrame(() => setTimeout(start, 0));
+
+async function startDirect() {
+  try { await prepareBattle(null); enableBattle(); }
+  catch (error) { showStartError(error, false); }
+}
+
+async function deployFromMenu(menu, heroId) {
+  let fog;
+  try {
+    fog = createEntryFog(document.getElementById('entry-fog'));
+    await fog.animate(1, 950);
+    menu.hidden = true;
+    showLoading(0, 'loadRenderer');
+    await paintLoadingScreen();
+    await prepareBattle(heroId);
+    showLoading(3, 'loadFrame');
+    await paintLoadingScreen();
+    // Populate the initial instance batches without advancing the battle clock.
+    UI.gp.waitNeutral = true;
+    R.frameDt = 0;
+    step(0);
+    R.fade = 1;
+    applyCamera();
+    renderFrame();
+    UI.draw();
+    showLoading(4, 'loadReady');
+    await paintLoadingScreen();
+    document.getElementById('load').hidden = true;
+    let lastDraw;
+    await fog.animate(0, 1150, now => {
+      lastDraw ??= now;
+      const elapsed = now - lastDraw;
+      if (elapsed < FRAME_MIN_MS) return;
+      lastDraw = now;
+      // One battle draw on the fog's clock; the normal loop starts only after handoff.
+      const dt = Math.min(.05, elapsed / 1000);
+      R.frameDt = dt;
+      step(dt, dt, true);
+      applyCamera();
+      renderFrame();
+      UI.draw();
+    });
+    fog.finish();
+    enableBattle();
+  } catch (error) {
+    fog?.finish();
+    menu.hidden = true;
+    showStartError(error, true);
+  }
+}
+
+BATTLE_SETTINGS.init();
+document.documentElement.lang = I18N.lang === 'zh' ? 'zh-CN' : I18N.lang;
+// Preserve existing direct links and the benchmark's manual stepping contract.
+const directBattle = HASH.manual || HASH.ff || HASH.map || HASH.play || HASH.batch ||
+  ['seed', 'level', 'board', 'biome', 'phase', 'cam', 'k'].some(key => HASH[key] !== undefined);
+if (directBattle) {
+  if (HASH.manual || HASH.ff) startDirect();
+  else requestAnimationFrame(() => setTimeout(startDirect, 0));
+} else {
+  document.getElementById('load').hidden = true;
+  initMainMenu(deployFromMenu);
+}
 
 })();</script>
 </body>

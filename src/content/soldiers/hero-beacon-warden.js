@@ -122,6 +122,11 @@ function buildBeaconWardenKit() {
 
 registerSoldier({
   id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, attackPose: 'melee',
+  profile: {
+    zh: { role: '近战先锋', story: '罗恩是守护界碑烽火的领卫。敌军越过边境时，他会提剑持盾走出城门，在援军抵达前守住防线。' },
+    en: { role: 'Melee vanguard', story: 'Rowan guards the border beacon. When enemies cross the frontier, he takes sword and shield beyond the gate to hold the line until reinforcements arrive.' },
+    'zh-TW': { role: '近戰先鋒', story: '羅恩是守護界碑烽火的領衛。敵軍越過邊境時，他會提劍持盾走出城門，在援軍抵達前守住防線。' },
+  },
   portraitGrid: [
     '......eee....',
     '.....eEEed...',

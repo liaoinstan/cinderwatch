@@ -136,7 +136,6 @@ const UI = (() => {
     }, { passive: false });
     if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, fixPageZoom);
     try {
-      if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true;
       U.showFps = localStorage.getItem('cinderwatch.fps') === '1';
       if (HASH.fps !== undefined) U.showFps = HASH.fps !== '0';
       G.best = +localStorage.getItem('cinderwatch.best') || 0;
@@ -145,7 +144,7 @@ const UI = (() => {
     window.addEventListener('blur', () => U.keys.clear());
     surface.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
     window.addEventListener('keydown', e => {
-      if (BATTLE_SETTINGS.active || e.defaultPrevented) return;
+      if (surface.inert || BATTLE_SETTINGS.active || e.defaultPrevented) return;
       if (e.target instanceof HTMLElement && e.target.closest('button, input, select, textarea, a[href], [contenteditable=true]')) return;
       if ((PAN[e.code] || ROT[e.code]) && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;

@@ -50,7 +50,7 @@ async function buildBoardBatched(seed, index, def, onSlice) {
       slowest.push({batch:slices,ms,op,opMs}); slowest.sort((a,b)=>b.ms-a.ms);slowest.length=Math.min(5,slowest.length);
     }
     if (part.done) {
-      part.value.loadTiming = { mode:def.buildVariant || 'batched', wallMs:performance.now()-start, activeMs:active, maxSliceMs:maxSlice, slices,over50,slowest };
+      part.value.loadTiming = { mode:def?.buildVariant || 'batched', wallMs:performance.now()-start, activeMs:active, maxSliceMs:maxSlice, slices,over50,slowest };
       return part.value;
     }
     onSlice(operation, slices);

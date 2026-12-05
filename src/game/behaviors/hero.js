@@ -2,7 +2,7 @@
 const HERO_CHASE = 3.25, HERO_SCAN = 3.0;
 
 function spawnStageHero(B) {
-  const def = SOLDIER[G.stage?.heroId ?? BATTLE_DEFAULTS.heroId], gate = B.gate;
+  const def = SOLDIER[G.heroId ?? G.stage?.heroId ?? BATTLE_DEFAULTS.heroId], gate = B.gate;
   if (!def?.hero || !gate) return null;
   const r = B.routes.find(route => route.gate === gate), a = {}, candidates = [];
   if (r) for (let s = 2.25; s < 12; s += .65) {

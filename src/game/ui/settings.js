@@ -1,9 +1,9 @@
-// Paused settings dialog and persistent camera preferences. No work on the render loop.
+// Shared settings for the title screen and the paused battlefield.
 const BATTLE_SETTINGS = (() => {
   const storageKey = 'cinderwatch.cameraControls';
   const axes = ['pan', 'yaw', 'orbit'];
   const camera = { pan: 1, yaw: 1, orbit: 1 };
-  let dialog, gear, tabs, byId, activeTab, wasPaused;
+  let dialog, gear, tabs, byId, activeTab, wasPaused, menuTrigger, menuTranslate;
 
   function writeCamera() {
     try { localStorage.setItem(storageKey, JSON.stringify(camera)); } catch (e) {}
@@ -18,7 +18,8 @@ const BATTLE_SETTINGS = (() => {
   function translate() {
     gear.title = T('settingsTitle');
     gear.setAttribute('aria-label', gear.title);
-    for (const el of dialog.querySelectorAll('[data-ui-text]')) el.textContent = T(el.dataset.uiText);
+    translateUI(dialog);
+    if (!G.B || menuTrigger) { byId('settings-return').textContent = T('menuBack'); return; }
     const name = G.B.custom?.name;
     byId('settings-map').textContent = (typeof name === 'string' ? name : name?.[I18N.lang] || name?.en || name?.zh) || I18N.biome(G.B.bio);
     byId('settings-wave').textContent = T('wave', { n: waveNumber() });
@@ -42,20 +43,29 @@ const BATTLE_SETTINGS = (() => {
     hideConfirm();
   }
 
-  function open(tab = 0) {
+  function open(tab = 0, trigger = null, onLanguage = null) {
     if (dialog.open) return;
-    UI.audioGesture();
-    wasPaused = G.paused;
-    G.paused = true;
-    UI.suspendInput();
+    menuTrigger = trigger;
+    menuTranslate = onLanguage;
+    const inBattle = !trigger;
+    dialog.dataset.source = inBattle ? 'battle' : 'menu';
+    if (inBattle) {
+      UI.audioGesture();
+      wasPaused = G.paused;
+      G.paused = true;
+      UI.suspendInput();
+    }
     translate();
+    byId('settings-paused').hidden = !inBattle;
+    tabs[0].hidden = tabs[3].hidden = !inBattle;
     byId('settings-language').value = I18N.lang;
     byId('settings-sound').checked = !AU.muted;
     byId('settings-fullscreen').hidden = !UI.fullscreenOK();
     byId('settings-fps').checked = UI.showFps;
     byId('settings-test-win').disabled = G.phase !== 'play';
-    byId('settings-mouse-help').hidden = UI.touch;
-    byId('settings-touch-help').hidden = !UI.touch;
+    const touch = inBattle ? UI.touch : matchMedia('(pointer: coarse)').matches;
+    byId('settings-mouse-help').hidden = touch;
+    byId('settings-touch-help').hidden = !touch;
     selectTab(tab);
     dialog.showModal();
     tabs[tab].focus();
@@ -64,9 +74,14 @@ const BATTLE_SETTINGS = (() => {
   function close() {
     if (!dialog.open) return;
     dialog.close();
-    G.paused = wasPaused;
-    UI.suspendInput();
-    R.canvas.focus({ preventScroll: true }); // Return Space, Enter and Tab to the battlefield.
+    if (menuTrigger) {
+      menuTrigger.focus();
+      menuTrigger = menuTranslate = null;
+    } else {
+      G.paused = wasPaused;
+      UI.suspendInput();
+      R.canvas.focus({ preventScroll: true });
+    }
   }
 
   function init() {
@@ -79,6 +94,7 @@ const BATTLE_SETTINGS = (() => {
     const tablist = dialog.querySelector('[role=tablist]');
     tabs = Array.from(tablist.querySelectorAll('[role=tab]'));
     try {
+      AU.setMuted(localStorage.getItem('cinderwatch.muted') === '1');
       const saved = JSON.parse(localStorage.getItem(storageKey));
       for (const axis of axes) if (Number.isFinite(saved?.[axis])) camera[axis] = clamp(saved[axis], .5, 2);
     } catch (e) {}
@@ -97,7 +113,7 @@ const BATTLE_SETTINGS = (() => {
     };
     const language = byId('settings-language');
     for (const meta of I18N.list()) language.add(new Option(meta.name, meta.code));
-    language.onchange = () => { I18N.setLang(language.value); translate(); };
+    language.onchange = () => { I18N.setLang(language.value); translate(); menuTranslate?.(); };
     byId('settings-sound').onchange = e => UI.setMute(!e.target.checked);
     byId('settings-fullscreen').onclick = UI.toggleFull;
     byId('settings-fps').onchange = e => UI.setFps(e.target.checked);
@@ -123,19 +139,26 @@ const BATTLE_SETTINGS = (() => {
     dialog.addEventListener('contextmenu', e => e.preventDefault());
     tabs.forEach((tab, index) => { tab.onclick = () => selectTab(index); });
     tablist.addEventListener('keydown', e => {
-      let index;
-      if (e.key === 'ArrowLeft') index = (activeTab + tabs.length - 1) % tabs.length;
-      else if (e.key === 'ArrowRight') index = (activeTab + 1) % tabs.length;
-      else if (e.key === 'Home') index = 0;
-      else if (e.key === 'End') index = tabs.length - 1;
+      const visible = tabs.filter(tab => !tab.hidden);
+      const current = visible.indexOf(tabs[activeTab]);
+      let next;
+      if (e.key === 'ArrowLeft') next = (current + visible.length - 1) % visible.length;
+      else if (e.key === 'ArrowRight') next = (current + 1) % visible.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = visible.length - 1;
       else return;
       e.preventDefault();
+      const index = tabs.indexOf(visible[next]);
       selectTab(index);
       tabs[index].focus();
     });
     translate();
-    gear.hidden = false;
   }
 
-  return { init, open, camera, get active() { return !!dialog?.open; } };
+  return {
+    init, open, camera,
+    openFromMenu: (trigger, translateMenu) => open(1, trigger, translateMenu),
+    showBattleButton: () => { gear.hidden = false; },
+    get active() { return !!dialog?.open; },
+  };
 })();

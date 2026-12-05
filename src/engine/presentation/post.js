@@ -31,8 +31,43 @@ float bayer8(vec2 a){ return bayer4(0.5 * a) * 0.25 + bayer2(a); }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 `;
 
+const GLSL_CLOUD = `
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
+vec3 evalCloud(vec2 cloudXZ, out float cb){
+  float c1 = vn(cloudXZ * 0.065 + uWind * 1.35);
+  float c2 = vn(cloudXZ * 0.17 - uWind * 2.05);
+  float c3 = vn(cloudXZ * 0.38 + uWind * 3.1);
+  cb = c1 * 0.55 + c2 * 0.32 + c3 * 0.13;
+  return mix(uFogDeep * 0.95, uFogCol * (1.35 + 0.65 * cb), 0.35 + 0.65 * smoothstep(0.22, 0.82, cb));
+}
+// Screen-anchored banks, shared by the campaign and the title-screen transition.
+float cloudTransition(vec2 uv, float aspect, float cover, out vec3 color){
+  const float fullFog = ${FULL_FOG};
+  vec2 cloudXZ = uv * vec2(66.0 * clamp(aspect, 0.6, 2.5), 66.0);
+  float billow;
+  color = evalCloud(cloudXZ + cover * vec2(13.0, -8.0), billow);
+  if (cover >= fullFog) return 1.0;
+  // Two offset banks roll across from opposite sides, with broad lobes and a veil ahead of them.
+  float x = uv.x - 0.5;
+  float travel = min(1.0 - uv.y + 0.48 * x, uv.y + 0.18 - 0.38 * x);
+  float front = mix(-0.50, 0.78, cover / fullFog) - travel + (billow - 0.5) * 0.76;
+  float veil = 0.34 * smoothstep(-0.27, 0.08, front);
+  float fog = mix(veil, 1.0, smoothstep(-0.11, 0.24, front)) * smoothstep(0.0, 0.14, cover);
+  return mix(fog, 1.0, smoothstep(0.77, fullFog, cover));
+}
+`;
+const GLSL_FILMIC = `vec3 filmic(vec3 x){ x = max(x, 0.0); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }`;
+
 function fsMat(frag, uniforms) {
   return new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
+}
+
+function screenTriangle() {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
+  return g;
 }
 
 function initRenderer() {
@@ -48,11 +83,8 @@ function initRenderer() {
   R.scene.add(R.cam);
   for (let i = 0; i < R.NL; i++) { R.lightPos.push(new THREE.Vector3()); R.lightCol.push(new THREE.Vector3()); }
 
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
   R.fsScene = new THREE.Scene(); R.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  R.fsMesh = new THREE.Mesh(g, null); R.fsMesh.frustumCulled = false; R.fsScene.add(R.fsMesh);
+  R.fsMesh = new THREE.Mesh(screenTriangle(), null); R.fsMesh.frustumCulled = false; R.fsScene.add(R.fsMesh);
 
   R.focusData = new Uint8Array(64 * 64 * 4);
   R.focusU32 = new Uint32Array(R.focusData.buffer);
@@ -86,36 +118,13 @@ uniform vec2 uDither; uniform vec2 uWind;
 ${GLSL_BAYER}
 vec3 wpos(vec2 uv, float d){ vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
 vec2 planeXZ(vec3 p, vec3 dir, float h){ return p.xz + dir.xz * ((h - p.y) / min(dir.y, -0.2)); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
-vec3 evalCloud(vec2 cloudXZ, out float cb){
-  float c1 = vn(cloudXZ * 0.065 + uWind * 1.35);
-  float c2 = vn(cloudXZ * 0.17 - uWind * 2.05);
-  float c3 = vn(cloudXZ * 0.38 + uWind * 3.1);
-  cb = c1 * 0.55 + c2 * 0.32 + c3 * 0.13;
-  return mix(uFogDeep * 0.95, uFogCol * (1.35 + 0.65 * cb), 0.35 + 0.65 * smoothstep(0.22, 0.82, cb));
-}
+${GLSL_CLOUD}
 void main(){
-  const float fullFog = ${FULL_FOG};
-  float cover = min(uFogP.z, fullFog);
+  float cover = min(uFogP.z, ${FULL_FOG});
   float tFog = 0.0;
   vec3 transitionCloud = vec3(0.0);
   if (cover > 0.0) {
-    // Screen-anchored so a camera jump or a new map cannot move the cloud banks.
-    vec2 cloudXZ = vUv * vec2(66.0 * clamp(uPx.y / uPx.x, 0.6, 2.5), 66.0);
-    float billow;
-    transitionCloud = evalCloud(cloudXZ + cover * vec2(13.0, -8.0), billow);
-    if (cover >= fullFog) {
-      gl_FragColor = vec4(transitionCloud, 0.0);
-      return;
-    }
-    // Two offset banks roll across from opposite sides, with broad lobes and a veil ahead of them.
-    float x = vUv.x - 0.5;
-    float travel = min(1.0 - vUv.y + 0.48 * x, vUv.y + 0.18 - 0.38 * x);
-    float front = mix(-0.50, 0.78, cover / fullFog) - travel + (billow - 0.5) * 0.76;
-    float veil = 0.34 * smoothstep(-0.27, 0.08, front);
-    tFog = mix(veil, 1.0, smoothstep(-0.11, 0.24, front)) * smoothstep(0.0, 0.14, cover);
-    tFog = mix(tFog, 1.0, smoothstep(0.77, fullFog, cover));
+    tFog = cloudTransition(vUv, uPx.y / uPx.x, cover, transitionCloud);
     if (tFog >= 1.0) {
       gl_FragColor = vec4(transitionCloud, 0.0);
       return;
@@ -257,7 +266,7 @@ uniform vec4 uGrade;
 uniform vec3 uBloom;
 uniform vec3 uLift; uniform vec2 uDither; uniform vec2 uRes;
 ${GLSL_BAYER}
-vec3 filmic(vec3 x){ x = max(x, 0.0); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${GLSL_FILMIC}
 void main(){
   vec3 c = texture2D(tColor, vUv).rgb;
   c += texture2D(tBloomA, vUv).rgb * uBloom.x + texture2D(tBloomB, vUv).rgb * uBloom.y;

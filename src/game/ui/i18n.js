@@ -55,6 +55,11 @@ const I18N = (() => {
       },
       ui: {
         testWin: '一键获胜',
+        menuTitle: '界碑镇', menuStart: '开始游戏', menuQuit: '退出', menuBack: '返回主界面',
+        menuQuitHint: '现在可以关闭此页面。', menuChooseHero: '选择英雄', menuDeploy: '出征', menuNoHeroes: '当前没有可用英雄。',
+        menuHeroHealth: '生命', menuHeroAttack: '攻击', menuHeroSpeed: '移速',
+        loadRenderer: '正在初始化渲染器', loadTerrain: '正在生成战场', loadUnits: '正在部署英雄与守军', loadFrame: '正在准备战场画面', loadReady: '战场已就绪',
+        loadBatch: '第 {n} 批', loadFailed: '战场加载失败',
         settingsTitle: '设置', settingsBattle: '战况', settingsPrefs: '偏好', settingsControls: '操作与镜头', settingsTests: '测试与诊断',
         settingsStage: '当前关卡', settingsWave: '波次', settingsLives: '城镇生命', settingsKills: '累计击杀',
         settingsSound: '开启声音', settingsLanguage: '语言', settingsReturn: '返回战场',
@@ -180,6 +185,11 @@ const I18N = (() => {
       },
       ui: {
         testWin: 'Win stage',
+        menuTitle: 'Stonebound', menuStart: 'Start Game', menuQuit: 'Exit', menuBack: 'Back to Main Menu',
+        menuQuitHint: 'You can close this page now.', menuChooseHero: 'Choose a Hero', menuDeploy: 'Deploy', menuNoHeroes: 'No heroes are available.',
+        menuHeroHealth: 'Health', menuHeroAttack: 'Attack', menuHeroSpeed: 'Speed',
+        loadRenderer: 'Initializing the renderer', loadTerrain: 'Generating the battlefield', loadUnits: 'Deploying the hero and defenders', loadFrame: 'Preparing the first frame', loadReady: 'Battlefield ready',
+        loadBatch: 'Batch {n}', loadFailed: 'Could not load the battlefield',
         settingsTitle: 'Settings', settingsBattle: 'Battle', settingsPrefs: 'Preferences', settingsControls: 'Controls & Camera', settingsTests: 'Tests & Diagnostics',
         settingsStage: 'Current stage', settingsWave: 'Wave', settingsLives: 'Town health', settingsKills: 'Total kills',
         settingsSound: 'Enable sound', settingsLanguage: 'Language', settingsReturn: 'Return to battle',
@@ -298,6 +308,11 @@ const I18N = (() => {
       },
       ui: {
         testWin: '一鍵獲勝', testStageWave: '測試關 · 第 {n} 波',
+        menuTitle: '界碑鎮', menuStart: '開始遊戲', menuQuit: '退出', menuBack: '返回主選單',
+        menuQuitHint: '現在可以關閉此頁面。', menuChooseHero: '選擇英雄', menuDeploy: '出征', menuNoHeroes: '目前沒有可用英雄。',
+        menuHeroHealth: '生命', menuHeroAttack: '攻擊', menuHeroSpeed: '移速',
+        loadRenderer: '正在初始化渲染器', loadTerrain: '正在生成戰場', loadUnits: '正在部署英雄與守軍', loadFrame: '正在準備戰場畫面', loadReady: '戰場已就緒',
+        loadBatch: '第 {n} 批', loadFailed: '戰場載入失敗',
         settingsTitle: '設定', settingsBattle: '戰況', settingsPrefs: '偏好', settingsControls: '操作與鏡頭', settingsTests: '測試與診斷',
         settingsStage: '目前關卡', settingsWave: '波次', settingsLives: '城鎮生命', settingsKills: '累計擊殺',
         settingsSound: '開啟聲音', settingsLanguage: '語言', settingsReturn: '返回戰場',
@@ -791,3 +806,7 @@ const I18N = (() => {
 })();
 
 const T = I18N.t;
+
+function translateUI(root) {
+  for (const el of root.querySelectorAll('[data-ui-text]')) el.textContent = T(el.dataset.uiText);
+}
