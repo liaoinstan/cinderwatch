@@ -55,6 +55,7 @@ function startMenuShowcase(menu, shot, ensureRenderer) {
           ensureRenderer();
           initialQuality = R.quality; initialLite = R.lite; initialShadow = LT.moon.shadow.mapSize.x;
           ensureInfantryRigs(); ensureInfantryItems();
+          for (const id of new Set(shot.guardPosts.map(post => post.unit))) SOLDIER[id].initKit?.();
           for (const id of new Set(shot.monsters.roster.map(role => role.unit))) MON[id].initKit?.();
           build = boardSteps(shot.map.foliageSeed,0,shot.map,b => shot.decorate(b));
         } else {

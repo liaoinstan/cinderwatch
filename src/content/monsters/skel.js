@@ -1,10 +1,13 @@
 registerMonster({
-  id: 'skel', name: 'Skeleton',
+  id: 'skel', motion: HUMANOID.bone, name: 'Skeleton',
   i18n: { zh: { name: '骷髅兵', tip: '' }, en: { name: 'Skeleton', tip: '' } },
   roster: [4, 3, 6, .5, 1, 5],
   hp: 34, spd: 1.35, rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, dmg: 6, atkT: .95,
   eye: [3.4, .9, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', blade: true,
   traits: [TRAIT.torchCarrier(.26, 30, .36, .45, .8)],
   onSpawn(m) { if (rnd() < .3) m.tint = [.9, .86, .74]; },
-  model(m) { m.weapon = KIT.item.sword; m.shamble = true; return rigHuman(KIT.skel, SPEC.skel, m); },
+  model(m, rig = rigHumanoid) {
+    m.weapon = KIT.item.sword;
+    return rig(KIT.skel, SPEC.skel, m);
+  },
 });

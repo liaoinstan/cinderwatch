@@ -96,6 +96,48 @@ def directory_check(c, folder, stage):
     wait(c, "__mapPreview.board?.custom.id==='reloaded' && document.querySelector('#status').dataset.state==='ready'")
 
 
+def audition_check(c):
+    # Exercise UI selection, not private sampler functions. Wait for an actual rendered frame.
+    result=c.evaluate("""(async()=>{
+      const $=id=>document.getElementById(id), change=(id,val)=>{const el=$(id);el.value=val;
+        if(el.value!==val)throw Error(id+' missing '+val);el.dispatchEvent(new Event('change'));},
+        seek=n=>{const el=$('audit-phase');el.value=n;el.dispatchEvent(new Event('input'));},
+        frame=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))),
+        read=()=>__mapPreview.model,check=(v,msg)=>{if(!v)throw Error(msg);};
+      change('model-category','怪物');change('model-id','skel');change('audit-mode','free');
+      let clips=0; const poses={};
+      for(const g of [...$('audit-group').options].map(o=>o.value)){
+        change('audit-group',g);
+        for(const id of [...$('audit-clip').options].map(o=>o.value)){
+          change('audit-clip',id);seek(g==='死亡'?1000:437);await frame();const m=read(),a=m.audition;
+          check(a.id===id && m.drawnSource==='audition' && m.parts>=14 && Number.isFinite(a.headY),id);
+          if(g==='死亡')check(a.headY<.46,id+' end pose '+a.headY);
+          if(id.startsWith('zombie-'))poses[id]=m.shin;
+          if(g==='双手大剑')check(a.gripError<.012,id+' grip '+a.gripError);
+          clips++;
+        }
+      }
+      check(poses['zombie-left']!==poses['zombie-right'] && poses['zombie-left']!==poses['zombie-front'],'sidesteps');
+      change('audit-group','双手大剑');change('audit-clip','great-cleave');change('audit-gear','great');seek(372);await frame();
+      const m0=read(),bodies=new Set();let units=0;
+      for(const group of ['首领','友方人物','怪物']){change('model-category',group);
+        for(const id of [...$('model-id').options].map(o=>o.value)){change('model-id',id);
+          if($('audit-mode-label').hidden){check($('audit-panel').hidden,'non-humanoid '+id);continue;}
+          await frame();const m=read(),a=m.audition;
+          check(a.id==='great-cleave' && a.phase===.372 && a.attachment==='great' && a.gripError<.012 && m.zoom===m0.zoom && m.yaw===m0.yaw,id+' lost comparison '+JSON.stringify(a)); bodies.add(a.body); units++;
+        }
+      }
+      change('model-id','mummy');change('audit-gear','model');await frame();check(read().audition.attachment==='none','leaked equipment');
+      change('audit-group','死亡');change('audit-clip','death-back');seek(998);$('model-motion').click();
+      for(let i=0;i<10 && read().audition.phase<1;i++)await frame();
+      check(read().audition.phase===1 && $('model-motion').getAttribute('aria-pressed')==='true','death end hold');
+      change('audit-mode','unit');check(!read().audition && $('audit-panel').hidden,'did not leave audition');
+      check(bodies.size===5 && units===18 && clips===38,'coverage '+[bodies.size,units,clips]);
+      return {clips,models:units,bodies:[...bodies]};
+    })()""")
+    print('Free motion combinations, attachments, death hold and unchanged defaults:',result,flush=True)
+
+
 def model_check(c):
     c.evaluate("document.querySelector('#show-model').click()")
     wait(c, 'Boolean(__mapPreview.model)')
@@ -124,7 +166,29 @@ def model_check(c):
                                ('hero-beacon-warden','hero-beacon-warden','攻击')]:
         info, label = result['soldiers'][unit]
         assert f'src/content/soldiers/{file}.js' in info and label == action, (info, label)
+    audition_check(c)
     q = "document.querySelector"
+    # Same 14 joints, same clock/camera; only the selected motion profile changes.
+    for group, unit in [('怪物','skel'),('怪物','knight'),('怪物','mummy'),('友方人物','foot')]:
+        c.evaluate(f"(() => {{const g={q}('#model-category'),m={q}('#model-id');g.value='{group}';g.onchange();m.value='{unit}';m.onchange();}})()")
+        def source(name):
+            c.evaluate(f"(() => {{const g={q}('#model-gait');g.value='{name}';g.onchange();}})()")
+            c.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
+        assert not c.evaluate(f"{q}('#gait-label').hidden")
+        for action in ('idle','walk','attack','hit','death'):
+            c.evaluate(f"{q}('#model-actions [value={action}]').click()")
+            wait(c, f"__mapPreview.model.action==='{action}' && __mapPreview.model.age>0 && __mapPreview.model.parts>0")
+            c.evaluate(f"{q}('#model-motion').click()")
+            if action=='death': continue  # debris is a simulation, not a seekable clip
+            before=c.evaluate('__mapPreview.model')
+            source('legacy'); other=c.evaluate('__mapPreview.model')
+            assert other['drawnSource']=='legacy' and all(before[k]==other[k] for k in ('age','pitch','yaw','zoom','parts')),(unit,action)
+            if unit=='foot':
+                source('ual'); assert c.evaluate('__mapPreview.model.drawnSource')==('ual' if action in ('walk','idle') else 'refined')
+            source('refined'); assert c.evaluate('__mapPreview.model.shin')==before['shin']
+    for unit in ['torchbearer', 'bowman', 'hero-beacon-warden', 'foot']:
+        c.evaluate(f"(() => {{const m={q}('#model-id');m.value='{unit}';m.onchange();}})()")
+        assert not c.evaluate(f"{q}('#gait-label').hidden")
     foot_radius = c.evaluate('__mapPreview.model.radius')
     for unit in ['foot', 'hero-beacon-warden']:
         c.evaluate(f"""(() => {{ const model = {q}('#model-id'); model.value = '{unit}';

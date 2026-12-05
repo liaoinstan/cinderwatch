@@ -98,7 +98,7 @@ registerTower({
     const soldier = SOLDIER.bowman;
     mt.archers.forEach((a, i) => tw.archers.push({
       l: a, yaw: tw.yaw, draw: 0, cool: .4 + i * .3, soldier,
-      e: { scale: soldier.scale, ph: 0, mv: 0, atk: -1, draw: 0, pitch: 0, tint: soldier.tint, x: 0, y: 0, z: 0, yaw: 0, flash: 0 },
+      e: { def: soldier, scale: soldier.scale, ph: 0, mv: 0, atk: -1, draw: 0, pitch: 0, tint: soldier.tint, x: 0, y: 0, z: 0, yaw: 0, flash: 0 },
     }));
   },
 
@@ -106,14 +106,14 @@ registerTower({
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true);
     for (const a of tw.archers) {
       const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = a.soldier.scale * (.3 + .7 * tw.appear);
-      a.cool -= dt;
+      e.release=Math.max(0,(e.release||0)-dt/.22); a.cool -= dt;
       if (tgt) {
         const T = clamp(Math.hypot(tgt.x - p.x, tgt.z - p.z) / 14, .22, .62), q = aimPoint(tgt, T, _ap2);
         a.yaw = angDamp(a.yaw, Math.atan2(q.x - p.x, q.z - p.z), 12, dt);
         e.pitch = clamp(Math.atan2(q.y - (p.y + 1), Math.hypot(q.x - p.x, q.z - p.z)) * .7 + .2, -.5, .6);
         a.draw = a.cool < .34 ? Math.min(1, a.draw + dt * 3.6) : Math.max(0, a.draw - dt * 6);
         if (a.cool <= 0 && a.draw > .95) {
-          a.cool = d.rate[lvl] * rr(.9, 1.12); a.draw = 0;
+          a.cool = d.rate[lvl] * rr(.9, 1.12); a.draw = 0; e.release=1;
           shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, d.dmg[lvl], tw);
           sfx('bow', p.x, p.z, .6, rnd());
         }

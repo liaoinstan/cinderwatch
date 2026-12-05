@@ -34,7 +34,10 @@ class PartBatch {
     return ch;
   }
   put(mat, flash = 0, tint = null) {
-    if (RIG_CAPTURE) { RIG_CAPTURE(this, mat, tint); return; }
+    if (RIG_CAPTURE) {
+      if (this.shatterPart !== false) RIG_CAPTURE(this, mat, tint);
+      return;
+    }
     const ci = (this.n / this.cap) | 0, i = this.n - ci * this.cap;
     this.n++;
     const ch = ci < this.chunks.length ? this.chunks[ci] : this.addChunk(), m = ch.mesh;
@@ -73,13 +76,23 @@ const SPEC = {
 };
 const SKEL_EYE = [.058, .185, .152, .07], OGRE_EYE = [.055, .125, .15, .06], BUG_EYE = [.05, .055, .19, .035];
 
+// The chest meshes are authored in the old torso coordinate space. Rebase
+// geometry once, not per soldier. All biped kits use the same 14 body joints.
+function finishHumanoidKit(k, seam) {
+  k.waistHeight = seam;
+  k.torso.geo.translate(0,-seam,0);
+  k.waist.shatterPart = k.boot.shatterPart = false;
+  return k;
+}
+
 function humanKit(style, cap) {
   const k = {}, limb = cap * 2;
   if (style === 'skel' || style === 'giant') {
     const G = style === 'giant', bone = G ? mulC(COL.bone, .82) : COL.bone, bd = G ? mulC(COL.boneD, .8) : COL.boneD, o = () => ({ l: L_BONE, jit: .05 });
     k.pelvis = new PartBatch(S => { S.box(.27, .1, .15, 0, 0, 0, bd, o()); S.box(.08, .13, .08, 0, .09, -.01, bone, o()); if (G) { for (const s of [-1, 1]) S.box(.1, .16, .17, s * .14, -.02, 0, bone, o()); clothPanel(S, { x0: -.13, x1: .13, yTop: -.03, len: .3, z: .09, col: mulC(COL.clothD, 1.4), rng: makeRng(5), sway: 0, nx: 3, ny: 4 }); } }, cap, { rad: .1 });
+    k.waist = new PartBatch(S => { S.box(.07,.16,.07,0,.073,-.03,bd,o()); }, cap, {rad:.09,shadow:false});
     k.torso = new PartBatch(S => {
-      S.box(.07, .43, .07, 0, .21, -.03, bd, o());
+      S.box(.07,.31,.07,0,.275,-.03,bd,o());
       const ribs = G ? [.1, .16, .22, .28, .34] : [.15, .24, .33];
       for (const y of ribs) { S.box(.31 - (.34 - y) * .25, G ? .04 : .055, .21, 0, y, .01, bone, o()); }
       S.box(.39, .07, .12, 0, .43, 0, bone, o()); S.box(.06, .25, .03, 0, .25, .11, bone, o());
@@ -94,12 +107,15 @@ function humanKit(style, cap) {
     k.uArm = new PartBatch(S => { S.box(.062, .25, .062, 0, -.125, 0, bone, o()); S.box(.085, .06, .085, 0, -.26, 0, bd, o()); }, limb, { rad: .06, shadow: false });
     k.lArm = new PartBatch(S => { S.box(.052, .25, .052, 0, -.125, 0, bone, o()); S.box(.08, .08, .08, 0, -.28, 0, bd, o()); }, limb, { rad: .06, shadow: false });
     k.uLeg = new PartBatch(S => { S.box(.076, .27, .076, 0, -.135, 0, bone, o()); S.box(.09, .06, .09, 0, -.28, 0, bd, o()); }, limb, { rad: .07, shadow: false });
-    k.lLeg = new PartBatch(S => { S.box(.062, .28, .062, 0, -.14, 0, bone, o()); S.box(.09, .05, .19, 0, -.295, .05, bd, o()); }, limb, { rad: .07, shadow: false });
+    k.lLeg = new PartBatch(S => { S.box(.062, .28, .062, 0, -.14, 0, bone, o());  }, limb, { rad: .07, shadow: false });
+    k.boot = new PartBatch(S => { S.box(.09,.05,.19,0,.005,.05,bd,o()); },limb,{rad:.07,shadow:false});
   } else if (style === 'foot') {
     const mail = COL.steel, cloth = mulC(COL.clothB, 1.75), lea = COL.leather;
     k.pelvis = new PartBatch(S => { S.box(.28, .14, .19, 0, 0, 0, mulC(COL.clothD, 1.6), { l: L_CLOTH }); S.box(.3, .05, .2, 0, .06, 0, lea, {}); }, cap, { rad: .12 });
+    const fabric = {l:L_CLOTH,jit:0}, stripe = mulC(cloth,.62);
+    k.waist = new PartBatch(S => { S.box(.293,.182,.192,0,.063,0,cloth,fabric); S.box(.094,.157,.2,0,.06,0,stripe,fabric); },cap,{rad:.14,shadow:false});
     k.torso = new PartBatch(S => {
-      S.box(.34, .4, .22, 0, .21, 0, cloth, { l: L_CLOTH, jit: 0 }); S.box(.12, .34, .23, 0, .2, 0, mulC(cloth, .62), { l: L_CLOTH, jit: 0 });
+      S.box(.34,.29,.22,0,.275,0,cloth,fabric); S.box(.12,.25,.229,0,.263,0,stripe,fabric);
       S.box(.42, .1, .25, 0, .4, 0, mail, { l: L_METAL, rough: .5 }); S.box(.16, .08, .16, 0, .45, 0, COL.skin, {});
     }, cap, { rad: .17 });
     k.head = new PartBatch(S => {
@@ -110,12 +126,14 @@ function humanKit(style, cap) {
     k.uArm = new PartBatch(S => { S.box(.1, .26, .1, 0, -.13, 0, mail, { l: L_METAL, rough: .5 }); S.box(.13, .09, .13, 0, -.03, 0, mulC(mail, 1.1), { l: L_METAL, rough: .45 }); }, limb, { rad: .07, shadow: false });
     k.lArm = new PartBatch(S => { S.box(.085, .24, .085, 0, -.12, 0, lea, {}); S.box(.09, .08, .09, 0, -.27, 0, COL.skin, {}); }, limb, { rad: .07, shadow: false });
     k.uLeg = new PartBatch(S => { S.box(.115, .28, .115, 0, -.14, 0, mulC(COL.clothD, 1.5), { l: L_CLOTH }); }, limb, { rad: .08, shadow: false });
-    k.lLeg = new PartBatch(S => { S.box(.1, .28, .1, 0, -.14, 0, mulC(lea, .7), {}); S.box(.11, .06, .2, 0, -.29, .045, mulC(lea, .6), {}); }, limb, { rad: .08, shadow: false });
+    k.lLeg = new PartBatch(S => { S.box(.1,.268,.1,0,-.134,0,mulC(lea,.7),{}); }, limb, { rad: .08, shadow: false });
+    k.boot = new PartBatch(S => { const boot=mulC(lea,.6); S.box(.11,.07,.2,0,0,.045,boot,{jit:0}); S.box(.104,.069,.098,0,.034,-.002,boot,{jit:0}); },limb,{rad:.075,shadow:false});
   } else {
     const sk = COL.ogre, sdk = COL.ogreD;
     k.pelvis = new PartBatch(S => { S.ico(.2, 0, 0, 0, sdk, { sc: [1.15, .6, .95], d: 1 }); clothPanel(S, { x0: -.15, x1: .15, yTop: .02, len: .3, z: .17, col: COL.leather, rng: makeRng(3), sway: 0, nx: 3, ny: 4 }); clothPanel(S, { x0: -.14, x1: .14, yTop: .02, len: .24, z: -.17, col: mulC(COL.leather, .7), rng: makeRng(4), sway: 0, nx: 3, ny: 3 }); S.box(.44, .05, .36, 0, .03, 0, mulC(COL.leather, .6), {}); }, cap, { rad: .2 });
+    k.waist = new PartBatch(S => { S.ico(.27,0,.17,.04,sk,{sc:[1.1,.9,1.05],d:1}); },cap,{rad:.22,shadow:false});
     k.torso = new PartBatch(S => {
-      S.ico(.27, 0, .17, .04, sk, { sc: [1.1, .9, 1.05], d: 1 }); S.ico(.25, 0, .37, -.01, sk, { sc: [1.2, .75, .85], d: 1 });
+      S.ico(.25, 0, .37, -.01, sk, { sc: [1.2, .75, .85], d: 1 });
       for (const s of [-1, 1]) S.ico(.11, s * .27, .45, 0, sdk, { d: 1 });
       S.sph(.1, -.27, .5, 0, COL.iron, { l: L_METAL, w: 6, h: 4, smooth: false }); for (let a = 0; a < 3; a++) S.cone(.03, .1, -.27 + Math.cos(a * 2.1) * .08, .6, Math.sin(a * 2.1) * .08, COL.ironL, { n: 4, l: L_METAL });
       S.box(.07, .5, .03, .08, .25, .29, mulC(COL.leather, .7), { r: [0, 0, .5] });
@@ -127,16 +145,18 @@ function humanKit(style, cap) {
     k.uArm = new PartBatch(S => { S.ico(.1, 0, -.12, 0, sk, { sc: [1, 1.5, 1], d: 1 }); }, limb, { rad: .1, shadow: false });
     k.lArm = new PartBatch(S => { S.ico(.09, 0, -.12, 0, sk, { sc: [1, 1.5, 1], d: 1 }); S.ico(.085, 0, -.27, 0, sdk, { d: 1 }); S.box(.2, .06, .2, 0, -.18, 0, COL.leather, {}); }, limb, { rad: .1, shadow: false });
     k.uLeg = new PartBatch(S => { S.ico(.11, 0, -.1, 0, sk, { sc: [1, 1.35, 1.05], d: 1 }); }, limb, { rad: .1, shadow: false });
-    k.lLeg = new PartBatch(S => { S.ico(.095, 0, -.1, 0, sk, { sc: [1, 1.3, 1], d: 1 }); S.box(.17, .07, .26, 0, -.21, .05, sdk, {}); }, limb, { rad: .1, shadow: false });
+    k.lLeg = new PartBatch(S => { S.ico(.095, 0, -.1, 0, sk, { sc: [1, 1.3, 1], d: 1 }); }, limb, { rad: .1, shadow: false });
+    k.boot = new PartBatch(S => { S.box(.17,.07,.26,0,0,.05,sdk,{}); },limb,{rad:.1,shadow:false});
   }
-  return k;
+  return finishHumanoidKit(k, style === 'ogre' ? .21 : .145);
 }
 
 function golemKit(cap) {
   const k = {}, limb = cap * 2, c = [.34, .34, .37], cd = [.22, .22, .25], gl = [1, .9, .8], rk = () => ({ l: L_ROCK, jit: .08 });
   k.pelvis = new PartBatch(S => { S.rock(.2, 0, 0, 0, cd, { sq: .7 }); }, cap, { rad: .2, shadow: false });
+  k.waist = new PartBatch(S => { S.rock(.3,0,.2,0,c,{sq:.9}); },cap,{rad:.26,shadow:false});
   k.torso = new PartBatch(S => {
-    S.rock(.3, 0, .2, 0, c, { sq: .9 }); S.rock(.27, 0, .4, -.02, c, { sq: .7 }); S.rock(.13, -.1, .56, -.12, cd, { sq: .9 });
+    S.rock(.27, 0, .4, -.02, c, { sq: .7 }); S.rock(.13, -.1, .56, -.12, cd, { sq: .9 });
     for (const s of [-1, 1]) S.rock(.19, s * .33, .44, 0, cd, { sq: .8 });
     S.box(.035, .26, .03, .06, .26, .28, gl, { emis: .1, jit: 0, r: [0, 0, .35] }); S.box(.03, .18, .03, -.07, .3, .28, gl, { emis: .1, jit: 0, r: [0, 0, -.5] }); S.box(.03, .14, .03, 0, .14, .27, gl, { emis: .1, jit: 0, r: [0, 0, 1.2] });
   }, cap, { rad: .3 });
@@ -144,8 +164,9 @@ function golemKit(cap) {
   k.uArm = new PartBatch(S => { S.rock(.13, 0, -.12, 0, c, { sq: 1.25 }); }, limb, { rad: .12, shadow: false });
   k.lArm = new PartBatch(S => { S.rock(.17, 0, -.15, 0, c, { sq: 1.15 }); S.rock(.15, 0, -.36, .02, cd, { sq: .9 }); }, limb, { rad: .15, shadow: false });
   k.uLeg = new PartBatch(S => { S.rock(.15, 0, -.1, 0, cd, { sq: 1.1 }); }, limb, { rad: .13, shadow: false });
-  k.lLeg = new PartBatch(S => { S.rock(.15, 0, -.12, 0, c, { sq: 1.1 }); S.box(.24, .1, .32, 0, -.24, .04, cd, rk()); }, limb, { rad: .13, shadow: false });
-  return k;
+  k.lLeg = new PartBatch(S => { S.rock(.15, 0, -.12, 0, c, { sq: 1.1 }); }, limb, { rad: .13, shadow: false });
+  k.boot = new PartBatch(S => { S.box(.24,.1,.32,0,0,.04,cd,rk()); },limb,{rad:.14,shadow:false});
+  return finishHumanoidKit(k,.24);
 }
 
 // 按需惰性创建共享骨架（仅当存在使用该骨架的单位时才分配显存）
@@ -194,59 +215,7 @@ function ensureSpiderKit() {
 
 registerKit(ensureHumanKits);
 
-const RIGOUT = { headM: _M[3], torsoM: _M[2], handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), torch: new THREE.Vector3() };
-function rigHuman(kit, sp, e) {
-  const s = e.scale || 1, mv = e.mv, ph = e.ph, fl = e.flash || 0, tint = e.tint || null, fz = e.flinch || 0;
-  const sw = Math.sin(ph) * sp.stride * mv, cw = Math.cos(ph);
-  let twist = Math.sin(ph) * .12 * mv, lean = sp.lean * mv + sp.stoop, lunge = 0, dip = 0;
-  let shR = .25 * sw - .15, elR = -.35, bladeA = .55, shL = -.7 * sw - .1, elL = -.3, rzR = -.1, rzL = .1;
-  if (e.shamble) { shR = -1.0 + .12 * Math.sin(ph); elR = -.7; shL = -.75 + .2 * Math.sin(ph + 1); elL = -.5; bladeA = .2; }
-  if (e.shield) { shL = -.55; elL = -1.25; rzL = .2; }
-  if (e.torch) { shL = -1.25 + .06 * Math.sin(ph * 2); elL = -.5; }
-  if (e.heavy) { shR = -.3 + .3 * sw; elR = -.5; bladeA = 1.9; shL = -.2 - .5 * sw; elL = -.6; }
-  if (e.claw) { shR = -1.25 + .45 * sw; elR = -.55; shL = -1.25 - .45 * sw; elL = -.55; }
-  if (e.staff) { shR = -.75; elR = -.95; bladeA = .12; }
-  if (e.cast > 0) { const u = easeInOut(Math.min(1, e.cast * 1.6)); shR = lerp(shR, -2.7, u); elR = lerp(elR, -.25, u); shL = lerp(shL, -2.3, u); elL = lerp(elL, -.4, u); }
-  if (e.drum) { const b = Math.sin(e.beat || 0); shR = -.95 - .5 * Math.max(0, b); elR = -1.15; shL = -.95 - .5 * Math.max(0, -b); elL = -1.15; bladeA = .9; }
-  let atk = e.atk;
-  if (e.bow) {
-    const d = e.draw || 0; shL = -HPI + (e.pitch || 0); elL = -.05; rzL = .05; shR = -HPI + (e.pitch || 0) + .1; elR = -.2 - d * 1.9; twist = .2 + d * .25; atk = -1;
-  }
-  if (atk >= 0) {
-    const t = atk;
-    if (t < .38) { const u = easeInOut(t / .38); shR = lerp(shR, -3.35, u); elR = lerp(elR, -.95, u); bladeA = lerp(bladeA, -2.95, u); twist = lerp(twist, -.42, u); lean = lerp(lean, -.12, u); }
-    else if (t < .52) { const u = easeIn((t - .38) / .14); shR = lerp(-3.35, -.85, u); elR = lerp(-.95, -.12, u); bladeA = lerp(-2.95, 1.75, u); twist = lerp(-.42, .42, u); lean = lerp(-.12, .26, u); lunge = .14 * u; dip = .05 * u; }
-    else { const u = easeOut((t - .52) / .48); shR = lerp(-.85, shR, u); elR = lerp(-.12, elR, u); bladeA = lerp(1.75, bladeA, u); twist = lerp(.42, twist, u); lean = lerp(.26, lean, u); lunge = .14 * (1 - u); dip = .05 * (1 - u); }
-  }
-  const bob = -sp.uLeg * (1 - Math.cos(sw)) - dip + (e.heavy ? Math.abs(Math.sin(ph)) * .035 * mv : Math.abs(Math.sin(ph)) * .02 * mv);
-  const M0 = xf(_M[0], null, e.x, e.y, e.z, 0, e.yaw, 0, s, s, s);
-  const M1 = xf(_M[1], M0, 0, sp.hip + bob, lunge - fz * .06, lean * .4 - fz * .18, twist * .5, (e.shamble ? Math.sin(ph) * .05 * mv : 0));
-  kit.pelvis.put(M1, fl, tint);
-  const M2 = xf(_M[2], M1, 0, sp.pelvisH, 0, lean * .6 - fz * .4, twist, 0);
-  kit.torso.put(M2, fl, tint);
-  const M3 = xf(_M[3], M2, 0, sp.torsoH, 0, -lean * .6 - fz * .35 + (e.shamble ? Math.sin(ph * 2) * .05 : 0), -twist * .8, e.shamble ? Math.sin(ph) * .1 * mv : 0);
-  kit.head.put(M3, fl, tint);
-  const M4 = xf(_M[4], M2, sp.shX, sp.shY, 0, shL + fz * .5, 0, rzL + fz * .3), M5 = xf(_M[5], M4, 0, -sp.uArm, 0, elL, 0, 0);
-  kit.uArm.put(M4, fl, tint); kit.lArm.put(M5, fl, tint);
-  const M6 = xf(_M[6], M2, -sp.shX, sp.shY, 0, shR + fz * .4, 0, rzR - fz * .3), M7 = xf(_M[7], M6, 0, -sp.uArm, 0, elR, 0, 0);
-  kit.uArm.put(M6, fl, tint); kit.lArm.put(M7, fl, tint);
-  RIGOUT.handR.set(0, -sp.lArm, 0).applyMatrix4(M7); RIGOUT.handL.set(0, -sp.lArm, 0).applyMatrix4(M5);
-  const I = KIT.item, psiR = shR + elR + fz * .4, psiL = shL + elL + fz * .5;
-  if (e.weapon) { const M8 = xf(_M[8], M7, 0, -sp.lArm, 0, bladeA - psiR, 0, 0, e.wScale || 1, e.wScale || 1, e.wScale || 1); e.weapon.put(M8, fl, null); RIGOUT.tip.set(0, .6, 0).applyMatrix4(M8); }
-  if (e.shield) { const M9 = xf(_M[9], M5, .04, -sp.lArm * .6, .06, -psiL + .05, .25, 0); e.shield.put(M9, fl, e.shieldTint || null); }
-  if (e.torch) { const M9 = xf(_M[9], M5, 0, -sp.lArm, 0, .25 - psiL, 0, 0); I.torch.put(M9, 0, null); RIGOUT.torch.set(0, .46, 0).applyMatrix4(M9); }
-  if (e.bow) { const M9 = xf(_M[9], M5, 0, -sp.lArm, 0, HPI, 0, 0); I.bow.put(M9, fl, null); }
-  if (e.helm) I.helm.put(M3, fl, null);
-  if (e.plate) I.plate.put(M2, fl, null);
-  if (e.hood) I.hood.put(M3, fl, null); if (e.robe) I.robe.put(M2, fl, null); if (e.drum) I.drum.put(M2, fl, null); if (e.standard) I.standard.put(M2, 0, null);
-  if (e.keg) I.keg.put(M2, fl, null); if (e.wraps) { I.wraps.put(M2, fl, null); I.wrapHead.put(M3, fl, null); } if (e.crown) I.crown.put(M3, fl, null);
-  const kL = Math.max(0, cw) * 1.0 * mv, kR = Math.max(0, -cw) * 1.0 * mv;
-  const M10 = xf(_M[10], M1, sp.hipX, 0, 0, -sw - kL * .25, 0, 0), M11 = xf(_M[11], M10, 0, -sp.uLeg, 0, kL, 0, 0);
-  const M12 = xf(_M[12], M1, -sp.hipX, 0, 0, sw - kR * .25, 0, 0), M13 = xf(_M[13], M12, 0, -sp.uLeg, 0, kR, 0, 0);
-  kit.uLeg.put(M10, fl, tint); kit.lLeg.put(M11, fl, tint); kit.uLeg.put(M12, fl, tint); kit.lLeg.put(M13, fl, tint);
-  return M3;
-}
-
+const RIGOUT = { headM: _M[3], torsoM: _M[17], handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), torch: new THREE.Vector3() };
 function rigSlime(e) {
   const s = e.scale || 1, h = e.hop || 0, fl = e.flash || 0;
   let sy = 1, y = 0;

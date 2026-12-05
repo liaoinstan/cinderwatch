@@ -1,5 +1,6 @@
 // 罗恩 · 烽火领卫。基础近战英雄；指挥和战斗由游戏层接入。
 const BEACON_WARDEN_RIG = { ...SPEC.foot, hip: .61, shX: .25, stride: .51 };
+const WARDEN_SWORD_MOUNT = { guard: .19, tip: .812 };
 let beaconWardenKit;
 
 function buildBeaconWardenKit() {
@@ -38,8 +39,9 @@ function buildBeaconWardenKit() {
       S.box(.076, .062, .029, 0, .056, .133, brass, metal);
       for (const s of [-1, 1]) S.box(.097, .13, .025, .106 * s, -.045, .103, plate, { ...metal, r: [-.2, 0, s * .13] });
     }, .17),
+    waist: part(S => { S.box(.34,.16,.24,0,.09,0,dark,cloth); },.14),
     torso: part(S => {
-      S.box(.35, .397, .25, 0, .215, 0, dark, cloth);
+      S.box(.35,.27,.25,0,.278,0,dark,cloth);
       S.ico(.256, 0, .253, .035, plate, { ...metal, d: 1, sc: [.91, .78, .54] });
       S.box(.32, .068, .203, 0, .14, .046, edge, metal);
       S.box(.22, .06, .23, 0, .43, .005, dark, metal);
@@ -83,9 +85,10 @@ function buildBeaconWardenKit() {
       S.box(.109, .265, .12, 0, -.138, 0, leather, { jit: 0 });
       S.box(.116, .195, .06, 0, -.127, .051, plate, metal);
       S.ico(.075, 0, -.02, .054, edge, { ...metal, d: 1, sc: [1, .82, .6] });
-      S.box(.128, .061, .211, 0, -.284, .042, dark, { jit: 0 });
     }, .11, true),
   };
+  rig.boot = part(S => { S.box(.128,.061,.211,0,.006,.042,dark,{jit:0}); },.10,true);
+  finishHumanoidKit(rig,.145);
   const blade = part(S => {
     S.box(.047, .161, .043, 0, -.03, 0, leather, { jit: 0 });
     S.ico(.039, 0, -.122, 0, brass, { ...metal, d: 1 });
@@ -121,7 +124,7 @@ function buildBeaconWardenKit() {
 }
 
 registerSoldier({
-  id: 'hero-beacon-warden', name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, attackPose: 'melee',
+  id: 'hero-beacon-warden', motion: HUMANOID.hero, name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, attackPose: 'melee',
   profile: {
     zh: { role: '近战先锋', story: '罗恩是守护界碑烽火的领卫。敌军越过边境时，他会提剑持盾走出城门，在援军抵达前守住防线。' },
     en: { role: 'Melee vanguard', story: 'Rowan guards the border beacon. When enemies cross the frontier, he takes sword and shield beyond the gate to hold the line until reinforcements arrive.' },
@@ -143,10 +146,10 @@ registerSoldier({
   ],
   hp: 420, dmg: 38, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
-  model(e) {
+  model(e, rig = rigHumanoid) {
     const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;
     e.weapon = k.blade; e.shield = k.shield; e.wScale = 1;
-    const head = rigHuman(k.rig, BEACON_WARDEN_RIG, e);
+    const head = rig(k.rig, BEACON_WARDEN_RIG, e, WARDEN_SWORD_MOUNT);
     const swing = e.atk >= 0 ? Math.sin(PI * sat(e.atk)) : 0;
     const wave = Math.sin(ph), lift = .12 + mv * (.32 + .08 * wave) + .38 * swing + .16 * (e.flinch || 0);
     xf(k.upperM, RIGOUT.torsoM, 0, .4, -.134, lift, .06 * wave * mv - .18 * swing, 0);

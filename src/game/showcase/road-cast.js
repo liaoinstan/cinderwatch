@@ -9,7 +9,7 @@ function createRoadCast(board, shot) {
   const ground = (x, z) => board.dRoadAt(x, z) < ROAD_HALF ? board.yRoadAt(x, z) : board.heightAt(x, z);
   const eyePosition = new THREE.Vector3();
   let enemyIndex = 0, towerTarget = null, towerCooldown = .45;
-  if (archer) Object.assign(archer, { ph: 0, mv: 0, atk: -1, draw: 0, pitch: 0, scale: SOLDIER.bowman.scale, tint: SOLDIER.bowman.tint });
+  if (archer) Object.assign(archer, { def:SOLDIER.bowman, ph: 0, mv: 0, atk: -1, draw: 0, pitch: 0, scale: SOLDIER.bowman.scale, tint: SOLDIER.bowman.tint });
   let enter = .4, leave = route.L - .4;
   let thinkIn = 0, enemyIn = 0;
 
@@ -39,8 +39,9 @@ function createRoadCast(board, shot) {
     const home = post ? bridge + post.offset : 0;
     const a = { slot, def, bow, torch: !!role.torch, home, lane, file: lane, s: post ? home : initial,
       hp: def.hp, flinch: 0, range: bow ? 5.6 : 1.03, speed: (def.spd || 1.6) * rng.range(.85, 1),
-      target: null, cool: rng(), swing: -1, aim: null, ph: rng() * TAU, mv: 0, atk: -1,
+      target: null, cool: rng(), swing: -1, visualContact: .53, aim: null, ph: rng() * TAU, mv: 0, atk: -1,
       scale: def.scale ?? def.scaleAtLevel?.(1) ?? 1, tint: def.tint };
+    if (def.motion?.walks) a.walkClip=def.motion.walks[Math.floor(a.ph/TAU*def.motion.walks.length)];
     a.yaw = place(a) + (post ? PI : 0); actors.push(a);
   }
   // The garrison takes its posts once. Only the western column is replenished.
@@ -74,7 +75,7 @@ function createRoadCast(board, shot) {
     arrows.push({ x, y, z, target, damage, flaming, t: 0, duration: clamp(distance / (flaming ? 12 : 9), .22, .75) });
   }
   function updateArcher(dt) {
-    towerCooldown -= dt;
+    archer.release=Math.max(0,(archer.release||0)-dt/.22); towerCooldown -= dt;
     if (!towerTarget) {
       archer.draw = Math.max(0, archer.draw - dt * 5);
       towerCooldown = Math.max(.28, towerCooldown);
@@ -89,7 +90,7 @@ function createRoadCast(board, shot) {
       fire(archer.x + Math.sin(archer.yaw) * .38, archer.y + .9, archer.z + Math.cos(archer.yaw) * .38,
         towerTarget, tower.damage, true);
       towerCooldown = tower.rate;
-      archer.draw = 0;
+      archer.draw = 0; archer.release=1;
     }
   }
   function sendMonsters(dt) {
@@ -141,14 +142,15 @@ function createRoadCast(board, shot) {
       if (inRange && a.cool <= 0) { a.cool = (a.bow ? 1.55 : a.def.atkT || 1.05) * rng.range(.92,1.12); a.swing = 0; a.aim = b; }
       if (a.swing >= 0) {
         a.swing += dt/.68;
-        if (a.swing >= .53 && a.aim) {
+        if (a.swing >= a.visualContact && a.aim) {
           const t = a.aim; a.aim = null;
           if (a.bow) fire(a.x, a.y + .97, a.z, t, a.def.dmg, false);
           else if (dist2(t.x, t.z, a.x, a.z) < (a.range + .28) ** 2) hit(t, a.def.dmg, t.x - a.x, t.z - a.z);
         }
         if (a.swing >= 1) a.swing = -1;
       }
-      a.atk = a.swing; a.draw = a.swing < 0 ? 0 : (a.swing < .53 ? a.swing/.53 : 0);
+      if(a.bow) a.release=a.swing>=a.visualContact?Math.max(0,1-(a.swing-a.visualContact)*.68/.22):0;
+      a.atk = a.swing; a.draw = a.swing < 0 ? 0 : (a.swing < a.visualContact ? a.swing/a.visualContact : 0);
     }
     if (archer) updateArcher(dt);
     for (const p of arrows) p.t += dt;
@@ -164,7 +166,7 @@ function createRoadCast(board, shot) {
   function drawActor(a) {
     const matrix = a.def.model(a), eye = a.def.eyePos, color = a.def.eye;
     if (a.torch) {
-      // rigHuman just wrote the animated hand socket. Two batched sprites,
+      // The humanoid rig just wrote the animated hand socket. Two batched sprites,
       // no per-actor light, emitter, shadow or lifetime to manage.
       const { x, y, z } = RIGOUT.torch;
       FX.add.push(x, y, z, .34, .55, 0, 1, 3.3, 3.3, 3.3, 1, 1, a.file, 0, 0);

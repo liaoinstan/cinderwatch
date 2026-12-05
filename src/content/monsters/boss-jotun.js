@@ -1,5 +1,5 @@
 registerMonster({
-  id: 'jotun', name: 'Frost Jotun', boss: true,
+  id: 'jotun', motion: HUMANOID.heavy, name: 'Frost Jotun', boss: true,
   i18n: { zh: { name: '霜寒巨人', tip: '重踏地面会冰封并瘫痪附近的防御塔。' }, en: { name: 'Frost Jotun', tip: 'Its stomp freezes nearby towers.' } },
   hp: 1150, spd: .8, rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.6, dmg: 52, atkT: 1.8,
   eye: [.8, 2.4, 4], eyePos: OGRE_EYE, scale: 2.75, death: 'flesh', blade: true, cat: 'armor', tint: [1.0, 1.25, 3.4],
@@ -16,5 +16,5 @@ registerMonster({
       ctx.stunTowers(m.x, m.z, r, stun);
     }
   },
-  model(m) { m.weapon = KIT.item.iceclub; m.wScale = 1.3; m.heavy = true; return rigHuman(KIT.ogre, SPEC.ogre, m); },
+  model(m, rig = rigHumanoid) { m.weapon = KIT.item.iceclub; m.wScale = 1.3; return rig(KIT.ogre, SPEC.ogre, m); },
 });

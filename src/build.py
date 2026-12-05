@@ -51,7 +51,7 @@ SHARED_SOURCES = (
     'engine/presentation/board-view.js', 'engine/presentation/tower-blueprint.js',
 )
 # Definition-time helpers shared by the game and the model catalog.
-DEFINITION_SOURCES = ('engine/presentation/rigs.js', 'engine/presentation/item-models.js',
+DEFINITION_SOURCES = ('engine/presentation/rigs.js', 'engine/presentation/rigid-motion.js', 'engine/presentation/humanoid-procedural.js', 'engine/presentation/item-models.js',
                       'game/traits/monster-traits.js')
 BATTLE_SOURCES = (
     'game/ui/i18n.js', 'game/rules/state.js', 'engine/world/navigation.js',
@@ -63,7 +63,7 @@ BATTLE_SOURCES = (
     'engine/presentation/entry-fog.js', 'game/ui/main-menu.js',
     'game/showcase/road-cast.js', 'game/showcase/menu-scene.js',
 )
-CONTENT_GROUPS = ('props', 'biomes', 'soldiers', 'towers', 'monsters')
+CONTENT_GROUPS = ('animations', 'props', 'biomes', 'soldiers', 'towers', 'monsters')
 
 
 def source_paths(paths):

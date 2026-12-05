@@ -18,7 +18,16 @@ header{position:absolute;top:12px;left:12px;max-width:calc(100% - 24px);backgrou
 <p><small>仅打开可信的关卡 JS。左键平移，右键或 Shift + 拖动旋转，滚轮缩放。</small></p>
 <output id="status" role="status" data-state="empty">点「选择地图」浏览 src/content/maps，或从文件管理器拖入一个 JS 到页面。</output></section>
 <section id="model-panel" hidden><div class="bar"><label>分类 <select id="model-category"></select></label><label>模型 <select id="model-id"></select></label>
+<label id="audit-mode-label" hidden>模式 <select id="audit-mode"><option value="unit">单位默认表现</option><option value="free">自由试动作</option></select></label>
+<label id="gait-label" hidden>动作源 <select id="model-gait" aria-describedby="gait-note"><option value="refined">单位动作组（当前）</option><option value="ual">Quaternius · 初版步态（对照）</option><option value="legacy">原程序动作</option></select></label>
 <label id="tier-label" hidden>等级 <select id="model-tier"><option value="0">Ⅰ</option><option value="1">Ⅱ</option><option value="2">Ⅲ</option></select></label></div>
+<small id="gait-note" hidden>同一套关节，可暂停切换动作组对照；初版步态仅替换持盾步兵的待机和行走。</small>
+<section id="audit-panel" hidden aria-label="自由试动作"><div class="bar">
+<label>动作类 <select id="audit-group"></select></label><label>片段 <select id="audit-clip"></select></label>
+<label>手持 <select id="audit-gear"><option value="auto">按动作试装</option><option value="model">模型原装备</option><option value="none">空手</option><option value="sword">单手剑盾</option><option value="great">双手大剑</option><option value="bow">弓</option><option value="staff">法杖</option><option value="torch">火把</option></select></label>
+<label>速度 <select id="audit-speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select></label>
+<label>进度 <input type="range" id="audit-phase" min="0" max="1000" step="1" value="0"></label><small id="audit-time"></small><button id="audit-replay">从头播放</button><span><input type="checkbox" id="audit-loop"><label for="audit-loop" style="display:inline">循环</label></span></div>
+<small id="audit-note"></small><p><small>换人保留动作与进度。拖动进度可定格；试装只在这里生效。</small></p></section>
 <div id="model-actions" class="bar" aria-label="模型动作"></div><div class="bar"><button id="model-fit">复位视角</button><button id="model-motion" aria-pressed="false">暂停动画</button></div>
 <p><small>拖动可 360° 环视，滚轮缩放。动作按钮可重复播放；这里只演示模型，不模拟战斗。</small></p>
 <output id="model-info" role="status"></output></section></header>

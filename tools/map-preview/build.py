@@ -14,7 +14,8 @@ def main():
     sources.append(HERE / 'model-catalog.js')
     sources.extend(map(Path, pack.source_paths(pack.DEFINITION_SOURCES)))
     sources.extend(map(Path, pack.content_sources()))
-    sources.extend([HERE / 'stage-loader.js', HERE / 'file-browser.js', HERE / 'model-studio.js', HERE / 'main.js'])
+    sources.extend([HERE / 'stage-loader.js', HERE / 'file-browser.js', HERE / 'quaternius-foot.js', src / 'content/animations/audition/quaternius.js',
+                    HERE / 'motion-audition.js', HERE / 'model-studio.js', HERE / 'main.js'])
     # Attribute actual registrations to their defining file; one file may register many IDs.
     def model_origins(p):
         registry = {'monsters': 'MON', 'soldiers': 'SOLDIER', 'towers': 'TOWER', 'props': 'PROP'}.get(p.parent.name)

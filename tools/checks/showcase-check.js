@@ -1,7 +1,7 @@
 // Run the actual title cast for simulated minutes, without a renderer or a battle G.
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const ctx = vm.createContext({ assert, THREE: { Color: class {}, Vector3: class {} }, SKEL_EYE: null, BUG_EYE: null,
+const ctx = vm.createContext({ assert, HUMANOID: { guard:{}, classic:{}, bone:{} }, THREE: { Color: class {}, Vector3: class {} }, SKEL_EYE: null, BUG_EYE: null,
   TRAIT: { torchCarrier() {} }, ensureSpiderKit() {}, rigSpider() {} });
 const files = ['engine/core/math','engine/core/registry','engine/world/layout','engine/world/terrain',
   'content/monsters/skel','content/monsters/spider','content/monsters/wolf','content/soldiers/footman','content/soldiers/bowman','game/showcase/road-cast','content/showcases/west-bridge'];
