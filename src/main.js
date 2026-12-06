@@ -204,7 +204,12 @@ let battleFrameRequest = 0, framePart = 'simulation', maxFrameMs = 0, slowFrames
 CWDiag.bind(battleDiagnosticState, BATTLE_DIAG_SERIES);
 function frame(now) {
   try { runFrame(now); }
-  catch (error) { CWDiag.failure('frame.' + framePart, error, true); console.error('Battle stopped', error); return; }
+  catch (error) {
+    battleFrameRequest = 0;
+    // Loss may invalidate a render before the browser delivers webglcontextlost.
+    if (framePart === 'render' && R.renderer.getContext().isContextLost()) { CWDiag.mark('battle.render-interrupted'); return; }
+    CWDiag.failure('frame.' + framePart, error, true); console.error('Battle stopped', error); return;
+  }
   battleFrameRequest = requestAnimationFrame(frame);
 }
 function runFrame(now) {
@@ -307,15 +312,17 @@ function enableBattle() {
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);
-  R.canvas.addEventListener('webglcontextlost', e => e.preventDefault());
-  R.canvas.addEventListener('webglcontextrestored', () => {
-    if (CWDiag.beforeReload()) location.reload();
-    else { cancelAnimationFrame(battleFrameRequest); G.paused = true; }
+  const graphics = installBattleRecovery(R.canvas, {
+    suspend() { cancelAnimationFrame(battleFrameRequest); battleFrameRequest = 0; },
+    resume() {
+      _last = performance.now(); _acc = _frames = _fAcc = _fCnt = 0;
+      if (!HASH.manual) battleFrameRequest = requestAnimationFrame(frame);
+    },
   });
   document.addEventListener('visibilitychange', () => { UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
-  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerSoldier, registerMap, registerStage, step, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor: groundFloor, planHeroPath: planGroundPath, camPan, camZoomAt, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
+  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerSoldier, registerMap, registerStage, step(dt, hudDt, revealing) { if (!graphics.blocked) step(dt, hudDt, revealing); }, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor: groundFloor, planHeroPath: planGroundPath, camPan, camZoomAt, MAT, tick(dt, render) { if (graphics.blocked) return; R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
   if (HASH.k) G.k = clamp(Math.trunc(+HASH.k) || 0, 0, stageWaveLimit() - 1);
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);
@@ -323,7 +330,8 @@ function enableBattle() {
   document.getElementById('load').hidden = true;
   CWDiag.mark('battle.ready');
   window.dispatchEvent(new Event('cw-ready'));
-  if (HASH.manual) return;
+  if (R.renderer.getContext().isContextLost()) graphics.lost(); // Loss during the menu/battle handoff.
+  if (HASH.manual || graphics.blocked) return;
   _last = performance.now();
   battleFrameRequest = requestAnimationFrame(frame);
 }
@@ -418,8 +426,25 @@ if (directBattle) {
   else requestAnimationFrame(() => setTimeout(startDirect, 0));
 } else {
   document.getElementById('load').hidden = true;
+  const menu = document.getElementById('main-menu');
   initMainMenu(deployFromMenu);
-  menuShowcase = startMenuShowcase(document.getElementById('main-menu'), WEST_BRIDGE_SHOWCASE, ensureGameRenderer);
+  const fallback = document.getElementById('menu-graphics-fallback'), retry = document.getElementById('menu-graphics-retry');
+  function startBackground() {
+    if (menu.inert || menu.hidden) return;
+    retry.disabled = true;
+    menuShowcase = startMenuShowcase(menu, WEST_BRIDGE_SHOWCASE, ensureGameRenderer, {
+      live() { delete menu.dataset.fallback; fallback.hidden = true; },
+      unavailable() {
+        menu.dataset.fallback = ''; fallback.hidden = false; retry.disabled = false;
+        // The vendor constructor registers listeners before acquiring GL. Discard that failed
+        // canvas before another attempt so it cannot receive future restore events.
+        if (!R.renderer) { const old = document.getElementById('gl'); old.replaceWith(old.cloneNode(false)); }
+      },
+    });
+    if (!menuShowcase) { fallback.hidden = true; } // Reduced motion: don't offer a retry loop.
+  }
+  retry.onclick = () => { CWDiag.mark('showcase.retry'); startBackground(); };
+  startBackground();
 }
 
 CWDiag.booted();

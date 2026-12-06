@@ -35,7 +35,7 @@
       previousBasis=previous ? (prior===previousKey?'same-tab':'latest-local') : null;
       retained=JSON.parse(localStorage.getItem(retainedKey));
       if(retained?.schema!==1 || retained.edition!==edition)retained=null;
-      if(previous?.state?.scene==='battle' && (previous.status==='failed' || previous.status==='webgl-reload' ||
+      if(previous?.state?.scene==='battle' && (previous.status==='failed' || previous.status==='webgl-reload' || previous.status==='graphics-interrupted' ||
           ['running','hidden','suspended'].includes(previous.status)) &&
           (!retained || previous.started>=retained.started)) {
         retained={...previous,recoveredVia:previousBasis}; localStorage.setItem(retainedKey,JSON.stringify(retained));
@@ -106,26 +106,24 @@
     a.href = url; a.download = 'stonebound-' + edition + '-' + session + '.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function lifecycle(next) { if (status !== 'failed' && status !== 'webgl-reload' && status !== 'awaiting-manual-reload') status = next; }
+  function lifecycle(next) { if (status !== 'failed' && status !== 'graphics-interrupted') status = next; }
   window.CWDiag = { mark, checkpoint, failure, report, get lastSaved() { return lastSaved; },
     bind(fn, series) { sample = fn; timeline = series; }, booted() { boot = false; },
-    beforeReload() {
-      status = 'webgl-reload'; checkpoint('battle.context-restored.reload');
-      if (persistent) return true;
-      // Do not destroy the only surviving copy. Let the player export, then reload manually.
-      status = 'awaiting-manual-reload'; checkpoint('reload.awaiting-export');
-      document.getElementById('diag-failure').hidden = document.getElementById('diag-reload').hidden = false;
-      return false;
+    graphics(active, event) {
+      if (status !== 'failed') status = active ? 'graphics-interrupted' : (document.hidden ? 'hidden' : 'running');
+      checkpoint(event);
     } };
   window.addEventListener('error', e => {
     if (e.message || e.error) failure('window.error', e.error || e.message, boot, e.filename && position(e.filename, e.lineno, e.colno));
   });
   window.addEventListener('unhandledrejection', e => failure('promise.unhandled', e.reason, boot));
   // Only the shared title/battle canvas. The fog overlay deliberately releases its own context.
-  const canvas = document.getElementById('gl');
-  canvas.addEventListener('webglcontextlost', () => checkpoint('main-canvas.context-lost'));
-  canvas.addEventListener('webglcontextrestored', () => mark('main-canvas.context-restored'));
-  document.getElementById('diag-reload').onclick = () => location.reload();
+  // Capture also covers a fresh canvas after a failed title-screen renderer constructor.
+  for (const [type, name] of [['webglcontextlost','lost'], ['webglcontextrestored','restored'], ['webglcontextcreationerror','creation-error']]) {
+    document.addEventListener(type, e => {
+      if (e.target.id === 'gl') checkpoint('main-canvas.context-' + name, clean(e.statusMessage || '').slice(0,240));
+    }, true);
+  }
   document.addEventListener('click', e => { if (e.target.closest?.('[data-diag-export]')) download(); });
   document.addEventListener('visibilitychange', () => {
     lifecycle(document.hidden ? 'hidden' : 'running'); checkpoint(document.hidden ? 'hidden' : 'visible');

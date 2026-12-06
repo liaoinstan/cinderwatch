@@ -91,6 +91,49 @@ def check_menu_layout(client, panel_id):
     })(%r)""" % panel_id), panel_id
 
 
+def check_picker_portraits(client):
+    ids = client.evaluate("[...by('hero-choice').options].map(o=>o.value)")
+    for i, hero_id in enumerate(ids):
+        client.evaluate(f"by('hero-options').children[{i}].click()")
+        wait(client, "by('hero-portrait').complete && by('hero-portrait').naturalWidth === 48")
+        src = client.evaluate("by('hero-portrait').src")
+        assert src.startswith('data:image/webp;base64,')
+        raw = base64.b64decode(src.split(',', 1)[1])
+        assert raw == (ROOT / 'src/content/portraits' / (hero_id + '.webp')).read_bytes()
+        assert raw[:4] == b'RIFF' and b'ANMF' in raw
+    client.evaluate("by('hero-back').click()")
+    assert client.evaluate("!by('hero-portrait').hasAttribute('src')")
+    client.evaluate("by('menu-start').click(); by('hero-options').children[0].click()")
+
+
+def check_battle_portrait(client, reduced=False):
+    client.evaluate("__cw.UI.heroSelected=__cw.G.hero; __cw.UI.draw()")
+    if reduced:
+        assert client.evaluate("__cw.UI.heroRect && !by('battle-portrait').hasAttribute('src')")
+    else:
+        wait(client, "by('battle-portrait').complete && by('battle-portrait').naturalWidth === 48")
+        assert client.evaluate("""(() => {
+          const {UI,R}=__cw, img=by('battle-portrait'), changes=new MutationObserver(()=>{});
+          changes.observe(img,{attributes:true}); UI.draw(); UI.draw();
+          const p=img.getBoundingClientRect(), r=UI.heroRect, x=(p.x+p.width/2)*R.dpr, y=(p.y+p.height/2)*R.dpr;
+          return !changes.takeRecords().length && !img.hidden && getComputedStyle(img).pointerEvents==='none' &&
+            x>r.x && y>r.y && x<r.x+r.w && y<r.y+r.h && !UI.ctx.getImageData(x,y,1,1).data[3];
+        })()""")
+        client.call('Emulation.setEmulatedMedia', features=[{'name':'prefers-reduced-motion','value':'reduce'}])
+        wait(client, "!by('battle-portrait').hasAttribute('src')")
+        client.call('Emulation.setEmulatedMedia', features=[])
+        wait(client, "by('battle-portrait').naturalWidth === 48")
+        assert client.evaluate("""(() => {
+          const {UI,G,PX}=__cw, h=G.hero, def=h.def;
+          try {
+            PX.registerIcon('test-static-hero',def.portraitGrid);
+            h.def={...def,id:'test-static-hero'}; UI.draw();
+            return UI.heroRect && !by('battle-portrait').hasAttribute('src');
+          } finally { h.def=def; }
+        })()""")
+    assert client.evaluate("__cw.UI.heroSelected=null; __cw.UI.draw(); !__cw.UI.heroRect && !by('battle-portrait').hasAttribute('src')")
+
+
 def check_storm_cast(client):
     # Use the deployed actor, production grid, damage pipeline and actual bolt pool. Position
     # fixtures before each tick to keep the jump distances fixed despite normal road movement.
@@ -338,9 +381,10 @@ def run(client, screenshot=None):
       pan.dispatchEvent(new Event('input')); pan.dispatchEvent(new Event('change'));
       by('settings-return').click(); by('menu-start').click();""")
     assert client.evaluate("""!by('menu-heroes').hidden && by('hero-name').textContent.length > 5 &&
-      by('hero-health').textContent === '420' && by('hero-portrait').src.startsWith('data:') &&
+      by('hero-health').textContent === '420' &&
       by('hero-options').querySelector('button').getAttribute('aria-pressed') === 'true'""")
     check_menu_layout(client, 'menu-heroes')
+    check_picker_portraits(client)
     client.evaluate("""window.entryStates = [];
       new MutationObserver(() => entryStates.push({menu:!by('main-menu').hidden,
         loading:!by('load').hidden, progress:by('load-progress').value,
@@ -356,6 +400,7 @@ def run(client, screenshot=None):
     assert client.evaluate("""entryStates.some(s => s.menu && s.fog && s.renderer) &&
       entryStates.some(s => !s.menu && s.loading && s.progress === 4 && s.fog && s.renderer) &&
       webglCalls.filter(id => id === 'gl').length === 1 && !by('entry-fog').querySelector('canvas')""")
+    assert client.evaluate("!by('hero-portrait').hasAttribute('src')")
     assert client.evaluate("closingTimes.size >= 1 && !by('main-menu').hasAttribute('data-live') && __cw.G.B.custom.id === 'stonebound_forest' && __cw.G.slain === 0")
     assert client.evaluate('revealTimes.size >= 2'), client.evaluate('[...revealTimes]')
     assert client.evaluate('entryStart.time > 0 && entryStart.wave === 0 && entryStart.countdown === .9')
@@ -375,6 +420,7 @@ def run(client, screenshot=None):
     assert client.evaluate("by('main-menu').hidden && webglCalls.length === 1 && __cw.G.t === 0 && startedAudio.length === 0")
     assert client.evaluate("__cw.tick(.033, true); __cw.G.t === .033 && !entryErrors.length")
     check_focus_mask(client)
+    check_battle_portrait(client)
 
     client.call('Page.navigate', url='about:blank')
     client.call('Emulation.setDeviceMetricsOverride', width=375, height=640, deviceScaleFactor=2, mobile=True)
@@ -397,7 +443,7 @@ def run(client, screenshot=None):
       by('hero-deploy').getBoundingClientRect().width > 44""")
     assert client.evaluate("[...by('hero-options').children].slice(0,5).map(b=>b.textContent).join(',').match(/^Rowan[^,]*,Ise[^,]*,Vael[^,]*,The Veteran,Linn · Ranger$/)!==null")
     client.evaluate("[...by('hero-options').children].find(b => b.textContent.includes('Stormcaller')).click()")
-    wait(client, "by('hero-role').textContent.includes('Chain lightning') && by('hero-health').textContent === '265' && by('hero-portrait').naturalWidth > 0")
+    wait(client, "by('hero-role').textContent.includes('Chain lightning') && by('hero-health').textContent === '265' && by('hero-portrait').naturalWidth > 0 && by('hero-portrait').src.startsWith('data:image/png;')")
     client.evaluate("by('hero-deploy').click()")
     wait(client, "window.__cw && by('entry-fog').hidden")
     assert client.evaluate("webglCalls.length === 1 && webglCalls[0] === 'gl' && !entryErrors.length")
@@ -428,6 +474,7 @@ def run(client, screenshot=None):
     wait(client, "by('menu-start')?.textContent === 'Start Game' && !by('main-menu').hidden")
     client.evaluate("by('menu-start').click(); [...by('hero-options').children].find(b=>b.textContent==='The Veteran').click(); by('hero-deploy').click()")
     wait(client, "window.__cw && by('entry-fog').hidden")
+    check_battle_portrait(client, reduced=True)
     check_veteran(client)
     assert client.evaluate('!entryErrors.length'), client.evaluate('entryErrors')
 

@@ -3,13 +3,19 @@ function initMainMenu(onDeploy) {
   const get = id => document.getElementById(id);
   const menu = get('main-menu'), screens = ['menu-title', 'menu-heroes', 'menu-exit'].map(get);
   const start = get('menu-start'), settings = get('menu-settings'), quit = get('menu-quit');
-  const deploy = get('hero-deploy'), portrait = get('hero-portrait');
+  const deploy = get('hero-deploy'), portrait = createHeroPortrait(get('hero-portrait'), true);
   const list = get('hero-options'), compact = get('hero-choice');
   const heroes = Object.values(SOLDIER).filter(def => def.hero)
     .sort((a,b)=>(a.heroOrder ?? Infinity)-(b.heroOrder ?? Infinity));
-  const portraits = new Map();
   let chosen = heroes.find(def => def.id === BATTLE_DEFAULTS.heroId) ?? heroes[0];
-  let locked = false;
+  let locked = false, inView = true;
+  function syncPortrait() {
+    portrait.select(!locked && inView && !screens[1].hidden ? chosen?.id : null);
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting; syncPortrait();
+  }, {root:get('hero-reading')});
+  observer.observe(get('hero-portrait').parentElement);
 
   function name(def) {
     return (I18N.lang.startsWith('zh') ? def.name : def.enName) || def.name || def.id;
@@ -40,17 +46,7 @@ function initMainMenu(onDeploy) {
     for (const [id,k] of [['PhysRes','physicalResist'],['MagicRes','magicResist'],['SlowRes','slowResist'],['Regen','regen']]) get('hero-'+id).textContent=Math.round(s[k]*100)+'%';
     get('hero-timing').textContent=weapon?.kind==='spell' ? T('menuHeroTiming',{cast:+(weapon.castTime/s.castSpeed).toFixed(2),cd:weapon.cooldown}) : '';
     get('hero-reading').scrollTop = 0;
-    const [width, height] = PX.iconSize(chosen.id);
-    portrait.hidden = !width;
-    if (!width) return;
-    if (!portraits.has(chosen.id)) {
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      PX.icon(canvas.getContext('2d'), chosen.id, 0, 0, 1);
-      portraits.set(chosen.id, canvas.toDataURL());
-    }
-    portrait.src = portraits.get(chosen.id);
+    syncPortrait();
   }
 
   const buttons = heroes.map(def => {
@@ -79,6 +75,7 @@ function initMainMenu(onDeploy) {
 
   function show(index, focus) {
     screens.forEach((screen, i) => { screen.hidden = i !== index; });
+    syncPortrait();
     focus?.focus();
   }
 
@@ -97,7 +94,7 @@ function initMainMenu(onDeploy) {
   });
   deploy.onclick = () => {
     if (locked || !chosen) return;
-    locked = true;
+    locked = true; observer.disconnect(); portrait.dispose();
     menu.inert = true;
     onDeploy(menu, chosen.id);
   };

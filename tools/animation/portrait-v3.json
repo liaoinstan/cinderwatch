@@ -1,0 +1,9 @@
+{"source_sha256": "2303777973afd1e0cfb7343fbc3697d4665026ab270de2aa1c629d70eb933867",
+ "heroes": [
+  {"id": "hero-beacon-warden", "seed_index": 0, "crop": [4, 347, 298], "center": [23, 21, 31, 39], "eyes": [[20.1, 22.0], [26.9, 21.7]], "phase": 0.17, "blink_seconds": 3.85, "staff_x": null},
+  {"id": "hero-storm-caller", "seed_index": 1, "crop": [316, 356, 292], "center": [25, 22, 35, 41], "eyes": [[21.5, 22.7], [27.7, 22.3]], "phase": 0.62, "blink_seconds": 5.95, "staff_x": 6},
+  {"id": "hero-grave-keeper", "seed_index": 2, "crop": [623, 352, 292], "center": [25, 23, 33, 40], "eyes": [[26.6, 22.5]], "phase": 0.32, "blink_seconds": 4.75, "staff_x": 7},
+  {"id": "hero-veteran", "seed_index": 3, "crop": [932, 373, 290], "center": [23, 17, 28, 35], "eyes": [[20.0, 15.4], [25.5, 15.1]], "phase": 0.82, "blink_seconds": 2.9, "staff_x": null},
+  {"id": "hero-ranger", "seed_index": 4, "crop": [1236, 363, 294], "center": [26, 23, 36, 42], "eyes": [[21.9, 20.8], [30.6, 20.15]], "phase": 0.04, "blink_seconds": 1.84, "staff_x": null}
+ ]
+}

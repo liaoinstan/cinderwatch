@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import sys
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -56,12 +57,12 @@ SHARED_SOURCES = (
 DEFINITION_SOURCES = ('engine/presentation/rigs.js', 'engine/presentation/rigid-motion.js', 'engine/presentation/humanoid-procedural.js', 'engine/presentation/item-models.js',
                       'game/traits/monster-traits.js', 'game/traits/hero-traits.js')
 BATTLE_SOURCES = (
-    'game/ui/i18n.js', 'game/rules/state.js', 'engine/world/navigation.js',
+    'engine/presentation/context-recovery.js', 'game/ui/i18n.js', 'game/rules/state.js', 'engine/world/navigation.js',
     'engine/combat/casting.js', 'engine/combat/spatial-index.js', 'engine/combat/towers.js', 'engine/combat/projectiles.js', 'engine/combat/units.js',
     'game/rules/campaign.js', 'game/rules/battle.js', 'game/rules/battle-diagnostics.js',
     'game/rules/allies.js', 'game/behaviors/ally-aura.js', 'game/behaviors/garrison.js', 'game/behaviors/road-pursuit.js', 'game/behaviors/unit-step.js',
     'game/behaviors/chain-lightning.js', 'game/behaviors/hero.js', 'game/behaviors/summon-retinue.js', 'game/behaviors/retinue-spawn.js', 'game/behaviors/ally-combat.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
-    'engine/presentation/pixel-font.js', 'game/ui/settings.js', 'game/ui/hud.js', 'engine/presentation/audio.js',
+    'engine/presentation/pixel-font.js', 'game/ui/settings.js', 'game/ui/graphics-recovery.js', 'game/ui/hero-portrait.js', 'game/ui/hud.js', 'engine/presentation/audio.js',
     'engine/presentation/entry-fog.js', 'game/ui/main-menu.js',
     'game/showcase/road-cast.js', 'game/showcase/menu-scene.js',
 )
@@ -114,6 +115,10 @@ def single_page(shell, script):
 def battle_page(shell, extra_sources=(), edition='game'):
     ranges = []
     script = bundle(game_sources(extra_sources), ranges=ranges)
+    # Single-line replacement keeps diagnostic source spans unchanged. Neither page needs the baker.
+    portraits = {p.stem: 'data:image/webp;base64,' + base64.b64encode(p.read_bytes()).decode('ascii')
+                 for p in sorted((Path(ROOT) / 'src/content/portraits').glob('*.webp'))}
+    script = script.replace('/*__HERO_PORTRAITS__*/{}', json.dumps(portraits, separators=(',', ':')))
     with open(os.path.join(ROOT, 'src/engine/core/diagnostics.js'), encoding='utf8') as f:
         recorder = f.read().rstrip()
     shell = shell.replace('/*__DIAGNOSTICS__*/', recorder)

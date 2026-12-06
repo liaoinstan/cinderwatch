@@ -56,6 +56,7 @@ const I18N = (() => {
       ui: {
         testWin: '一键获胜',
         diagExport: '导出诊断报告', diagVolatile: '存储不可用，请在刷新前导出。', diagFailed: '运行出错',
+        graphicsWait: '图形连接中断，战斗已暂停。正在等待恢复。', graphicsFailed: '画面未能恢复。战斗仍已暂停，可先导出报告。', graphicsRestart: '放弃本局并重新加载', graphicsStatic: '3D 背景暂不可用，当前显示静态背景。', graphicsRetry: '重试 3D 背景',
         menuTitle: '界碑镇', menuStart: '开始游戏', menuQuit: '退出', menuBack: '返回主界面',
         menuQuitHint: '现在可以关闭此页面。', menuChooseHero: '选择英雄', menuDeploy: '出征', menuNoHeroes: '当前没有可用英雄。',
         menuHeroHealth: '生命', menuHeroAttack: '攻击', menuHeroSpeed: '移速',
@@ -188,6 +189,7 @@ const I18N = (() => {
       ui: {
         testWin: 'Win stage',
         diagExport: 'Export diagnostic report', diagVolatile: 'Storage unavailable. Export before reloading.', diagFailed: 'Game error',
+        graphicsWait: 'Graphics connection lost. The battle is paused while it recovers.', graphicsFailed: 'Graphics recovery failed. The battle is paused; you can export a report.', graphicsRestart: 'Leave battle and reload', graphicsStatic: '3D background unavailable. Showing a static background.', graphicsRetry: 'Retry 3D background',
         menuTitle: 'Stonebound', menuStart: 'Start Game', menuQuit: 'Exit', menuBack: 'Back to Main Menu',
         menuQuitHint: 'You can close this page now.', menuChooseHero: 'Choose a Hero', menuDeploy: 'Deploy', menuNoHeroes: 'No heroes are available.',
         menuHeroHealth: 'Health', menuHeroAttack: 'Attack', menuHeroSpeed: 'Speed',
@@ -313,6 +315,7 @@ const I18N = (() => {
       ui: {
         testWin: '一鍵獲勝', testStageWave: '測試關 · 第 {n} 波',
         diagExport: '匯出診斷報告', diagVolatile: '儲存空間無法使用，請在重新載入前匯出。', diagFailed: '執行出錯',
+        graphicsWait: '圖形連線中斷，戰鬥已暫停。正在等候恢復。', graphicsFailed: '畫面無法恢復。戰鬥仍已暫停，可先匯出報告。', graphicsRestart: '放棄本局並重新載入', graphicsStatic: '3D 背景暫時無法使用，現顯示靜態背景。', graphicsRetry: '重試 3D 背景',
         menuTitle: '界碑鎮', menuStart: '開始遊戲', menuQuit: '退出', menuBack: '返回主選單',
         menuQuitHint: '現在可以關閉此頁面。', menuChooseHero: '選擇英雄', menuDeploy: '出征', menuNoHeroes: '目前沒有可用英雄。',
         menuHeroHealth: '生命', menuHeroAttack: '攻擊', menuHeroSpeed: '移速',

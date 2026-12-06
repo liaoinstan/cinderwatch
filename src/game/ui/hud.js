@@ -34,7 +34,9 @@ const UI = (() => {
   function text(str, x, y, col, o) { return PX.text(U.ctx, str, x, y, U.s, col || COLR.tx, o); }
   const tw = str => PX.measure(str) * U.s;
 
+  let portrait, portraitX, portraitY, portraitSize;
   function initUI() {
+    portrait = createHeroPortrait(document.getElementById('battle-portrait'));
     const cv = document.getElementById('hud'); U.ctx = cv.getContext('2d'); U.ctx.imageSmoothingEnabled = false;
     const mk = (seg, col) => {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((seg + 1) * 6), 3)); const idx = [];
@@ -594,11 +596,23 @@ const UI = (() => {
       const name = I18N.lang === 'zh' || I18N.lang === 'zh-TW' ? hero.def.name : hero.def.enName;
       const hp = `${Math.max(0, Math.ceil(hero.hp))} / ${hero.maxHp}`;
       const [pw, ph] = PX.iconSize(hero.def.id), k = Math.max(2, s), bodyW = Math.max(tw(name), tw(hp), 48 * s);
-      const w = Math.min(W - iL - 8 * s, pw * k + bodyW + pad * 3), h = Math.max(ph * k, LH * 2 + 5 * s) + pad * 2;
+      const side = HERO_PORTRAITS[hero.def.id] ? Math.round(Math.min(28*s,68*dpr)) : 0;
+      const portraitW = side || pw*k, portraitH = side || ph*k;
+      const w = Math.min(W - iL - 8 * s, portraitW + bodyW + pad * 3), h = Math.max(portraitH, LH * 2 + 5 * s) + pad * 2;
       const x = Math.round((iL + Wr - w) / 2), y = yUp - h;
       plate(x, y, w, h, { bd: COLR.bdHi, bg: COLR.bg2 });
-      PX.icon(c, hero.def.id, x + pad, y + pad, k);
-      const tx = x + pad * 2 + pw * k, bw = Math.max(0, x + w - pad - tx);
+      if (side) {
+        const left = (x+pad)/dpr, top = (y+pad)/dpr, size = side/dpr;
+        if (left !== portraitX || top !== portraitY || size !== portraitSize) {
+          const style = portrait.image.style;
+          style.left = left+'px'; style.top = top+'px'; style.width = size+'px';
+          portraitX = left; portraitY = top; portraitSize = size;
+        }
+      }
+      if (portrait.select(settingsOpen ? null : hero.def.id)) {
+        c.clearRect(x+pad,y+pad,side,side); // Image is behind HUD text, tooltips and hit targets.
+      } else PX.icon(c, hero.def.id, x+pad+Math.floor((portraitW-pw*k)/2), y+pad+Math.floor((portraitH-ph*k)/2), k);
+      const tx = x + pad * 2 + portraitW, bw = Math.max(0, x + w - pad - tx);
       c.save(); c.beginPath(); c.rect(tx, y, bw, h); c.clip();
       text(name, tx, y + pad, COLR.amber); text(hp, tx, y + pad + LH + s, COLR.tx);
       c.fillStyle = COLR.dark; c.fillRect(tx, y + h - pad - 3 * s, bw, 3 * s);
@@ -617,7 +631,7 @@ const UI = (() => {
         const dx = Math.round((iL + Wr - dw) / 2), dy = yUp - dh;
         plate(dx, dy, dw, dh, { bd: COLR.red }); text(caption, dx + pad, dy + pad, COLR.tx); yUp = dy - g3;
       }
-    }
+    } else portrait.select(null);
     const wrap = (str, maxW) => {
       const out = []; let cur2 = '';
       const tokens = str.includes(' ') ? str.split(' ').map((w, i) => (i ? ' ' + w : w)) : Array.from(str);

@@ -162,7 +162,7 @@ Windows，i7-7700，GTX 1060 6GB，ANGLE / D3D11。下表是三轮各自统计�
 
 ### 偶发崩溃取证
 
-`python -B tools/benchmark/watch.py incident.jsonl` 打开临时独立 Chrome 窗口运行正式游戏；检查点与调试连接事件实时写进指定的新文件。`python -B tools/checks/diagnostics-check.py` 在临时配置中验证自动重载、真实渲染进程终止及报告导出。性能 A/B 可运行 `python -B tools/benchmark/diagnostics-perf.py 9d100a7 --output result.json`：用该提交的压测页作为旧基线，同视口、200 人、1 倍速比较真实主循环及连续两次切图。[报告如何解读](../../docs/diagnostics.md)。
+`python -B tools/benchmark/watch.py incident.jsonl` 打开临时独立 Chrome 窗口运行正式游戏；检查点与调试连接事件实时写进指定的新文件。`python -B tools/checks/diagnostics-check.py` 在临时配置中验证战局原地恢复、恢复失败时保留导出入口、静态菜单重试、真实渲染进程终止及报告导出。性能 A/B 可运行 `python -B tools/benchmark/diagnostics-perf.py 9d100a7 --output result.json`：用该提交的压测页作为旧基线，同视口、200 人、1 倍速比较真实主循环及连续两次切图。[报告如何解读](../../docs/diagnostics.md)。
 
 旧版 10 秒检查点的[原始结果](diagnostics-ab.json)（不代表当前 2 秒战斗采样的写入频率或性能）：Chrome、1280×720，ABBA 顺序，每轮新建独立浏览器。首图 200 人、1 倍速，预热后采 11.5 秒，排除被游戏帧率限制跳过的 rAF。旧版战斗帧 P95/P99 为 16.8/16.9 ms，新版为 16.8–16.9/16.9–17.0 ms；两次连续切图的 P99 均在 16.9–17.0 ms 范围。各轮采样中没有超过 25 ms 的帧。新版两次战斗采样均只写 1 次诊断存储；包括启动和切图在内，每轮共写 15 次，`setItem` 调用最大观测为 0.1 ms（不含序列化，更不是物理落盘延迟）。这是本机短测，不代表移动端或长时间游玩。
 

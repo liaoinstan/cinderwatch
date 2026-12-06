@@ -1,6 +1,6 @@
 // The title is already usable before this optional scene takes a frame. This
 // owner is stopped before the battlefield acquires the same renderer/canvas.
-function startMenuShowcase(menu, shot, ensureRenderer) {
+function startMenuShowcase(menu, shot, ensureRenderer, feedback) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   if (motion.matches) return null;
   const oldCamera = { ...CAM }, oldRng = soupRng;
@@ -43,7 +43,8 @@ function startMenuShowcase(menu, shot, ensureRenderer) {
     cast.draw(dt);
     FX.segs.mesh.visible = FX.segs.n > 0;
     if (FX.segs.mesh.visible) FX.segs.end();
-    FX.add.end(); endParts(); renderFrame(false);
+    FX.add.end(); endParts();
+    renderFrame(false);
   }
   function schedule() { if (!stopped && !request && !document.hidden) request = requestAnimationFrame(frame); }
   function frame(now) {
@@ -53,6 +54,7 @@ function startMenuShowcase(menu, shot, ensureRenderer) {
       if (!board) {
         if (!build) {
           ensureRenderer();
+          if (R.renderer.getContext().isContextLost()) throw new Error('Main graphics context is still lost');
           initialQuality = R.quality; initialLite = R.lite; initialShadow = LT.moon.shadow.mapSize.x;
           ensureInfantryRigs(); ensureInfantryItems();
           for (const id of new Set(shot.guardPosts.map(post => post.unit))) SOLDIER[id].initKit?.();
@@ -71,7 +73,7 @@ function startMenuShowcase(menu, shot, ensureRenderer) {
         if (dirty) frameShot();
         time += dt; R.frameDt = dt; SH.uTime.value = time;
         cast.tick(dt); draw(dt);
-        if (!live) { live = true; menu.setAttribute('data-live',''); warmUntil = performance.now() + 2500; }
+        if (!live) { live = true; menu.setAttribute('data-live',''); feedback.live(); warmUntil = performance.now() + 2500; }
         // Not a frame limiter: stop entirely if the foreground UI remains slow
         // through two sampling windows. Ignore first-draw/shader warm-up.
         if (!leaving && now>warmUntil && elapsed) {
@@ -87,7 +89,7 @@ function startMenuShowcase(menu, shot, ensureRenderer) {
         }
       }
       schedule();
-    } catch (error) { CWDiag.failure('showcase', error); console.warn('Title scene unavailable',error); stop(); }
+    } catch (error) { CWDiag.failure('showcase', error); console.warn('Title scene unavailable',error); stop(); if (!leaving) feedback.unavailable(); }
   }
   function visibility() {
     cancelAnimationFrame(request); request = last = sampleMs = frames = slowWindows = 0;
@@ -95,7 +97,7 @@ function startMenuShowcase(menu, shot, ensureRenderer) {
   }
   function resize() { dirty = true; }
   function preference() { if (motion.matches) stop(); }
-  function lost(e) { e.preventDefault(); stop(); }
+  function lost(e) { e.preventDefault(); stop(); if (!leaving) feedback.unavailable(); }
   const canvas = document.getElementById('gl');
   function stop() {
     if (stopped) return;
