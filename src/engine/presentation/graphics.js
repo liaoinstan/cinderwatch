@@ -286,6 +286,25 @@ class Soup {
     }
   }
   quad(a, b, c, d, col, layer, rough, o) { this.tri(a, b, c, col, layer, rough, o); this.tri(a, c, d, col, layer, rough, o); }
+  // Closed faceted shell, built once. Sections run bottom to top: [y, rx, rz, centerZ, centerX].
+  loft(sections, sides, color, o = {}) {
+    const l = o.l ?? L_PLAIN, rough = o.rough ?? .92;
+    const rings = sections.map(([y, rx, rz, z = 0, x = 0]) => Array.from({length:sides}, (_, i) => {
+      const a = (i + .5) * TAU / sides; // Place a flat facet, not a corner, towards +Z.
+      return [x + rx * Math.sin(a), y, z + rz * Math.cos(a)];
+    }));
+    const bottom = rings[0], top = rings[rings.length - 1];
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides;
+      for (let k = 1; k < rings.length; k++)
+        this.quad(rings[k-1][i], rings[k-1][j], rings[k][j], rings[k][i], color, l, rough, o);
+      if (i > 0 && j !== 0) {
+        this.tri(bottom[0], bottom[j], bottom[i], color, l, rough, o);
+        this.tri(top[0], top[i], top[j], color, l, rough, o);
+      }
+    }
+    return this;
+  }
   add(src, o) {
     const sp = src.pos, sn = src.nrm, n = sp.length;
     let sx = 1, sy = 1, sz = 1; const s = o.s;

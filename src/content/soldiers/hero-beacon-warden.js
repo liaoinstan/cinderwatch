@@ -6,6 +6,7 @@ let beaconWardenKit;
 function buildBeaconWardenKit() {
   const plate = C(0x516272), edge = C(0x92a5b2), dark = C(0x283542), brass = C(0xcba15b);
   const leather = C(0x413132), wine = C(0x8e2432), scarlet = C(0xb7333d), gold = C(0xf6cc78);
+  const beard = C(0x49362c);
   const metal = { l: L_METAL, rough: .43, jit: 0 }, cloth = { l: L_CLOTH, rough: .9, jit: 0 };
   const part = (build, rad, limb = false) => new PartBatch(build, limb ? 8 : 4, { rad });
 
@@ -44,32 +45,43 @@ function buildBeaconWardenKit() {
       S.box(.35,.27,.25,0,.278,0,dark,cloth);
       S.ico(.256, 0, .253, .035, plate, { ...metal, d: 1, sc: [.91, .78, .54] });
       S.box(.32, .068, .203, 0, .14, .046, edge, metal);
-      S.box(.22, .06, .23, 0, .43, .005, dark, metal);
+      S.loft([[.377,.164,.119],[.408,.15,.124],[.449,.107,.099]],10,plate,metal);
       for (const s of [-1, 1]) {
-        S.seg([s * .182, .332, .108], [s * .102, .392, .149], .016, .013, brass, { ...metal, n: 5 });
-        S.ico(.039, s * .161, .407, .107, brass, { ...metal, d: 1 });
+        // Gather the cape over the shoulders into two clasps, leaving the gate badge clear.
+        const fold=[[.241,.394,-.129],[.257,.431,.003],[.237,.403,.105],[.174,.333,.15]];
+        const neck=[[.096,.416,-.10],[.108,.448,.003],[.105,.421,.091],[.091,.383,.145]];
+        for(let i=0;i<3;i++){
+          let q=[fold[i],neck[i],neck[i+1],fold[i+1]].map(([x,y,z])=>[s*x,y,z]);
+          if(s<0) q.reverse();
+          S.quad(...q,i===1?scarlet:wine,L_CLOTH,.92);
+        }
+        S.ico(.037, s * .133, .378, .145, brass, { ...metal, d: 1, sc:[1,1,.48] });
       }
       S.ico(.108, 0, .295, .149, dark, { ...metal, d: 1, sc: [.99, 1.15, .23] });
       badge(S, .295, .18, .68);
     }, .27),
     head: part(S => {
-      S.box(.175, .172, .179, 0, .109, .018, COL.skin, { jit: 0 });
-      S.box(.146, .048, .064, 0, .055, .095, leather, { jit: 0 });
-      S.box(.025, .052, .027, 0, .122, .113, COL.skin, { jit: 0 });
+      S.loft([[.038,.064,.054,.033],[.125,.104,.096,.021],[.188,.099,.095,.012]],8,COL.skin);
+      S.loft([[.012,.05,.045,.054],[.046,.091,.066,.058],[.077,.098,.056,.057]],8,beard);
+      S.seg([0,.153,.109],[0,.103,.135],.013,.021,COL.skin,{n:5});
       for (const s of [-1, 1]) {
-        S.box(.036, .018, .016, s * .052, .147, .113, COL.black, { jit: 0 });
+        S.seg([s*.018,.086,.124],[s*.072,.063,.106],.013,.016,beard,{n:5});
+        addInsetEye(S,s*.044,.147,.11,.024,.008,COL.boneD,leather);
+        S.seg([s*.023,.161,.114],[s*.073,.167,.091],.009,.011,beard,{n:4});
         S.box(.039, .117, .187, s * .083, .134, .009, plate, { ...metal, r: [0, 0, s * .11] });
       }
       S.add(gDome(10, 3), { ...metal, p: [0, .181, -.012], s: [.134, .118, .14], c: plate });
-      S.cyl(.137, .026, 0, .181, -.012, brass, { ...metal, n: 10, rz: .143 });
+      S.cyl(.143, .019, 0, .181, -.012, brass, { ...metal, n: 12, rz: .15 });
+      S.seg([0,.157,.136],[0,.244,.109],.014,.019,edge,{...metal,n:5});
+      S.seg([0,.244,.109],[0,.294,.037],.019,.021,edge,{...metal,n:5});
       S.seg([0, .264, .082], [0, .28, -.098], .027, .036, brass, { ...metal, n: 6 });
       S.ico(.097, 0, .31, -.068, scarlet, { ...cloth, d: 1, sc: [.37, .53, 1.25] });
       S.ico(.072, 0, .28, -.148, wine, { ...cloth, d: 0, sc: [.44, .58, 1.32] });
     }, .19),
     uArm: part(S => {
       S.box(.117, .261, .115, 0, -.128, 0, dark, cloth);
-      S.ico(.107, 0, -.035, .005, plate, { ...metal, d: 1, sc: [1.14, 1, 1.16] });
-      S.box(.167, .04, .176, 0, -.099, .003, brass, metal);
+      S.loft([[-.115,.086,.088],[-.094,.113,.112],[-.068,.109,.112]],8,brass,metal);
+      S.loft([[-.091,.124,.125],[-.038,.133,.132],[.016,.109,.114],[.049,.069,.074]],8,edge,metal);
     }, .115, true),
     lArm: part(S => {
       S.box(.101, .243, .106, 0, -.119, 0, leather, { jit: 0 });

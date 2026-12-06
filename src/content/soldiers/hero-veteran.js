@@ -2,24 +2,41 @@
 // only his face and quilted coat/quiver need new geometry, and only for the deployed hero.
 let veteranKit;
 function buildVeteranKit() {
-  const k={...KIT.foot}, wool=C(0x64634d), mantle=C(0x727b60), rawhide=C(0x664733),
-    grey=C(0xb5a996), skin=C(0xc69b78), iron=C(0x717779), linen=C(0xdbcfaf);
+  const k={...KIT.foot}, wool=C(0x64634d), mantle=C(0x656746), fold=C(0x4d4e36), rawhide=C(0x664733),
+    hair=C(0x645448), grey=C(0xa29787), skin=C(0xc69b78), iron=C(0x717779), linen=C(0xdbcfaf);
   const cloth={l:L_CLOTH,rough:.97}, hide={rough:.91}, steel={l:L_METAL,rough:.74};
   k.head=new PartBatch(S=>{
-    S.box(.19,.19,.17,0,.117,.01,skin,hide);
-    S.box(.194,.068,.174,0,.194,-.003,grey,cloth);
-    S.box(.193,.109,.046,0,.145,-.075,grey,hide);
-    for(const s of [-1,1]) {
-      S.box(.031,.017,.014,s*.047,.14,.098,COL.black,hide);
-      S.box(.047,.013,.019,s*.049,.157,.098,grey,{r:[0,0,s*.11]});
+    S.loft([[.031,.062,.063,.023],[.094,.102,.092,.018],[.165,.103,.094,.013],[.21,.075,.065,-.003]],8,skin);
+    // Receding temples and a low hairline at the nape, not a level band around the head.
+    const n=10, ring=(rx,rz,z,yAt)=>Array.from({length:n},(_,i)=>{
+      const a=i*TAU/n; return [rx*Math.sin(a),yAt(a),z+rz*Math.cos(a)];
+    });
+    const edge=ring(.109,.103,-.001,a=>.147+.055*Math.cos(a)+.012*Math.sin(3*a));
+    const roots=edge.map(([x,y,z])=>[x*.77,y+.012,z*.77]);
+    const swept=ring(.096,.091,-.009,a=>.213+.01*Math.sin(a));
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n,col=i===2 || i===7?grey:hair;
+      S.quad(roots[i],roots[j],edge[j],edge[i],hair,L_PLAIN,.94);
+      S.quad(edge[i],edge[j],swept[j],swept[i],col,L_PLAIN,.94);
+      S.tri(swept[i],swept[j],[-.025,.254,-.024],hair,L_PLAIN,.94);
     }
-    S.box(.116,.019,.021,0,.085,.096,grey,hide);
-    S.box(.031,.037,.029,0,.109,.099,skin,hide);
+    S.loft([[.021,.052,.046,.043],[.047,.087,.069,.041],[.078,.099,.061,.046]],8,grey);
+    for(const s of [-1,1]) {
+      S.seg([s*.084,.191,.034],[s*.093,.104,.044],.026,.016,grey,{n:5});
+      addInsetEye(S,s*.046,.141,.107,.023,.008,linen,COL.woodD);
+      S.ico(.024,s*.10,.125,-.002,skin,{d:0,sc:[.58,1,.67]});
+      S.seg([s*.022,.154,.115],[s*.078,.164,.088],.011,.013,hair,{n:5});
+      S.seg([s*.008,.091,.126],[s*.064,.071,.109],.012,.011,grey,{n:5});
+    }
+    S.seg([0,.148,.106],[0,.103,.132],.014,.023,skin,{n:5});
   },4,{rad:.14});
   k.torso=new PartBatch(S=>{
     S.box(.327,.28,.222,0,.27,0,wool,cloth);
-    S.box(.373,.074,.244,0,.394,0,mantle,cloth);
-    S.seg([-.132,.405,.12],[.12,.15,.124],.028,.03,rawhide,{n:4});
+    // A short blanket rolled round the neck, with one corner turned out over the strap.
+    S.loft([[.299,.202,.143],[.361,.243,.165],[.421,.152,.121]],9,mantle,cloth);
+    S.loft([[.38,.155,.132],[.403,.168,.141],[.45,.114,.108]],8,fold,cloth);
+    S.quad([-.177,.361,.1],[-.106,.293,.152],[.116,.382,.133],[.072,.41,.136],mantle,L_CLOTH,.97);
+    S.seg([-.136,.358,.14],[.12,.15,.124],.027,.028,rawhide,{n:4});
     S.box(.042,.036,.02,.03,.243,.148,iron,steel);
     S.seg([-.112,.14,-.134],[.13,.46,-.158],.054,.072,rawhide,{l:L_WOOD,n:7});
     for(let i=0;i<3;i++) {

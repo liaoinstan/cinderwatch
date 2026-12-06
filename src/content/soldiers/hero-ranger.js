@@ -2,39 +2,51 @@
 // The mantle and arrows are baked into the torso, not simulated as separate props.
 let rangerKit;
 function buildRangerKit() {
-  const k={...KIT.foot}, pine=C(0x38533f), moss=C(0x798757), shade=C(0x253a32),
-    rawhide=C(0x794d34), tan=C(0xc39768), ember=C(0xd66c3c), skin=C(0xc59672);
+  const k={...KIT.foot}, pine=C(0x555c3b), moss=C(0x72754d), shade=C(0x33372b),
+    hair=C(0x49372c), rawhide=C(0x794d34), tan=C(0xc39768), ember=C(0xbd6637), skin=C(0xc59672);
   const cloth={l:L_CLOTH,rough:.95}, hide={rough:.88}, wood={l:L_WOOD,n:5};
   k.head=new PartBatch(S=>{
-    S.box(.17,.166,.15,0,.112,.009,skin,hide);
-    for(const side of [-1,1]) S.box(.032,.014,.012,side*.042,.14,.089,COL.black,hide);
-    const rim=[[-.103,.003,.09],[.103,.003,.09],[.136,.112,.128],[.106,.216,.15],
-      [0,.265,.173],[-.106,.216,.15],[-.136,.112,.128]];
-    const opening=rim.map(([x,y,z])=>[x*.72,.111+(y-.111)*.63,z-.03]);
-    const rear=rim.map(([x,y])=>[x*.91,y+.004,-.081]);
+    S.loft([[.039,.039,.041,.044],[.082,.076,.073,.028],[.13,.093,.083,.024],[.20,.087,.077,.018]],8,skin);
+    S.cyl(.042,.089,0,.02,.013,skin,{n:7});
+    for(const side of [-1,1]){
+      addInsetEye(S,side*.04,.141,.104,.022,.009,tan,COL.woodD);
+      S.seg([side*.019,.154,.102],[side*.062,.16,.089],.006,.008,hair,{n:4});
+      S.seg([side*.081,.184,.054],[side*.092,.022,.078],.022,.014,hair,{n:5});
+    }
+    S.seg([0,.141,.099],[0,.112,.119],.009,.014,skin,{n:5});
+    S.box(.033,.008,.01,0,.08,.099,rawhide,{});
+    const rim=[[-.113,-.013,.088],[.104,-.012,.093],[.137,.103,.125],[.103,.214,.145],
+      [-.009,.267,.15],[-.111,.206,.142],[-.138,.104,.122]];
+    const opening=rim.map(([x,y,z])=>[x*.81,.108+(y-.108)*.75,z-.021]);
+    const lining=opening.map(([x,y,z])=>[x*.95,y,z-.037]);
+    const rear=rim.map(([x,y])=>[x*1.01,y+.011,-.068]);
     for(let i=0;i<rim.length;i++){
       const j=(i+1)%rim.length;
-      S.quad(rim[i],rim[j],opening[j],opening[i],i%2?pine:moss,L_CLOTH,.94);
-      S.quad(rear[i],rear[j],rim[j],rim[i],pine,L_CLOTH,.94);
-      S.tri(rear[j],rear[i],[0,.115,-.199],shade,L_CLOTH,.96);
+      S.quad(rim[i],rim[j],opening[j],opening[i],moss,L_CLOTH,.94);
+      S.quad(opening[i],opening[j],lining[j],lining[i],shade,L_CLOTH,.98);
+      S.tri(lining[i],lining[j],[0,.118,-.075],shade,L_CLOTH,.98);
+      S.quad(rear[i],rear[j],rim[j],rim[i],i===4?moss:pine,L_CLOTH,.94);
+      S.tri(rear[j],rear[i],[.014,.124,-.173],pine,L_CLOTH,.96);
     }
   },4,{rad:.17});
   k.torso=new PartBatch(S=>{
     S.box(.32,.286,.22,0,.268,0,rawhide,hide);
-    S.cyl(.207,.109,0,.377,0,moss,{...cloth,rz:.155,n:8,rt:.76});
+    S.loft([[.315,.223,.15],[.369,.21,.151],[.422,.117,.105]],8,pine,cloth);
     S.seg([-.131,.405,.119],[.108,.14,.121],.023,.026,tan,{n:4});
+    S.loft([[.362,.133,.125,.008],[.403,.156,.147],[.452,.111,.105]],8,shade,cloth);
+    S.quad([-.123,.402,.103],[-.048,.328,.147],[.123,.395,.103],[.071,.422,.12],pine,L_CLOTH,.96);
     // Two unequal tails leave room for the quiver and keep the archer's hands clear.
     for(const s of [-1,1]){
       const a=[s*.032,.386,-.132], b=[s*.19,.365,-.094], c=[s*.221,.002,-.178],
         d=[s*.089,s<0?-.09:-.045,-.188];
       S.quad(a,b,c,d,pine,L_CLOTH,.94); S.quad(d,c,b,a,shade,L_CLOTH,.96);
     }
-    S.seg([.063,.09,-.205],[-.146,.445,-.18],.05,.068,rawhide,wood);
-    S.seg([-.128,.409,-.183],[-.147,.448,-.18],.07,.07,tan,wood);
+    S.seg([.063,.09,-.205],[-.179,.445,-.18],.05,.068,rawhide,wood);
+    S.seg([-.155,.409,-.183],[-.181,.448,-.18],.07,.07,tan,wood);
     for(let i=0;i<3;i++){
-      const x=-.157+.026*i,y=.55+(i%2)*.038;
-      S.seg([x+.024,.43,-.18],[x-.032,y,-.18],.007,.007,tan,wood);
-      S.box(.031,.05,.013,x-.027,y-.01,-.18,ember,{r:[0,0,-.45]});
+      const x=-.295+.044*i,y=.621+(i%2)*.04,z=-.176-.012*i;
+      S.seg([-.192+.016*i,.43,-.18],[x,y,z],.006,.006,tan,wood);
+      S.add(gOct(),{p:[x,y-.017,z],s:[.018,.048,.012],r:[0,0,.27-.12*i],c:ember});
     }
   },4,{rad:.22});
   k.torso.geo.translate(0,-k.waistHeight,0);

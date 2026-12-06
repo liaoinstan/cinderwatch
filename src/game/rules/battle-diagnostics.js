@@ -6,7 +6,7 @@ function battleDiagnosticState(){
     level:G.level, phase:G.phase, map:G.B?.custom?.id || (G.B?'random':null), biome:G.B?.bio?.key,
     board:diagnosticBoard, wave:G.k, hero:h?.def?.id || G.heroId, speed:G.speed, paused:!!G.paused,
     simSecond:Math.floor(G.t), monsters:G.mons.length, allies:G.men.length, towers:G.towers.length,
-    resolution:[R.iw,R.ih], quality:R.quality, maxFrameMs, framesOver100ms:slowFrames,
+    resolution:[R.iw,R.ih], quality:R.quality, compatibilityLights:!!LT.compatibility, maxFrameMs, framesOver100ms:slowFrames,
     actor:h ? {x:Math.round(h.x*10)/10,z:Math.round(h.z*10)/10,goal:o?[Math.round(h.holdX),Math.round(h.holdZ)]:null,
       waypointsLeft:o?o.path.length-o.at:0,repairs:o?.repairs || 0,cast:h.casting ? h.casting===h.def.basicAttack?'basic':'utility' : null} : null,
     retinue:squad ? {count:squad.count,forming:squad.rising,moving:squad.moving,retreat:squad.retreat} : null,

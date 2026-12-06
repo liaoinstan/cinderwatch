@@ -19,6 +19,7 @@ function installBattleRecovery(canvas, clock) {
     probe = requestAnimationFrame(() => {
       probe = 0;
       try {
+        useCompatibilityLights();
         LT.shadowsAt = -1; R.forceSceneRender = 1;
         R.playTex.needsUpdate = R.focusTex.needsUpdate = true;
         applyCamera(); renderFrame(); verifyRestoredFrame(R.renderer);

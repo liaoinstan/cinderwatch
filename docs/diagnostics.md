@@ -16,9 +16,19 @@
 | `events` / `state` | 每条是 `[启动后毫秒, 事件名, ...少量参数]`。`board` 是这次建图的 ID、实际输入种子和索引，`map` 是当时已装入的地图；两者在换图中可以不同。`wave` 是关内波次，`wave` 事件另带关卡和全局波次。`boot` 的布尔值只表示浏览器是否明确报告旧文档被丢弃。 |
 | `maxFrameMs` / `framesOver100ms` | 本次运行前台战斗的原始帧间隔峰值、超过 100 ms 的计数，不是模拟步长、显存测量或崩溃原因。`entry`、`manual`、英雄、生态、单位数、内部渲染尺寸等有助于选择相同的复现路径。 |
 
+**反复黑屏但战局能恢复时**：在正式页地址末尾加 `#safegraphics=1` 后刷新（已有 `#` 参数就追加 `&safegraphics=1`）。这不会跳过选人。兼容光照把战场点光源从 25 个减到 10 个，只保留月光投影；不改分辨率、技能、模型或模拟时钟。正常启动仍用完整光照；发生战斗主画布中断后，第一次恢复试绘就使用兼容光照，并保持到本页结束。`state.compatibilityLights` 可确认是否已启用。这是减少驱动编译和绘制负担的规避措施，不等于证明某个着色器引发了驱动故障。
+
 `hero.move` 附带实际终点格坐标、路段数、规划耗时（毫秒）、是否改点；`hero.move-denied` 是未找到路；`hero.route-repair` 区分自动修路成功（路点数大于零）和失败。`retinue.raised` 是实际召出数量、总数、成形中数量；`retinue.detour` 区分归队/援战与有无可用路线；`retinue.regroup` 表示启用了兜底瞬移。它们是关联线索，不是异常判定。
 
 例如：末条为 `board.begin` 说明已准备开始生成该图，不能断言正是生成器崩溃；末条为 `board.prewarm` 则说明生成器已经完成。硬崩没有 JS 堆栈是正常情况。先按相同版本、菜单/直达入口、地图、英雄和操作重现；`#manual=1` 跳过菜单，固定种子也不保证整局战斗可回放。
+
+## GPU-001
+
+**Chrome GPU 进程中断；已规避，触发原因未定位。**
+
+- **现场证据。** 2026-12-06 17:05:24（UTC+8），正式构建 `45a1393ffd62ffaa`，首图 `stonebound_forest`、种子 `6664`、伊瑟第 4 波。当前会话记录了主画布丢失，约 3.6 秒后在原局恢复，未记录 JS 异常。同一秒的 Chrome 158 转储显示：`gpu-process` 在 `nvgpucomp64.dll`（文件版本 `32.0.16.2101`，模块偏移 `0x3327a19`）发生读取访问违规 `0xC0000005`。这能定位崩溃模块，不能证明是闪电、头像、模型或显存不足导致的。
+- **现行规避。** [战斗恢复逻辑](../src/game/ui/graphics-recovery.js)在恢复后第一次试绘前切换到[兼容光照](../src/engine/presentation/effects.js)：点光源 25 → 10，投影灯 5 → 1（仅月光），本页不再自动切回。不刷新、不重建战场，试绘失败则保持暂停并允许导出报告。正常开局不降画质；需要从第一帧规避时用 `#safegraphics=1`。
+- **何时可以撤除。** 有新的浏览器、驱动或渲染修复可验证时，在受影响设备上，用上述场景对照完整光照与兼容光照；保留版本、重复运行结果及同签名转储是否再次出现的记录。定位并验证触发条件已消除后，再评估撤除光照降级。`python -B tools/checks/diagnostics-check.py` 验证的是中断后的恢复契约，不是原始驱动崩溃的复现；即使撤除降级，也应保留原局暂停、试绘和恢复验证。
 
 ## 存在哪里，有什么开销
 
@@ -42,6 +52,8 @@ python -B tools/benchmark/watch.py incident.jsonl
 
 ```powershell
 python -B tools/diagnostics/incident.py "C:\路径\stonebound-game-xxx.json"
+# 战斗恢复后在同一局导出的报告：对齐最近一次主画布丢失前后 5 秒，而不是上一局的结束时间。
+python -B tools/diagnostics/incident.py "C:\路径\stonebound-game-xxx.json" --record current --event context-lost
 python -B tools/diagnostics/incident.py "C:\路径\stonebound-game-xxx.json" --record retained --dump "C:\路径\故障.dmp"
 ```
 

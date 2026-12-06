@@ -2,8 +2,8 @@
 const GRAVE_KEEPER_RIG = { ...SPEC.foot, hip:.61, shX:.25, stride:.51 };
 let graveKeeperKit;
 function buildGraveKeeperKit() {
-  const soot=C(0x292832), plum=C(0x533d59), veil=C(0x34444a), bone=C(0xe0d5b6),
-    brass=C(0xae8853), skin=C(0xb99885), soul=C(0x278f70), dark=C(0x171722);
+  const soot=C(0x29232e), plum=C(0x523c53), hem=C(0x715569), veil=C(0x39303e), bone=C(0xe0d5b6),
+    brass=C(0xae8853), skin=C(0xb99885), soul=C(0x3ab799), dark=C(0x211b22);
   const cloth={l:L_CLOTH,rough:.96}, metal={l:L_METAL,rough:.56};
   const part=(make,r)=>new PartBatch(make,4,{rad:r});
   function wisp(S,x,y,z,w,h){S.add(gOct(),{p:[x,y,z],s:[w,h,w],c:soul,emis:.46,jit:0});}
@@ -21,16 +21,38 @@ function buildGraveKeeperKit() {
         S.seg([s*.2,.413,.116],[s*.106,.38,.173],.022,.019,bone,{n:5});
         S.seg([s*.106,.38,.173],[s*.024,.303,.175],.019,.012,bone,{n:5});
         S.seg([s*.127,.386,.161],[s*.123,.326,.17],.015,.005,bone,{n:4});}
+      S.loft([[.363,.162,.136],[.403,.198,.15],[.455,.134,.102]],9,veil,cloth);
       wisp(S,0,.304,.181,.028,.04); S.box(.29,.35,.045,0,.22,-.135,plum,cloth);},.27),
-    head:part(S=>{S.ico(.151,0,.155,-.042,plum,{...cloth,d:1,sc:[1,1.22,1]});
-      S.box(.182,.19,.144,0,.127,.025,skin,{}); S.box(.098,.135,.036,-.044,.148,.104,bone,{});
-      S.box(.056,.036,.016,-.043,.156,.125,dark,{}); wisp(S,-.043,.156,.137,.012,.014);
-      S.box(.042,.013,.018,.045,.154,.101,dark,{});
-      S.box(.044,.016,.018,-.038,.096,.127,dark,{});
-      for(const x of [-.066,-.045,-.024]) S.box(.014,.032,.022,x,.078,.119,bone,{});
-      S.seg([-.137,.184,.032],[-.108,-.023,.08],.044,.029,soot,{...cloth,n:5});
-      S.seg([.127,.18,.018],[.125,-.045,.033],.046,.024,plum,{...cloth,n:5});
-      S.seg([-.13,.208,.076],[.098,.245,.061],.038,.053,plum,{...cloth,n:5});},.21),
+    head:part(S=>{
+      // The face sits inside the cowl rather than on top of a solid purple head.
+      const rim=[[-.12,-.024,.077],[.114,-.035,.071],[.149,.105,.119],[.114,.231,.141],
+        [.018,.292,.14],[-.09,.25,.144],[-.151,.145,.116]];
+      const lining=rim.map(([x,y,z])=>[x*.76,.128+(y-.128)*.77,z-.029]);
+      const crown=rim.map(([x,y])=>[x*1.05,y+.02,-.035]);
+      for(let i=0;i<rim.length;i++){
+        const j=(i+1)%rim.length;
+        S.quad(rim[i],rim[j],lining[j],lining[i],i===4?hem:veil,L_CLOTH,.96);
+        S.quad(crown[i],crown[j],rim[j],rim[i],plum,L_CLOTH,.96);
+        S.tri(crown[j],crown[i],[-.018,.157,-.19],plum,L_CLOTH,.96);
+        S.tri(lining[i],lining[j],[0,.13,-.06],soot,L_CLOTH,.98);
+      }
+      S.loft([[.038,.055,.052,.032],[.132,.102,.093,.022],[.207,.095,.084,.015]],8,skin);
+      addInsetEye(S,.047,.149,.109,.023,.008,bone,dark);
+      S.seg([.023,.162,.11],[.072,.17,.089],.008,.01,soot,{n:4});
+      S.seg([0,.156,.109],[.007,.113,.133],.012,.02,skin,{n:5});
+      // Brow and cheekbone turn around a recessed socket. Keep the other cheek exposed.
+      const mask=[[-.002,.112,.136],[.012,.162,.14],[.002,.202,.125],[-.076,.199,.114],[-.105,.156,.078],[-.085,.099,.10]];
+      const eye=[[-.029,.135,.137],[-.014,.153,.14],[-.026,.168,.139],[-.067,.172,.127],[-.081,.152,.117],[-.065,.131,.125]];
+      for(let i=0;i<mask.length;i++){
+        const j=(i+1)%mask.length;
+        S.quad(mask[i],mask[j],eye[j],eye[i],bone,L_BONE,.85);
+        S.tri(eye[i],eye[j],[-.046,.151,.111],dark,L_PLAIN,.97);
+      }
+      wisp(S,-.046,.151,.129,.013,.016);
+      S.loft([[.044,.031,.023,.09,-.032],[.071,.05,.028,.091,-.041],[.112,.047,.029,.09,-.042]],6,bone);
+      S.box(.063,.019,.015,-.042,.084,.118,dark,{});
+      for(const x of [-.064,-.042,-.02]) S.seg([x,.097,.122],[x+.002,.081,.128],.009,.006,bone,{n:4});
+    },.21),
     uArm:part(S=>{S.box(.114,.26,.122,0,-.13,0,plum,cloth); S.ico(.111,0,-.03,0,soot,{...cloth,d:0,sc:[1,.7,1]});},.1),
     lArm:part(S=>{S.seg([0,0,0],[0,-.20,0],.064,.081,veil,{...cloth,n:6}); S.cyl(.078,.025,0,-.195,0,brass,{...metal,n:6}); S.box(.08,.102,.086,0,-.249,0,skin,{});},.085),
     uLeg:part(S=>{S.seg([0,.012,0],[0,-.285,-.012],.103,.122,soot,{...cloth,n:5}); S.box(.078,.28,.033,0,-.133,.091,plum,cloth);},.13),

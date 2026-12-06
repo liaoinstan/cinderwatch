@@ -38,11 +38,15 @@ def check():
             c.evaluate("window.deny=false;document.getElementById('menu-graphics-retry').click()")
             wait(c,"document.querySelector('#main-menu').hasAttribute('data-live') && !document.querySelector('#main-menu').hasAttribute('data-fallback')")
             c.call('Page.removeScriptToEvaluateOnNewDocument',identifier=hook['identifier'])
-            c.evaluate("document.getElementById('menu-start').click();document.getElementById('hero-deploy').click()")
+            c.evaluate("document.getElementById('menu-start').click();const choice=document.getElementById('hero-choice');choice.value='hero-storm-caller';choice.onchange();document.getElementById('hero-deploy').click()")
             wait(c, '!!window.__cw')
             assert c.evaluate("CWDiag.report().current.events.some(e=>e[1]==='first-render.ok') && !CWDiag.report().current.events.some(e=>e[1]==='main-canvas.context-lost')")
             old = c.evaluate('CWDiag.report().current.session')
             wait(c, '__cw.G.k===1')
+            lights = """(()=>{let points=0,shadows=0;__cw.R.scene.traverseVisible(o=>{
+              if(o.isPointLight)points++; if(o.isLight && o.castShadow)shadows++;
+            });return [points,shadows,CWDiag.report().current.state.compatibilityLights]})()"""
+            assert c.evaluate(lights)==[25,5,False]
             c.evaluate("window.hero=__cw.G.hero;window.board=__cw.G.B;window.ext=__cw.R.renderer.getContext().getExtension('WEBGL_lose_context');ext.loseContext();void 0")
             wait(c, "CWDiag.lastSaved.status==='graphics-interrupted' && document.getElementById('graphics-recovery').open")
             t=c.evaluate('__cw.G.t'); time.sleep(.3); assert c.evaluate('__cw.G.t')==t
@@ -52,6 +56,7 @@ def check():
             assert c.evaluate("CWDiag.lastSaved.events.at(-1)[1]==='battle.graphics-resumed'"), c.evaluate('CWDiag.report().current')
             wait(c, f'__cw.G.t>{t} && !__cw.G.paused && !document.querySelector("#graphics-recovery").open')
             assert c.evaluate(f'hero===__cw.G.hero && board===__cw.G.B && __cw.G.k===1 && CWDiag.report().current.session==={json.dumps(old)}')
+            assert c.evaluate(lights)==[10,1,True]
             # The postprocessing target must contain an actual nonuniform scene, not just a successful GL call.
             assert c.evaluate('''(()=>{const {renderer,rt}=__cw.R,t=rt.final,w=t.width,px=new Uint8Array(w*4);
               renderer.readRenderTargetPixels(t,0,Math.floor(t.height/2),w,1,px);
@@ -62,6 +67,10 @@ def check():
             assert report['current']['session'] == old and report['current']['status'] == 'graphics-interrupted'
             assert report['current']['state']['board']['map'] == 'stonebound_forest'
             print('Static fallback + retry, live battle restore and JSON export passed', flush=True)
+            # Chromium may report a hidden document after pagehide(false). Keep the stronger evidence.
+            c.evaluate("""dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false}));
+              document.dispatchEvent(new Event('visibilitychange'))""")
+            assert c.evaluate("CWDiag.lastSaved.status==='page-left'")
             c.call('Page.navigate', url='about:blank')
             c.call('Page.navigate', url=page+'#play=1&map=stonebound_forest&seed=41'); wait(c, '!!window.__cw')
             c.evaluate("__cw.UI.draw=()=>__cw.build(-1,'archer');void 0")
@@ -108,11 +117,13 @@ def check():
             c.evaluate("for(let i=0;i<100;i++)CWDiag.mark('test',i);Promise.reject(Error('test rejection'));void 0")
             wait(c, "CWDiag.report().current.firstError?.where==='promise.unhandled'")
             assert c.evaluate("CWDiag.report().current.events.length===64 && !document.querySelector('#menu-title [data-diag-volatile]').hidden")
-            c.call('Page.navigate', url='about:blank'); c.call('Page.navigate',url=page+'#map=stonebound_forest')
-            wait(c,'!!window.__cw'); c.evaluate("document.querySelector('#battle-settings-button').click();window.ext=__cw.R.renderer.getContext().getExtension('WEBGL_lose_context');ext.loseContext();void 0")
+            c.call('Page.navigate', url='about:blank'); c.call('Page.navigate',url=page+'#map=stonebound_forest&seed=6664&safegraphics=1')
+            wait(c,'!!window.__cw'); assert c.evaluate(lights)==[10,1,True]
+            c.evaluate("document.querySelector('#battle-settings-button').click();window.ext=__cw.R.renderer.getContext().getExtension('WEBGL_lose_context');ext.loseContext();void 0")
             wait(c,"CWDiag.lastSaved.status==='graphics-interrupted'"); frozen=c.evaluate('__cw.G.t')
             c.evaluate('setTimeout(()=>ext.restoreContext(),150);void 0')
             wait(c,"CWDiag.lastSaved.events.some(e=>e[1]==='battle.graphics-resumed')")
+            assert c.evaluate(lights)==[10,1,True]
             time.sleep(.2); assert c.evaluate("document.querySelector('#battle-settings').open && __cw.G.paused && __cw.G.t")==frozen
             # A second loss, this time with a failed first draw, must stay paused and exportable, not reload.
             c.evaluate("window.ext=__cw.R.renderer.getContext().getExtension('WEBGL_lose_context');ext.loseContext();void 0")

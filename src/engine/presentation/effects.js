@@ -22,6 +22,23 @@ function initLights() {
   for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffc070, 0, 22, 2); S.add(l); LT.flashes.push({ l, t: 1, dur: 1, i0: 0 }); }
   for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xff9a50, 0, 7, 2); S.add(l); LT.torches.push({ l, owner: null, cur: 0 }); }
   for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xff5a1e, 0, 9, 2); S.add(l); LT.env.push(l); }
+  if (HASH.safegraphics === '1') useCompatibilityLights();
+}
+// Only on explicit opt-in or context restoration, before compiling the first scene.
+// Intensity zero still costs a light in the generated material program: remove surplus
+// slots from both the renderer and the owning pools. Keep the moon's directional shadow.
+function useCompatibilityLights() {
+  if (LT.compatibility) return;
+  for (const [pool, count] of [[LT.towers,4],[LT.flashes,2],[LT.torches,2],[LT.env,1]]) {
+    for (const slot of pool.splice(count)) (slot.l || slot).removeFromParent();
+  }
+  for (const light of [LT.beacon, ...LT.spots.map(slot => slot.l)]) {
+    light.castShadow = false;
+    // No live GL handles: at boot nothing has been rendered; after a loss the old
+    // context already freed them. Disposing its target in the new context is invalid.
+    light.shadow.map = null;
+  }
+  LT.compatibility = true;
 }
 function scheduleShadows(busy) {
   const f = LT.tick = (LT.tick + 1) % 3, all = LT.shadowsAt < 0 || !R.opt; LT.shadowsAt = 0;
@@ -113,7 +130,7 @@ function updateTorchLights(dt, cands, focusX, focusZ) {
   }
   const top = _topTorches;
   for (const s of LT.torches) if (s.owner && (!s.owner.alive || !top.includes(s.owner))) s.releasing = true;
-  for (let i = 0; i < Math.min(5, top.length); i++) {
+  for (let i = 0; i < Math.min(LT.torches.length, top.length); i++) {
     const c = top[i]; if (LT.torches.some(s => s.owner === c)) continue;
     const s = LT.torches.find(s => !s.owner); if (s) { s.owner = c; s.releasing = false; s.cur = 0; }
   }

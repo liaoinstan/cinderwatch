@@ -63,3 +63,7 @@
 - **启动与交互**：改共享入口后确认正式页能开战，压测页能进入“已就绪”。手工复现可用 `#map=<id>` 或 `#map=random&seed=4` 固定场景；`#manual=1` 便于用 `window.__cw.tick(dt, render)` 手动步进。
 
 - **离线地图与模型预览**：双击[预览页](tools/map-preview/index.html)，选择或拖入一份可信的关卡 JS，或直接切到「模型预览」，按分类查看模型与动作。改共享渲染后，可运行 `python -B tools/map-preview/check.py` 对照自带手工关卡的静态几何、路线、桥和塔位，并检查模型目录、动作及同页切换，见[工具说明](tools/map-preview/README.md)。
+
+## 已知问题与临时规避
+
+- **[GPU-001：Chrome / NVIDIA 战斗画面中断](docs/diagnostics.md#gpu-001)（未根治）。** 2026-12-06 的现场转储确认 Chrome GPU 进程在 NVIDIA 驱动模块内崩溃；具体触发条件未知。修改灯光、阴影或 WebGL 恢复流程时，保留两条路径：正常开局用完整光照；战斗主画布丢失后暂停原局，改用兼容光照试绘，验证通过才继续。也可用 `#safegraphics=1` 从开局启用。不要按英雄做特判，也不要因一次没复现就删除规避；复查线索和撤除条件见事件记录。

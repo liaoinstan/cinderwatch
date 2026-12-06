@@ -75,21 +75,31 @@ class Dump:
         return result
 
 
-def match(report, which, files, explicit=False):
+def match(report, which, files, explicit=False, event=None):
     run=report.get(which)
     if not run: raise ValueError(f'no {which} run in this report')
     last=run.get('wallMs',run['started']+run['atMs'])/1000
     # Dumps have second precision; leave slack for old checkpoints with different time origins.
-    upper=min(last+120,report['current']['started']/1000+2)
+    lower,upper=last-2,min(last+120,report['current']['started']/1000+2)
     out={'session':run['session'],'build':run['build'],'lastCheckpointUTC':datetime.fromtimestamp(last,timezone.utc).isoformat(),
          'status':run['status'],'candidates':[]}
+    anchor, delta_key=last,'secondsAfterCheckpoint'
+    if event:
+        found=next((row for row in reversed(run['events']) if row[1]==event),None)
+        if found is None: raise ValueError(f'no {event} event in {which} event ring')
+        anchor=last+(found[0]-run['atMs'])/1000
+        lower,upper=anchor-5,anchor+5
+        delta_key='secondsFromEvent'
+        out.update(event=event,eventUTC=datetime.fromtimestamp(anchor,timezone.utc).isoformat())
+    elif which=='current':
+        raise ValueError('current is the exporting run: use --event context-lost to select an interruption')
     for file in files:
         try:
-            if not explicit and not last-5 <= file.stat().st_mtime <= upper+30: continue
+            if not explicit and not lower-3 <= file.stat().st_mtime <= upper+30: continue
             with file.open('rb') as f:
-                dump=Dump(f); inside=last-2 <= dump.timestamp <= upper
+                dump=Dump(f); inside=lower <= dump.timestamp <= upper
                 if explicit or inside:
-                    out['candidates'].append({'file':file.name,'secondsAfterCheckpoint':round(dump.timestamp-last,1),
+                    out['candidates'].append({'file':file.name,delta_key:round(dump.timestamp-anchor,1),
                                               'inTimeWindow':inside, **dump.signature()})
         except (OSError,ValueError,struct.error) as exc:
             if explicit: raise
@@ -100,7 +110,8 @@ def match(report, which, files, explicit=False):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('report',type=Path)
-    p.add_argument('--record',choices=['previous','retained'],default='previous')
+    p.add_argument('--record',choices=['current','previous','retained'],default='previous')
+    p.add_argument('--event',choices=['context-lost'],help='match the newest main-canvas loss in the selected event ring, not the end of the run')
     p.add_argument('--dump',type=Path,help='use a specific .dmp, including a copied file')
     args=p.parse_args()
     try:
@@ -112,7 +123,8 @@ def main():
             for browser in ['Google/Chrome','Microsoft/Edge']:
                 for folder in ['reports','pending','completed']:
                     files.extend((local/browser/'User Data/Crashpad'/folder).glob('*.dmp'))
-        print(json.dumps(match(report,args.record,files,args.dump is not None),indent=2))
+        event='main-canvas.'+args.event if args.event else None
+        print(json.dumps(match(report,args.record,files,args.dump is not None,event),indent=2))
     except (OSError,ValueError,struct.error,KeyError,TypeError) as exc: p.exit(1,f'Could not read report or dump: {exc}\n')
 
 

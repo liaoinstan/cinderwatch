@@ -126,7 +126,10 @@
   }
   document.addEventListener('click', e => { if (e.target.closest?.('[data-diag-export]')) download(); });
   document.addEventListener('visibilitychange', () => {
-    lifecycle(document.hidden ? 'hidden' : 'running'); checkpoint(document.hidden ? 'hidden' : 'visible');
+    // Some browsers fire hidden *after* pagehide. A visibility notification must not
+    // overwrite a confirmed departure / bfcache suspension; pageshow handles resumption.
+    if (status !== 'page-left' && status !== 'suspended') lifecycle(document.hidden ? 'hidden' : 'running');
+    checkpoint(document.hidden ? 'hidden' : 'visible');
   });
   window.addEventListener('pagehide', e => { lifecycle(e.persisted ? 'suspended' : 'page-left'); checkpoint('pagehide', e.persisted); });
   window.addEventListener('pageshow', e => { if (e.persisted) { lifecycle('running'); checkpoint('resume'); } });

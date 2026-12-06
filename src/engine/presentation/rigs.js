@@ -76,6 +76,15 @@ const SPEC = {
 };
 const SKEL_EYE = [.058, .185, .152, .07], OGRE_EYE = [.055, .125, .15, .06], BUG_EYE = [.05, .055, .19, .035];
 
+// Four flush facets: the iris cannot flicker against an overlapping eye surface.
+function addInsetEye(S, x, y, z, halfWidth, halfHeight, sclera, iris) {
+  const side = Math.sign(x), p = (u,v) => [x+u*halfWidth, y+(v+side*u*.15)*halfHeight, z-side*u*halfWidth*.32];
+  const bl=p(-.36,-.73), br=p(.36,-.73), tr=p(.36,1), tl=p(-.36,1);
+  S.tri(p(-1,0),bl,tl,sclera,L_PLAIN,.8);
+  S.quad(bl,br,tr,tl,iris,L_PLAIN,.8);
+  S.tri(br,p(1,0),tr,sclera,L_PLAIN,.8);
+}
+
 // The chest meshes are authored in the old torso coordinate space. Rebase
 // geometry once, not per soldier. All biped kits use the same 14 body joints.
 function finishHumanoidKit(k, seam) {

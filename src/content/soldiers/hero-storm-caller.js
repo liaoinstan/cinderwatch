@@ -4,7 +4,7 @@ let stormCallerKit;
 
 function buildStormCallerKit() {
   const ivory=C(0xf1e9d8), pearl=C(0xe2e6e4), linen=C(0xd5ccb9), slate=C(0x9ca9ac);
-  const pewter=C(0x889196), leather=C(0x625449), wood=C(0xc4b69c), trim=C(0xb48d58), crystal=C(0x3da9e9);
+  const silver=C(0xbab9af), beard=C(0xe3decd), leather=C(0x625449), wood=C(0x998064), trim=C(0xb48d58), crystal=C(0x38c4cc);
   const cloth={l:L_CLOTH,rough:.94,jit:.012,uvs:.85}, metal={l:L_METAL,rough:.4,jit:0};
   const part=(build,rad,limb=false)=>new PartBatch(build,limb?8:4,{rad});
   function gem(S,x,y,z,width,height) {
@@ -23,13 +23,23 @@ function buildStormCallerKit() {
     for(let i=0;i<steps;i++) S.quad(waist[i],hem[i],hem[i+1],waist[i+1],i%2?ivory:linen,L_PLAIN,.94,cloth);
   }
   function hat(S) {
-    // The tilted tip and crown share the same ring, so the bend has no visible cut.
-    const ring=(x,y,z,rx,rz)=>Array.from({length:9},(_,i)=>[x+rx*Math.sin(i*TAU/9),y,z+rz*Math.cos(i*TAU/9)]);
-    const brim=ring(0,.222,0,.144,.136), bend=ring(-.018,.375,-.02,.074,.072), tip=[-.134,.45,-.079];
-    for(let i=0;i<9;i++){
-      const j=(i+1)%9;
-      S.quad(brim[i],brim[j],bend[j],bend[i],ivory,L_PLAIN,.94,cloth);
-      S.tri(bend[i],bend[j],tip,pearl,L_PLAIN,.94,cloth);
+    // A curled brim with a shaded underside; the crown kinks back over the band.
+    const n=12, ring=(x,y,z,rx,rz,curl=0)=>Array.from({length:n},(_,i)=>{
+      const a=i*TAU/n;
+      return [x+rx*Math.sin(a),y+curl*(.7*Math.sin(a)-.4*Math.cos(2*a)),z+rz*Math.cos(a)];
+    });
+    const edge=ring(0,.219,0,.255,.211,.026), lip=edge.map(([x,y,z])=>[x,y-.012,z]);
+    const base=ring(0,.234,0,.151,.134), band=ring(-.004,.26,-.003,.144,.127);
+    const bend=ring(-.042,.363,-.021,.084,.079), peak=ring(-.106,.424,-.041,.033,.032), tip=[-.173,.418,-.069];
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      S.quad(base[i],base[j],lip[j],lip[i],linen,L_PLAIN,.98);
+      S.quad(lip[i],lip[j],edge[j],edge[i],linen,L_PLAIN,.95);
+      S.quad(edge[i],edge[j],base[j],base[i],ivory,L_PLAIN,.94);
+      S.quad(base[i],base[j],band[j],band[i],trim,L_CLOTH,.9);
+      S.quad(band[i],band[j],bend[j],bend[i],ivory,L_PLAIN,.94);
+      S.quad(bend[i],bend[j],peak[j],peak[i],pearl,L_PLAIN,.94);
+      S.tri(peak[i],peak[j],tip,ivory,L_PLAIN,.94);
     }
   }
   function cloak(S) {
@@ -60,15 +70,19 @@ function buildStormCallerKit() {
       gem(S,0,.363,.15,.027,.042);
     },.26),
     head:part(S=>{
-      S.box(.183,.19,.166,0,.123,.014,COL.skin,{});
+      S.loft([[.038,.067,.062,.025],[.119,.106,.092,.021],[.2,.097,.089,.017]],8,COL.skin);
+      // Back hair and cheek locks stay on the head joint when he turns to cast.
+      S.loft([[-.045,.082,.052,-.06],[.052,.133,.091,-.049],[.202,.116,.088,-.045]],9,silver);
+      S.loft([[-.115,.014,.021,.09],[-.063,.058,.047,.099],[.02,.093,.064,.089],[.085,.096,.055,.068]],8,beard);
       for(const side of [-1,1]){
-        S.box(.035,.014,.016,side*.045,.145,.103,leather,{});
-        S.seg([side*.091,.203,-.028],[side*.116,-.043,.045],.044,.024,pearl,{n:5});
+        S.seg([side*.092,.201,.009],[side*.121,-.058,.055],.048,.018,beard,{n:5});
+        addInsetEye(S,side*.044,.147,.108,.024,.009,linen,COL.woodD);
+        S.seg([side*.02,.159,.118],[side*.078,.174,.091],.012,.017,beard,{n:5});
+        S.seg([side*.009,.091,.143],[side*.075,.058,.115],.018,.012,ivory,{n:5});
+        S.seg([side*.043,.046,.136],[side*.018,-.075,.119],.017,.005,beard,{n:4});
       }
-      S.ico(.119,0,.105,-.075,pewter,{d:1,sc:[.94,1.46,.56]});
-      S.cyl(.234,.033,0,.222,0,linen,{...cloth,n:9,rz:.209,r:[-.06,.12,.08]});
+      S.seg([0,.154,.107],[0,.106,.137],.014,.023,COL.skin,{n:5});
       hat(S);
-      S.cyl(.138,.022,-.004,.251,-.004,slate,{...cloth,n:8});
     },.22),
     uArm:part(S=>{S.seg([0,.026,0],[0,-.264,0],.084,.074,ivory,{...cloth,n:7});},.10,true),
     lArm:part(S=>{
@@ -100,13 +114,13 @@ registerSoldier({
   motion:HUMANOID.staffHero, attackPose:'spell',
   profile: {
     'zh': { role: '远程法师 · 连锁闪电',
-      story: '伊瑟曾在界碑镇的尖塔上记录每一场雷暴。离开尖塔那天，她把一根引雷铜针嵌进手杖，披上白袍走下了石阶。',
+      story: '伊瑟曾在界碑镇的尖塔上记录每一场雷暴。离开尖塔那天，他把一根引雷铜针嵌进手杖，披上白袍走下了石阶。',
       traits: '连锁闪电可攻击地面和空中敌人。每次施法最多命中 4 个不同目标，每跳保留上一击 75% 的伤害。' },
     'zh-TW': { role: '遠程法師 · 連鎖閃電',
-      story: '伊瑟曾在界碑鎮的尖塔上記錄每一場雷暴。離開尖塔那天，她把一根引雷銅針嵌進手杖，披上白袍走下了石階。',
+      story: '伊瑟曾在界碑鎮的尖塔上記錄每一場雷暴。離開尖塔那天，他把一根引雷銅針嵌進手杖，披上白袍走下了石階。',
       traits: '連鎖閃電可攻擊地面和空中敵人。每次施法最多命中 4 個不同目標，每跳保留上一擊 75% 的傷害。' },
     'en': { role: 'Ranged mage · Chain lightning',
-      story: 'Ise kept a record of every storm from the town spire. On her last morning there, she set a copper lightning rod into her staff, drew her white cloak around her, and descended the steps.',
+      story: 'Ise kept a record of every storm from the town spire. On his last morning there, he set a copper lightning rod into his staff, drew his white cloak around him, and descended the steps.',
       traits: 'Chain lightning strikes up to four different enemies on the ground or in the air. Each jump deals 75% of the previous hit’s damage.' },
   },
   portraitGrid:[
