@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, '../../src');
 const ctx = vm.createContext({ Math, assert, HUMANOID: { guard:{}, classic:{}, bone:{} }, THREE: { Color: class {} }, SPEC: { foot: {} } });
 function load(file) { vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file }); }
 for (const file of ['engine/core/math.js', 'engine/core/registry.js', 'engine/world/layout.js', 'engine/world/terrain.js',
-  'game/rules/state.js', 'game/rules/campaign.js', 'game/behaviors/gate-support.js']) load(file);
+  'game/traits/hero-traits.js', 'game/behaviors/ally-combat.js', 'game/rules/state.js', 'game/rules/campaign.js', 'game/behaviors/gate-support.js']) load(file);
 for (const dir of ['soldiers', 'maps', 'stages']) for (const name of fs.readdirSync(path.join(root, 'content', dir)).sort()) {
   if (name.endsWith('.js')) load('content/' + dir + '/' + name);
 }

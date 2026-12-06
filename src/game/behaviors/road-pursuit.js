@@ -76,7 +76,7 @@ function pursuitContact(m,c) {
   const f=c.target;
   if (!chaseAllyLive(f) || m.eth || G.phase!=='play' || dist2(f.x,f.z,c.path[0].x,c.path[0].z)>PURSUIT_LEASH**2) return false;
   const reach=m.rad+f.rad+.38;
-  if (!supportContact(f,m,reach)) return false;
+  if (!alliedGroundContact(f,m,reach)) return false;
   // Stationary combat should not resample terrain every simulation step.
   if (m.x!==c.cx || m.z!==c.cz || m.y!==c.cy || f.x!==c.tx || f.z!==c.tz || f.y!==c.ty) {
     c.cx=m.x;c.cz=m.z;c.cy=m.y;c.tx=f.x;c.tz=f.z;c.ty=f.y;

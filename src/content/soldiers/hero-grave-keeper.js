@@ -46,6 +46,11 @@ function buildGraveKeeperKit() {
   },.29);
   return {rig,staff};
 }
+function graveKeeperRise(f) {
+  if(!inView(f.x,f.y,f.z,3)) return;
+  fxTimed(4,f.x,f.y+.055,f.z,1.3,1.3,.4,1.7,1.15,.65,.46,{ground:true});
+  fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
+}
 registerSoldier({
   id:'hero-grave-keeper', hero:true, heroOrder:3, name:'维尔 · 死者', enName:'Vael · The Dead One',
   motion:HUMANOID.staffHero, attackPose:'spell',
@@ -63,8 +68,9 @@ registerSoldier({
   portraitGrid:['....okko.....','...okssko....','..okssskko.C.','..okBbbkkoBCB','..oBoBbkko.B.','..okBwbko..W.','...oBbkoo..W.','..osgGgkso.W.','.osksCskksoW.','.okskkkskkoW.'],
   hp:240,dmg:16,spd:3.05,atkT:1.18,scale:1.08,rad:.30,mass:6,hitH:.98,
   ranged:{range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
-  passive:{riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
-    tick(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}},
+  passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
+    tint:[.57,1.16,.91],eyeGlow:[.65,3.1,1.9],onAppear:graveKeeperRise,
+    drawForming(f,phase){drawAssembly(f,phase);},onSummon(h){sfx('boneRattle',h.x,h.z,.8);}}),
   initKit(){graveKeeperKit=buildGraveKeeperKit();},
   model(e,rig=rigHumanoid){e.weapon=graveKeeperKit.staff; return rig(graveKeeperKit.rig,GRAVE_KEEPER_RIG,e);},
 });

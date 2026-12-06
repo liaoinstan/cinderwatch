@@ -23,7 +23,7 @@ function killFootman(f, dx, dz, source) {
   fxDust(f.x, f.y + .1, f.z, 3, .5, { a: .35 }); sfx('footmanDie', f.x, f.z, .8);
   if (f.isHero) {
     f.def.passive?.onOwnerDeath?.(f);
-    collapseRetinue(f);
+    if (G.retinue?.owner===f) collapseRetinue(f); // Owned members retire regardless of what summoned them.
     respawnStageHero(f);
   }
 }

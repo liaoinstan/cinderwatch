@@ -1,5 +1,5 @@
 // Autonomous reinforcements share the friendly-unit combat, not barracks ownership.
-const SUPPORT_SPEED = 1.9, SUPPORT_SCAN = 6, SUPPORT_BOW_RANGE = 7.5;
+const SUPPORT_SPEED = 1.9, SUPPORT_SCAN = 6;
 const SUPPORT_LANES = [0, -.55, .55], _supportPath = {};
 
 function resetGateSupport(config) {
@@ -53,19 +53,13 @@ function addSupportSquad(state, size) {
     squad.members.push(f); G.men.push(f);
   }
 }
-function supportCanTarget(m) {
-  return m && !m.dead && m.hp > 0 && !m.dying && !m.eth && m.vis;
-}
-function supportContact(f, m, reach) {
-  return Math.abs(f.y - m.y) <= .9 && dist2(f.x, f.z, m.x, m.z) <= reach * reach;
-}
 function scanSupportTargets(s, hasMelee, hasBow) {
   const { x, z } = pathAt(s.route, s.s, _supportPath);
   const radius = hasBow ? SUPPORT_SCAN : 3.6;
   let meleeD = radius ** 2, bowD = radius ** 2;
   s.meleeTarget = s.bowTarget = null;
   forNearMons(x, z, radius, m => {
-    if (!supportCanTarget(m)) return;
+    if (!alliedWeaponTarget(m)) return;
     const d = dist2(x, z, m.x, m.z);
     if (hasBow && d < bowD) { bowD = d; s.bowTarget = m; }
     if (!hasMelee || m.fly || d >= meleeD) return;
@@ -73,7 +67,7 @@ function scanSupportTargets(s, hasMelee, hasBow) {
     if (m.route !== s.route || m.pursuit) {
       // Other routes can share this stretch. Project locally, not across the map.
       ms = pathNear(s.route, m.x, m.z, s.s, Math.ceil((radius + 1) / PATH_STEP)).s;
-      if (!supportContact(pathAt(s.route, ms, _supportPath), m, ROAD_HALF + .2)) return;
+      if (!alliedGroundContact(pathAt(s.route, ms, _supportPath), m, ROAD_HALF + .2)) return;
     }
     if (Math.abs(ms - s.s) > radius + 1) return;
     meleeD = d; s.meleeTarget = m; s.meleeS = ms;
@@ -96,8 +90,8 @@ function updateGateSupport(dt) {
     }
     if (!s.members.length) { swapRemove(state.squads, i); continue; }
     count += s.members.length;
-    if (!hasMelee || !supportCanTarget(s.meleeTarget)) s.meleeTarget = null;
-    if (!hasBow || !supportCanTarget(s.bowTarget)) s.bowTarget = null;
+    if (!hasMelee || !alliedWeaponTarget(s.meleeTarget)) s.meleeTarget = null;
+    if (!hasBow || !alliedWeaponTarget(s.bowTarget)) s.bowTarget = null;
     s.scan -= dt;
     if (s.scan <= 0) { scanSupportTargets(s, hasMelee, hasBow); s.scan = .22; }
     const step = SUPPORT_SPEED * marchRate * dt;
@@ -122,15 +116,15 @@ function updateGateSupport(dt) {
 function supportThink(f, dt) {
   const s = f.squad, ranged = f.ranged, m = ranged ? s.bowTarget : s.meleeTarget;
   const p = supportSlot(s, f.slot, _supportPath);
-  const active = G.phase === 'play' && supportCanTarget(m);
+  const active = G.phase === 'play' && alliedWeaponTarget(m);
   f.target = active ? m : null;
   const reach = active ? m.rad + f.rad + .72 : 0;
   const d = active && ranged ? Math.hypot(m.x - f.x, m.z - f.z) : Infinity;
-  const fighting = active && (ranged ? d <= SUPPORT_BOW_RANGE : supportContact(f, m, reach));
+  const fighting = active && (ranged ? d <= ALLY_BOW_RANGE : alliedGroundContact(f, m, reach));
   let gx = p.x, gz = p.z;
   if (active && !ranged) {
     if (fighting) { gx = f.x; gz = f.z; }
-    else if (s.meleeS >= s.turn && s.meleeS <= s.home && supportContact(f, m, 2.6)) { gx = m.x; gz = m.z; }
+    else if (s.meleeS >= s.turn && s.meleeS <= s.home && alliedGroundContact(f, m, 2.6)) { gx = m.x; gz = m.z; }
   }
   const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
   const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_SPEED : 2.5) * (f.aura?.move ?? 1) * dt) : 0;
@@ -148,19 +142,10 @@ function supportThink(f, dt) {
   }
   const attackDt = dt * (f.aura?.attackRate ?? 1);
   f.cd -= attackDt;
-  if (ranged) {
-    f.release=Math.max(0,(f.release||0)-dt/.22);
-    f.draw = fighting && f.cd < .34 ? Math.min(1, f.draw + attackDt * 3.8) : Math.max(0, f.draw - dt * 5);
-    const pitch = fighting ? clamp(Math.atan2(m.y + m.hitH - (f.y + 1), d) * .7 + .2, -.5, .6) : 0;
-    f.pitch = damp(f.pitch, pitch, 10, dt);
-    if (fighting && f.cd <= 0 && f.draw >= .95) {
-      f.cd = rr(1, 1.3); f.draw = 0; f.release=1;
-      shootArrow(f.x + Math.sin(f.yaw) * .3, f.y + 1, f.z + Math.cos(f.yaw) * .3, m, f.dmg, null);
-      sfx('bow', f.x, f.z, .55, rnd());
-    }
-  } else if (f.atk >= 0) {
+  if (ranged) advanceAllyBow(f,m,fighting,d,dt,attackDt);
+  else if (f.atk >= 0) {
     f.atk += attackDt / .62;
-    if (f.atk >= .5 && !f.struck) { f.struck = true; if (active && supportContact(f, m, reach)) strike(f, m, f.dmg, true); }
+    if (f.atk >= .5 && !f.struck) { f.struck = true; if (active && alliedGroundContact(f, m, reach)) strike(f, m, f.dmg, true); }
     if (f.atk >= 1) { f.atk = -1; f.cd = rr(.55, .8); }
   } else if (fighting && f.cd <= 0) {
     f.atk = 0; f.struck = false;

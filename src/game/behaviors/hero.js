@@ -104,14 +104,6 @@ function returnHeroToPost(h, dt) {
   if (!moved && dt > 0) { h.holdX = h.x; h.holdZ = h.z; }
   return moved;
 }
-// Per-life simulation clock. A 5s period / 3s duration means [5,8), [10,13), ... .
-// Neither a target nor a selection is required; there is no bank of unused shots.
-function tickVolleyWindow(h,cfg,dt) {
-  h.volleyClock = (h.volleyClock ?? 0) + dt;
-  const t = h.volleyClock + 1e-9;
-  h.volleyActive = t >= cfg.period && t % cfg.period < cfg.duration;
-  h.shotRate = h.volleyActive ? cfg.rate : 1;
-}
 function updateHeroBowPose(h,m,drawing) {
   h.draw = drawing && !h.struck ? sat(h.atk*2) : 0;
   h.release = drawing && h.struck ? sat(2-2*h.atk) : 0;

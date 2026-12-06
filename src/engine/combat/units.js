@@ -148,11 +148,11 @@ function strike(a, b, dmg, byMan) {
 }
 function drawFootman(f, showHbar) {
   const head = f.def.model(f);
-  if (f.isSummon && head) {
+  if (f.eyeGlow && head) {
     const eye=f.def.eyePos;
     if(eye) for(let side=-1;side<=1;side+=2){
       _tv.set(side*eye[0],eye[1],eye[2]).applyMatrix4(head);
-      FX.add.push(_tv.x,_tv.y,_tv.z,.115,.115,0,0,.65,3.1,1.9,1,0,0,0,0);
+      FX.add.push(_tv.x,_tv.y,_tv.z,.115,.115,0,0,f.eyeGlow[0],f.eyeGlow[1],f.eyeGlow[2],1,0,0,0,0);
     }
   }
   if (f.torch && f.flame) { const p = RIGOUT.torch; f.flame.x = p.x; f.flame.y = p.y; f.flame.z = p.z; f.lx = p.x; f.ly = p.y + .2; f.lz = p.z; }

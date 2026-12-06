@@ -52,7 +52,7 @@ function updateUnits(dt) {
     else if (foe && (foe.dead || foe.gone ||
       (foe.isHero && !monsterCanEngageHero(m, foe, m.rad + foe.rad + (def.boss ? 1.07 : .52))) ||
       (foe.isSummon && foe.rejoining) ||
-      ((foe.isSupport || foe.isSummon) && (m.eth || !supportContact(foe, m, m.rad + foe.rad + (def.boss ? 1.4 : .8)))))) m.foe = null;
+      ((foe.isSupport || foe.isSummon) && (m.eth || !alliedGroundContact(foe, m, m.rad + foe.rad + (def.boss ? 1.4 : .8)))))) m.foe = null;
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1);
     for (const fn of def._hooks.onTick) { fn(m, dt, CTX); if (m.dead) break; }
     if (m.dead) continue;

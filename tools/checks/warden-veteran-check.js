@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const ctx=vm.createContext({assert,THREE:{Color:class{}}}), run=s=>vm.runInContext(s,ctx);
 const load=s=>run(fs.readFileSync(path.resolve(__dirname,'../../src',s+'.js'),'utf8'));
-for(const s of ['engine/core/math','engine/combat/spatial-index','game/behaviors/hero','game/behaviors/ally-aura','game/rules/allies'])load(s);
+for(const s of ['engine/core/math','engine/combat/spatial-index','game/traits/hero-traits','game/behaviors/hero','game/behaviors/ally-aura','game/rules/allies'])load(s);
 run(`const SOLDIER={},HUMANOID={},SPEC={foot:{}}, ROAD_HALF=1.2; function registerSoldier(d){SOLDIER[d.id]=d;}
 const G={phase:'play',t:0,men:[],mons:[],towers:[],B:{dRoadAt:()=>0}},UI={};
 const hits=[],arrows=[],hitTimes=[],arrowTimes=[],glows=[],FX={add:{push(...p){glows.push(p)}}};let clearLine=true;

@@ -1,10 +1,5 @@
-// One stage-owned retinue. Its members are allies: the hostile spawn, reward,
-// wave and trait pipelines never see them. Only the cooldown outlives the owner.
-const RETINUE_TINT = [.57,1.16,.91], RETINUE_TRAIL = 48;
-function retinueStatus(cfg) {
-  const s=G.retinue;
-  return {count:s?.count || 0, cap:cfg.cap, cd:Math.max(0,Math.ceil((s?.readyAt || 0)-G.t))};
-}
+// Shared formation, threat signals, assist paths and withdrawal for any hero retinue.
+const RETINUE_TRAIL = 48;
 function retinueSpot(h,rad,ox,oz,out={}) {
   // A formation slot may be across a parapet or over water. Fold it toward the owner.
   for(let i=0;i<3;i++){
@@ -16,67 +11,9 @@ function retinueSpot(h,rad,ox,oz,out={}) {
   }
   return null;
 }
-function raiseRetinue(h,cfg) {
-  if(!h || h!==G.hero || h.dead || G.paused || G.phase!=='play' || h.def.passive!==cfg) return 0;
-  let s=G.retinue;
-  // Respawn unlocks the same stage cooldown; no old members or trail follow it.
-  if (s && (s.readyAt > G.t || s.count >= cfg.cap || s.retryAt > G.t)) return 0;
-  if (!s || s.owner !== h) {
-    const pool = s?.cfg === cfg ? s.pool : cfg.roster.map(id => MON[id]).filter(d => d && !d.boss && d.hp > 0 && d.dmg > 0);
-    if (!pool.length) return 0;
-    s=G.retinue={cfg,pool,owner:h,readyAt:0,retryAt:0,members:new Array(cfg.cap),count:0,rising:0,trail:[],seq:-1,
-      hx:h.x,hz:h.z,dirX:Math.sin(h.yaw),dirZ:Math.cos(h.yaw),rows:Array.from({length:Math.ceil(cfg.cap/2)},()=>({})),
-      moving:false,alert:null,epoch:0,retreat:false};
-    recordRetinueTrail(s,h);
-  }
-  let raised=0;
-  for(let slot=0;slot<cfg.cap && raised<cfg.batch;slot++) {
-    if(s.members[slot]) continue;
-    const def=s.pool[Math.floor(rnd()*s.pool.length)], a=(slot%4)*HPI+(slot>=4?PI/4:0);
-    const ox=Math.sin(a)*1.45,oz=Math.cos(a)*1.45;
-    const row=s.rows[slot>>1],side=(slot%2?1:-1)*.43;
-    const p=s.moving && s.owner===h && dist2(h.x,h.z,row.x,row.z)<6**2 ? retinueSpot(h,def.rad,row.x+row.tz*side-h.x,row.z-row.tx*side-h.z) : retinueSpot(h,def.rad,ox,oz); if(!p) continue;
-    const hp=def.hp*cfg.hpMul, ph=rnd()*TAU, walks=def.motion?.walks;
-    const f={...p,isMan:true,isSummon:true,riseLeft:cfg.riseTime,alive:false,dead:false,gone:false,def,slot,ox,oz,squad:s,
-      hp,maxHp:hp,dmg:def.dmg,rad:def.rad,scale:def.scale,mass:def.mass,hitH:def.hitH,tint:RETINUE_TINT,shieldTint:RETINUE_TINT,
-      ph,mv:0,yaw:h.yaw,atk:-1,cd:.22,foes:0,flash:0,flinch:0,combatAt:G.t,target:null,onRoad:false,
-      walkClip:walks?.[Math.floor(ph/TAU*walks.length)],scan:slot*.035,rejoining:false,gx:p.x,gz:p.z,trailAt:-1,blockedAt:null,formation:{}};
-    s.members[slot]=f; s.count++; s.rising++; raised++;
-    retinueRise(f);
-  }
-  if(raised){s.readyAt=G.t+cfg.cooldown; sfx('boneRattle',h.x,h.z,.8);}
-  else s.retryAt=G.t+.5; // No valid floor: do not probe four spawn points every simulation tick.
-  return raised;
-}
-function retinueRise(f) {
-  if(!inView(f.x,f.y,f.z,3)) return;
-  fxTimed(4,f.x,f.y+.055,f.z,1.3,1.3,.4,1.7,1.15,.65,.46,{ground:true});
-  fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
-}
 function dropRetinueTarget(f) {
   if(f.target?.foe===f) f.target.foe=null;
   f.target=null; f.atk=-1;
-}
-function collapseRetinue(owner) {
-  const squad = G.retinue;
-  if (squad?.owner !== owner) return;
-  for (const member of squad.members) {
-    if (!member) continue;
-    dropRetinueTarget(member);
-    member.hp = 0;
-    if (member.alive) {
-      killFootman(member, 0, 0);
-    } else {
-      // Reserved slots have no combat actor or completed model to shatter.
-      member.dead = member.gone = true;
-      member.riseLeft = 0;
-      member.riseParts = null;
-    }
-  }
-  squad.members.fill(null);
-  squad.count = squad.rising = 0;
-  squad.alert = squad.assist = squad.routeEnemy = squad.route = squad.owner = null;
-  squad.retryAt = 0;
 }
 function recordRetinueTrail(s,h) {
   const last=s.trail[s.seq%RETINUE_TRAIL];
@@ -137,14 +74,14 @@ function updateRetinueAnchor(s,dt) {
   if(!h.dead && h.target) signalRetinue(s,h.target,h);
   if(s.alert && !heroSees(s.alert) && G.t>=s.assistAt){
     const previous = s.assist;
-    // The mage may engage a flyer. The infantry can screen below it or answer
+    // The owner may engage a flyer. The infantry can screen below it or answer
     // a nearby *ground* fight; never hit a flyer/ethereal target with a sword.
     s.assistAt=G.t+.3; s.assist=null; let best=3.5**2;
     forNearMons(s.alert.x,s.alert.z,3.5,q=>{if(!heroSees(q))return;
       const d=dist2(s.alert.x,s.alert.z,q.x,q.z);if(d<best){best=d;s.assist=q;}});
     if (!s.assist) {
-      // The caster and the flyer can be on opposite sides of the line. A ground
-      // enemy threatening the caster is also a useful rally for distant skeletons.
+      // The owner and the flyer can be on opposite sides of the line. A ground
+      // enemy threatening the owner is also a useful rally for distant melee followers.
       best = leash2;
       forNearMons(h.x, h.z, s.cfg.leash, q => {
         if (!heroSees(q)) return;
@@ -187,9 +124,16 @@ function planRetinueFollow(f,h) {
   }
   f.gx=f.x; f.gz=f.z; return false;
 }
+function retinueSees(f,m) { return f.ranged ? alliedWeaponTarget(m) : heroSees(m); }
 function retinueCanFight(f,m,h) {
-  return heroSees(m) && (dist2(h.x,h.z,m.x,m.z)<=f.squad.cfg.leash**2 ||
+  return retinueSees(f,m) && (dist2(h.x,h.z,m.x,m.z)<=f.squad.cfg.leash**2 ||
     (f.squad.alert && dist2(f.squad.alert.x,f.squad.alert.z,m.x,m.z)<3.5**2));
+}
+function bowRetinueGoal(f,m) {
+  const dx=f.x-m.x,dz=f.z-m.z,d=Math.hypot(dx,dz);
+  if(d<=ALLY_BOW_RANGE){f.gx=f.x; f.gz=f.z; return true;}
+  const k=(ALLY_BOW_RANGE-.25)/d;
+  return retinueGoal(f,m.x+dx*k,m.z+dz*k);
 }
 function meleeRetinueGoal(f,m) {
   const r=f.rad+m.rad+.08, d=Math.hypot(f.x-m.x,f.z-m.z);
@@ -224,8 +168,8 @@ function summonThink(f,dt) {
   if (f.epoch !== s.epoch) {
     f.epoch = s.epoch;
     f.scan = 0;
-    if (heroSees(s.alert) && f.target && f.target !== s.alert &&
-        !heroContact(f, f.target, f.rad + f.target.rad + .28)) dropRetinueTarget(f);
+    if (retinueSees(f,s.alert) && f.target && f.target !== s.alert &&
+        !(f.ranged ? dist2(f.x,f.z,f.target.x,f.target.z)<=ALLY_BOW_RANGE**2 : heroContact(f, f.target, f.rad + f.target.rad + .28))) dropRetinueTarget(f);
   }
   if(s.alert && !s.retreat) f.rejoining=false;
   else if(s.retreat || hd>s.cfg.leash**2){
@@ -246,11 +190,11 @@ function summonThink(f,dt) {
       if(target) signalRetinue(s,target,f);
       // Local opponents first, otherwise answer the shared call even when the
       // caller/target is outside this member's own detection radius.
-      f.target=target || (heroSees(s.alert)?s.alert:heroSees(s.assist)?s.assist:null);
+      f.target=target || (retinueSees(f,s.alert)?s.alert:retinueSees(f,s.assist)?s.assist:null);
     }
     if(f.target){
       f.liveSlot=false;
-      if(!meleeRetinueGoal(f,f.target) && !retinueAssistPath(f,f.target)){
+      if(!(f.ranged ? bowRetinueGoal(f,f.target) : meleeRetinueGoal(f,f.target)) && !retinueAssistPath(f,f.target)){
         planRetinueFollow(f,h); // close on the owner/trail, retry the approach next scan
       }
     }
@@ -263,12 +207,13 @@ function summonThink(f,dt) {
         f.blockedAt ??= G.t;
         // If even the trail was lost (e.g. cut off behind a newly blocked corner),
         // reform at a legal owner-side slot rather than teleporting on every obstruction.
-        if(G.t-f.blockedAt>3){const p=retinueSpot(h,f.rad,f.ox,f.oz); if(p){Object.assign(f,p); f.gx=p.x;f.gz=p.z;f.trailAt=s.seq;retinueRise(f);} f.blockedAt=null;}
+        if(G.t-f.blockedAt>3){const p=retinueSpot(h,f.rad,f.ox,f.oz); if(p){Object.assign(f,p); f.gx=p.x;f.gz=p.z;f.trailAt=s.seq;s.cfg.onAppear?.(f);} f.blockedAt=null;}
       } else f.blockedAt=null;
     } else f.blockedAt=null;
   }
   const m=f.target,reach=m ? f.rad+m.rad+.28 : 0;
-  const contact=m && supportContact(f,m,reach) && (f.atk>=0 || heroContact(f,m,reach));
+  const bowDistance=m && f.ranged ? Math.hypot(m.x-f.x,m.z-f.z) : Infinity;
+  const contact=m && (f.ranged ? bowDistance<=ALLY_BOW_RANGE : alliedGroundContact(f,m,reach) && (f.atk>=0 || heroContact(f,m,reach)));
   if(f.liveSlot && s.moving && !m){
     const row=s.rows[f.slot>>1],side=f.liveSlot===1?(f.slot%2?1:-1)*.43:0;
     f.gx=f.liveSlot===3?h.x:row.x+side*row.tz;f.gz=f.liveSlot===3?h.z:row.z-side*row.tx;
@@ -282,11 +227,12 @@ function summonThink(f,dt) {
   }
   f.mv=damp(f.mv,step?1:0,12,dt);
   if(contact || step) f.yaw=angDamp(f.yaw,contact?Math.atan2(m.x-f.x,m.z-f.z):Math.atan2(dx,dz),13,dt);
-  if(contact && !m.foe && !m.def.slip) m.foe=f;
+  if(contact && !f.ranged && !m.foe && !m.def.slip) m.foe=f;
   const attackDt=dt*(f.aura?.attackRate ?? 1);
   f.cd-=attackDt;
-  if(f.atk>=0){
-    f.atk+=attackDt/f.def.atkT;
+  if(f.ranged) advanceAllyBow(f,m,contact,bowDistance,dt,attackDt);
+  else if(f.atk>=0){
+    f.atk+=attackDt/(f.def.atkT ?? .62);
     if(f.atk>=.5 && !f.struck){f.struck=true; if(contact && heroContact(f,m,reach)) strike(f,m,f.dmg,true);}
     if(f.atk>=1){f.atk=-1; f.cd=.28;}
   } else if(contact && f.cd<=0){f.atk=0; f.struck=false;}

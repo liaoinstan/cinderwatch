@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const ctx=vm.createContext({assert,console,THREE:{Color:class{}}});
 const run=s=>vm.runInContext(s,ctx), load=s=>run(fs.readFileSync(path.resolve(__dirname,'../../src',s+'.js'),'utf8'));
-for(const file of ['engine/core/math','engine/world/navigation','engine/combat/spatial-index','engine/combat/projectiles','game/rules/state','game/rules/allies','game/behaviors/hero','game/behaviors/gate-support','game/behaviors/summon-retinue'])load(file);
+for(const file of ['engine/core/math','engine/world/navigation','engine/combat/spatial-index','engine/combat/projectiles','game/rules/state','game/rules/allies','game/behaviors/hero','game/behaviors/gate-support','game/traits/hero-traits','game/behaviors/ally-combat','game/behaviors/retinue-spawn','game/behaviors/summon-retinue'])load(file);
 run(`const SPEC={foot:{}}, HUMANOID={}, SKEL_EYE=[], MON={}, SOLDIER={}; const TRAIT=new Proxy({},{get(){return ()=>({})}});
 function registerMonster(d){MON[d.id]=d} function registerSoldier(d){SOLDIER[d.id]=d}
 const UI={heroSelected:null}, stageBattle=()=>null;

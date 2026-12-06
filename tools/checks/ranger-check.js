@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({assert,THREE:{Color:class{}}}), run=s=>vm.runInContext(s,ctx);
 const load=s=>run(fs.readFileSync(path.resolve(__dirname,'../../src',s+'.js'),'utf8'));
-for(const f of ['engine/core/math','engine/combat/spatial-index','engine/combat/projectiles','game/behaviors/hero'])load(f);
+for(const f of ['engine/core/math','game/traits/hero-traits','engine/combat/spatial-index','engine/combat/projectiles','game/behaviors/hero'])load(f);
 run(`const G={phase:'play',t:0,arrows:[],stuck:[],shells:[],spellBolts:[],mons:[],B:{dRoadAt:()=>0,heightAt:()=>0}},HUMANOID={},SOLDIER={},ROAD_HALF=1,_ap2={};
 const registerSoldier=d=>SOLDIER[d.id]=d,sfx=()=>{},inView=()=>false,groundFloor=()=>0,groundLineClear=()=>true,
  planGroundOrder=(b,h,x,z)=>[{x,z}],aimPoint=(m,t,p)=>Object.assign(p,{x:m.x,y:m.y+m.hitH,z:m.z}),fxSparks=()=>{},fxTimed=()=>{};

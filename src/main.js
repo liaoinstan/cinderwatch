@@ -150,8 +150,8 @@ function step(rdt, hudDt = rdt, revealing = false) {
       else if (m.torch && m.flame) { m.flame.x = m.x; m.flame.y = m.y + .9 * m.scale; m.flame.z = m.z; m.lx = m.x; m.ly = m.y + 1.1; m.lz = m.z; }
     }
     const squad=G.retinue;
-    if (squad?.rising) for(const f of squad.members) {
-      if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) drawAssembly(f,1-f.riseLeft/squad.cfg.riseTime);
+    if (squad?.rising && squad.cfg.drawForming) for(const f of squad.members) {
+      if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) squad.cfg.drawForming(f,1-f.riseLeft/squad.cfg.riseTime);
     }
     for (const f of G.men) if (!f.dead) {
       if (live) updateAllyRegen(f, dt);

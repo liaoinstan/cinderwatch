@@ -25,6 +25,7 @@ function pulseAllyAura(owner, cfg, clear=false) {
 }
 function drawAllyAura(f) {
   // Called only after the normal visibility test. One soft additive sprite, no light or emitter.
+  const glow=f.aura?.glow; if (!glow) return;
   const k = f.scale ?? 1;
-  FX.add.push(f.x,f.y+.65*k,f.z,1.7*k,2.05*k,0,0,1.5,.08,.055,.26,2,0,0,0);
+  FX.add.push(f.x,f.y+.65*k,f.z,1.7*k,2.05*k,0,0,glow[0],glow[1],glow[2],glow[3],2,0,0,0);
 }

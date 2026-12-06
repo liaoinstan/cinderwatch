@@ -52,13 +52,13 @@ SHARED_SOURCES = (
 )
 # Definition-time helpers shared by the game and the model catalog.
 DEFINITION_SOURCES = ('engine/presentation/rigs.js', 'engine/presentation/rigid-motion.js', 'engine/presentation/humanoid-procedural.js', 'engine/presentation/item-models.js',
-                      'game/traits/monster-traits.js')
+                      'game/traits/monster-traits.js', 'game/traits/hero-traits.js')
 BATTLE_SOURCES = (
     'game/ui/i18n.js', 'game/rules/state.js', 'engine/world/navigation.js',
     'engine/combat/spatial-index.js', 'engine/combat/towers.js', 'engine/combat/projectiles.js', 'engine/combat/units.js',
     'game/rules/campaign.js', 'game/rules/battle.js',
     'game/rules/allies.js', 'game/behaviors/ally-aura.js', 'game/behaviors/garrison.js', 'game/behaviors/road-pursuit.js', 'game/behaviors/unit-step.js',
-    'game/behaviors/chain-lightning.js', 'game/behaviors/hero.js', 'game/behaviors/summon-retinue.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
+    'game/behaviors/chain-lightning.js', 'game/behaviors/hero.js', 'game/behaviors/summon-retinue.js', 'game/behaviors/retinue-spawn.js', 'game/behaviors/ally-combat.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
     'engine/presentation/pixel-font.js', 'game/ui/settings.js', 'game/ui/hud.js', 'engine/presentation/audio.js',
     'engine/presentation/entry-fog.js', 'game/ui/main-menu.js',
     'game/showcase/road-cast.js', 'game/showcase/menu-scene.js',

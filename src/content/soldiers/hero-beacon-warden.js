@@ -151,8 +151,7 @@ registerSoldier({
     '..oksskooeeo.',
   ],
   hp: 420, dmg: 24, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
-  passive: { radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2,
-    tick(h) { pulseAllyAura(h,this); }, onOwnerDeath(h) { pulseAllyAura(h,this,true); } },
+  passive: HERO_TRAIT.allyAura({ radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2, glow:[1.5,.08,.055,.26] }),
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e, rig = rigHumanoid) {
     const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;

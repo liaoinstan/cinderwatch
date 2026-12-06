@@ -58,10 +58,10 @@ registerSoldier({
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
   hp:255,dmg:20,spd:3.4,atkT:1/1.625,rad:.29,mass:6,hitH:.98,scale:1.09,
-  passive:{period:5,duration:3,rate:3,beforeAttack(h,dt){
-    tickVolleyWindow(h,this,dt);
+  passive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
+    h.volleyActive=active; h.shotRate=active ? this.rate : 1;
     if (!h.volleyActive) h.fieldAmmo ??= h.def.ranged.pickFieldAmmo();
-  }},
+  }}),
   ranged:{range:9.25,air:true,continuousBow:true,
     field:{flame:false,light:0,emberRate:0}, fireArrow:{flame:true,light:0,emberRate:8},
     pickFieldAmmo(){return rnd()<.5 ? this.field : this.fireArrow;},
