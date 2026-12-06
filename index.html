@@ -29,6 +29,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .load-panel progress::-webkit-progress-value{background:var(--hud-amber)}
 .load-panel progress::-moz-progress-bar{background:var(--hud-amber)}
 .load-panel button{margin-top:14px;pointer-events:auto}
+#diag-failure{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:20;max-width:92vw;padding:12px;background:#201912;color:#ffe0aa;text-align:center}
+#diag-failure button{margin:6px}
 #entry-fog{position:fixed;inset:0;z-index:2;pointer-events:auto}
 #entry-fog canvas{touch-action:auto}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -244,8 +246,10 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     <nav class="menu-actions">
       <button id="menu-start" class="hud-plate hud-button hud-primary" type="button" data-ui-text="menuStart"></button>
       <button id="menu-settings" class="hud-plate hud-button" type="button" aria-haspopup="dialog" aria-controls="battle-settings" data-ui-text="settingsTitle"></button>
+      <button class="hud-plate hud-button" type="button" data-diag-export data-ui-text="diagExport">导出诊断报告</button>
       <button id="menu-quit" class="hud-plate hud-button" type="button" data-ui-text="menuQuit"></button>
     </nav>
+    <small hidden data-diag-volatile data-ui-text="diagVolatile">存储不可用，请在刷新前导出。</small>
   </section>
   <section id="menu-heroes" class="menu-screen menu-panel hud-plate" aria-labelledby="hero-picker-title" hidden>
     <h2 id="hero-picker-title" data-ui-text="menuChooseHero"></h2>
@@ -325,6 +329,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
       </ul>
     </section>
     <section id="settings-tests" role="tabpanel" aria-labelledby="settings-tab-tests" hidden>
+      <button class="hud-plate hud-button" type="button" data-diag-export data-ui-text="diagExport">导出诊断报告</button>
+      <small hidden data-diag-volatile data-ui-text="diagVolatile">存储不可用，请在刷新前导出。</small>
       <label class="settings-option"><span data-ui-text="settingsPerf"></span><input id="settings-fps" type="checkbox"></label>
       <button class="hud-plate hud-button" id="settings-test-win" type="button" data-ui-text="testWin"></button>
       <div id="settings-confirm-win" class="hud-plate settings-confirm" hidden>
@@ -336,6 +342,131 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   </div>
   <footer class="settings-footer"><button class="hud-plate hud-button" id="settings-return" type="button" data-ui-text="settingsReturn"></button></footer>
 </dialog>
+<aside id="diag-failure" hidden role="alert">
+  <span data-ui-text="diagFailed">运行出错 · Game error</span>
+  <button type="button" data-diag-export data-ui-text="diagExport">导出诊断报告 · Export report</button>
+  <small hidden data-diag-volatile data-ui-text="diagVolatile">存储不可用，请在刷新前导出。 / Export before reloading.</small>
+  <button type="button" id="diag-reload" hidden>重新加载 · Reload</button>
+</aside>
+<script>// Independent of THREE and the game IIFE: also runs if either script cannot be evaluated.
+(() => {
+  'use strict';
+  const edition = 'game', build = '6668e59e44f590d5', spans = [[479,550,"src/engine/core/math.js"],[551,962,"src/engine/presentation/graphics.js"],[963,1387,"src/engine/presentation/post.js"],[1388,1525,"src/engine/core/registry.js"],[1526,1569,"src/engine/world/biomes.js"],[1570,1972,"src/engine/world/layout.js"],[1973,3029,"src/engine/world/terrain.js"],[3030,3489,"src/engine/presentation/effects.js"],[3490,3538,"src/engine/presentation/weather.js"],[3539,3626,"src/engine/presentation/board-view.js"],[3627,3647,"src/engine/presentation/tower-blueprint.js"],[3648,4463,"src/game/ui/i18n.js"],[4464,4469,"src/game/rules/state.js"],[4470,4665,"src/engine/world/navigation.js"],[4666,4734,"src/engine/combat/spatial-index.js"],[4735,4855,"src/engine/combat/towers.js"],[4856,4952,"src/engine/combat/projectiles.js"],[4953,5113,"src/engine/combat/units.js"],[5114,5145,"src/game/rules/campaign.js"],[5146,5526,"src/game/rules/battle.js"],[5527,5570,"src/game/rules/allies.js"],[5571,5602,"src/game/behaviors/ally-aura.js"],[5603,5665,"src/game/behaviors/garrison.js"],[5666,5804,"src/game/behaviors/road-pursuit.js"],[5805,6005,"src/game/behaviors/unit-step.js"],[6006,6038,"src/game/behaviors/chain-lightning.js"],[6039,6258,"src/game/behaviors/hero.js"],[6259,6501,"src/game/behaviors/summon-retinue.js"],[6502,6564,"src/game/behaviors/retinue-spawn.js"],[6565,6584,"src/game/behaviors/ally-combat.js"],[6585,6739,"src/game/behaviors/gate-support.js"],[6740,6889,"src/game/rules/director.js"],[6890,7196,"src/engine/presentation/pixel-font.js"],[7197,7362,"src/game/ui/settings.js"],[7363,8085,"src/game/ui/hud.js"],[8086,8735,"src/engine/presentation/audio.js"],[8736,8832,"src/engine/presentation/entry-fog.js"],[8833,8936,"src/game/ui/main-menu.js"],[8937,9138,"src/game/showcase/road-cast.js"],[9139,9267,"src/game/showcase/menu-scene.js"],[9268,9586,"src/engine/presentation/rigs.js"],[9587,9742,"src/engine/presentation/rigid-motion.js"],[9743,9787,"src/engine/presentation/humanoid-procedural.js"],[9788,9898,"src/engine/presentation/item-models.js"],[9899,10111,"src/game/traits/monster-traits.js"],[10112,10147,"src/game/traits/hero-traits.js"],[10148,10167,"src/content/animations/clips-battle.js"],[10168,10175,"src/content/animations/clips-shield.js"],[10176,10183,"src/content/animations/clips-storm.js"],[10184,10193,"src/content/animations/clips-undead.js"],[10194,10222,"src/content/animations/procedural.js"],[10223,10237,"src/content/animations/profiles.js"],[10238,10600,"src/content/props/10-town.js"],[10601,10726,"src/content/props/20-ruins.js"],[10727,11131,"src/content/props/30-flora.js"],[11132,11318,"src/content/props/40-lakevale.js"],[11319,11471,"src/content/props/41-lakevale-landmarks.js"],[11472,11502,"src/content/biomes/01-forest.js"],[11503,11517,"src/content/biomes/02-ashen.js"],[11518,11540,"src/content/biomes/03-frost.js"],[11541,11571,"src/content/biomes/04-fen.js"],[11572,11595,"src/content/biomes/05-ember.js"],[11596,11625,"src/content/biomes/06-dunes.js"],[11626,11634,"src/content/soldiers/bowman.js"],[11635,11648,"src/content/soldiers/footman.js"],[11649,11816,"src/content/soldiers/hero-beacon-warden.js"],[11817,11893,"src/content/soldiers/hero-grave-keeper.js"],[11894,11970,"src/content/soldiers/hero-ranger.js"],[11971,12093,"src/content/soldiers/hero-storm-caller.js"],[12094,12151,"src/content/soldiers/hero-veteran.js"],[12152,12285,"src/content/towers/01-archer.js"],[12286,12395,"src/content/towers/02-bombard.js"],[12396,12485,"src/content/towers/03-spire.js"],[12486,12569,"src/content/towers/04-guard.js"],[12570,12579,"src/content/monsters/bat.js"],[12580,12589,"src/content/monsters/bomber.js"],[12590,12601,"src/content/monsters/boss-colossus.js"],[12602,12609,"src/content/monsters/boss-giant.js"],[12610,12630,"src/content/monsters/boss-jotun.js"],[12631,12639,"src/content/monsters/boss-king.js"],[12640,12647,"src/content/monsters/boss-ogre.js"],[12648,12657,"src/content/monsters/boss-queen.js"],[12658,12668,"src/content/monsters/brood.js"],[12669,12678,"src/content/monsters/brute.js"],[12679,12689,"src/content/monsters/drummer.js"],[12690,12718,"src/content/monsters/gargoyle.js"],[12719,12728,"src/content/monsters/ghoul.js"],[12729,12738,"src/content/monsters/golem.js"],[12739,12748,"src/content/monsters/knight.js"],[12749,12758,"src/content/monsters/mummy.js"],[12759,12768,"src/content/monsters/necro.js"],[12769,12800,"src/content/monsters/rat.js"],[12801,12810,"src/content/monsters/scarab.js"],[12811,12824,"src/content/monsters/skel.js"],[12825,12835,"src/content/monsters/slime.js"],[12836,12845,"src/content/monsters/slimelet.js"],[12846,12855,"src/content/monsters/spider.js"],[12856,12890,"src/content/monsters/toad.js"],[12891,12913,"src/content/monsters/wisp.js"],[12914,12944,"src/content/monsters/wolf.js"],[12945,12974,"src/content/monsters/wraith.js"],[12975,13216,"src/content/maps/01-stonebound-forest.js"],[13217,13247,"src/content/maps/02-crescent-oasis.js"],[13248,13375,"src/content/maps/03-lakevale-pass.js"],[13376,13378,"src/content/stages/00-defaults.js"],[13379,13401,"src/content/stages/01-stonebound-forest.js"],[13402,13408,"src/content/stages/02-crescent-oasis.js"],[13409,13416,"src/content/stages/03-lakevale-pass.js"],[13417,13481,"src/content/showcases/west-bridge.js"],[13482,13506,"src/content/music/01-beacon-vigil.js"],[13507,13936,"src/main.js"]];
+  const prefix = 'cinderwatch.diag.v1.' + edition + '.', started = Date.now();
+  const nonce = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(performance.now() * 1000);
+  const session = started + '-' + nonce.toString(36);
+  const key = prefix + session, clock = () => Math.round(performance.now());
+  const ring = new Array(64);
+  let total = 0, version = 0, lastVersion = -1, lastSecond, sample = () => null;
+  let previous = null, persistent = true, status = 'running', firstError = null, fatalError = null, boot = true;
+  let lastSaved = null; // Also available to the optional external browser observer.
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i); if (k?.startsWith(prefix)) keys.push(k);
+    }
+    keys.sort().reverse();
+    // Each tab writes its own key; prefer this tab's prior run on a reload.
+    let prior;
+    try { prior = sessionStorage.getItem(prefix + 'tab'); sessionStorage.setItem(prefix + 'tab', key); } catch (_) {}
+    if (keys.includes(prior)) { keys.splice(keys.indexOf(prior), 1); keys.unshift(prior); }
+    for (const k of keys) {
+      if (!previous) {
+        try { const p = JSON.parse(localStorage.getItem(k)); if (p?.schema === 1 && p.edition === edition) { previous = p; continue; } } catch (_) {}
+      }
+      localStorage.removeItem(k);
+    }
+  } catch (_) { persistent = false; }
+
+  function mark(event, ...values) {
+    ring[total++ % ring.length] = [clock(), event, ...values]; version++;
+  }
+  function snapshot() { try { return sample(); } catch (_) { return null; } }
+  function current(state = snapshot()) {
+    const events = [];
+    for (let i = Math.max(0, total - ring.length); i < total; i++) events.push(ring[i % ring.length]);
+    return { schema: 1, edition, build, session, started, atMs: clock(), status, state, firstError, fatalError,
+      viewport: [innerWidth, innerHeight], browser: navigator.userAgent.match(/(?:Edg|Firefox|Chrome|Version)\/[\d.]+/g), events };
+  }
+  function save(force) {
+    const state = snapshot(), second = state?.simSecond;
+    if (!force && version === lastVersion && second === lastSecond) return;
+    lastVersion = version; lastSecond = second;
+    lastSaved = current(state);
+    if (persistent) try { localStorage.setItem(key, JSON.stringify(lastSaved)); } catch (_) { persistent = false; }
+    // A developer-attached CDP binding only exists in an explicitly observed browser.
+    if (typeof window.__cwCheckpointSink === 'function') {
+      try { window.__cwCheckpointSink(JSON.stringify(lastSaved)); } catch (_) {}
+    }
+    if (!persistent) for (const el of document.querySelectorAll('[data-diag-volatile]')) el.hidden = false;
+  }
+  function checkpoint(event, ...values) { mark(event, ...values); save(true); }
+  const here = location.href.split(/[?#]/)[0];
+  function position(url, line, col) {
+    if (url.split(/[?#]/)[0] !== here) return '[external]';
+    const range = spans.find(([a,b]) => line >= a && line <= b);
+    return range ? range[2] + ':' + (line - range[0] + 1) + ':' + col : edition + '.html:' + line + ':' + col;
+  }
+  function clean(text) {
+    return String(text).slice(0, 8000)
+      .replace(/(?:file|https?):\/\/[^\n]*?:(\d+):(\d+)(?=[)\s]|$)/gi, (url, l, c) => position(url.slice(0, -l.length-c.length-2), +l, +c))
+      .replace(/(?:file|https?):\/\/[^\s)]+|\b[A-Z]:[\\/][^\n)]+|(?:\/Users|\/home|\/private|\/mnt|\/Volumes)\/[^\n)]+/gi, '[path]');
+  }
+  function failure(where, err, fatal = false, loc = '') {
+    // Keep both the original error and a later fatal one; don't write on every repeat.
+    let issue;
+    try {
+      const message = clean(err?.message ?? err ?? 'Unknown error').slice(0, 240);
+      for (const item of [firstError, fatalError]) {
+        if (item && item.where === where && item.message === message && (!fatal || item === fatalError)) {
+          item.count++; version++; return;
+        }
+      }
+      if (firstError && (!fatal || fatalError)) { mark('additional-error', where); return; }
+      issue = { where, message, atMs: clock(), stack: clean(err?.stack || '').split('\n').slice(0, 14).join('\n').slice(0, 2400), loc, state: snapshot(), count: 1 };
+    } catch (_) { issue = { where, message: 'Unreadable exception', count: 1 }; }
+    if (!firstError) firstError = issue;
+    if (fatal) { fatalError = issue; status = 'failed'; document.getElementById('diag-failure').hidden = false; }
+    checkpoint(fatal ? 'fatal' : 'error', where);
+  }
+  function report() {
+    return { persistent, previous, previousUnconfirmedEnd: previous ? ['running','hidden','suspended'].includes(previous.status) : null, current: current() };
+  }
+  function download() {
+    const blob = new Blob([JSON.stringify(report(), null, 2)], {type:'application/json'});
+    const a = document.createElement('a'), url = URL.createObjectURL(blob);
+    a.href = url; a.download = 'stonebound-' + edition + '-' + session + '.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function lifecycle(next) { if (status !== 'failed' && status !== 'webgl-reload') status = next; }
+  window.CWDiag = { mark, checkpoint, failure, report, get lastSaved() { return lastSaved; },
+    bind(fn) { sample = fn; }, booted() { boot = false; },
+    beforeReload() {
+      status = 'webgl-reload'; checkpoint('battle.context-restored.reload');
+      if (persistent) return true;
+      // Do not destroy the only surviving copy. Let the player export, then reload manually.
+      status = 'awaiting-manual-reload'; checkpoint('reload.awaiting-export');
+      document.getElementById('diag-failure').hidden = document.getElementById('diag-reload').hidden = false;
+      return false;
+    } };
+  window.addEventListener('error', e => {
+    if (e.message || e.error) failure('window.error', e.error || e.message, boot, e.filename && position(e.filename, e.lineno, e.colno));
+  });
+  window.addEventListener('unhandledrejection', e => failure('promise.unhandled', e.reason, boot));
+  // Only the shared title/battle canvas. The fog overlay deliberately releases its own context.
+  const canvas = document.getElementById('gl');
+  canvas.addEventListener('webglcontextlost', () => checkpoint('main-canvas.context-lost'));
+  canvas.addEventListener('webglcontextrestored', () => mark('main-canvas.context-restored'));
+  document.getElementById('diag-reload').onclick = () => location.reload();
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-diag-export]')) download(); });
+  document.addEventListener('visibilitychange', () => {
+    lifecycle(document.hidden ? 'hidden' : 'running'); checkpoint(document.hidden ? 'hidden' : 'visible');
+  });
+  window.addEventListener('pagehide', e => { lifecycle(e.persisted ? 'suspended' : 'page-left'); checkpoint('pagehide', e.persisted); });
+  window.addEventListener('pageshow', e => { if (e.persisted) { lifecycle('running'); checkpoint('resume'); } });
+  setInterval(() => { if (!document.hidden) save(false); }, 10000);
+  checkpoint('boot', document.wasDiscarded === true);
+})();</script>
 <script>var THREE=(function(){/**
  * @license
  * Copyright 2010-2024 Three.js Authors
@@ -3571,6 +3702,7 @@ const I18N = (() => {
       },
       ui: {
         testWin: '一键获胜',
+        diagExport: '导出诊断报告', diagVolatile: '存储不可用，请在刷新前导出。', diagFailed: '运行出错',
         menuTitle: '界碑镇', menuStart: '开始游戏', menuQuit: '退出', menuBack: '返回主界面',
         menuQuitHint: '现在可以关闭此页面。', menuChooseHero: '选择英雄', menuDeploy: '出征', menuNoHeroes: '当前没有可用英雄。',
         menuHeroHealth: '生命', menuHeroAttack: '攻击', menuHeroSpeed: '移速',
@@ -3701,6 +3833,7 @@ const I18N = (() => {
       },
       ui: {
         testWin: 'Win stage',
+        diagExport: 'Export diagnostic report', diagVolatile: 'Storage unavailable. Export before reloading.', diagFailed: 'Game error',
         menuTitle: 'Stonebound', menuStart: 'Start Game', menuQuit: 'Exit', menuBack: 'Back to Main Menu',
         menuQuitHint: 'You can close this page now.', menuChooseHero: 'Choose a Hero', menuDeploy: 'Deploy', menuNoHeroes: 'No heroes are available.',
         menuHeroHealth: 'Health', menuHeroAttack: 'Attack', menuHeroSpeed: 'Speed',
@@ -3824,6 +3957,7 @@ const I18N = (() => {
       },
       ui: {
         testWin: '一鍵獲勝', testStageWave: '測試關 · 第 {n} 波',
+        diagExport: '匯出診斷報告', diagVolatile: '儲存空間無法使用，請在重新載入前匯出。', diagFailed: '執行出錯',
         menuTitle: '界碑鎮', menuStart: '開始遊戲', menuQuit: '退出', menuBack: '返回主選單',
         menuQuitHint: '現在可以關閉此頁面。', menuChooseHero: '選擇英雄', menuDeploy: '出征', menuNoHeroes: '目前沒有可用英雄。',
         menuHeroHealth: '生命', menuHeroAttack: '攻擊', menuHeroSpeed: '移速',
@@ -5071,9 +5205,16 @@ function buildWave(k, level, boss) {
   q.sort((a, b) => a.t - b.t);
   return q;
 }
+// These are the inputs to boardSteps, not the already-incremented next-board counters.
+let diagnosticBoard = null;
+function noteBoardBuild(map) {
+  diagnosticBoard = { map: map?.id || 'random', seed: G.boardSeed, index: G.boardIndex };
+  CWDiag.checkpoint('board.begin', diagnosticBoard.map, G.boardSeed, G.boardIndex);
+}
 function startWave() {
   // Track actual progress separately from the repeating five-wave combat budget.
   const k = cycleWave(++G.k), boss = k === WAVE_CYCLE ? bossType() : null;
+  CWDiag.mark('wave', G.level, G.k, waveNumber());
   G.queue = buildWave(k, G.level, boss);
   if (!G.testRun && !stageBattle()?.test && waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} }
   G.waveT = 0; G.spawning = true; G.bossWave = !!boss; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
@@ -5147,15 +5288,15 @@ function padCoverage(pad, range) {
 function buildTower(pad, kind, byPlayer) {
   const def = TOWER[kind]; if (!def || pad.tower || G.gold < def.cost[0] || G.phase !== 'play') return null;
   G.gold -= def.cost[0]; UI.goldShown = Math.min(UI.goldShown, G.gold);
-  const t = new Tower(pad, kind, G.B.pads.indexOf(pad)); G.towers.push(t); UI.ping(pad.x, pad.y, pad.z, byPlayer); return t;
+  const t = new Tower(pad, kind, G.B.pads.indexOf(pad)); G.towers.push(t); if (byPlayer) CWDiag.mark('tower.build', kind, t.idx); UI.ping(pad.x, pad.y, pad.z, byPlayer); return t;
 }
 function upgradeTower(t, byPlayer) {
   if (!t || t.lvl >= 2 || t.state !== 'active' || G.phase !== 'play') return false; const c = t.def.cost[t.lvl + 1]; if (G.gold < c) return false;
-  G.gold -= c; UI.goldShown = Math.min(UI.goldShown, G.gold); t.upgrade(); UI.ping(t.x, t.y, t.z, byPlayer); return true;
+  G.gold -= c; UI.goldShown = Math.min(UI.goldShown, G.gold); t.upgrade(); if (byPlayer) CWDiag.mark('tower.upgrade', t.kind, t.idx, t.lvl); UI.ping(t.x, t.y, t.z, byPlayer); return true;
 }
 function sellTower(t) {
   if (!t || !t.alive || G.phase !== 'play') return false; const refund = Math.round(t.spent * .6);
-  G.gold += refund; t.sell(); const i = G.towers.indexOf(t); if (i >= 0) G.towers.splice(i, 1); return true;
+  CWDiag.mark('tower.sell', t.kind, t.idx); G.gold += refund; t.sell(); const i = G.towers.indexOf(t); if (i >= 0) G.towers.splice(i, 1); return true;
 }
 
 const AI = { think: .15, wait: 0, last: '' };
@@ -5211,6 +5352,7 @@ function setPhase(p) {
   if (p === 'crumble') p = 'fogOut';
   if (p === 'rise') p = 'fogBuild';
   G.phase = p; G.phaseT = 0;
+  if (p === 'fogBuild') CWDiag.checkpoint('transition.dispose'); else CWDiag.mark('phase', p);
   if (p === 'clear') { G.advance = true; UI.banner(T('passHolds'), 3.2, false); UI.closeMenu(); DIRECTOR.emit('onVictory'); }
   if (p === 'defeat') { UI.banner(T('beaconOut'), 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 }); DIRECTOR.emit('onDefeat'); }
   if (p === 'fogOut') startFogOut();
@@ -5254,6 +5396,7 @@ function startFogBuild() {
   for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null;
   const { map: custom, stage } = battlefieldForLevel(G.level);
   G._nextStage = stage;
+  noteBoardBuild(custom);
   G._buildTask = boardSteps(G.boardSeed++, G.boardIndex++, custom);
   G._warmQueue = null;
   G._warmIdx = 0;
@@ -5265,6 +5408,7 @@ function startFogIn() {
     if (G.B) { if (G.B.flames) { for (const f of G.B.flames) removeFlame(f); G.B.flames.length = 0; } clearDebris(); clearFX(); disposeBoard(G.B); }
     for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null;
     const { map: custom, stage } = battlefieldForLevel(G.level);
+    noteBoardBuild(custom);
     const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, custom);
     bindBattleStage(stage);
     R.scene.add(B.group); activateBoard(B, false);
@@ -5295,7 +5439,7 @@ function beginBattle(first) {
   }
   G.hero = spawnStageHero(B); UI.heroSelected = G.hero;
   resetGateSupport(stageBattle()?.gateSupport);
-  G.phase = 'play'; G.phaseT = 0;
+  G.phase = 'play'; G.phaseT = 0; CWDiag.mark('phase', 'play');
   DIRECTOR.emit('onStart', first);
 }
 function updatePhase(dt) {
@@ -5324,7 +5468,7 @@ function updatePhase(dt) {
         const r = G._buildTask.next();
         if (r.done) {
           const nb = G.B = r.value;
-          G._buildTask = null;
+          G._buildTask = null; CWDiag.checkpoint('board.prewarm');
           bindBattleStage(G._nextStage);
           const meshes = [];
           for (const ch of nb.group.children) { if (ch.visible) { ch.visible = false; meshes.push(ch); } }
@@ -5349,7 +5493,7 @@ function updatePhase(dt) {
         LT.shadowsAt = -1;
         R.forceSceneRender = 1;
         G._warmQueue = null;
-        G._boardPrepared = true;
+        G._boardPrepared = true; CWDiag.mark('board.warm-ready');
         setPhase('fogIn');
       }
     } else setPhase('fogIn');
@@ -5953,6 +6097,7 @@ function heroMoveTo(x, z) {
   if (ranged?.sidearm || ranged?.continuousBow) h.draw = h.release = 0;
   h.target = null; h.scan = 0;
   const goal = path[path.length - 1];
+  globalThis.CWDiag?.mark('hero.move', Math.round(goal.x), Math.round(goal.z));
   h.holdX = goal.x; h.holdZ = goal.z; h.order = { path, at: 0 };
   return { ...goal, y: groundFloor(G.B, goal.x, goal.z, h.rad), adjusted: goal.x !== x || goal.z !== z };
 }
@@ -6690,7 +6835,8 @@ const DIRECTOR = (() => {
 
   function emit(eventName, a, b) {
     if (!st.story || typeof st.story[eventName] !== 'function') return;
-    try { st.story[eventName](api, a, b); } catch (e) { console.error('[Director]', e); }
+    const failed = e => { CWDiag.failure('story.' + eventName, e); console.error('[Director]', e); };
+    try { st.story[eventName](api, a, b)?.catch?.(failed); } catch (e) { failed(e); }
   }
 
   function update(dt) {
@@ -9079,7 +9225,7 @@ function startMenuShowcase(menu, shot, ensureRenderer) {
         }
       }
       schedule();
-    } catch (error) { console.warn('Title scene unavailable',error); stop(); }
+    } catch (error) { CWDiag.failure('showcase', error); console.warn('Title scene unavailable',error); stop(); }
   }
   function visibility() {
     cancelAnimationFrame(request); request = last = sampleMs = frames = slowWindows = 0;
@@ -13559,10 +13705,23 @@ function step(rdt, hudDt = rdt, revealing = false) {
 
 const battleQuality = createQualityGovernor();
 let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0;
+// No per-frame log entries or allocations. Preserve real foreground intervals before dt clamping.
+let battleFrameRequest = 0, framePart = 'simulation', maxFrameMs = 0, slowFrames = 0, firstBattleDraw = true;
+CWDiag.bind(() => ({ entry: directBattle ? 'direct' : 'menu', manual: !!HASH.manual, scene: menuShowcase ? 'showcase' : G.B ? 'battle' : 'startup',
+  level: G.level, phase: G.phase, map: G.B?.custom?.id || (G.B ? 'random' : null), biome: G.B?.bio?.key,
+  board: diagnosticBoard, wave: G.k, hero: G.hero?.def?.id || G.heroId, speed: G.speed, paused: !!G.paused,
+  simSecond: Math.floor(G.t), monsters: G.mons.length, allies: G.men.length, towers: G.towers.length,
+  resolution: [R.iw, R.ih], quality: R.quality, maxFrameMs, framesOver100ms: slowFrames }));
 function frame(now) {
-  requestAnimationFrame(frame);
+  try { runFrame(now); }
+  catch (error) { CWDiag.failure('frame.' + framePart, error, true); console.error('Battle stopped', error); return; }
+  battleFrameRequest = requestAnimationFrame(frame);
+}
+function runFrame(now) {
   if (now - _last < FRAME_MIN_MS) return;
   const raw = (now - _last) / 1000, rdt = Math.min(.05, Math.max(.001, raw)); _last = now; R.frameDt = rdt;
+  framePart = 'simulation';
+  if (!document.hidden) { const ms = Math.round(raw * 1000); if (ms > maxFrameMs) maxFrameMs = ms; if (ms > 100) slowFrames++; }
   if (G.paused) {
     if (!BATTLE_SETTINGS.active) { updateCamera(rdt); UI.update(rdt); }
   } else {
@@ -13570,6 +13729,8 @@ function frame(now) {
     for (let i = 0; i < nSteps; i++) step(rdt, rdt / nSteps);
   }
   R.fade = Math.min(1, R.fade + rdt * 1.6);
+  framePart = 'render';
+  if (firstBattleDraw) CWDiag.checkpoint('first-render.begin');
   applyCamera(); renderFrame();
   if (!document.hidden && raw <= .25) {
     _fAcc += raw; _fCnt++;
@@ -13582,7 +13743,8 @@ function frame(now) {
       _fAcc = 0; _fCnt = 0;
     }
   }
-  UI.draw();
+  framePart = 'hud'; UI.draw();
+  if (firstBattleDraw) { firstBattleDraw = false; CWDiag.checkpoint('first-render.ok'); }
   if (document.hidden || raw > .25) { _acc = 0; _frames = 0; return; }
   _acc += raw; _frames++;
   if (_acc >= 2) {
@@ -13617,7 +13779,7 @@ function ensureGameRenderer() {
 }
 
 async function prepareBattle(heroId) {
-  G.heroId = heroId;
+  G.heroId = heroId; CWDiag.checkpoint('prepare', heroId);
   const interactive = !!heroId;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) FX.shakeK = .25;
   ensureGameRenderer(); initKits();
@@ -13629,12 +13791,14 @@ async function prepareBattle(heroId) {
   showLoading(1, 'loadTerrain');
   if (interactive) await paintLoadingScreen();
   const detail = document.getElementById('load-detail');
+  noteBoardBuild(initCustom);
   const B = G.B = interactive || initCustom?.batchInitialBuild
     ? await buildBoardBatched(G.boardSeed++, G.boardIndex++, initCustom, (_, n) => {
       detail.textContent = T('loadBatch', { n });
       detail.hidden = false;
     })
     : buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  CWDiag.mark('board.ready');
   if (interactive) {
     showLoading(2, 'loadUnits');
     await paintLoadingScreen();
@@ -13654,7 +13818,10 @@ function enableBattle() {
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);
   R.canvas.addEventListener('webglcontextlost', e => e.preventDefault());
-  R.canvas.addEventListener('webglcontextrestored', () => location.reload());
+  R.canvas.addEventListener('webglcontextrestored', () => {
+    if (CWDiag.beforeReload()) location.reload();
+    else { cancelAnimationFrame(battleFrameRequest); G.paused = true; }
+  });
   document.addEventListener('visibilitychange', () => { UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
@@ -13664,12 +13831,14 @@ function enableBattle() {
   if (HASH.phase) setPhase(HASH.phase);
   if (HASH.cam) { const c = HASH.cam.split(',').map(Number); window.__cw.lock = c; }
   document.getElementById('load').hidden = true;
+  CWDiag.mark('battle.ready');
   window.dispatchEvent(new Event('cw-ready'));
   if (HASH.manual) return;
   _last = performance.now();
-  requestAnimationFrame(frame);
+  battleFrameRequest = requestAnimationFrame(frame);
 }
 function showStartError(error, returnToMenu) {
+  CWDiag.failure('battle.start', error, true);
   console.error('Stonebound could not start', error);
   document.getElementById('load').hidden = false;
   document.getElementById('load-progress').hidden = true;
@@ -13697,6 +13866,7 @@ async function startDirect() {
 async function deployFromMenu(menu, heroId) {
   let fog;
   try {
+    CWDiag.checkpoint('deploy', heroId);
     menuShowcase?.depart();
     fog = createEntryFog(document.getElementById('entry-fog'));
     await fog.animate(1, 950);
@@ -13710,11 +13880,13 @@ async function deployFromMenu(menu, heroId) {
     // Populate the initial instance batches without advancing the battle clock.
     UI.gp.waitNeutral = true;
     R.frameDt = 0;
+    CWDiag.checkpoint('first-render.begin');
     step(0);
     R.fade = 1;
     applyCamera();
     renderFrame();
     UI.draw();
+    firstBattleDraw = false; CWDiag.checkpoint('first-render.ok');
     showLoading(4, 'loadReady');
     await paintLoadingScreen();
     document.getElementById('load').hidden = true;
@@ -13750,6 +13922,7 @@ document.documentElement.lang = I18N.lang === 'zh' ? 'zh-CN' : I18N.lang;
 // Preserve existing direct links and the benchmark's manual stepping contract.
 const directBattle = HASH.manual || HASH.ff || HASH.map || HASH.play || HASH.batch ||
   ['seed', 'level', 'board', 'biome', 'phase', 'cam', 'k'].some(key => HASH[key] !== undefined);
+CWDiag.checkpoint(directBattle ? 'entry.direct' : 'entry.menu');
 if (directBattle) {
   if (HASH.manual || HASH.ff) startDirect();
   else requestAnimationFrame(() => setTimeout(startDirect, 0));
@@ -13758,6 +13931,8 @@ if (directBattle) {
   initMainMenu(deployFromMenu);
   menuShowcase = startMenuShowcase(document.getElementById('main-menu'), WEST_BRIDGE_SHOWCASE, ensureGameRenderer);
 }
+
+CWDiag.booted();
 
 })();</script>
 </body>

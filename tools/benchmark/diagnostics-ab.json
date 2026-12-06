@@ -1,0 +1,90 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "reference": "9d100a7",
+  "viewport": [
+    1280,
+    720
+  ],
+  "rows": [
+    {
+      "mode": "before",
+      "combat": {
+        "n": 691,
+        "p95": 16.8,
+        "p99": 16.9,
+        "max": 17,
+        "over25": 0
+      },
+      "transitions": {
+        "n": 462,
+        "p95": 16.9,
+        "p99": 16.9,
+        "max": 17.1,
+        "over25": 0
+      },
+      "combatWrites": 0,
+      "diagnosticWrites": 0,
+      "maxSetItemMs": 0
+    },
+    {
+      "mode": "after",
+      "combat": {
+        "n": 691,
+        "p95": 16.8,
+        "p99": 16.9,
+        "max": 17,
+        "over25": 0
+      },
+      "transitions": {
+        "n": 466,
+        "p95": 16.9,
+        "p99": 16.9,
+        "max": 16.9,
+        "over25": 0
+      },
+      "combatWrites": 1,
+      "diagnosticWrites": 15,
+      "maxSetItemMs": 0.1
+    },
+    {
+      "mode": "after",
+      "combat": {
+        "n": 691,
+        "p95": 16.9,
+        "p99": 17,
+        "max": 17.5,
+        "over25": 0
+      },
+      "transitions": {
+        "n": 460,
+        "p95": 16.8,
+        "p99": 16.9,
+        "max": 17,
+        "over25": 0
+      },
+      "combatWrites": 1,
+      "diagnosticWrites": 15,
+      "maxSetItemMs": 0.1
+    },
+    {
+      "mode": "before",
+      "combat": {
+        "n": 691,
+        "p95": 16.8,
+        "p99": 16.9,
+        "max": 17,
+        "over25": 0
+      },
+      "transitions": {
+        "n": 464,
+        "p95": 16.9,
+        "p99": 17,
+        "max": 17,
+        "over25": 0
+      },
+      "combatWrites": 0,
+      "diagnosticWrites": 0,
+      "maxSetItemMs": 0
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import base64
 import glob
+import hashlib
+import json
 import os
 import sys
 
@@ -75,19 +77,25 @@ def content_sources(groups=CONTENT_GROUPS):
         os.path.join(ROOT, 'src', 'content', group, '*.js')))]
 
 
-def game(extra_sources=()):
+def game_sources(extra_sources=()):
     ordered = source_paths(SHARED_SOURCES + BATTLE_SOURCES + DEFINITION_SOURCES)
     ordered += content_sources(CONTENT_GROUPS + ('maps', 'stages', 'showcases', 'music'))
     ordered.extend(extra_sources)  # Optional fixtures for a separate benchmark build.
     ordered.extend(source_paths(('main.js',)))
-    return bundle(ordered)
+    return ordered
 
 
-def bundle(sources, after_source=None):
+def bundle(sources, after_source=None, ranges=None):
     parts = []
+    line = 3  # IIFE header occupies two lines
     for p in sources:
         with open(p, encoding='utf-8') as f:
-            parts.append(f.read())
+            text = f.read()
+            parts.append(text)
+            if ranges is not None:
+                count = text.count("\n") + 1
+                ranges.append((line, line + count - 1, os.path.relpath(p, ROOT).replace(os.sep, "/")))
+                line += count
         if after_source:
             parts.append(after_source(p))
     code = "(function(){\n'use strict';\n" + '\n'.join(parts) + '\n})();'
@@ -103,9 +111,23 @@ def single_page(shell, script):
     )
 
 
+def battle_page(shell, extra_sources=(), edition='game'):
+    ranges = []
+    script = bundle(game_sources(extra_sources), ranges=ranges)
+    with open(os.path.join(ROOT, 'src/engine/core/diagnostics.js'), encoding='utf8') as f:
+        recorder = f.read().rstrip()
+    shell = shell.replace('/*__DIAGNOSTICS__*/', recorder)
+    html = single_page(shell, script)
+    # The actual shell (including the benchmark panel and vendor script) sets the absolute offsets.
+    offset = html.count('\n', 0, html.index(script))
+    spans = [(a + offset, b + offset, path) for a, b, path in ranges]
+    html = html.replace('/*__CW_SPANS__*/[]', json.dumps(spans, separators=(',', ':'))).replace('__CW_EDITION__', edition)
+    return html.replace('__CW_BUILD__', hashlib.sha256(html.encode('utf8')).hexdigest()[:16])
+
+
 def main():
     shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read()
-    html = single_page(shell, game())
+    html = battle_page(shell)
     outs = [os.path.join(ROOT, 'index.html')] + [a for a in sys.argv[1:] if not a.startswith('--')]
     for out in outs:
         with open(out, 'w', encoding='utf-8') as f:

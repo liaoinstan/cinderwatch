@@ -60,9 +60,16 @@ function buildWave(k, level, boss) {
   q.sort((a, b) => a.t - b.t);
   return q;
 }
+// These are the inputs to boardSteps, not the already-incremented next-board counters.
+let diagnosticBoard = null;
+function noteBoardBuild(map) {
+  diagnosticBoard = { map: map?.id || 'random', seed: G.boardSeed, index: G.boardIndex };
+  CWDiag.checkpoint('board.begin', diagnosticBoard.map, G.boardSeed, G.boardIndex);
+}
 function startWave() {
   // Track actual progress separately from the repeating five-wave combat budget.
   const k = cycleWave(++G.k), boss = k === WAVE_CYCLE ? bossType() : null;
+  CWDiag.mark('wave', G.level, G.k, waveNumber());
   G.queue = buildWave(k, G.level, boss);
   if (!G.testRun && !stageBattle()?.test && waveNumber() > G.best) { G.best = waveNumber(); try { localStorage.setItem('cinderwatch.best', '' + G.best); } catch (e) {} }
   G.waveT = 0; G.spawning = true; G.bossWave = !!boss; G.waveKills = 0; G.waveLeaks = 0; G.bossDown = false; G.trickle = 6; G.trickleN = 0;
@@ -136,15 +143,15 @@ function padCoverage(pad, range) {
 function buildTower(pad, kind, byPlayer) {
   const def = TOWER[kind]; if (!def || pad.tower || G.gold < def.cost[0] || G.phase !== 'play') return null;
   G.gold -= def.cost[0]; UI.goldShown = Math.min(UI.goldShown, G.gold);
-  const t = new Tower(pad, kind, G.B.pads.indexOf(pad)); G.towers.push(t); UI.ping(pad.x, pad.y, pad.z, byPlayer); return t;
+  const t = new Tower(pad, kind, G.B.pads.indexOf(pad)); G.towers.push(t); if (byPlayer) CWDiag.mark('tower.build', kind, t.idx); UI.ping(pad.x, pad.y, pad.z, byPlayer); return t;
 }
 function upgradeTower(t, byPlayer) {
   if (!t || t.lvl >= 2 || t.state !== 'active' || G.phase !== 'play') return false; const c = t.def.cost[t.lvl + 1]; if (G.gold < c) return false;
-  G.gold -= c; UI.goldShown = Math.min(UI.goldShown, G.gold); t.upgrade(); UI.ping(t.x, t.y, t.z, byPlayer); return true;
+  G.gold -= c; UI.goldShown = Math.min(UI.goldShown, G.gold); t.upgrade(); if (byPlayer) CWDiag.mark('tower.upgrade', t.kind, t.idx, t.lvl); UI.ping(t.x, t.y, t.z, byPlayer); return true;
 }
 function sellTower(t) {
   if (!t || !t.alive || G.phase !== 'play') return false; const refund = Math.round(t.spent * .6);
-  G.gold += refund; t.sell(); const i = G.towers.indexOf(t); if (i >= 0) G.towers.splice(i, 1); return true;
+  CWDiag.mark('tower.sell', t.kind, t.idx); G.gold += refund; t.sell(); const i = G.towers.indexOf(t); if (i >= 0) G.towers.splice(i, 1); return true;
 }
 
 const AI = { think: .15, wait: 0, last: '' };
@@ -200,6 +207,7 @@ function setPhase(p) {
   if (p === 'crumble') p = 'fogOut';
   if (p === 'rise') p = 'fogBuild';
   G.phase = p; G.phaseT = 0;
+  if (p === 'fogBuild') CWDiag.checkpoint('transition.dispose'); else CWDiag.mark('phase', p);
   if (p === 'clear') { G.advance = true; UI.banner(T('passHolds'), 3.2, false); UI.closeMenu(); DIRECTOR.emit('onVictory'); }
   if (p === 'defeat') { UI.banner(T('beaconOut'), 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 }); DIRECTOR.emit('onDefeat'); }
   if (p === 'fogOut') startFogOut();
@@ -243,6 +251,7 @@ function startFogBuild() {
   for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null;
   const { map: custom, stage } = battlefieldForLevel(G.level);
   G._nextStage = stage;
+  noteBoardBuild(custom);
   G._buildTask = boardSteps(G.boardSeed++, G.boardIndex++, custom);
   G._warmQueue = null;
   G._warmIdx = 0;
@@ -254,6 +263,7 @@ function startFogIn() {
     if (G.B) { if (G.B.flames) { for (const f of G.B.flames) removeFlame(f); G.B.flames.length = 0; } clearDebris(); clearFX(); disposeBoard(G.B); }
     for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null;
     const { map: custom, stage } = battlefieldForLevel(G.level);
+    noteBoardBuild(custom);
     const B = G.B = buildBoard(G.boardSeed++, G.boardIndex++, custom);
     bindBattleStage(stage);
     R.scene.add(B.group); activateBoard(B, false);
@@ -284,7 +294,7 @@ function beginBattle(first) {
   }
   G.hero = spawnStageHero(B); UI.heroSelected = G.hero;
   resetGateSupport(stageBattle()?.gateSupport);
-  G.phase = 'play'; G.phaseT = 0;
+  G.phase = 'play'; G.phaseT = 0; CWDiag.mark('phase', 'play');
   DIRECTOR.emit('onStart', first);
 }
 function updatePhase(dt) {
@@ -313,7 +323,7 @@ function updatePhase(dt) {
         const r = G._buildTask.next();
         if (r.done) {
           const nb = G.B = r.value;
-          G._buildTask = null;
+          G._buildTask = null; CWDiag.checkpoint('board.prewarm');
           bindBattleStage(G._nextStage);
           const meshes = [];
           for (const ch of nb.group.children) { if (ch.visible) { ch.visible = false; meshes.push(ch); } }
@@ -338,7 +348,7 @@ function updatePhase(dt) {
         LT.shadowsAt = -1;
         R.forceSceneRender = 1;
         G._warmQueue = null;
-        G._boardPrepared = true;
+        G._boardPrepared = true; CWDiag.mark('board.warm-ready');
         setPhase('fogIn');
       }
     } else setPhase('fogIn');

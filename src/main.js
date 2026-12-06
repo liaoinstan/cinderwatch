@@ -199,10 +199,23 @@ function step(rdt, hudDt = rdt, revealing = false) {
 
 const battleQuality = createQualityGovernor();
 let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0;
+// No per-frame log entries or allocations. Preserve real foreground intervals before dt clamping.
+let battleFrameRequest = 0, framePart = 'simulation', maxFrameMs = 0, slowFrames = 0, firstBattleDraw = true;
+CWDiag.bind(() => ({ entry: directBattle ? 'direct' : 'menu', manual: !!HASH.manual, scene: menuShowcase ? 'showcase' : G.B ? 'battle' : 'startup',
+  level: G.level, phase: G.phase, map: G.B?.custom?.id || (G.B ? 'random' : null), biome: G.B?.bio?.key,
+  board: diagnosticBoard, wave: G.k, hero: G.hero?.def?.id || G.heroId, speed: G.speed, paused: !!G.paused,
+  simSecond: Math.floor(G.t), monsters: G.mons.length, allies: G.men.length, towers: G.towers.length,
+  resolution: [R.iw, R.ih], quality: R.quality, maxFrameMs, framesOver100ms: slowFrames }));
 function frame(now) {
-  requestAnimationFrame(frame);
+  try { runFrame(now); }
+  catch (error) { CWDiag.failure('frame.' + framePart, error, true); console.error('Battle stopped', error); return; }
+  battleFrameRequest = requestAnimationFrame(frame);
+}
+function runFrame(now) {
   if (now - _last < FRAME_MIN_MS) return;
   const raw = (now - _last) / 1000, rdt = Math.min(.05, Math.max(.001, raw)); _last = now; R.frameDt = rdt;
+  framePart = 'simulation';
+  if (!document.hidden) { const ms = Math.round(raw * 1000); if (ms > maxFrameMs) maxFrameMs = ms; if (ms > 100) slowFrames++; }
   if (G.paused) {
     if (!BATTLE_SETTINGS.active) { updateCamera(rdt); UI.update(rdt); }
   } else {
@@ -210,6 +223,8 @@ function frame(now) {
     for (let i = 0; i < nSteps; i++) step(rdt, rdt / nSteps);
   }
   R.fade = Math.min(1, R.fade + rdt * 1.6);
+  framePart = 'render';
+  if (firstBattleDraw) CWDiag.checkpoint('first-render.begin');
   applyCamera(); renderFrame();
   if (!document.hidden && raw <= .25) {
     _fAcc += raw; _fCnt++;
@@ -222,7 +237,8 @@ function frame(now) {
       _fAcc = 0; _fCnt = 0;
     }
   }
-  UI.draw();
+  framePart = 'hud'; UI.draw();
+  if (firstBattleDraw) { firstBattleDraw = false; CWDiag.checkpoint('first-render.ok'); }
   if (document.hidden || raw > .25) { _acc = 0; _frames = 0; return; }
   _acc += raw; _frames++;
   if (_acc >= 2) {
@@ -257,7 +273,7 @@ function ensureGameRenderer() {
 }
 
 async function prepareBattle(heroId) {
-  G.heroId = heroId;
+  G.heroId = heroId; CWDiag.checkpoint('prepare', heroId);
   const interactive = !!heroId;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) FX.shakeK = .25;
   ensureGameRenderer(); initKits();
@@ -269,12 +285,14 @@ async function prepareBattle(heroId) {
   showLoading(1, 'loadTerrain');
   if (interactive) await paintLoadingScreen();
   const detail = document.getElementById('load-detail');
+  noteBoardBuild(initCustom);
   const B = G.B = interactive || initCustom?.batchInitialBuild
     ? await buildBoardBatched(G.boardSeed++, G.boardIndex++, initCustom, (_, n) => {
       detail.textContent = T('loadBatch', { n });
       detail.hidden = false;
     })
     : buildBoard(G.boardSeed++, G.boardIndex++, initCustom);
+  CWDiag.mark('board.ready');
   if (interactive) {
     showLoading(2, 'loadUnits');
     await paintLoadingScreen();
@@ -294,7 +312,10 @@ function enableBattle() {
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);
   R.canvas.addEventListener('webglcontextlost', e => e.preventDefault());
-  R.canvas.addEventListener('webglcontextrestored', () => location.reload());
+  R.canvas.addEventListener('webglcontextrestored', () => {
+    if (CWDiag.beforeReload()) location.reload();
+    else { cancelAnimationFrame(battleFrameRequest); G.paused = true; }
+  });
   document.addEventListener('visibilitychange', () => { UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
@@ -304,12 +325,14 @@ function enableBattle() {
   if (HASH.phase) setPhase(HASH.phase);
   if (HASH.cam) { const c = HASH.cam.split(',').map(Number); window.__cw.lock = c; }
   document.getElementById('load').hidden = true;
+  CWDiag.mark('battle.ready');
   window.dispatchEvent(new Event('cw-ready'));
   if (HASH.manual) return;
   _last = performance.now();
-  requestAnimationFrame(frame);
+  battleFrameRequest = requestAnimationFrame(frame);
 }
 function showStartError(error, returnToMenu) {
+  CWDiag.failure('battle.start', error, true);
   console.error('Stonebound could not start', error);
   document.getElementById('load').hidden = false;
   document.getElementById('load-progress').hidden = true;
@@ -337,6 +360,7 @@ async function startDirect() {
 async function deployFromMenu(menu, heroId) {
   let fog;
   try {
+    CWDiag.checkpoint('deploy', heroId);
     menuShowcase?.depart();
     fog = createEntryFog(document.getElementById('entry-fog'));
     await fog.animate(1, 950);
@@ -350,11 +374,13 @@ async function deployFromMenu(menu, heroId) {
     // Populate the initial instance batches without advancing the battle clock.
     UI.gp.waitNeutral = true;
     R.frameDt = 0;
+    CWDiag.checkpoint('first-render.begin');
     step(0);
     R.fade = 1;
     applyCamera();
     renderFrame();
     UI.draw();
+    firstBattleDraw = false; CWDiag.checkpoint('first-render.ok');
     showLoading(4, 'loadReady');
     await paintLoadingScreen();
     document.getElementById('load').hidden = true;
@@ -390,6 +416,7 @@ document.documentElement.lang = I18N.lang === 'zh' ? 'zh-CN' : I18N.lang;
 // Preserve existing direct links and the benchmark's manual stepping contract.
 const directBattle = HASH.manual || HASH.ff || HASH.map || HASH.play || HASH.batch ||
   ['seed', 'level', 'board', 'biome', 'phase', 'cam', 'k'].some(key => HASH[key] !== undefined);
+CWDiag.checkpoint(directBattle ? 'entry.direct' : 'entry.menu');
 if (directBattle) {
   if (HASH.manual || HASH.ff) startDirect();
   else requestAnimationFrame(() => setTimeout(startDirect, 0));
@@ -398,3 +425,5 @@ if (directBattle) {
   initMainMenu(deployFromMenu);
   menuShowcase = startMenuShowcase(document.getElementById('main-menu'), WEST_BRIDGE_SHOWCASE, ensureGameRenderer);
 }
+
+CWDiag.booted();

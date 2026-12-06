@@ -59,6 +59,7 @@ function heroMoveTo(x, z) {
   if (ranged?.sidearm || ranged?.continuousBow) h.draw = h.release = 0;
   h.target = null; h.scan = 0;
   const goal = path[path.length - 1];
+  globalThis.CWDiag?.mark('hero.move', Math.round(goal.x), Math.round(goal.z));
   h.holdX = goal.x; h.holdZ = goal.z; h.order = { path, at: 0 };
   return { ...goal, y: groundFloor(G.B, goal.x, goal.z, h.rad), adjusted: goal.x !== x || goal.z !== z };
 }

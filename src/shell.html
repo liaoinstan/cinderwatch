@@ -29,6 +29,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .load-panel progress::-webkit-progress-value{background:var(--hud-amber)}
 .load-panel progress::-moz-progress-bar{background:var(--hud-amber)}
 .load-panel button{margin-top:14px;pointer-events:auto}
+#diag-failure{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:20;max-width:92vw;padding:12px;background:#201912;color:#ffe0aa;text-align:center}
+#diag-failure button{margin:6px}
 #entry-fog{position:fixed;inset:0;z-index:2;pointer-events:auto}
 #entry-fog canvas{touch-action:auto}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -244,8 +246,10 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     <nav class="menu-actions">
       <button id="menu-start" class="hud-plate hud-button hud-primary" type="button" data-ui-text="menuStart"></button>
       <button id="menu-settings" class="hud-plate hud-button" type="button" aria-haspopup="dialog" aria-controls="battle-settings" data-ui-text="settingsTitle"></button>
+      <button class="hud-plate hud-button" type="button" data-diag-export data-ui-text="diagExport">导出诊断报告</button>
       <button id="menu-quit" class="hud-plate hud-button" type="button" data-ui-text="menuQuit"></button>
     </nav>
+    <small hidden data-diag-volatile data-ui-text="diagVolatile">存储不可用，请在刷新前导出。</small>
   </section>
   <section id="menu-heroes" class="menu-screen menu-panel hud-plate" aria-labelledby="hero-picker-title" hidden>
     <h2 id="hero-picker-title" data-ui-text="menuChooseHero"></h2>
@@ -325,6 +329,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
       </ul>
     </section>
     <section id="settings-tests" role="tabpanel" aria-labelledby="settings-tab-tests" hidden>
+      <button class="hud-plate hud-button" type="button" data-diag-export data-ui-text="diagExport">导出诊断报告</button>
+      <small hidden data-diag-volatile data-ui-text="diagVolatile">存储不可用，请在刷新前导出。</small>
       <label class="settings-option"><span data-ui-text="settingsPerf"></span><input id="settings-fps" type="checkbox"></label>
       <button class="hud-plate hud-button" id="settings-test-win" type="button" data-ui-text="testWin"></button>
       <div id="settings-confirm-win" class="hud-plate settings-confirm" hidden>
@@ -336,6 +342,13 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   </div>
   <footer class="settings-footer"><button class="hud-plate hud-button" id="settings-return" type="button" data-ui-text="settingsReturn"></button></footer>
 </dialog>
+<aside id="diag-failure" hidden role="alert">
+  <span data-ui-text="diagFailed">运行出错 · Game error</span>
+  <button type="button" data-diag-export data-ui-text="diagExport">导出诊断报告 · Export report</button>
+  <small hidden data-diag-volatile data-ui-text="diagVolatile">存储不可用，请在刷新前导出。 / Export before reloading.</small>
+  <button type="button" id="diag-reload" hidden>重新加载 · Reload</button>
+</aside>
+<script>/*__DIAGNOSTICS__*/</script>
 <script>/*__THREE__*/</script>
 <script>/*__GAME__*/</script>
 </body>

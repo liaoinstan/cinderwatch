@@ -87,7 +87,7 @@ function startMenuShowcase(menu, shot, ensureRenderer) {
         }
       }
       schedule();
-    } catch (error) { console.warn('Title scene unavailable',error); stop(); }
+    } catch (error) { CWDiag.failure('showcase', error); console.warn('Title scene unavailable',error); stop(); }
   }
   function visibility() {
     cancelAnimationFrame(request); request = last = sampleMs = frames = slowWindows = 0;

@@ -20,19 +20,22 @@ def page(path):
     shell = (Path(build.ROOT) / 'src/shell.html').read_text(encoding='utf8')
     panel = (HERE / 'panel.html').read_text(encoding='utf-8-sig')
     shell = shell.replace('<script>/*__THREE__*/', panel + '\n<script>/*__THREE__*/')
-    path.write_text(shell.replace('/*__FONT__*/', build.font_css()).replace('/*__THREE__*/', build.three_classic())
-                    .replace('/*__GAME__*/', build.game([HERE/'map.js', HERE/'fixture.js', HERE/'guard-check.js', HERE/'panel.js'])), encoding='utf8')
+    fixtures = [HERE/name for name in ('map.js', 'fixture.js', 'guard-check.js', 'panel.js')]
+    path.write_text(build.battle_page(shell, fixtures, 'benchmark'), encoding='utf8')
 
 
 class CDP:
     def __init__(self, ws):
         self.ws, self.seq = ws, 0
+        self.on_event = None
 
     def call(self, method, **params):
         self.seq += 1
         self.ws.send(json.dumps(dict(id=self.seq, method=method, params=params)))
         while True:
             m = json.loads(self.ws.recv())
+            if self.on_event and 'method' in m:
+                self.on_event(m['method'], m.get('params', {}))
             if m.get('method') in ('Inspector.targetCrashed', 'Inspector.detached'):
                 raise RuntimeError(str(m))
             if m.get('id') == self.seq:
@@ -157,11 +160,14 @@ def campaign_check(c, html, screenshot):
 
 
 @contextmanager
-def chromium_page(temp):
+def chromium_page(temp, *, visible=False):
     import websocket
     chrome = os.environ.get('CHROME') or shutil.which('google-chrome') or shutil.which('chromium') or 'C:/Program Files/Google/Chrome/Application/chrome.exe'
     flags = ['--headless=new','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
              '--user-data-dir='+temp,'--no-first-run','--no-default-browser-check','--mute-audio','about:blank']
+    if visible:
+        flags.remove('--headless=new')
+        flags.remove('--mute-audio')
     proc = subprocess.Popen([chrome, *flags], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     ws = None
     try:

@@ -96,7 +96,8 @@ const DIRECTOR = (() => {
 
   function emit(eventName, a, b) {
     if (!st.story || typeof st.story[eventName] !== 'function') return;
-    try { st.story[eventName](api, a, b); } catch (e) { console.error('[Director]', e); }
+    const failed = e => { CWDiag.failure('story.' + eventName, e); console.error('[Director]', e); };
+    try { st.story[eventName](api, a, b)?.catch?.(failed); } catch (e) { failed(e); }
   }
 
   function update(dt) {

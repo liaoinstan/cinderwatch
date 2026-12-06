@@ -105,3 +105,7 @@ tools/
 ## License
 
 [MIT](LICENSE). The build includes [three.js](https://threejs.org) r170, also MIT ([notice](vendor/LICENSE-three.txt)).
+
+### 遇到页面崩溃或自动回菜单
+
+在**主菜单 → 导出诊断报告**，或**战斗设置 → 测试与诊断 → 导出诊断报告**下载 JSON；运行错误面板也能导出。不需要开控制台。浏览器崩溃后，用**同一个浏览器、同一个页面地址**重新打开并尽快导出。请同时注明当时的操作、看到的是浏览器崩溃页还是黑屏回菜单，若有崩溃错误码也请附上。报告只在本机保存，不会自动上传。[记录内容、限制与开发者排查](docs/diagnostics.md)。
