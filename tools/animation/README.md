@@ -31,10 +31,28 @@ python -B tools/animation/promote.py
 
 只需**换头像或打包游戏**时，不用装以下工具。游戏只读取 `src/content/portraits/<士兵ID>.webp` 的定稿。选人页和战斗选中面板复用同一份成品；工具目录里的原画不会打进游戏。`exports/` 仅是下面命令的临时输出目录，核对后可以整目录删除。
 
-**重做 v3。** 使用与脚本放在一起的[定稿原画](hero-lineup-new-archer.png)（已换女弓手的版本），不要拿像素预览图当输入。默认配方 [portrait-v3.json](portrait-v3.json) 记录了这张图的 SHA-256 和每位英雄的参数；脚本会先核对原画。以下是从仓库根目录运行的例子，输出到独立目录，不覆盖定稿：
+**重做当前游戏定稿。** [转头生成器](bake-portrait-glances.py)从原画取样，沿用呼吸版的调色板，不读取预览页或已发布的 WebP。五位英雄各自使用下面这一档：
+
+| 英雄 | 转头预览版 | 幅度 |
+| --- | --- | --- |
+| 罗恩 · 烽火领卫 | 第三版（视线先行） | 明显 |
+| 伊瑟 · 引雷使 | 第三版（法杖后补白发） | 明显 |
+| 维尔 · 死者 | 第一版 | 明显 |
+| 老兵 | 第一版 | 轻转 |
+| 林恩 · 游侠 | 第一版 | 明显 |
+
+从仓库根目录运行（输出到空目录）；只重做一位可加 `--hero hero-ranger`：
 
 ```sh
 python -m pip install numpy==1.26.4 scipy==1.13.1 Pillow==10.3.0
+python -B tools/animation/bake-portrait-glances.py --out exports/portrait-release
+```
+
+五张定稿合计 385,598 字节，每张仍为 48×48，循环 7.68 秒。只把采用的 WebP 放入 `src/content/portraits/`，重建正式页和压测页。
+
+**重做旧呼吸版（不是转头第三版）。** 使用与脚本放在一起的[定稿原画](hero-lineup-new-archer.png)（已换女弓手的版本），不要拿像素预览图当输入。默认配方 [portrait-v3.json](portrait-v3.json) 记录了这张图的 SHA-256 和每位英雄的参数；脚本会先核对原画。以下是从仓库根目录运行的例子，输出到独立目录，不覆盖定稿：
+
+```sh
 python -B tools/animation/bake-portrait.py --source tools/animation/hero-lineup-new-archer.png --out exports/portrait-rebake
 ```
 
@@ -51,4 +69,4 @@ python -B tools/animation/bake-portrait.py --source tools/animation/hero-lineup-
 
 **为什么不是整张图上下飘？** 下缘基本固定，肩膀随呼吸上提得比脸多；薄板样条把这些控制点连成连续形变，眼皮单独处理。先在 192×192 上采样形变，再落回固定的 48×48 像素格，因此脸部轮廓会随呼吸跨过像素边界，而不会出现逐行横波。每位英雄整段共用 36 色调色板；像素颜色与透明度只有跨过阈值才改变，避免来回闪。调色状态先跑一整轮再输出，以保证循环接缝稳定。
 
-每轮采样 128 次，每次 **60 毫秒**（约 16.7 帧/秒，不是 60 FPS），7.68 秒内两次呼吸、一次眨眼。输出为无限循环、无损、透明的动画 WebP；编码器可合并相同的相邻帧。脚本回读检查尺寸、循环和总时长。当前五张合计 329,292 字节。
+每轮采样 128 次，每次 **60 毫秒**（约 16.7 帧/秒，不是 60 FPS），7.68 秒内两次呼吸、一次眨眼。输出为无限循环、无损、透明的动画 WebP；编码器可合并相同的相邻帧。脚本回读检查尺寸、循环和总时长。旧呼吸版五张合计 329,292 字节。
