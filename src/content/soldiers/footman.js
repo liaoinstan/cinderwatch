@@ -1,5 +1,6 @@
 registerSoldier({
-  hp: 44, dmg: 6.2, attack: 'melee',
+  stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regen:.08 },
+  attack: 'melee',
   id: 'footman', attackPose: 'melee', motion: HUMANOID.guard,
   variants: [
     { id: 'foot', name: '持盾步兵', pose: { torch: false } },

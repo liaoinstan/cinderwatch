@@ -11,14 +11,18 @@ def observe(client, stream):
         stream.write(json.dumps({'at': time.time(), 'event': event, 'detail': detail}, ensure_ascii=False) + '\n')
         stream.flush()
 
+    last = None
     def event(method, params):
+        nonlocal last
         if method == 'Runtime.bindingCalled' and params.get('name') == '__cwCheckpointSink':
             try:
                 payload = json.loads(params['payload'])
-                if payload.get('schema') == 1: write('checkpoint', payload)
+                if payload.get('schema') == 1:
+                    last = {k:payload.get(k) for k in ('build','session','atMs','wallMs')}
+                    write('checkpoint', payload)
             except (ValueError, AttributeError): pass
         elif method in ('Inspector.targetCrashed', 'Inspector.detached'):
-            write(method, params.get('reason'))  # Disconnect alone is not a renderer crash.
+            write(method, {'reason':params.get('reason'), 'lastCheckpoint':last})  # Disconnect alone is not a renderer crash.
         elif method == 'Runtime.exceptionThrown':
             d = params['exceptionDetails']
             write(method, {k: d.get(k) for k in ('text', 'lineNumber', 'columnNumber')})
@@ -35,6 +39,7 @@ if __name__ == '__main__':
     html = Path(__file__).resolve().parents[2] / 'index.html'
     with args.output.open('x', encoding='utf8') as stream, browser_profile() as profile, chromium_page(profile, visible=True) as client:
         write = observe(client, stream)
+        write('browser.started', client.call('Browser.getVersion').get('product'))
         client.call('Page.navigate', url=html.as_uri())
         print('Recording to', args.output.resolve(), '— close the window or press Ctrl+C to finish.', flush=True)
         try:

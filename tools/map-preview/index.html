@@ -952,6 +952,44 @@ function renderFrame(refreshFocus = true) {
 }
 
 
+// Data shared by every combat actor. Compile once per definition/level, not per tick.
+// Instantaneous HP, cast progress, cooldowns and targeting do not belong here.
+const STAT_DEFAULTS = Object.freeze({maxHp:0, attackPower:0, moveSpeed:0, meleeSpeed:1, rangedSpeed:1,
+  castSpeed:1, physicalResist:0, magicResist:0, slowResist:0, regen:0, regenDelay:4});
+function combatStats(values, base=STAT_DEFAULTS) {
+  const s={...base,...values};
+  for (const k in s) {
+    const n=s[k];
+    if (!Object.hasOwn(STAT_DEFAULTS,k) || !Number.isFinite(n) || n<0 ||
+      ((k==='meleeSpeed' || k==='rangedSpeed' || k==='castSpeed') && n===0) || (k.endsWith('Resist') && n>1))
+      throw Error('Invalid combat stat '+k+': '+n);
+  }
+  return Object.freeze(s);
+}
+function takeUnitDamage(u, amount, school, now) {
+  const stats=u.stats, net=amount*(1-(school==='magic' ? stats.magicResist : stats.physicalResist));
+  if (!(net>0)) return 0;
+  u.hp-=net; u.hitAt=now;
+  return net;
+}
+function regenerateUnit(u, dt, now) {
+  if (u.hp<=0 || u.hp>=u.maxHp || !u.stats.regen) return;
+  const elapsed=now-u.hitAt-u.stats.regenDelay;
+  if (elapsed>0) u.hp=Math.min(u.maxHp,u.hp+u.maxHp*u.stats.regen*Math.min(dt,elapsed));
+}
+
+// Duration is independent of resistance. Only active slows need a timer update.
+function applyUnitSlow(u, amount, duration) {
+  const strength=Math.min(1,amount)*(1-u.stats.slowResist);
+  if (strength<=0 || duration<=0) return;
+  u.slowF=Math.max(u.slowF || 0,strength); u.slowT=Math.max(u.slowT || 0,duration);
+}
+function tickUnitSlow(u,dt) {
+  if (u.slowT>0 && (u.slowT-=dt)<=0) u.slowF=0;
+}
+function unitMoveSpeed(u) { return u.stats.moveSpeed*(1-(u.slowF || 0)); }
+
+
 // ============================================================================
 // engine/core/registry.js — 插件化实体注册中心与战场语义工具箱 (CTX)
 // 按 ID 注册内容；召唤、波次与测试夹具可能引用这些 ID。
@@ -959,7 +997,7 @@ function renderFrame(refreshFocus = true) {
 // 【注册契约速查】
 // 1. registerMonster(def)  -> 见 src/content/monsters/*.js
 //    - id, i18n: { zh: { name, tip }, en: ... }
-//    - hp, spd, rad, mass, bounty, lives, hitH, top, dmg, atkT, scale, death
+//    - stats (combat/stats.js), rad, mass, bounty, lives, hitH, top, atkT, scale, death
 //    - eye: [r, g, b]（发光眼颜色） | eyePos: [x, y, z, size]（头部局部偏移，如 SKEL_EYE）
 //    - roster: [cost, min, max, gap, unlockWave, weight]（省略则不进常规波次刷怪池）
 //    - initKit()：用于延迟创建专属 PartBatch；注册时渲染资源还没就绪
@@ -967,11 +1005,11 @@ function renderFrame(refreshFocus = true) {
 //    - traits: [TRAIT.xxx(...)] + 可选生命周期钩子 onSpawn/onTick/onHurt/onAttack/onDraw/onDeath
 //
 // 2. registerTower(def)    -> 见 src/content/towers/*.js
-//    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
+//    - id, cost[3], range[3], levelStats[3], weapon intervals, light[3], air, ground, iconGrid, i18n
 //    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
 //    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
 //    - onDraw(tower): submit dynamic visuals during a frozen transition; do not advance combat.
-// 3. registerSoldier(def) -> src/content/soldiers/；hp/dmg/attack 可供援军读取；model(e) 只负责外观。
+// 3. registerSoldier(def) -> src/content/soldiers/；stats/attack 可供援军读取；model(e) 只负责外观。
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
@@ -1009,6 +1047,7 @@ function registerBiome(def) {
 
 function registerTower(def) {
   if (!def || !def.id) return;
+  def.levelStats = def.levelStats.map(s => combatStats(s));
   def.icon = def.icon || def.id;
   TOWER[def.id] = def;
   if (!TOWER_KINDS.includes(def.id)) TOWER_KINDS.push(def.id);
@@ -1019,6 +1058,9 @@ function registerTower(def) {
 
 function registerSoldier(def) {
   if (!def || !def.id || typeof def.model !== 'function') return;
+  def.stats = combatStats(def.stats);
+  const a=def.basicAttack;
+  if (a?.kind==='spell' && (!Number.isFinite(a.castTime) || !Number.isFinite(a.cooldown) || a.castTime<0 || a.cooldown<0 || a.castTime+a.cooldown<=0 || typeof a.fire!=='function')) throw Error('Invalid spell attack: '+def.id);
   SOLDIER[def.id] = def;
   if (def.portraitGrid && typeof PX !== 'undefined') PX.registerIcon(def.id, def.portraitGrid);
   if (!def.hero && def.initKit) registerKit(def.initKit);
@@ -1036,6 +1078,7 @@ function _compileHooks(def) {
 
 function registerMonster(def) {
   if (!def || !def.id) return;
+  def.stats = combatStats(def.stats);
   def._hooks = _compileHooks(def);
   MON[def.id] = def;
   if (def.roster) {
@@ -1073,8 +1116,8 @@ const CTX = {
     return false;
   },
   spawn(type, opts) { return spawnMonster(type, opts); },
-  slow(m, factor, dur) { slowMonster(m, factor, dur); },
-  damageMonster(m, dmg, kind, dx, dz, tower) { return hitMonster(m, dmg, kind, dx, dz, tower); },
+  slow(m, factor, dur) { applyUnitSlow(m, factor, dur); },
+  damageMonster(m, dmg, kind, dx, dz, tower, school) { return hitMonster(m, dmg, kind, dx, dz, tower, school); },
   aoeMonsters(x, z, radius, fn) { forNearMons(x, z, radius, fn); },
   stunTowers(x, z, radius, stunSec) {
     const r2 = radius * radius;
@@ -3654,10 +3697,45 @@ function putTorsoGear(e,M2,M3,fl) {
   if (e.keg) I.keg.put(M2, fl, null); if (e.wraps) { I.wraps.put(M2, fl, null); I.wrapHead.put(M3, fl, null); } if (e.crown) I.crown.put(M3, fl, null);
 }
 
+// Show the contact frame only on discharge. A very short cast compresses the lift;
+// a long one loops the charge pose rather than stretching a completed strike.
+function sampleCastWindup(e,clips) {
+  const duration=e.casting.castTime/e.stats.castSpeed, elapsed=e.castProgress*duration;
+  const lift=Math.min(clips.enter.seconds,duration*.48), lead=Math.min(.11,duration*.16);
+  if (elapsed<lift) { sampleRigid(clips.enter,elapsed/lift,rigidPose); return; }
+  const loop=(elapsed-lift)/clips.hold.seconds;
+  sampleRigid(clips.hold,loop-Math.floor(loop),rigidPose);
+  if (lead>0 && duration-elapsed<lead) {
+    const u=sat(1-(duration-elapsed)/lead);
+    layerRigid(clips.release,u*clips.contact,Math.min(1,u*3));
+  }
+}
+function sampleCasterPose(e,set,clips) {
+  const age=SH.uTime.value-(e.castReleasedAt ?? -Infinity), following=age>=0 && age<clips.followTime;
+  if (!e.casting && !following) return false;
+  if (e.casting) sampleCastWindup(e,clips);
+  if (following) {
+    const u=age/clips.followTime;
+    // A zero-CD next cast starts on schedule. Blend out the old follow-through
+    // over its new windup, never turn a presentation tail into a gameplay lock.
+    const weight=1-sat(Math.max((u-.70)/.30,e.casting ? e.castProgress*3 : 0));
+    if (weight<1 && !e.casting) {
+      const t=(SH.uTime.value+(e.lseed ?? e.slot ?? 0))/set.idle.seconds; sampleRigid(set.idle,t-Math.floor(t),rigidPose);
+    }
+    if (weight>0) layerRigid(clips.release,lerp(clips.contact,1,u),weight);
+  }
+  if (e.flinch>.001 && set.hit) {
+    // Recoil still reads during charging, but cannot displace the baked emitter at contact.
+    const toBeat=e.casting ? sat((1-e.castProgress)*12) : 1, fromBeat=following ? sat(age/.08) : 1;
+    recoilRigid(set.hit,e.flinch,.55*Math.min(toBeat,fromBeat));
+  }
+  return true;
+}
 function rigHumanoid(kit,sp,e,swordMount=null) {
   // Missing active channels use the original procedural performance on the same kit.
   // Only require locomotion clips while blending locomotion into/out of the strike.
   const profile=e.def.motion, set=(e.bow && profile.bowStance) || (e.torch && profile.torch) || profile;
+  if (set.castMotion && sampleCasterPose(e,set,set.castMotion)) return submitHumanoidPose(kit,sp,e,set.tip);
   if (set.spell && e.cast>0) {
     sampleRigid(set.spell,1-e.cast,rigidPose); if(e.flinch>.001) recoilRigid(set.hit,e.flinch,.85);
     return submitHumanoidPose(kit,sp,e,set.tip);
@@ -3931,18 +4009,6 @@ const TRAIT = {
     };
   },
 
-  // 重甲偏折箭矢伤害（如骷髅骑士、石像鬼、魔像、熔岩巨像）
-  armor(arrowMult = .35) {
-    return {
-      onHurt(m, hit) {
-        if (hit.kind === 'arrow') {
-          hit.dmg *= arrowMult;
-          if (rnd() < .6) fxSparks(m.x, m.y + m.hitH, m.z, 3, 3, 2.4, 2.2, 1.6, { size: .05 });
-        }
-      },
-    };
-  },
-
   // 周期性灵体虚化，虚化期间免疫刀剑与箭矢（如幽灵）
   ghostPhase(ethDur = 1.7, solidDur = 3.0) {
     return {
@@ -3952,7 +4018,7 @@ const TRAIT = {
       },
       onHurt(m, hit) {
         if (!m.eth) return;
-        if (hit.kind === 'arrow' || hit.kind === 'sword') {
+        if (hit.school === 'physical') {
           if (rnd() < .5) fxTimed(0, m.x + rr(-.2, .2), m.y + m.hitH + rr(-.2, .3), m.z + rr(-.2, .2), .5, .5, .5, .9, 1.8, .7, .18);
           hit.dodged = true;
         } else {
@@ -3978,7 +4044,7 @@ const TRAIT = {
             route: m.rid,
             s: Math.max(.5, m.s - .15 - .1 * Math.abs(u)),
             lat: clamp(m.lat + u * .34, -.95, .95),
-            hpMul: m.maxHp / m.def.hp,
+            hpMul: m.maxHp / m.def.stats.maxHp,
             pop: 1,
           });
           if (q) q.kl = u * 2.2;
@@ -4016,17 +4082,6 @@ const TRAIT = {
           if (d < radius) {
             hitAlly(f, menDmg * G.dmgMul * .6, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1), m);
           }
-        }
-      },
-    };
-  },
-
-  // 脱战后每秒按最大生命比例回血（如巨魔）
-  regen(ratePerSec = .035, delaySec = 2.2) {
-    return {
-      onTick(m, dt, ctx) {
-        if (m.hp < m.maxHp && ctx.time - m.hitAt > delaySec) {
-          m.hp = Math.min(m.maxHp, m.hp + m.maxHp * ratePerSec * dt);
         }
       },
     };
@@ -4105,7 +4160,7 @@ const TRAIT = {
               route: m.rid,
               s: Math.max(.5, m.s - .6 - .3 * i - (m.def.boss ? 1.2 : 0)),
               lat: clamp(m.lat + (i - (count - 1) / 2) * .8 + rr(-.1, .1), -.9, .9),
-              hpMul: (m.maxHp / m.def.hp) * hpRatio,
+              hpMul: (m.maxHp / m.def.stats.maxHp) * hpRatio,
               pop: 1,
             });
             if (q) {
@@ -4132,9 +4187,10 @@ const HERO_TRAIT = {
   retinue(cfg) {
     if (!['soldier','monster'].includes(cfg.source) || !cfg.roster?.length ||
         !(Number.isInteger(cfg.cap) && cfg.cap>0 && Number.isInteger(cfg.batch) && cfg.batch>0 && cfg.leash>0 && cfg.cooldown>=0 &&
-          (cfg.riseTime ?? 0)>=0 && (cfg.hpMul ?? 1)>0) || (cfg.attack && !['melee','bow'].includes(cfg.attack))) throw Error('Invalid retinue configuration');
-    return {hpMul:1, riseTime:0, ...cfg, kind:'retinue',
-      tick(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}};
+          (cfg.castTime ?? 0)>=0 && (cfg.riseTime ?? 0)>=0 && (cfg.hpMul ?? 1)>0) || (cfg.attack && !['melee','bow'].includes(cfg.attack))) throw Error('Invalid retinue configuration');
+    return {hpMul:1, riseTime:0, castTime:0, ...cfg, kind:'retinue',
+      nextSpell(){const s=G.retinue; return !s || (s.readyAt<=G.t && s.count<this.cap && s.retryAt<=G.t && s.pool.length) ? this : null;},
+      fire(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}};
   },
   allyAura(cfg) {
     return {...cfg, kind:'allyAura', tick(h){pulseAllyAura(h,this);}, onOwnerDeath(h){pulseAllyAura(h,this,true);}};
@@ -4158,6 +4214,8 @@ const HERO_TRAIT = {
       if(hooks.length===1) result[key]=hooks[0];
       else if(hooks.length) result[key]=(h,dt)=>{for(const hook of hooks) hook(h,dt);};
     }
+    const spells=parts.filter(p=>p.nextSpell);
+    if(spells.length) result.nextSpell=h=>{for (const p of spells) {const s=p.nextSpell(h); if(s) return s;}};
     return result;
   },
 };
@@ -4193,12 +4251,17 @@ const SHIELD_MOTION = {
 };
 
 
-// Generated by tools/animation/promote.py. Hero-proportioned staff poses and release socket.
+// Generated by tools/animation/promote.py. Shared staff motion, planted feet; contact is the baked socket frame.
 const STORM_MOTION = {
   idle:rigidClip(2.500000,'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'),
   walk:rigidClip(1.333333,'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'),
-  attack:rigidClip(1.466666,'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'),
-  contact:0.51428571, tip:.87, socket:[-0.252931,1.033444,0.990448]
+  castMotion:{
+    enter:rigidClip(0.533333,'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'),
+    hold:rigidClip(2.100000,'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'),
+    release:rigidClip(0.933333,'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'),
+    contact:0.22727273, followTime:.32
+  },
+  tip:.87, socket:[-0.252931,1.033444,0.990448]
 };
 
 
@@ -4249,7 +4312,7 @@ const HUMANOID = (() => {
   const deaths=[C.back,C.impact], guard={...classic,...SHIELD_MOTION,contact:.28,tip:.7,deaths};
   const undead={...classic,shamble:true,idle:UNDEAD_CLIPS.guard,attack:UNDEAD_CLIPS.slash,contact:.28,tip:.67};
   const hero={...guard,hit:C.head,tip:.812,deaths:[C.heroBack,C.heroImpact]};
-  return {classic,guard,hero,ranger:{...hero,shot:C.bow},veteran:{...hero,bowStance:{...hero,shot:C.bow}},staffHero:{...hero,...STORM_MOTION},
+  return {classic,guard,hero,ranger:{...hero,shot:C.bow},veteran:{...hero,bowStance:{...hero,shot:C.bow}},staffHero:{...classic,hit:C.head,deaths:hero.deaths,...STORM_MOTION},
     bowman:{...classic,idle:SHIELD_MOTION.idle,walk:SHIELD_MOTION.walk,shot:C.bow,deaths},
     bone:{...undead,walk:C.front,walks:[C.front,C.left,C.right]},knight:{...undead,walk:UNDEAD_CLIPS.march},
     mummy:{...classic,shamble:true,idle:UNDEAD_CLIPS.reach,walk:UNDEAD_CLIPS.drag,attack:UNDEAD_CLIPS.strike,contact:7/24},
@@ -5659,7 +5722,8 @@ registerBiome({
 
 
 registerSoldier({
-  hp: 31, dmg: 4.8, attack: 'bow',
+  stats: { maxHp:31, attackPower:4.8, moveSpeed:2.2, regen:.08 },
+  attack: 'bow',
   id: 'bowman', motion: HUMANOID.bowman, name: '驻塔弓手', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
   model(e, rig = rigHumanoid) {
     e.bow = true;
@@ -5669,7 +5733,8 @@ registerSoldier({
 
 recordModelOrigins(SOLDIER, "src/content/soldiers/bowman.js");
 registerSoldier({
-  hp: 44, dmg: 6.2, attack: 'melee',
+  stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regen:.08 },
+  attack: 'melee',
   id: 'footman', attackPose: 'melee', motion: HUMANOID.guard,
   variants: [
     { id: 'foot', name: '持盾步兵', pose: { torch: false } },
@@ -5835,7 +5900,9 @@ registerSoldier({
     '.oskGSSoseeo.',
     '..oksskooeeo.',
   ],
-  hp: 420, dmg: 24, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  stats: { maxHp:420, attackPower:24, moveSpeed:3.25, physicalResist:.20, magicResist:.12, slowResist:.20, regen:.16 },
+  atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  basicAttack:{kind:'melee'},
   passive: HERO_TRAIT.allyAura({ radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2, glow:[1.5,.08,.055,.26] }),
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e, rig = rigHumanoid) {
@@ -5920,9 +5987,10 @@ registerSoldier({
       traits: 'Soul bolts strike one foe. Every 30 seconds Vael automatically raises up to four skeletons with double health, to a maximum of eight. They follow him into battle or retreat, and fall when he does.' },
   },
   portraitGrid:['....okko.....','...okssko....','..okssskko.C.','..okBbbkkoBCB','..oBoBbkko.B.','..okBwbko..W.','...oBbkoo..W.','..osgGgkso.W.','.osksCskksoW.','.okskkkskkoW.'],
-  hp:240,dmg:16,spd:3.05,atkT:1.18,scale:1.08,rad:.30,mass:6,hitH:.98,
-  ranged:{range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
-  passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
+  stats: { maxHp:240, attackPower:16, moveSpeed:3.05, magicResist:.15, regen:.16 },
+  scale:1.08,rad:.30,mass:6,hitH:.98,
+  basicAttack:{kind:'spell',castTime:.35,cooldown:.85,range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
+  passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',castTime:.7,memberStats:{moveSpeed:2.6,regen:.08},riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
     tint:[.57,1.16,.91],eyeGlow:[.65,3.1,1.9],onAppear:graveKeeperRise,
     drawForming(f,phase){drawAssembly(f,phase);},onSummon(h){sfx('boneRattle',h.x,h.z,.8);}}),
   initKit(){graveKeeperKit=buildGraveKeeperKit();},
@@ -5989,13 +6057,14 @@ registerSoldier({
   },
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
-  hp:255,dmg:20,spd:3.4,atkT:1/1.625,rad:.29,mass:6,hitH:.98,scale:1.09,
+  stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regen:.16 },
+  atkT:1,rad:.29,mass:6,hitH:.98,scale:1.09,
   passive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
     h.volleyActive=active; h.shotRate=active ? this.rate : 1;
-    if (!h.volleyActive) h.fieldAmmo ??= h.def.ranged.pickFieldAmmo();
+    if (!h.volleyActive) h.fieldAmmo ??= h.def.basicAttack.pickFieldAmmo();
   }}),
-  ranged:{range:9.25,air:true,continuousBow:true,
-    field:{flame:false,light:0,emberRate:0}, fireArrow:{flame:true,light:0,emberRate:8},
+  basicAttack:{kind:'bow',range:9.25,air:true,continuousBow:true,
+    field:{school:"physical",flame:false,light:0,emberRate:0}, fireArrow:{school:"magic",flame:true,light:0,emberRate:8},
     pickFieldAmmo(){return rnd()<.5 ? this.field : this.fireArrow;},
     fire(h,m,weapon){
       shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,
@@ -6124,8 +6193,9 @@ registerSoldier({
     '.oBBBBBBBbbo.','...SBobSo....','...SBBbSo..C.','...SobbSo.cCc',
     '..oBBCBBbo.G.','.oBBbBbBSboW.','.oBbbSbBSboW.',
   ],
-  hp:265, dmg:36, spd:3.05, atkT:1.12, rad:.30, mass:7, hitH:.98, scale:1.08,
-  ranged:{range:6.4, air:true, maxTargets:4, jumpRange:3, falloff:.75,
+  stats: { maxHp:265, attackPower:36, moveSpeed:3.05, magicResist:.20, slowResist:.10, regen:.16 },
+  rad:.30, mass:7, hitH:.98, scale:1.08,
+  basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, jumpRange:3, falloff:.75,
     fire(hero,target,spell){fireHeroChain(hero,target,spell);}},
   initKit(){stormCallerKit=buildStormCallerKit();},
   model(e,rig=rigHumanoid){e.weapon=stormCallerKit.staff;return rig(stormCallerKit.rig,STORM_CALLER_RIG,e);},
@@ -6171,21 +6241,22 @@ registerSoldier({
   id:'hero-veteran',hero:true,heroOrder:4,name:'老兵',enName:'The Veteran',motion:HUMANOID.veteran,attackPose:'melee',
   profile:{
     zh:{role:'剑与弓 · 真名不详',story:'没人知道老兵的真名。他只是个没有过人天赋的普通人，唯一的优势是在一场场战斗中积攒下来的经验。',
-      traits:'没有特殊能力，但生命、单次伤害和移速都高于其他英雄。他用剑迎击近身的地面敌人，用弓对付远处或空中的敌人。'},
+      traits:'没有特殊能力，但体格强健、剑击有力，综合基础属性出众。弓术讲求稳准，射速较慢。他用剑迎击近身的地面敌人，用弓对付远处或空中的敌人。'},
     'zh-TW':{role:'劍與弓 · 真名不詳',story:'沒人知道老兵的真名。他只是個沒有過人天賦的普通人，唯一的優勢是在一場場戰鬥中累積下來的經驗。',
-      traits:'沒有特殊能力，但生命、單次傷害和移速都高於其他英雄。他用劍迎擊近身的地面敵人，用弓對付遠處或空中的敵人。'},
+      traits:'沒有特殊能力，但體格強健、劍擊有力，綜合基礎屬性出眾。弓術講求穩準，射速較慢。他用劍迎擊近身的地面敵人，用弓對付遠處或空中的敵人。'},
     en:{role:'Sword and bow · Name unknown',story:'No one knows the Veteran’s real name. He is an ordinary man with no special gifts. His only advantage is the experience he has earned, battle after battle.',
-      traits:'No special abilities, but his health, damage per hit, and movement speed are higher than any other hero’s. He uses a sword against nearby ground enemies and a bow against distant or flying foes.'},
+      traits:'No special abilities, but exceptional overall fundamentals: he is tough and hits hard. His bow shots are deliberate and slow. He uses a sword against nearby ground enemies and a bow against distant or flying foes.'},
   },
   portraitGrid:['....obbbbo...','...obSSSSbo..','...obBbBbo.W.','...oBoBobo..W','...oBBbbbo..W','...obSbbbo..W','....owwwo...W','..ossbwkkbo.W','.ossswssksoW.','.osswsssksoW.'],
-  hp:520,dmg:46,spd:3.6,atkT:.52,reach:.42,rad:.33,mass:11,hitH:.98,scale:1.1,
-  ranged:{range:7.6,air:true,interval:1.6,sidearm:{range:2},fire(h,m){
-    shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null);
+  stats: { maxHp:520, attackPower:46, moveSpeed:3.2, rangedSpeed:.5, physicalResist:.25, magicResist:.22, slowResist:.25, regen:.18 },
+  atkT:.52,reach:.42,rad:.33,mass:11,hitH:.98,scale:1.1,
+  basicAttack:{kind:'bow',range:7.6,air:true,interval:.8,sidearm:{range:2},fire(h,m){
+    shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,PLAIN_ARROW);
     sfx('bow',h.x,h.z,.62,rnd());
   }},
-  initKit(){veteranKit=buildVeteranKit();},
+  initKit(){ensureFieldArrows(); veteranKit=buildVeteranKit();},
   model(e,rig=rigHumanoid){
-    e.bow=e.weaponMode==='bow'; e.weapon=e.bow?null:KIT.item.blade;
+    e.bow=e.weaponMode==='bow'; e.nockedArrow=KIT.fieldArrow; e.weapon=e.bow?null:KIT.item.blade;
     return rig(veteranKit,SPEC.foot,e);
   },
 });
@@ -6213,8 +6284,8 @@ registerTower({
   },
   cost: [70, 90, 140],
   range: [6.2, 6.8, 7.4],
-  dmg: [9, 11, 14],
-  rate: [.85, .78, .7],
+  levelStats: [{attackPower:9}, {attackPower:11, rangedSpeed:.85/.78}, {attackPower:14, rangedSpeed:.85/.7}],
+  shotInterval: .85,
   n: [1, 2, 3],
   air: true,
   ground: true,
@@ -6302,7 +6373,7 @@ registerTower({
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true);
     for (const a of tw.archers) {
       const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = a.soldier.scale * (.3 + .7 * tw.appear);
-      const attackDt = dt * (e.aura?.attackRate ?? 1);
+      const attackDt = dt * tw.stats.rangedSpeed * (e.aura?.attackRate ?? 1);
       e.release=Math.max(0,(e.release||0)-dt/.22); a.cool -= attackDt;
       if (tgt) {
         const T = clamp(Math.hypot(tgt.x - p.x, tgt.z - p.z) / 14, .22, .62), q = aimPoint(tgt, T, _ap2);
@@ -6310,8 +6381,8 @@ registerTower({
         e.pitch = clamp(Math.atan2(q.y - (p.y + 1), Math.hypot(q.x - p.x, q.z - p.z)) * .7 + .2, -.5, .6);
         a.draw = a.cool < .34 ? Math.min(1, a.draw + attackDt * 3.6) : Math.max(0, a.draw - dt * 6);
         if (a.cool <= 0 && a.draw > .95) {
-          a.cool = d.rate[lvl] * rr(.9, 1.12); a.draw = 0; e.release=1;
-          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, d.dmg[lvl] * (e.aura?.damage ?? 1), tw);
+          a.cool = d.shotInterval * rr(.9, 1.12); a.draw = 0; e.release=1;
+          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, tw.stats.attackPower * (e.aura?.damage ?? 1), tw);
           sfx('bow', p.x, p.z, .6, rnd());
         }
       } else { a.draw = Math.max(0, a.draw - dt * 3); a.yaw = angDamp(a.yaw, tw.yaw + Math.sin(G.t * .5 + a.l[0] * 3) * .5, 2, dt); e.pitch = damp(e.pitch, 0, 4, dt); if (a.cool < .3) a.cool = .3; }
@@ -6341,9 +6412,9 @@ registerTower({
   cost: [120, 130, 190],
   range: [7.4, 8.0, 8.6],
   minRange: 2.3,
-  dmg: [36, 60, 98],
+  levelStats: [{attackPower:36}, {attackPower:60, rangedSpeed:2.9/2.7}, {attackPower:98, rangedSpeed:2.9/2.5}],
   splash: [1.55, 1.8, 2.1],
-  rate: [2.9, 2.7, 2.5],
+  shotInterval: 2.9,
   air: false,
   ground: true,
   light: [50, 62, 80],
@@ -6412,12 +6483,12 @@ registerTower({
       const dist = Math.hypot(tgt.x - tw.x, tgt.z - tw.z), T = clamp(dist / 7.2, .75, 1.45), q = aimPoint(tgt, T, _ap2);
       const want = Math.atan2(q.x - tw.x, q.z - tw.z); tw.gunYaw = angDamp(tw.gunYaw, want, 5, dt); aligned = Math.abs(angDiff(tw.gunYaw, want)) < .12;
       if (aligned && tw.cool <= 0) {
-        tw.cool = d.rate[lvl] * rr(.95, 1.08); tw.recoil = 1;
+        tw.cool = d.shotInterval / tw.stats.rangedSpeed * rr(.95, 1.08); tw.recoil = 1;
         tw.carriage.rotation.y = tw.gunYaw - tw.yaw;
         const k0 = tw.recoil; tw.barrel.position.z = -.3 * k0 * k0; tw.barrel.rotation.x = -.42 - .1 * k0 * k0;
         tw.carriage.updateMatrixWorld(true); const mz = _tv.set(0, 0, tw.mounts.gunLen - .2).applyMatrix4(tw.barrel.matrixWorld);
         const gy = G.B.heightAt(q.x, q.z);
-        G.shells.push({ x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: d.dmg[lvl], splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
+        G.shells.push({ x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: tw.stats.attackPower, splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
         const dx = Math.sin(tw.gunYaw), dz = Math.cos(tw.gunYaw);
         if (vis) {
           lightFlash(mz.x, mz.y + .2, mz.z, 0xffc880, 420, .16, 15);
@@ -6451,9 +6522,9 @@ registerTower({
   },
   cost: [110, 120, 180],
   range: [5.5, 6.0, 6.5],
-  dmg: [17, 25, 35],
+  levelStats: [{attackPower:17}, {attackPower:25, castSpeed:2.3/2.1}, {attackPower:35, castSpeed:2.3/1.9}],
   jumps: [3, 4, 6], chain: { jumpRange: 3, falloff: .86 },
-  rate: [2.3, 2.1, 1.9],
+  castTime: 2.3,
   slow: [.36, .42, .48],
   slowT: [1.3, 1.5, 1.7],
   air: true,
@@ -6504,7 +6575,7 @@ registerTower({
   onUpdate(tw, dt, d, lvl) {
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true), vis = inView(tw.x, tw.y + 2.0, tw.z, 6.0);
     const was = tw.charge;
-    tw.charge = tgt ? Math.min(1, tw.charge + dt / d.rate[lvl]) : Math.max(0, tw.charge - dt * .25);
+    tw.charge = tgt ? Math.min(1, tw.charge + dt * tw.stats.castSpeed / d.castTime) : Math.max(0, tw.charge - dt * .25);
     if (was < .68 && tw.charge >= .68 && tgt) sfx('charge', tw.x, tw.z, .5);
     const c = tw.charge, pulse = .85 + .15 * Math.sin(G.t * (6 + c * 20));
     tw.spin += dt * (.8 + c * 5);
@@ -6520,7 +6591,7 @@ registerTower({
     }
     if (c >= 1 && tgt) {
       tw.charge = 0;
-      castChainLightning(cp.x, cp.y, cp.z, tgt, d.dmg[lvl], d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
+      castChainLightning(cp.x, cp.y, cp.z, tgt, tw.stats.attackPower, d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
       lightFlash(tgt.x, tgt.y + 1.2, tgt.z, 0x9fd0ff, 520, .22, 16); lightFlash(cp.x, cp.y, cp.z, 0x9fd0ff, 300, .18, 12);
       sfx('zap', tw.x, tw.z, 1, lvl / 2); FX.shake = Math.min(1, FX.shake + .08);
     }
@@ -6544,9 +6615,9 @@ registerTower({
   cost: [80, 90, 150],
   range: [3.4, 3.7, 4.0],
   n: [2, 3, 3],
-  hp: [62, 90, 135],
-  dmg: [7, 10, 15],
-  rate: [7, 6, 5],
+  levelStats: [{},{},{}], // The barracks deploys soldiers; it has no attack of its own.
+  garrisonStats: [{maxHp:62,attackPower:7}, {maxHp:90,attackPower:10}, {maxHp:135,attackPower:15}],
+  respawnTime: [7, 6, 5],
   air: false,
   ground: true,
   light: [55, 70, 90],
@@ -6605,7 +6676,7 @@ registerTower({
     if (tw.men.length < d.n[lvl]) {
       tw.respawn -= dt;
       if (tw.respawn <= 0) {
-        tw.respawn = tw.men.length === 0 && G.t < 4 ? .5 : d.rate[lvl];
+        tw.respawn = tw.men.length === 0 && G.t < 4 ? .5 : d.respawnTime[lvl];
         spawnFootman(tw);
       }
     }
@@ -6617,7 +6688,8 @@ registerMonster({
   id: 'bat', name: 'Bat',
   i18n: { zh: { name: '夜蝠', tip: '从空中掠过道路，可用箭矢或闪电将它击落。' }, en: { name: 'Bat', tip: 'Flies over the road. Bring it down with arrows or lightning.' } },
   roster: [4.2, 3, 5, .35, 2, 1.3],
-  hp: 20, spd: 2.3, rad: .22, mass: .3, bounty: 6, lives: 1, hitH: 0, top: .35, dmg: 0, atkT: 1,
+  stats: { maxHp:20, attackPower:0, moveSpeed:2.3 },
+  rad: .22, mass: .3, bounty: 6, lives: 1, hitH: 0, top: .35, atkT: 1,
   eye: [3.2, .5, .3], eyePos: [.04, .03, .16, .05], scale: 1.25, fly: true, death: 'bat', cat: 'air', alt: [2.9, 3.8], flap: 21,
   initKit: ensureBatKit,
   model: m => rigBat(m),
@@ -6628,7 +6700,8 @@ registerMonster({
   id: 'bomber', motion: HUMANOID.classic, name: 'Sapper',
   i18n: { zh: { name: '爆破工兵', tip: '背负火药桶，死时引爆并波及周围敌我。' }, en: { name: 'Sapper', tip: 'Its powder keg blows up friend and foe.' } },
   roster: [6, 1, 2, .8, 4, 1.2],
-  hp: 38, spd: 1.55, rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, dmg: 0, atkT: 1,
+  stats: { maxHp:38, attackPower:0, moveSpeed:1.55 },
+  rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, atkT: 1,
   eye: [3.6, 1.4, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', tint: [.95, .85, .75],
   traits: [TRAIT.torchCarrier(1, 26, .3, .7, .7), TRAIT.explodeOnDeath(1.7, 46, 30)],
   model(m, rig = rigHumanoid) { m.keg = true; return rig(KIT.skel, SPEC.skel, m); },
@@ -6638,9 +6711,10 @@ recordModelOrigins(MON, "src/content/monsters/bomber.js");
 registerMonster({
   id: 'colossus', motion: HUMANOID.heavy, name: 'Magma Colossus', boss: true,
   i18n: { zh: { name: '熔岩巨像', tip: '生命垂危时会狂暴加速。' }, en: { name: 'Magma Colossus', tip: 'Speeds up when it is nearly dead.' } },
-  hp: 1250, spd: .7, rad: 1.05, mass: 60, bounty: 200, lives: 5, hitH: 2.2, top: 4.3, dmg: 60, atkT: 2.0,
-  eye: [4, 1.6, .3], eyePos: [.04, .1, .17, .05], scale: 3.0, armor: .85, slowRes: .3, death: 'rock', cat: 'armor', tint: [1.5, .5, .26],
-  traits: [TRAIT.armor(.85), TRAIT.enrage(.3, 1.25)],
+  stats: { maxHp:1250, attackPower:60, moveSpeed:.7, physicalResist:.15, magicResist:.20, slowResist:.72 },
+  rad: 1.05, mass: 60, bounty: 200, lives: 5, hitH: 2.2, top: 4.3, atkT: 2.0,
+  eye: [4, 1.6, .3], eyePos: [.04, .1, .17, .05], scale: 3.0, metalBody: true, death: 'rock', cat: 'armor', tint: [1.5, .5, .26],
+  traits: [TRAIT.enrage(.3, 1.25)],
   onDraw(m) {
     if (rnd() < (m.rage ? .5 : .12)) fxPart(m.x + rr(-.7, .7), m.y + rr(.6, 3), m.z + rr(-.7, .7), rr(-.3, .3), rr(.6, 1.8), rr(-.3, .3), rr(.6, 1.2), rr(.05, .08), 2.6, .9, .15, { drag: .3, wob: 1, rise: .3 });
   },
@@ -6651,7 +6725,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-colossus.js");
 registerMonster({
   id: 'giant', motion: HUMANOID.great, name: 'Bone Giant', boss: true,
   i18n: { zh: { name: '骸骨巨人', tip: '缓慢而庞大的首领，倾泻全部火力拦下它！' }, en: { name: 'Bone Giant', tip: 'Slow and enormous. Hit it with everything.' } },
-  hp: 1250, spd: .88, rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.0, dmg: 46, atkT: 1.7,
+  stats: { maxHp:1250, attackPower:46, moveSpeed:.88, physicalResist:.15, slowResist:.60 },
+  rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.0, atkT: 1.7,
   eye: [5, .9, .2], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor',
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.greatsword; m.wScale = 1; return rig(KIT.giant, SPEC.skel, m); },
 });
@@ -6660,7 +6735,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-giant.js");
 registerMonster({
   id: 'jotun', motion: HUMANOID.heavy, name: 'Frost Jotun', boss: true,
   i18n: { zh: { name: '霜寒巨人', tip: '重踏地面会冰封并瘫痪附近的防御塔。' }, en: { name: 'Frost Jotun', tip: 'Its stomp freezes nearby towers.' } },
-  hp: 1150, spd: .8, rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.6, dmg: 52, atkT: 1.8,
+  stats: { maxHp:1150, attackPower:52, moveSpeed:.8, magicResist:.20, slowResist:.60 },
+  rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.6, atkT: 1.8,
   eye: [.8, 2.4, 4], eyePos: OGRE_EYE, scale: 2.75, death: 'flesh', blade: true, cat: 'armor', tint: [1.0, 1.25, 3.4],
   onSpawn(m) { m.stT = 6; },
   onTick(m, dt, ctx) {
@@ -6682,7 +6758,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-jotun.js");
 registerMonster({
   id: 'king', motion: HUMANOID.king, name: 'The Buried King', boss: true,
   i18n: { zh: { name: '尘封之王', tip: '召唤木乃伊随驾护卫。' }, en: { name: 'The Buried King', tip: 'Summons mummies to walk with him.' } },
-  hp: 1250, spd: .86, rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.2, dmg: 46, atkT: 1.7,
+  stats: { maxHp:1250, attackPower:46, moveSpeed:.86, magicResist:.15, slowResist:.60 },
+  rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.2, atkT: 1.7,
   eye: [.6, 3.0, 2.6], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor', tint: [1.2, 1.0, .55],
   traits: [TRAIT.summon('mummy', 1, 9, 99, .7, [.4, 1.5, 1.3])],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.khopesh; m.wScale = 1.25; m.crown = true; m.wraps = true; return rig(KIT.giant, SPEC.skel, m); },
@@ -6692,7 +6769,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-king.js");
 registerMonster({
   id: 'ogre', motion: HUMANOID.heavy, name: 'Ogre', boss: true,
   i18n: { zh: { name: '食人魔首领', tip: '挥舞巨棒，能将卫兵直接震飞。' }, en: { name: 'Ogre', tip: 'Smashes footmen aside.' } },
-  hp: 1400, spd: .8, rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.4, dmg: 52, atkT: 1.8,
+  stats: { maxHp:1400, attackPower:52, moveSpeed:.8, physicalResist:.12, slowResist:.60, meleeSpeed:.95 },
+  rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.4, atkT: 1.8,
   eye: [4.5, 2.2, .3], eyePos: OGRE_EYE, scale: 2.6, death: 'flesh', blade: true, cat: 'armor',
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.club; m.wScale = 1.2; return rig(KIT.ogre, SPEC.ogre, m); },
 });
@@ -6701,7 +6779,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-ogre.js");
 registerMonster({
   id: 'queen', name: 'Brood Queen', boss: true,
   i18n: { zh: { name: '蛛巢女皇', tip: '行进途中会源源不断地孵化小蜘蛛。' }, en: { name: 'Brood Queen', tip: 'Keeps hatching spiders.' } },
-  hp: 1150, spd: .85, rad: 1.1, mass: 40, bounty: 200, lives: 5, hitH: 1.0, top: 2.0, dmg: 40, atkT: 1.5,
+  stats: { maxHp:1150, attackPower:40, moveSpeed:.85, physicalResist:.08, slowResist:.60 },
+  rad: 1.1, mass: 40, bounty: 200, lives: 5, hitH: 1.0, top: 2.0, atkT: 1.5,
   eye: [3.8, .3, .9], eyePos: [.05, .055, .19, .016], scale: 4.2, death: 'bug', cat: 'armor', tint: [.85, .55, 1.0],
   traits: [TRAIT.summon('spider', 2, 8, 99, 1, [1.2, .5, 1.6])],
   initKit: ensureSpiderKit,
@@ -6713,7 +6792,8 @@ registerMonster({
   id: 'brood', name: 'Brood mother',
   i18n: { zh: { name: '育母蜘蛛', tip: '倒下时会涌出大量洞穴蜘蛛。' }, en: { name: 'Brood mother', tip: 'Bursts into spiders when it falls.' } },
   roster: [30, 1, 1, 2, 9, .6],
-  hp: 230, spd: .92, rad: .55, mass: 5, bounty: 24, lives: 2, hitH: .45, top: 1.05, dmg: 14, atkT: 1.0,
+  stats: { maxHp:230, attackPower:14, moveSpeed:.92 },
+  rad: .55, mass: 5, bounty: 24, lives: 2, hitH: .45, top: 1.05, atkT: 1.0,
   eye: [3.4, .3, .2], eyePos: [.05, .055, .19, .022], scale: 2.3, death: 'bug', tint: [.7, .5, .6],
   traits: [TRAIT.splitOnDeath('spider', 5)],
   initKit: ensureSpiderKit,
@@ -6725,9 +6805,9 @@ registerMonster({
   id: 'brute', motion: HUMANOID.heavy, name: 'Troll',
   i18n: { zh: { name: '巨魔', tip: '一旦脱离受击，便会迅速恢复生命。' }, en: { name: 'Troll', tip: 'Heals unless you keep hitting it.' } },
   roster: [32, 1, 1, 2, 8, .7],
-  hp: 360, spd: .82, rad: .5, mass: 8, bounty: 30, lives: 2, hitH: 1.0, top: 1.95, dmg: 24, atkT: 1.4,
+  stats: { maxHp:360, attackPower:24, moveSpeed:.82, regen:.035, regenDelay:2.2 },
+  rad: .5, mass: 8, bounty: 30, lives: 2, hitH: 1.0, top: 1.95, atkT: 1.4,
   eye: [3.4, 2.4, .4], eyePos: OGRE_EYE, scale: 1.5, death: 'flesh', cat: 'armor', tint: [.83, .8, 2.0],
-  traits: [TRAIT.regen(.035, 2.2)],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.club; m.wScale = 1.1; return rig(KIT.ogre, SPEC.ogre, m); },
 });
 
@@ -6736,7 +6816,8 @@ registerMonster({
   id: 'drummer', motion: HUMANOID.classic, name: 'War drummer',
   i18n: { zh: { name: '战鼓骷髅', tip: '敲击战鼓，为周围所有怪物提供加速。' }, en: { name: 'War drummer', tip: 'Speeds up everything near it.' } },
   roster: [13, 1, 1, 1, 6, .9],
-  hp: 92, spd: 1.15, rad: .3, mass: 1.6, bounty: 14, lives: 1, hitH: .8, top: 2.35, dmg: 6, atkT: 1,
+  stats: { maxHp:92, attackPower:6, moveSpeed:1.15 },
+  rad: .3, mass: 1.6, bounty: 14, lives: 1, hitH: .8, top: 2.35, atkT: 1,
   eye: [3.6, .6, .2], eyePos: SKEL_EYE, scale: 1.05, death: 'bones',
   retinueHaste: {radius:3.4, bonus:.3}, // The friendly version boosts only its own retinue.
   traits: [TRAIT.auraHaste(3.4, .3)],
@@ -6746,11 +6827,11 @@ registerMonster({
 recordModelOrigins(MON, "src/content/monsters/drummer.js");
 registerMonster({
   id: 'gargoyle', name: 'Gargoyle',
-  i18n: { zh: { name: '石像鬼', tip: '岩石身躯的飞行单位，能抵御大量箭矢伤害。' }, en: { name: 'Gargoyle', tip: 'A flyer that shrugs off arrows.' } },
+  i18n: { zh: { name: '石像鬼', tip: '岩石身躯的飞行单位，能抵御大量物理伤害。' }, en: { name: 'Gargoyle', tip: 'A flyer that resists physical damage.' } },
   roster: [11, 1, 3, .6, 6, .9],
-  hp: 90, spd: 1.6, rad: .32, mass: 1.2, bounty: 13, lives: 1, hitH: 0, top: .6, dmg: 0, atkT: 1,
-  eye: [3.6, 1.2, .2], eyePos: [.045, .15, .28, .045], scale: 1.15, fly: true, armor: .5, death: 'rock', cat: 'air', alt: [2.4, 3.1], flap: 9,
-  traits: [TRAIT.armor(.5)],
+  stats: { maxHp:90, attackPower:0, moveSpeed:1.6, physicalResist:.50 },
+  rad: .32, mass: 1.2, bounty: 13, lives: 1, hitH: 0, top: .6, atkT: 1,
+  eye: [3.6, 1.2, .2], eyePos: [.045, .15, .28, .045], scale: 1.15, fly: true, metalBody: true, death: 'rock', cat: 'air', alt: [2.4, 3.1], flap: 9,
   initKit() {
     if (KIT.garg) return;
     KIT.garg = {
@@ -6778,7 +6859,8 @@ registerMonster({
   id: 'ghoul', motion: HUMANOID.claw, name: 'Ghoul',
   i18n: { zh: { name: '食尸鬼', tip: '受伤越重，奔跑速度越快。' }, en: { name: 'Ghoul', tip: 'Runs faster the more it is hurt.' } },
   roster: [5.5, 2, 4, .4, 2, 2],
-  hp: 40, spd: 1.85, rad: .27, mass: .9, bounty: 7, lives: 1, hitH: .5, top: .95, dmg: 9, atkT: .7,
+  stats: { maxHp:40, attackPower:9, moveSpeed:1.85, meleeSpeed:1.08 },
+  rad: .27, mass: .9, bounty: 7, lives: 1, hitH: .5, top: .95, atkT: .7,
   eye: [3.2, 2.8, .6], eyePos: OGRE_EYE, scale: .62, death: 'flesh', tint: [1.24, 1.03, 1.9],
   traits: [TRAIT.frenzy(.55)],
   model(m, rig = rigHumanoid) { return rig(KIT.ogre, SPEC.ogre, m); },
@@ -6787,22 +6869,22 @@ registerMonster({
 recordModelOrigins(MON, "src/content/monsters/ghoul.js");
 registerMonster({
   id: 'golem', motion: HUMANOID.heavy, name: 'Golem',
-  i18n: { zh: { name: '岩石魔像', tip: '无视大部分箭矢，且极难被减速。' }, en: { name: 'Golem', tip: 'Shrugs off arrows and is hard to slow.' } },
+  i18n: { zh: { name: '岩石魔像', tip: '抵挡大部分物理伤害，且极难被减速。' }, en: { name: 'Golem', tip: 'Resists physical damage and is hard to slow.' } },
   roster: [40, 1, 1, 2, 8, .7],
-  hp: 470, spd: .62, rad: .5, mass: 9, bounty: 34, lives: 2, hitH: 1.1, top: 2.1, dmg: 26, atkT: 1.5,
-  eye: [3.2, 2.6, 1.6], eyePos: [.04, .1, .17, .05], scale: 1.5, armor: .35, slowRes: .5, death: 'rock', cat: 'armor',
-  traits: [TRAIT.armor(.35)],
+  stats: { maxHp:470, attackPower:26, moveSpeed:.62, physicalResist:.65, slowResist:.50 },
+  rad: .5, mass: 9, bounty: 34, lives: 2, hitH: 1.1, top: 2.1, atkT: 1.5,
+  eye: [3.2, 2.6, 1.6], eyePos: [.04, .1, .17, .05], scale: 1.5, metalBody: true, death: 'rock', cat: 'armor',
   model(m, rig = rigHumanoid) { return rig(KIT.golem, SPEC.golem, m); },
 });
 
 recordModelOrigins(MON, "src/content/monsters/golem.js");
 registerMonster({
   id: 'knight', motion: HUMANOID.knight, name: 'Skeleton knight',
-  i18n: { zh: { name: '骷髅骑士', tip: '身披重甲，能偏折大部分箭矢伤害。' }, en: { name: 'Skeleton knight', tip: 'Its armor turns most arrows.' } },
+  i18n: { zh: { name: '骷髅骑士', tip: '身披重甲，能抵挡大部分物理伤害。' }, en: { name: 'Skeleton knight', tip: 'Its armor absorbs most physical damage.' } },
   roster: [12.5, 1, 3, .5, 4, 2],
-  hp: 118, spd: 1.0, rad: .3, mass: 2.2, bounty: 15, lives: 1, hitH: .8, top: 1.6, dmg: 11, atkT: 1.05,
-  eye: [.5, 1.7, 3.4], eyePos: SKEL_EYE, scale: 1.08, armor: .35, death: 'bones', blade: true, cat: 'armor', tint: [.74, .78, .9],
-  traits: [TRAIT.armor(.35)],
+  stats: { maxHp:118, attackPower:11, moveSpeed:1.0, physicalResist:.65, slowResist:.15, meleeSpeed:.95 },
+  rad: .3, mass: 2.2, bounty: 15, lives: 1, hitH: .8, top: 1.6, atkT: 1.05,
+  eye: [.5, 1.7, 3.4], eyePos: SKEL_EYE, scale: 1.08, metalBody: true, death: 'bones', blade: true, cat: 'armor', tint: [.74, .78, .9],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.sword; m.wScale = 1.2; m.shield = KIT.item.shieldR; m.helm = true; m.plate = true; return rig(KIT.skel, SPEC.skel, m); },
 });
 
@@ -6811,7 +6893,8 @@ registerMonster({
   id: 'mummy', motion: HUMANOID.mummy, name: 'Mummy',
   i18n: { zh: { name: '木乃伊', tip: '倒下时会爆出一群圣甲虫。' }, en: { name: 'Mummy', tip: 'Bursts into scarabs when it falls.' } },
   roster: [15, 1, 2, .9, 7, .9],
-  hp: 135, spd: .9, rad: .3, mass: 2, bounty: 14, lives: 1, hitH: .8, top: 1.55, dmg: 12, atkT: 1.1,
+  stats: { maxHp:135, attackPower:12, moveSpeed:.9, magicResist:.12 },
+  rad: .3, mass: 2, bounty: 14, lives: 1, hitH: .8, top: 1.55, atkT: 1.1,
   eye: [.6, 3.0, 2.6], eyePos: SKEL_EYE, scale: 1.1, death: 'bones', tint: [1.08, .95, .72],
   traits: [TRAIT.splitOnDeath('scarab', 3)],
   model(m, rig = rigHumanoid) { m.wraps = true; return rig(KIT.skel, SPEC.skel, m); },
@@ -6822,7 +6905,8 @@ registerMonster({
   id: 'necro', motion: HUMANOID.caster, name: 'Necromancer',
   i18n: { zh: { name: '死灵法师', tip: '行进途中会不断召唤骷髅兵助战。' }, en: { name: 'Necromancer', tip: 'Raises skeletons as it walks.' } },
   roster: [18, 1, 1, 1.2, 7, .9],
-  hp: 105, spd: .85, rad: .3, mass: 1.6, bounty: 18, lives: 1, hitH: .8, top: 1.8, dmg: 5, atkT: 1.2,
+  stats: { maxHp:105, attackPower:5, moveSpeed:.85, magicResist:.20 },
+  rad: .3, mass: 1.6, bounty: 18, lives: 1, hitH: .8, top: 1.8, atkT: 1.2,
   eye: [.6, 3.4, 1.0], eyePos: SKEL_EYE, scale: 1.08, death: 'bones', tint: [.7, .74, .7],
   traits: [TRAIT.summon('skel', 2, 7.5, 3, .6, [.4, 1.6, .6])],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.staff; m.hood = true; m.robe = true; return rig(KIT.skel, SPEC.skel, m); },
@@ -6833,7 +6917,8 @@ registerMonster({
   id: 'rat', name: 'Giant rat',
   i18n: { zh: { name: '巨鼠', tip: '行动迅捷但脆弱，常成群结队袭来。' }, en: { name: 'Giant rat', tip: 'Fast and frail. Comes in packs.' } },
   roster: [1.7, 5, 9, .2, 2, 3],
-  hp: 13, spd: 2.65, rad: .2, mass: .45, bounty: 3, lives: 1, hitH: .2, top: .5, dmg: 3, atkT: .6,
+  stats: { maxHp:13, attackPower:3, moveSpeed:2.65 },
+  rad: .2, mass: .45, bounty: 3, lives: 1, hitH: .2, top: .5, atkT: .6,
   eye: [3.2, .4, .3], eyePos: [.05, .03, .42, .05], scale: 1, death: 'fur', cat: 'swarm',
   initKit() {
     if (KIT.rat) return;
@@ -6866,7 +6951,8 @@ registerMonster({
   id: 'scarab', name: 'Scarab',
   i18n: { zh: { name: '圣甲虫', tip: '' }, en: { name: 'Scarab', tip: '' } },
   roster: [1.9, 5, 8, .18, 2, 0],
-  hp: 9, spd: 2.5, rad: .15, mass: .2, bounty: 1, lives: 1, hitH: .1, top: .28, dmg: 2, atkT: .6,
+  stats: { maxHp:9, attackPower:2, moveSpeed:2.5 },
+  rad: .15, mass: .2, bounty: 1, lives: 1, hitH: .1, top: .28, atkT: .6,
   eye: [1.2, 3.0, 2.6], eyePos: BUG_EYE, scale: .5, slip: true, death: 'bug', cat: 'swarm', tint: [1.5, 1.15, .45],
   initKit: ensureSpiderKit,
   model: rigSpider,
@@ -6877,7 +6963,8 @@ registerMonster({
   id: 'skel', motion: HUMANOID.bone, name: 'Skeleton',
   i18n: { zh: { name: '骷髅兵', tip: '' }, en: { name: 'Skeleton', tip: '' } },
   roster: [4, 3, 6, .5, 1, 5],
-  hp: 34, spd: 1.35, rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, dmg: 6, atkT: .95,
+  stats: { maxHp:34, attackPower:6, moveSpeed:1.35 },
+  rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, atkT: .95,
   eye: [3.4, .9, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', blade: true,
   traits: [TRAIT.torchCarrier(.26, 30, .36, .45, .8)],
   onSpawn(m) { if (rnd() < .3) m.tint = [.9, .86, .74]; },
@@ -6892,7 +6979,8 @@ registerMonster({
   id: 'slime', name: 'Slime',
   i18n: { zh: { name: '史莱姆', tip: '死亡时会分裂成两只小史莱姆。' }, en: { name: 'Slime', tip: 'Splits in two when it dies.' } },
   roster: [9.5, 1, 3, .9, 3, 2],
-  hp: 95, spd: .82, rad: .42, mass: 2.2, bounty: 9, lives: 1, hitH: .3, top: .75, dmg: 8, atkT: 1.2,
+  stats: { maxHp:95, attackPower:8, moveSpeed:.82 },
+  rad: .42, mass: 2.2, bounty: 9, lives: 1, hitH: .3, top: .75, atkT: 1.2,
   eye: [1.8, 2.8, .4], eyePos: [.13, .2, .44, .08], scale: 1, death: 'goo',
   traits: [TRAIT.hop(.95, 2.35), TRAIT.splitOnDeath('slimelet', 2)],
   initKit: ensureSlimeKit,
@@ -6903,7 +6991,8 @@ recordModelOrigins(MON, "src/content/monsters/slime.js");
 registerMonster({
   id: 'slimelet', name: 'Slimelet',
   i18n: { zh: { name: '小史莱姆', tip: '' }, en: { name: 'Slimelet', tip: '' } },
-  hp: 30, spd: 1.2, rad: .26, mass: .9, bounty: 3, lives: 1, hitH: .2, top: .48, dmg: 4, atkT: 1.0,
+  stats: { maxHp:30, attackPower:4, moveSpeed:1.2 },
+  rad: .26, mass: .9, bounty: 3, lives: 1, hitH: .2, top: .48, atkT: 1.0,
   eye: [1.8, 2.8, .4], eyePos: [.13, .2, .44, .08], scale: .58, death: 'goo', cat: 'swarm',
   traits: [TRAIT.hop(1.25, 2.35)],
   initKit: ensureSlimeKit,
@@ -6915,7 +7004,8 @@ registerMonster({
   id: 'spider', name: 'Cave spider',
   i18n: { zh: { name: '洞穴蜘蛛', tip: '身形灵巧，会直接钻过卫兵的防线。' }, en: { name: 'Cave spider', tip: 'Slips past your footmen.' } },
   roster: [3, 3, 6, .25, 3, 2],
-  hp: 20, spd: 2.25, rad: .24, mass: .4, bounty: 3, lives: 1, hitH: .18, top: .45, dmg: 4, atkT: .6,
+  stats: { maxHp:20, attackPower:4, moveSpeed:2.25 },
+  rad: .24, mass: .4, bounty: 3, lives: 1, hitH: .18, top: .45, atkT: .6,
   eye: [3.4, .3, .2], eyePos: BUG_EYE, scale: 1, slip: true, death: 'bug', cat: 'swarm', tint: [.6, .55, .6],
   initKit: ensureSpiderKit,
   model: rigSpider,
@@ -6926,7 +7016,8 @@ registerMonster({
   id: 'toad', name: 'Bog toad',
   i18n: { zh: { name: '沼泽巨蟾', tip: '以远距离跳跃快速推进。' }, en: { name: 'Bog toad', tip: 'Covers ground in long hops.' } },
   roster: [8, 1, 3, .7, 5, .7],
-  hp: 78, spd: 1.0, rad: .38, mass: 1.8, bounty: 9, lives: 1, hitH: .3, top: .75, dmg: 9, atkT: 1.0,
+  stats: { maxHp:78, attackPower:9, moveSpeed:1.0 },
+  rad: .38, mass: 1.8, bounty: 9, lives: 1, hitH: .3, top: .75, atkT: 1.0,
   eye: [3.0, 2.4, .3], eyePos: [.125, .345, .285, .035], scale: 1, death: 'flesh',
   traits: [TRAIT.hop(1.2, 2.5)],
   initKit() {
@@ -6962,7 +7053,8 @@ registerMonster({
   id: 'wisp', name: 'Wisp',
   i18n: { zh: { name: '鬼火', tip: '高速飞行单位，容易击杀但极难捕捉。' }, en: { name: 'Wisp', tip: 'A fast flyer. Easy to kill, hard to catch.' } },
   roster: [2.6, 4, 7, .22, 5, .8],
-  hp: 10, spd: 3.0, rad: .14, mass: .1, bounty: 2, lives: 1, hitH: 0, top: .3, dmg: 0, atkT: 1,
+  stats: { maxHp:10, attackPower:0, moveSpeed:3.0, magicResist:.15 },
+  rad: .14, mass: .1, bounty: 2, lives: 1, hitH: 0, top: .3, atkT: 1,
   eye: [1, 1, 1], eyePos: null, scale: 1, fly: true, death: 'wisp', cat: 'air', alt: [1.3, 2.3], flap: 6, glow: 8,
   initKit() {
     if (KIT.wisp) return;
@@ -6986,7 +7078,8 @@ registerMonster({
   id: 'wolf', name: 'Dire wolf',
   i18n: { zh: { name: '恐狼', tip: '极速突袭，撕咬伤害极高。' }, en: { name: 'Dire wolf', tip: 'Fast, and it bites hard.' } },
   roster: [5.5, 2, 4, .35, 4, 1.6],
-  hp: 38, spd: 2.7, rad: .3, mass: .9, bounty: 7, lives: 1, hitH: .4, top: .85, dmg: 12, atkT: .7,
+  stats: { maxHp:38, attackPower:12, moveSpeed:2.7 },
+  rad: .3, mass: .9, bounty: 7, lives: 1, hitH: .4, top: .85, atkT: .7,
   eye: [3.4, 2.6, .3], eyePos: [.05, .27, .63, .04], scale: 1, death: 'fur', cat: 'swarm', tint: [.8, .8, .9],
   initKit() {
     if (KIT.wolf) return;
@@ -7016,9 +7109,10 @@ registerMonster({
 recordModelOrigins(MON, "src/content/monsters/wolf.js");
 registerMonster({
   id: 'wraith', name: 'Wraith',
-  i18n: { zh: { name: '幽灵', tip: '进入虚化状态时，箭矢与刀剑均无法命中。' }, en: { name: 'Wraith', tip: 'Arrows and swords miss while it fades.' } },
+  i18n: { zh: { name: '幽灵', tip: '进入虚化状态时，免疫物理伤害，法术伤害减半。' }, en: { name: 'Wraith', tip: 'Immune to physical damage and takes half magic damage while faded.' } },
   roster: [9, 1, 3, .7, 5, 1.4],
-  hp: 58, spd: 1.3, rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, dmg: 0, atkT: 1,
+  stats: { maxHp:58, attackPower:0, moveSpeed:1.3 },
+  rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, atkT: 1,
   eye: [.8, 2.4, 3.6], eyePos: [.045, 1.04, .17, .055], scale: 1, noBlock: true, death: 'ghost',
   traits: [TRAIT.ghostPhase(1.7, 3.0)],
   initKit() {
@@ -7371,16 +7465,27 @@ function createModelStudio(redraw) {
     else if (entry.kind === 'structure') sampleStructure(id,rng,mesh);
   }
   function hasLunge() { return ['fur','bug','goo'].includes(entry.data.death) || entry.id === 'toad'; }
+  function attackPoseTime(d,shoot) {
+    if (d.basicAttack?.kind==='spell') return d.basicAttack.castTime/d.stats.castSpeed;
+    const speed=shoot || d.basicAttack?.continuousBow ? d.stats?.rangedSpeed : d.stats?.meleeSpeed;
+    return (d.atkT ?? .85)/(speed ?? 1);
+  }
   function poseActor() {
     const e = actor, d = entry.data, walk = action === 'walk', shoot = action === 'shoot', volley = action === 'volley', strike = action === 'attack' || shoot || volley;
-    if(d.ranged?.continuousBow) e.volleyActive=volley;
-    if (d.ranged?.sidearm) e.weaponMode = shoot ? 'bow' : 'melee';
-    const p = volley ? (age*d.passive.rate/d.atkT)%1 : sat(age / (d.atkT || .85)), push = strike ? Math.sin(PI*p)**4 : 0;
+    if(d.basicAttack?.continuousBow) e.volleyActive=volley;
+    if (d.basicAttack?.sidearm) e.weaponMode = shoot ? 'bow' : 'melee';
+    const period=attackPoseTime(d,shoot), p = volley ? (age*d.passive.rate/period)%1 : period ? sat(age/period) : 1, push = strike ? Math.sin(PI*p)**4 : 0;
     e.mv = walk ? 1 : strike && hasLunge() ? push : 0; e.ph = age * (walk ? (d.flap || 6.5) : d.fly ? 3 : .9);
     e.y = d.fly ? (walk ? .12 : .03) * (d.top || 1) * Math.sin(e.ph*.6) : 0;
     e.z = push * (d.rad || .2) * .6; e.hop = walk ? (age*1.55)%1 : strike ? p : 0;
     e.atk = strike ? p : -1; e.draw = strike && p<.68 ? p/.68 : 0; e.release=strike && p>=.68 ? (1-p)/.32 : 0; e.pitch = .12*e.draw;
-    if(shoot || (strike && d.ranged?.continuousBow)){e.draw=p<.5?2*p:0;e.release=p>=.5?2*(1-p):0;}
+    if(shoot || (strike && d.basicAttack?.continuousBow)){e.draw=p<.5?2*p:0;e.release=p>=.5?2*(1-p):0;}
+    if (d.basicAttack?.kind==='spell') {
+      const active=action==='attack', channel=active && age<period;
+      e.stats=d.stats; e.casting=channel ? d.basicAttack : null;
+      e.castProgress=channel ? p : 0; e.atk=channel ? p : -1;
+      e.castReleasedAt=active && !channel ? clock-(age-period) : undefined;
+    }
     e.cast = action === 'cast' ? Math.sin(PI*sat(age)) : 0; e.beat = age * (action === 'beat' ? 12 : 1);
     e.flinch = action === 'hit' ? Math.max(0,1-age*3) : 0; e.flash = action === 'hit' ? Math.max(0,1-age*5) : 0;
     const matrix = studioActorModel(e);
@@ -7440,9 +7545,9 @@ function createModelStudio(redraw) {
     const out={idle:'待机'};
     if (actor) {
       out.walk=entry.data.fly?'飞行':entry.data.death==='goo'||entry.id==='toad'?'跳跃':'行走';
-      if (entry.data.dmg > 0 || entry.data.attackPose) out.attack = entry.data.attackPose==='bow'?'拉弓攻击':entry.data.attackPose==='spell'?'施法攻击':hasLunge()?'扑击示意':'攻击';
-      if (entry.data.ranged?.continuousBow && entry.data.passive?.rate) out.volley='火焰连射';
-      if (entry.data.ranged?.sidearm) { out.attack='挥剑攻击'; out.shoot='拉弓射击'; }
+      if (entry.data.stats?.attackPower > 0 || entry.data.attackPose) out.attack = entry.data.attackPose==='bow'?'拉弓攻击':entry.data.attackPose==='spell'?'施法攻击':hasLunge()?'扑击示意':'攻击';
+      if (entry.data.basicAttack?.continuousBow && entry.data.passive?.rate) out.volley='火焰连射';
+      if (entry.data.basicAttack?.sidearm) { out.attack='挥剑攻击'; out.shoot='拉弓射击'; }
       if (entry.id==='drummer') out.beat='击鼓'; if (entry.id==='necro') out.cast='施法';
       out.hit='受击'; out.death='死亡';
     } else if (tower?.archers.length || tower?.barrel || tower?.crystal) out.attack = tower.crystal?'蓄能':'攻击';
@@ -7451,7 +7556,7 @@ function createModelStudio(redraw) {
   function setAction(id) {
     clearDebris(); action=id; age=0;
     for (const button of actions.children) button.setAttribute('aria-pressed',String(button.value===id));
-    if (actor && id==='attack' && entry.data.ranged?.pickFieldAmmo) actor.fieldAmmo=entry.data.ranged.pickFieldAmmo();
+    if (actor && id==='attack' && entry.data.basicAttack?.pickFieldAmmo) actor.fieldAmmo=entry.data.basicAttack.pickFieldAmmo();
     if (id==='death') death();
   }
   function setPaused(value) { paused=value; $('model-motion').textContent=paused?'继续动画':'暂停动画'; $('model-motion').setAttribute('aria-pressed',String(paused)); }
@@ -7502,7 +7607,7 @@ function createModelStudio(redraw) {
     gaitSource=gaitSelect.value;
     const profile=entry.data.motion;
     actor.def.motion=gaitSource==='ual' ? {...profile,...PREVIEW_UAL_FOOT} : gaitSource==='legacy' ?
-      {...profile,idle:null,walk:null,attack:null,hit:null,shot:null,spell:null,torch:null} : profile;
+      {...profile,idle:null,walk:null,attack:null,hit:null,shot:null,spell:null,castMotion:null,torch:null} : profile;
     if (action==='death') setAction('death'); redraw(); };
   select.onchange=tier.onchange=choose; $('model-fit').onclick=home;
   $('model-motion').onclick=()=>{if(paused && audit.enabled && audit.ended)audit.rewind();setPaused(!paused); redraw();}; category.onchange();
@@ -7515,7 +7620,7 @@ function createModelStudio(redraw) {
       if (paused) dt=0; if(audit.enabled)audit.tick(dt); clock+=dt; age+=dt;
       SH.uTime.value=clock; SH.uCover.value.x=0; SH.uWind.value=1; SH.uSky.value=sky;
       if (!failure) {
-        if ((action==='death' && age>(actor?.fallClip?.seconds ?? (entry.data.death==='wisp' ? .8 : 2.4))) || ((action==='attack' || action==='shoot') && age>(entry.data?.atkT || 1)) || (action==='hit' && age>.6) || (action==='volley' && age>=entry.data.passive.duration) || (action==='cast' && age>1.1)) setAction('idle');
+        if ((action==='death' && age>(actor?.fallClip?.seconds ?? (entry.data.death==='wisp' ? .8 : 2.4))) || ((action==='attack' || action==='shoot') && age>attackPoseTime(entry.data,action==='shoot')+(entry.data.motion?.castMotion?.followTime ?? 0)) || (action==='hit' && age>.6) || (action==='volley' && age>=entry.data.passive.duration) || (action==='cast' && age>1.1)) setAction('idle');
         pose(dt);
         const span=radius*(audit.enabled?1.50:1.22)/Math.min(1,aspect)/zoom, dist=radius*6;
         camera.top=span; camera.bottom=-span; camera.right=span*aspect; camera.left=-camera.right; camera.near=radius*.005; camera.far=radius*22;

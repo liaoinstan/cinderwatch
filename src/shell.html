@@ -208,10 +208,13 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .hero-profile p:empty { display: none; }
 #hero-story { color: #fff; }
 #hero-traits { color: #b6b6b6; }
-.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.hero-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.45fr); gap: 6px; margin: 0; }
 .hero-stats div { background: var(--hud-dark); border-bottom: 2px solid var(--hud-bd); padding: 6px 8px; }
 .hero-stats dt { color: var(--hud-dim); font-size: 13px; }
 .hero-stats dd { color: var(--hud-amber); margin: 0; font-size: 19px; }
+#hero-rates { display: grid; min-height: 2.4em; align-content: center; font-size: clamp(12px, 2.2vw, 15px); line-height: 1.2; }
+#hero-rates span { display: flex; justify-content: space-between; gap: 2px; }
+#hero-rates small { color: var(--hud-tx); font: inherit; }
 #menu-exit { width: min(100%, 440px); }
 #battle-settings[data-source=menu] .settings-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 560px) {
@@ -219,12 +222,16 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   #menu-heroes { padding: 14px; }
   #menu-heroes h2 { font-size: 23px; line-height: 1.25; margin-bottom: 8px; }
   #menu-heroes footer { margin-top: 8px; padding-top: 8px; }
-  .hero-stats div { padding-block: 4px; }
+  .hero-stats div { padding: 3px; }
+  .hero-stats dt { font-size: 11px; }
+  .hero-stats dd { font-size: 15px; }
   .hero-picker { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
   .hero-options { display: none; }
   #hero-choice { display: block; }
   .hero-portrait { width: 68px; }
-  .hero-reading { line-height: 1.4; }
+  .hero-reading { font-size: 14px; line-height: 1.35; }
+  .hero-stats { line-height: 1.2; }
+  .hero-summary h3 { font-size: 19px; }
 }
 @media (max-height: 480px) {
   #menu-heroes { padding: 10px 14px; }
@@ -264,11 +271,17 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
           </div>
           <p id="hero-story"></p>
           <p id="hero-traits"></p>
+          <p id="hero-timing" class="hero-role"></p>
         </div>
         <dl class="hero-stats">
           <div><dt data-ui-text="menuHeroHealth"></dt><dd id="hero-health"></dd></div>
           <div><dt data-ui-text="menuHeroAttack"></dt><dd id="hero-attack"></dd></div>
           <div><dt data-ui-text="menuHeroSpeed"></dt><dd id="hero-speed"></dd></div>
+          <div><dt data-ui-text="menuHeroRates"></dt><dd id="hero-rates"></dd></div>
+          <div><dt data-ui-text="menuHeroPhysRes"></dt><dd id="hero-PhysRes"></dd></div>
+          <div><dt data-ui-text="menuHeroMagicRes"></dt><dd id="hero-MagicRes"></dd></div>
+          <div><dt data-ui-text="menuHeroSlowRes"></dt><dd id="hero-SlowRes"></dd></div>
+          <div><dt data-ui-text="menuHeroRegen"></dt><dd id="hero-Regen"></dd></div>
         </dl>
       </article>
       <p id="hero-empty" data-ui-text="menuNoHeroes" hidden></p>

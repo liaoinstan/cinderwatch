@@ -8,13 +8,14 @@ function spawnMonster(type, o = {}) {
   const hpMul = o.hpMul || 1, bt = B.bio.tints;
   const rt = (o.route !== undefined && B.routes && B.routes[o.route]) ? B.routes[o.route] : (B.routes ? B.routes[0] : B);
   const cv = rt.cave || B.cave;
-  const m = {
+  const stats = hpMul===1 ? def.stats : combatStats({maxHp:def.stats.maxHp*hpMul},def.stats);
+  const m = { stats,
     type, def, route: rt, rid: rt.id || 0,
-    hp: def.hp * hpMul, maxHp: def.hp * hpMul, s: o.s === undefined ? cv.s + .1 + rnd() * .5 : o.s, lat: o.lat === undefined ? rr(-.85, .85) : o.lat,
-    x: 0, y: 0, z: 0, yaw: 0, ph: rnd() * 6, mv: 1, vf: def.spd, spdNow: def.spd, spdMul: rr(.93, 1.07) * (o.spdMul || 1), spdK: 1, hopMul: 1, slowT: 0, slowF: 0,
+    hp: stats.maxHp, maxHp: stats.maxHp, s: o.s === undefined ? cv.s + .1 + rnd() * .5 : o.s, lat: o.lat === undefined ? rr(-.85, .85) : o.lat,
+    x: 0, y: 0, z: 0, yaw: 0, ph: rnd() * 6, mv: 1, vf: stats.moveSpeed, spdNow: stats.moveSpeed, spdMul: rr(.93, 1.07) * (o.spdMul || 1), spdK: 1, hopMul: 1, slowT: 0, slowF: 0,
     flash: 0, flinch: 0, atk: -1, cd: rr(.1, .5), foe: null, prog: 0, vis: false, dead: false, dying: 0, ks: 0, kl: 0, hop: rnd(), rad: def.rad * (o.radMul || 1), mass: def.mass,
     hitH: def.hitH, scale: def.scale * rr(.95, 1.05), fly: !!def.fly, torch: false, flame: null, tint: (bt && bt[type]) || def.tint || null, men: 0, struck: false, step: 0, alive: true, lI: 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, vx: 0, vz: 0, pop: o.pop || 0,
-    haste: 0, hitAt: -9, beat: rnd() * 6, eth: false, gT: rnd() * 4, cast: 0, rage: false,
+    haste: 0, hitAt: -Infinity, beat: rnd() * 6, eth: false, gT: rnd() * 4, cast: 0, rage: false,
   };
   const walks=def.motion?.walks;
   if (walks) m.walkClip=walks[Math.floor((m.ph/6)*walks.length)]; // existing uniform birth roll, no gameplay RNG consumed
@@ -31,18 +32,17 @@ function spawnMonster(type, o = {}) {
 
 function removeMonster(m) { m.dead = true; m.alive = false; if (m.flame) { removeFlame(m.flame); m.flame = null; } if (m.foe) { m.foe = null; } }
 
-function slowMonster(m, f, t) {
-  if (m.def.boss) { f *= .4; t *= .6; }
-  if (m.def.slowRes) f *= 1 - m.def.slowRes;
-  m.slowF = Math.max(m.slowF, f); m.slowT = Math.max(m.slowT, t);
-}
-
-function hitMonster(m, dmg, kind, dx, dz, tower) {
+function hitMonster(m, dmg, kind, dx, dz, tower, school="physical") {
   if (m.dead || m.hp <= 0) return false;
-  const hit = { dmg, kind, dx, dz, tower, dodged: false };
-  for (const fn of m.def._hooks.onHurt) { fn(m, hit, CTX); if (hit.dodged) return false; }
-  dmg = hit.dmg;
-  m.hp -= dmg; m.flash = 1; m.flinch = m.def.boss ? Math.max(m.flinch, .25) : 1; m.hitAt = G.t;
+  const hooks=m.def._hooks.onHurt;
+  if (hooks.length) {
+    const hit={dmg,kind,school,dx,dz,tower,dodged:false};
+    for (const fn of hooks) { fn(m,hit,CTX); if (hit.dodged) return false; }
+    dmg=hit.dmg;
+  }
+  dmg=takeUnitDamage(m,dmg,school,G.t);
+  if (dmg<=0) return false;
+  m.flash = 1; m.flinch = m.def.boss ? Math.max(m.flinch, .25) : 1;
   const kb = (kind === 'blast' ? 2.6 : kind === 'sword' ? 1.3 : kind === 'arrow' ? .7 : .2) / Math.sqrt(m.mass);
   if (!m.fly && (dx || dz)) { const p = pathAt(m.route || G.B, m.s, _ap); m.ks += (dx * p.tx + dz * p.tz) * kb; m.kl += (-dx * p.tz + dz * p.tx) * kb; }
   if (tower) { tower.dealt += dmg; tower.recent += dmg; }
@@ -106,11 +106,11 @@ function finishBoss(m) {
 function rigMonster(m) { return RIGS[m.type](m); }
 
 const _hbarPool = [];
-function pushHbar(x, y, z, f, boss, man, name, hero = false) {
+function pushHbar(x, y, z, f, boss, man, name, hero = false, cast = -1) {
   const i = G.hbars.length;
   let b = _hbarPool[i];
   if (!b) b = _hbarPool[i] = { x: 0, y: 0, z: 0, f: 0, boss: false, man: false, name: null, hero: false };
-  b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name; b.hero = hero;
+  b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name; b.hero = hero; b.cast = cast;
   G.hbars.push(b);
 }
 
@@ -133,7 +133,7 @@ function strike(a, b, dmg, byMan) {
   const rot = Math.atan2(dx * ux + dz * uz, dx * rx + dz * rz);
   const blade = byMan || (a.def && a.def.blade) || big;
   if (blade) fxTimed(7, mx, my, mz, big ? 4.2 : 1.55, big ? 4.2 : 1.55, byMan ? 2.2 : 2.0, byMan ? 2.2 : 1.7, byMan ? 2.4 : 1.3, .9, .2, { rot });
-  if (byMan) { const metal = !!b.def.armor || (b.def.death === 'bones' && rnd() < .4); fxSparks(b.x - dx / l * b.rad, my, b.z - dz / l * b.rad, metal ? 7 : 3, 3.6, 3, 2.3, 1.2, { size: .055, grav: 7 }); sfx(metal ? 'clash' : 'slash', mx, mz, .7, rnd()); hitMonster(b, dmg, 'sword', dx / l, dz / l, a.tower); if (a.tower) a.tower.recent += dmg * .5; }
+  if (byMan) { const metal = !!b.def.metalBody || (b.def.death === 'bones' && rnd() < .4); fxSparks(b.x - dx / l * b.rad, my, b.z - dz / l * b.rad, metal ? 7 : 3, 3.6, 3, 2.3, 1.2, { size: .055, grav: 7 }); sfx(metal ? 'clash' : 'slash', mx, mz, .7, rnd()); hitMonster(b, dmg, 'sword', dx / l, dz / l, a.tower); if (a.tower) a.tower.recent += dmg * .5; }
   else {
     for (const fn of a.def._hooks.onAttack) fn(a, b, CTX);
     if (big) { fxDust(b.x, b.y + .1, b.z, 10, 1.4, { speed: 3 }); FX.shake = Math.min(1.2, FX.shake + .5); sfx('bossStep', b.x, b.z, 1, 1); fxTimed(4, b.x, b.y + .08, b.z, 4.5, 4.5, 1.2, .9, .6, .5, .35, { ground: true }); }

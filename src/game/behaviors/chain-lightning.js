@@ -9,8 +9,8 @@ function castChainLightning(x, y, z, first, damage, maxTargets, chain, tower = n
     fxBolt(from, to, .26 - i * .015, [.5, .78, 1.6], .1 - i * .008);
     fxSparks(cx, to[1], cz, 5, 3.5, 1.2, 2, 4, { grav: 3, size: .06 });
     fxTimed(2, cx, to[1], cz, 1.6, 1.6, .5, .9, 2, .7, .16);
-    if (slow) slowMonster(cur, slow, slowTime);
-    hitMonster(cur, damage, 'bolt', 0, 0, tower);
+    if (slow) applyUnitSlow(cur, slow, slowTime);
+    hitMonster(cur, damage, 'bolt', 0, 0, tower,'magic');
     if (i + 1 === maxTargets) break;
     cur = null; let best = radius * radius;
     forNearMons(cx, cz, radius, m => {

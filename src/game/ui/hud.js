@@ -237,7 +237,7 @@ const UI = (() => {
     const order = h.order, route = previewHeroRoute(G.B, h, order, goal);
     const last = route[route.length - 1], len = Math.hypot(last.dx, last.dz);
     const dx = len > 1e-4 ? last.dx / len : Math.sin(h.yaw), dz = len > 1e-4 ? last.dz / len : Math.cos(h.yaw);
-    U.heroMark = { h, goal, order, route, dx, dz, t: HERO_MARK_TIME }; U.heroDeny = 0;
+    U.heroMark = { h, goal, order, path:order.path, route, dx, dz, t: HERO_MARK_TIME }; U.heroDeny = 0;
     sfx('uiClick', goal.x, goal.z, .55);
   }
   function previewHeroRoute(B, h, order, goal) {
@@ -268,6 +268,11 @@ const UI = (() => {
     // HUD projection intentionally shows the route through roofs, arches and props.
     // Use only the exact order associated with this marker.
     if (m.goal && m.h.order === m.order) {
+      if(m.path!==m.order.path){ // Only redraw a repaired path while its marker is visible.
+        m.path=m.order.path; m.route=previewHeroRoute(G.B,m.h,m.order,m.goal);
+        const last=m.route[m.route.length-1],len=Math.hypot(last.dx,last.dz);
+        if(len>.0001){m.dx=last.dx/len;m.dz=last.dz/len;}
+      }
       const h = m.h, i0 = m.order.at, seg = m.route[i0];
       const passed = seg.len2 ? ((h.x - seg.x) * seg.dx + (h.z - seg.z) * seg.dz) / seg.len2 : 0;
       const start = project(h); c.beginPath(); c.moveTo(start.x, start.y);
@@ -422,7 +427,7 @@ const UI = (() => {
     R.canvas.style.cursor = U.panning ? 'grabbing' : U.gest?.mode === 'box' ? 'crosshair' : (U.hotBtn || U.hover || U.hudHot || inRect(heroBounds(), U.mx, U.my, 0)) ? 'pointer' : 'default';
   }
 
-  function drawHeroHbar(c, p, f, pix) {
+  function drawHeroHbar(c, p, f, pix, cast) {
     c.save(); c.globalAlpha = .96;
     const w = 21 * pix, h = 3 * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y), edge = x - 3 * pix;
     // Teal shield colors, bronze trim and a small flame crest match the Warden.
@@ -433,6 +438,12 @@ const UI = (() => {
     if (n > 0) {
       c.fillStyle = f > .28 ? '#4eae9d' : '#d9674a'; c.fillRect(x, y, n, h);
       c.fillStyle = f > .28 ? '#a8e8cd' : '#ffc196'; c.fillRect(x, y, n, pix);
+    }
+    if (cast>=0) {
+      const by=y+h+3*pix;
+      c.fillStyle=COLR.dark; c.fillRect(x-pix,by-pix,w+2*pix,4*pix);
+      c.fillStyle='#313046'; c.fillRect(x,by,w,2*pix);
+      c.fillStyle='#91cfff'; c.fillRect(x,by,Math.round(w*cast),2*pix);
     }
     const cy = y + h / 2;
     const diamond = (r, color) => {
@@ -460,7 +471,7 @@ const UI = (() => {
       const p = proj(b.x, b.y, b.z);
       if (b.hero) {
         const margin = 20 * pix;
-        if (p.x > -margin && p.x < W + margin && p.y > -margin && p.y < H + margin) drawHeroHbar(c, p, b.f, pix);
+        if (p.x > -margin && p.x < W + margin && p.y > -margin && p.y < H + margin) drawHeroHbar(c, p, b.f, pix, b.cast);
         continue;
       }
       const w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
@@ -675,8 +686,8 @@ const UI = (() => {
       } else {
         const t = m.tower, d = t.def, td = I18N.tower(t.kind), maxed = t.lvl >= 2, upc = maxed ? 0 : d.cost[t.lvl + 1], can = !maxed && G.gold >= upc && t.state === 'active', refund = Math.round(t.spent * .6), L1 = t.lvl + 1;
         const ul = maxed ? T('maxLevel') : T('upgradeCost', { cost: upc }), sl = m.sellArm ? T('confirmSell', { gold: refund }) : T('sellRefund', { gold: refund }), iw9 = 9 * s, bw3 = Math.max(tw(ul), tw(sl), tw(T('confirmSell', { gold: refund }))) + iw9 + 11 * s, bh = (tch ? 24 : 15) * s, by0 = Math.round((bh - LH) / 2), iy0 = Math.round((bh - 9 * s) / 2);
-        const st = d.isGuard ? T('guardStat', { n: d.n[t.lvl], hp: d.hp[t.lvl] }) : T('towerStat', { range: d.range[t.lvl].toFixed(1), dmg: d.dmg[t.lvl] });
-        const nx = maxed ? T('killsStat', { kills: t.kills }) : (d.isGuard ? T('nextGuardStat', { n: d.n[L1], hp: d.hp[L1] }) : T('nextTowerStat', { range: d.range[L1].toFixed(1), dmg: d.dmg[L1] }));
+        const st = d.isGuard ? T('guardStat', { n: d.n[t.lvl], hp: d.garrisonStats[t.lvl].maxHp }) : T('towerStat', { range: d.range[t.lvl].toFixed(1), dmg: d.levelStats[t.lvl].attackPower });
+        const nx = maxed ? T('killsStat', { kills: t.kills }) : (d.isGuard ? T('nextGuardStat', { n: d.n[L1], hp: d.garrisonStats[L1].maxHp }) : T('nextTowerStat', { range: d.range[L1].toFixed(1), dmg: d.levelStats[L1].attackPower }));
         const wP = Math.max(bw3 * 2 + 3 * s, tw(td.name) + 26 * s, tw(st), tw(nx)) + mp * 2, hP = mp * 2 + LH * 3 + 6 * s + bh, [px, py] = place(wP, hP);
         U.menuRect = { x: px, y: py, w: wP, h: hP };
         plate(px, py, wP, hP); text(td.name, px + mp, py + mp, COLR.amber);

@@ -2,7 +2,8 @@ registerMonster({
   id: 'rat', name: 'Giant rat',
   i18n: { zh: { name: '巨鼠', tip: '行动迅捷但脆弱，常成群结队袭来。' }, en: { name: 'Giant rat', tip: 'Fast and frail. Comes in packs.' } },
   roster: [1.7, 5, 9, .2, 2, 3],
-  hp: 13, spd: 2.65, rad: .2, mass: .45, bounty: 3, lives: 1, hitH: .2, top: .5, dmg: 3, atkT: .6,
+  stats: { maxHp:13, attackPower:3, moveSpeed:2.65 },
+  rad: .2, mass: .45, bounty: 3, lives: 1, hitH: .2, top: .5, atkT: .6,
   eye: [3.2, .4, .3], eyePos: [.05, .03, .42, .05], scale: 1, death: 'fur', cat: 'swarm',
   initKit() {
     if (KIT.rat) return;

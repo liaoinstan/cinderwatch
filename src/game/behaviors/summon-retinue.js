@@ -15,10 +15,10 @@ function dropRetinueTarget(f) {
   if(f.target?.foe===f) f.target.foe=null;
   f.target=null; f.atk=-1;
 }
-function recordRetinueTrail(s,h) {
+function recordRetinueTrail(s,h,x=h.x,z=h.z,gap=.55) {
   const last=s.trail[s.seq%RETINUE_TRAIL];
-  if(last && dist2(last.x,last.z,h.x,h.z)<.55**2) return;
-  const i=++s.seq%RETINUE_TRAIL, p=s.trail[i] || (s.trail[i]={}); p.x=h.x;p.z=h.z;
+  if(last && dist2(last.x,last.z,x,z)<gap*gap) return;
+  const i=++s.seq%RETINUE_TRAIL, p=s.trail[i] || (s.trail[i]={}); p.x=x;p.z=z;
 }
 // Sample short rows along the *walked* polyline, not along a straight projection through
 // turns. Compute four row centers once per moving tick for the entire squad.
@@ -31,7 +31,8 @@ function updateMarchRows(s,h){
       if(len>.0001){tx=dx/len;tz=dz/len;if(consumed+len>=back) break;consumed+=len;}
       ax=p.x;az=p.z;i--;
     }
-    const r=s.rows[row];r.x=ax-tx*(back-consumed);r.z=az-tz*(back-consumed);r.tx=tx;r.tz=tz;
+    const r=s.rows[row];const offset=i>=Math.max(0,s.seq-RETINUE_TRAIL+1) ? back-consumed : 0;
+    r.x=ax-tx*offset;r.z=az-tz*offset;r.tx=tx;r.tz=tz;
   }
 }
 function retinueEnemy(m){return m && m.vis && !m.dead && m.hp>0 && !m.dying;}
@@ -48,7 +49,11 @@ function updateRetinueAnchor(s,dt) {
   const h = s.owner;
   const dx=h.x-s.hx,dz=h.z-s.hz,moved=Math.hypot(dx,dz);
   const marching=!h.dead && moved>.00001;
-  if(marching){s.dirX=dx/moved;s.dirZ=dz/moved;updateMarchRows(s,h);}
+  if(marching){
+    const tx=dx/moved,tz=dz/moved;
+    if(s.moving && tx*s.dirX+tz*s.dirZ<.88) recordRetinueTrail(s,h,s.hx,s.hz,.10);
+    s.dirX=tx;s.dirZ=tz;updateMarchRows(s,h);
+  }
   if(marching!==s.moving){s.moving=marching;s.epoch++;}
   s.hx=h.x;s.hz=h.z;recordRetinueTrail(s,h);
   // Reserve the slot immediately, but enter G.men only when fully assembled. This
@@ -93,7 +98,11 @@ function updateRetinueAnchor(s,dt) {
   }
 }
 function retinueGoal(f,x,z) {
-  if(dist2(f.x,f.z,x,z)>.025**2 && !groundLineClear(G.B,f.x,f.z,x,z,f.rad,f.y)) return false;
+  // A real step is a stronger signal than a coarsely sampled segment. Try a
+  // different direction on the next scheduled scan instead of replaying the bad step.
+  const blocked=f.blockedStep;
+  if(blocked && (x-f.x)*blocked.x+(z-f.z)*blocked.z>.985*Math.hypot(x-f.x,z-f.z))return false;
+  if(dist2(f.x,f.z,x,z)>.025**2 && !groundLineClear(G.B,f.x,f.z,x,z,f.rad,f.y,null,.045)) return false;
   f.gx=x; f.gz=z; return true;
 }
 function planRetinueFollow(f,h) {
@@ -115,13 +124,20 @@ function planRetinueFollow(f,h) {
   }
   // Reuse the owner's actual route around bends and across bridges. Only try a
   // handful of *local* swept segments, never eight independent A* searches.
-  let probes=0;
+  let probes=0, nearest=null, near2=Infinity, nearIndex=-1;
   for(let i=s.seq;i>=Math.max(0,s.seq-RETINUE_TRAIL+1,f.trailAt);i--){
     const p=s.trail[i%RETINUE_TRAIL],ds=dist2(f.x,f.z,p.x,p.z);
-    if(ds>5**2 || ds<.08**2) continue;
-    if(retinueGoal(f,p.x,p.z)){ f.trailAt=i; return true; }
-    if(++probes===4) break;
+    if(ds<.08**2) continue;
+    if(ds<near2){near2=ds;nearest=p;nearIndex=i;}
+    // The newest points can all be on the far side of the same corner. Reserve
+    // the last visibility probe for the closest breadcrumb on our side of it.
+    if(ds<=25 && probes++<3 && retinueGoal(f,p.x,p.z)){f.trailAt=i;return true;}
   }
+  if(nearest && near2<=25 && retinueGoal(f,nearest.x,nearest.z)){f.trailAt=nearIndex;return true;}
+  // If separated from the trail (e.g. after a fight), reconnect by walking a
+  // short shared corridor. Do not search all the way across the board per member.
+  const aim=d>100 && nearest && near2<d ? nearest : h;
+  if(retinueDetour(f,h,aim,'followRoute'))return true;
   f.gx=f.x; f.gz=f.z; return false;
 }
 function retinueSees(f,m) { return f.ranged ? alliedWeaponTarget(m) : heroSees(m); }
@@ -147,20 +163,33 @@ function retinueMeleeApproach(f, m, angle, reach) {
   const x = m.x + Math.sin(angle) * reach, z = m.z + Math.cos(angle) * reach;
   return groundLineClear(G.B, m.x, m.z, x, z, 0, m.y) && retinueGoal(f, x, z);
 }
-// Only a blocked assist uses a detour. Cache one short corridor across the squad;
-// never start a per-follower A* or repeat a failed search at scan frequency.
-function retinueAssistPath(f,m){
-  const s=f.squad;
-  if(!s.alert || dist2(f.x,f.z,m.x,m.z)>10**2) return false;
-  const retry=!s.route && dist2(s.routeFromX,s.routeFromZ,f.x,f.z)>1.5**2;
-  if(G.t>=(s.routeAfter ?? 0) && (s.routeEnemy!==m || dist2(s.routeX,s.routeZ,m.x,m.z)>.8**2 || retry)){
-    s.routeEnemy=m;s.routeX=m.x;s.routeZ=m.z;s.routeFromX=f.x;s.routeFromZ=f.z;s.routeAfter=G.t+1.5;
-    s.route=searchGroundPath(G.B,f,m.x,m.z,[{x:m.x,z:m.z}],0,64);
-  }
-  if(s.routeEnemy===m && s.route) for(let i=s.route.length-1;i>=0;i--){
-    const p=s.route[i];if(dist2(f.x,f.z,p.x,p.z)>.12**2 && retinueGoal(f,p.x,p.z))return true;
+// Assist and regroup have independent cached corridors but share one squad search budget.
+// Each member approaches the furthest visible waypoint and never walks back to a used one.
+function retinueRouteGoal(f,route){
+  if(!route)return false;
+  if(f.detour!==route){f.detour=route;f.detourAt=0;}
+  for(let i=route.length-1;i>=f.detourAt;i--){
+    const p=route[i];
+    if(dist2(f.x,f.z,p.x,p.z)<.10**2){f.detourAt=i+1;break;}
+    if(retinueGoal(f,p.x,p.z)){f.detourAt=i;return true;}
   }
   return false;
+}
+function retinueDetour(f,target,aim,key){
+  const s=f.squad, old=s[key];
+  if(old?.target===target && dist2(old.x,old.z,aim.x,aim.z)<2**2){
+    if(retinueRouteGoal(f,old.path))return true;
+    if(!old.path && G.t<old.retry && dist2(old.fromX,old.fromZ,f.x,f.z)<1.5**2)return false;
+  }
+  if(G.t<(s.detourAfter ?? 0))return false;
+  s.detourAfter=G.t+1.5;
+  const goal={x:aim.x,z:aim.z},path=searchGroundPath(G.B,f,goal.x,goal.z,[goal],0,64,f.blockedStep);
+  globalThis.CWDiag?.mark('retinue.detour',key,path?.length || 0);
+  s[key]={target,x:goal.x,z:goal.z,fromX:f.x,fromZ:f.z,retry:G.t+3,path};
+  return retinueRouteGoal(f,path);
+}
+function retinueAssistPath(f,m){
+  return f.squad.alert && dist2(f.x,f.z,m.x,m.z)<=100 && retinueDetour(f,m,m,'fightRoute');
 }
 function summonThink(f,dt) {
   if(f.dead || f.riseLeft>0 || G.phase!=='play') return;
@@ -207,7 +236,7 @@ function summonThink(f,dt) {
         f.blockedAt ??= G.t;
         // If even the trail was lost (e.g. cut off behind a newly blocked corner),
         // reform at a legal owner-side slot rather than teleporting on every obstruction.
-        if(G.t-f.blockedAt>3){const p=retinueSpot(h,f.rad,f.ox,f.oz); if(p){Object.assign(f,p); f.gx=p.x;f.gz=p.z;f.trailAt=s.seq;s.cfg.onAppear?.(f);} f.blockedAt=null;}
+        if(G.t-f.blockedAt>(hd>(s.cfg.leash+2)**2 ? 6 : 12)){const p=retinueSpot(h,f.rad,f.ox,f.oz); if(p){Object.assign(f,p); f.gx=p.x;f.gz=p.z;f.trailAt=s.seq;f.blockedStep=null;globalThis.CWDiag?.mark('retinue.regroup',f.slot);s.cfg.onAppear?.(f);} f.blockedAt=null;}
       } else f.blockedAt=null;
     } else f.blockedAt=null;
   }
@@ -219,16 +248,21 @@ function summonThink(f,dt) {
     f.gx=f.liveSlot===3?h.x:row.x+side*row.tz;f.gz=f.liveSlot===3?h.z:row.z-side*row.tx;
   }
   const dx=f.gx-f.x,dz=f.gz-f.z,d=Math.hypot(dx,dz);
-  const step=!contact && d>.0001 ? Math.min(d,(f.rejoining?4.6:m?2.6:3.75)*(f.hasteUntil>G.t?1+f.haste:1)*(f.aura?.move ?? 1)*dt) : 0;
+  // Rows are a destination, not a command to reverse through the leader. When the
+  // hero walks toward a nearby member, let the row catch up before falling in.
+  // Apply only to unobstructed live formation slots, never to combat or detour legs.
+  const yieldRow=f.liveSlot && s.moving && !m && hd<7**2 &&
+    Math.abs((f.x-h.x)*s.dirZ-(f.z-h.z)*s.dirX)<2.1 && dx*s.dirX+dz*s.dirZ<-.015;
+  let step=!yieldRow && !contact && d>.0001 ? Math.min(d,(f.rejoining?1.77:m?1:1.44)*(f.hasteUntil>G.t?1+f.haste:1)*unitMoveSpeed(f)*dt) : 0;
   if(step){
     const x=f.x+dx/d*step,z=f.z+dz/d*step,y=groundFloor(G.B,x,z,f.rad);
-    if(Number.isFinite(y) && Math.abs(y-f.y)<=.24+step*.4){f.x=x;f.z=z;f.y=y;f.ph+=step*5.6;}
-    else {f.gx=f.x;f.gz=f.z;f.liveSlot=false;}
+    if(Number.isFinite(y) && Math.abs(y-f.y)<=.24+step*.4 && (step<=.23 || groundLineClear(G.B,f.x,f.z,x,z,f.rad,f.y))){f.x=x;f.z=z;f.y=y;f.ph+=step*5.6;f.blockedStep=null;}
+    else {f.blockedStep={x:dx/d,z:dz/d};f.gx=f.x;f.gz=f.z;f.liveSlot=false;step=0;}
   }
   f.mv=damp(f.mv,step?1:0,12,dt);
   if(contact || step) f.yaw=angDamp(f.yaw,contact?Math.atan2(m.x-f.x,m.z-f.z):Math.atan2(dx,dz),13,dt);
   if(contact && !f.ranged && !m.foe && !m.def.slip) m.foe=f;
-  const attackDt=dt*(f.aura?.attackRate ?? 1);
+  const attackDt=dt*(f.ranged ? f.stats.rangedSpeed : f.stats.meleeSpeed);
   f.cd-=attackDt;
   if(f.ranged) advanceAllyBow(f,m,contact,bowDistance,dt,attackDt);
   else if(f.atk>=0){

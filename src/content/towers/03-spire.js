@@ -12,9 +12,9 @@ registerTower({
   },
   cost: [110, 120, 180],
   range: [5.5, 6.0, 6.5],
-  dmg: [17, 25, 35],
+  levelStats: [{attackPower:17}, {attackPower:25, castSpeed:2.3/2.1}, {attackPower:35, castSpeed:2.3/1.9}],
   jumps: [3, 4, 6], chain: { jumpRange: 3, falloff: .86 },
-  rate: [2.3, 2.1, 1.9],
+  castTime: 2.3,
   slow: [.36, .42, .48],
   slowT: [1.3, 1.5, 1.7],
   air: true,
@@ -65,7 +65,7 @@ registerTower({
   onUpdate(tw, dt, d, lvl) {
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true), vis = inView(tw.x, tw.y + 2.0, tw.z, 6.0);
     const was = tw.charge;
-    tw.charge = tgt ? Math.min(1, tw.charge + dt / d.rate[lvl]) : Math.max(0, tw.charge - dt * .25);
+    tw.charge = tgt ? Math.min(1, tw.charge + dt * tw.stats.castSpeed / d.castTime) : Math.max(0, tw.charge - dt * .25);
     if (was < .68 && tw.charge >= .68 && tgt) sfx('charge', tw.x, tw.z, .5);
     const c = tw.charge, pulse = .85 + .15 * Math.sin(G.t * (6 + c * 20));
     tw.spin += dt * (.8 + c * 5);
@@ -81,7 +81,7 @@ registerTower({
     }
     if (c >= 1 && tgt) {
       tw.charge = 0;
-      castChainLightning(cp.x, cp.y, cp.z, tgt, d.dmg[lvl], d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
+      castChainLightning(cp.x, cp.y, cp.z, tgt, tw.stats.attackPower, d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
       lightFlash(tgt.x, tgt.y + 1.2, tgt.z, 0x9fd0ff, 520, .22, 16); lightFlash(cp.x, cp.y, cp.z, 0x9fd0ff, 300, .18, 12);
       sfx('zap', tw.x, tw.z, 1, lvl / 2); FX.shake = Math.min(1, FX.shake + .08);
     }

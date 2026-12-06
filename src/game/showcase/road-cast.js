@@ -38,7 +38,7 @@ function createRoadCast(board, shot) {
     const bow = def.attack === 'bow', lane = post ? post.lane : rng.range(-.9,.9);
     const home = post ? bridge + post.offset : 0;
     const a = { slot, def, bow, torch: !!role.torch, home, lane, file: lane, s: post ? home : initial,
-      hp: def.hp, flinch: 0, range: bow ? 5.6 : 1.03, speed: (def.spd || 1.6) * rng.range(.85, 1),
+      hp: def.stats.maxHp, flinch: 0, range: bow ? 5.6 : 1.03, speed: (role.moveSpeed ?? def.stats.moveSpeed) * rng.range(.85, 1),
       target: null, cool: rng(), swing: -1, visualContact: .53, aim: null, ph: rng() * TAU, mv: 0, atk: -1,
       scale: def.scale ?? def.scaleAtLevel?.(1) ?? 1, tint: def.tint };
     if (def.motion?.walks) a.walkClip=def.motion.walks[Math.floor(a.ph/TAU*def.motion.walks.length)];
@@ -144,8 +144,8 @@ function createRoadCast(board, shot) {
         a.swing += dt/.68;
         if (a.swing >= a.visualContact && a.aim) {
           const t = a.aim; a.aim = null;
-          if (a.bow) fire(a.x, a.y + .97, a.z, t, a.def.dmg, false);
-          else if (dist2(t.x, t.z, a.x, a.z) < (a.range + .28) ** 2) hit(t, a.def.dmg, t.x - a.x, t.z - a.z);
+          if (a.bow) fire(a.x, a.y + .97, a.z, t, a.def.stats.attackPower, false);
+          else if (dist2(t.x, t.z, a.x, a.z) < (a.range + .28) ** 2) hit(t, a.def.stats.attackPower, t.x - a.x, t.z - a.z);
         }
         if (a.swing >= 1) a.swing = -1;
       }

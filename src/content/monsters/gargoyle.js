@@ -1,10 +1,10 @@
 registerMonster({
   id: 'gargoyle', name: 'Gargoyle',
-  i18n: { zh: { name: '石像鬼', tip: '岩石身躯的飞行单位，能抵御大量箭矢伤害。' }, en: { name: 'Gargoyle', tip: 'A flyer that shrugs off arrows.' } },
+  i18n: { zh: { name: '石像鬼', tip: '岩石身躯的飞行单位，能抵御大量物理伤害。' }, en: { name: 'Gargoyle', tip: 'A flyer that resists physical damage.' } },
   roster: [11, 1, 3, .6, 6, .9],
-  hp: 90, spd: 1.6, rad: .32, mass: 1.2, bounty: 13, lives: 1, hitH: 0, top: .6, dmg: 0, atkT: 1,
-  eye: [3.6, 1.2, .2], eyePos: [.045, .15, .28, .045], scale: 1.15, fly: true, armor: .5, death: 'rock', cat: 'air', alt: [2.4, 3.1], flap: 9,
-  traits: [TRAIT.armor(.5)],
+  stats: { maxHp:90, attackPower:0, moveSpeed:1.6, physicalResist:.50 },
+  rad: .32, mass: 1.2, bounty: 13, lives: 1, hitH: 0, top: .6, atkT: 1,
+  eye: [3.6, 1.2, .2], eyePos: [.045, .15, .28, .045], scale: 1.15, fly: true, metalBody: true, death: 'rock', cat: 'air', alt: [2.4, 3.1], flap: 9,
   initKit() {
     if (KIT.garg) return;
     KIT.garg = {

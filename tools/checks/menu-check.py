@@ -69,6 +69,11 @@ def check_menu_layout(client, panel_id):
         choose(choice); if(!fixed())throw Error(id+' resized');
         if(hero){
           if (by('hero-name').textContent!==choice.textContent) throw Error('selection not synchronized');
+          const rates=[...by('hero-rates').children].map(row=>[row.dataset.stat,row.lastChild.textContent]);
+          const id=compact.value, keys=id==='hero-veteran'?['meleeSpeed','rangedSpeed']:id==='hero-ranger'?['rangedSpeed']:
+            id==='hero-beacon-warden'?['meleeSpeed']:['castSpeed'];
+          if(JSON.stringify(rates.map(r=>r[0]))!==JSON.stringify(keys) || (id==='hero-veteran' && rates[1][1]!=='0.5×'))
+            throw Error('wrong visible rates: '+id+' '+rates);
           if(innerHeight>=630 && body.scrollHeight>body.clientHeight+1)
             throw Error(choice.textContent+' needs scrolling at '+[innerWidth,innerHeight,body.scrollHeight,body.clientHeight]);
           const story=by('hero-story'), traits=by('hero-traits');
@@ -96,7 +101,10 @@ def check_storm_cast(client):
       const actors=types.map(type=>spawnMonster(type,{hpMul:50,lat:0})),hp=actors.map(m=>m.hp);
       const place=()=>actors.forEach((m,i)=>Object.assign(m,{x:sx+xs[i],z:sz,y:h.y+(m.fly?3:0),vis:i!==5}));
       const must=(v,msg)=>{if(!v) throw Error(msg);}; h.atk=-1;h.cd=h.scan=0;h.target=null;
-      for(let i=0;i<100;i++){place();step(1/60);if(actors[0].hp<hp[0])break;}
+      for(let i=0;i<100;i++){place();step(1/60);
+        if(i===47){const bar=G.hbars.find(b=>b.hero);must(bar && Math.abs(bar.cast-.5)<.001 && actors[0].hp===hp[0],'half-full cast bar before discharge');}
+        if(actors[0].hp<hp[0])break;}
+      must(G.hbars.find(b=>b.hero)?.cast===-1,'no lingering cast bar at release');
       const loss=actors.map((m,i)=>hp[i]-m.hp);
       must(JSON.stringify(loss)===JSON.stringify([36,27,20.25,15.1875,0,0,0]),'damage/cap/visibility: '+loss);
       must(h.target===actors[0]&&h.x===sx&&h.z===sz&&actors.every(m=>!m.slowT),'air/stationary/no spire slow');
@@ -105,6 +113,11 @@ def check_storm_cast(client):
         if(i)must(b.a.every((v,k)=>v===bolts[i-1].b[k]),'disconnected arc');});
       for(let i=0;i<20;i++){place();step(1/60);}
       must(actors[0].hp===hp[0]-36,'double fire');
+      // Last-tick kill by another attacker: keep the visible bar and land the second cast on time.
+      for(let i=20;i<95;i++){place();step(1/60);}
+      must(h.castProgress>.98 && h.castTarget===actors[0],'next cast nearly finished');
+      __cw.hitMonster(actors[0],1e6,'bolt',0,0,null,'magic'); xs[6]=4.5;place();step(1/60);
+      must(!h.casting && h.castReleasedAt===G.t && h.target===actors[6] && actors[6].hp===hp[6]-36,'late replacement missed the release tick');
       __cw.hitAlly(h,h.hp,0,1,actors[1]);must(G.hero!==h&&G.hero.def===h.def&&G.hero.hp===265,'mage respawn');
       return true;
     })()""")
@@ -211,7 +224,7 @@ def check_grave_keeper(client):
     assert client.evaluate('!UI.heroSelected && !G.paused')  # Next automatic cast must still fire.
     assert client.evaluate("""(() => {const s=G.retinue;
       for(let i=0;i<90 && s.rising;i++)__cw.step(1/60); // Advance the first batch's assembly, not just the absolute clock.
-      G.t=s.readyAt;__cw.tick(.016,true);
+      G.t=s.readyAt;for(let i=0;i<60 && s.count<8;i++)__cw.step(1/60);
       const ready=s.readyAt, units=s.members.slice(), newOnes=units.slice(4);
       if(s.count!==8 || s.rising!==4 || !newOnes.every(f=>!f.alive && !G.men.includes(f)))throw Error('birth isolation '+[s.count,s.rising]);
       const anchor=newOnes.map(f=>[f.x,f.y,f.z]); for(const f of newOnes)__cw.hitAlly(f,9999,0,1);
@@ -219,7 +232,7 @@ def check_grave_keeper(client):
       if(!newOnes.every((f,j)=>f.riseLeft>0 && f.riseParts?.length>=14 && f.hp===f.maxHp &&
           f.x===anchor[j][0] && f.y===anchor[j][1] && f.z===anchor[j][2]))throw Error('forming pose/health');
       for(let i=0;i<42;i++)__cw.step(1/60);
-      if(s.rising || !units.every(f=>f.isSummon && f.alive && !f.riseParts && f.hp===2*f.def.hp && G.men.includes(f)))throw Error('incomplete assembly');
+      if(s.rising || !units.every(f=>f.isSummon && f.alive && !f.riseParts && f.hp===2*f.def.stats.maxHp && G.men.includes(f)))throw Error('incomplete assembly');
       const fallen=G.slain, gold=G.gold;
       __cw.hitAlly(units[1],9999,0,1);__cw.tick(.01,true);
       if(G.slain!==fallen || G.gold!==gold || s.count!==7 || G.men.includes(units[1]))throw Error('retirement or reward');
@@ -227,7 +240,7 @@ def check_grave_keeper(client):
       if(G.hero===h || s.count || s.rising || s.readyAt!==ready || units.some(f=>f.alive || !f.dead || !f.gone))throw Error('owner death must synchronously retire the entire squad');
       __cw.step(.01);
       if(G.men.some(f=>f.isSummon) || G.slain!==fallen || G.gold!==gold)throw Error('dead followers still active or granted rewards');
-      G.t=ready;__cw.step(.01);
+      G.t=ready;for(let i=0;i<60 && !G.retinue.count;i++)__cw.step(1/60);
       if(G.retinue.owner!==G.hero || G.retinue.count!==4 || G.retinue.members.some(f=>units.includes(f)))throw Error('respawn did not resume original cooldown');
       __cw.setPhase('fogBuild');return !G.retinue && !G.spellBolts.length && !G.men.length && !entryErrors.length;})()""")
 

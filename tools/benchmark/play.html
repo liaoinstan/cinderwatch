@@ -208,10 +208,13 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .hero-profile p:empty { display: none; }
 #hero-story { color: #fff; }
 #hero-traits { color: #b6b6b6; }
-.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.hero-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.45fr); gap: 6px; margin: 0; }
 .hero-stats div { background: var(--hud-dark); border-bottom: 2px solid var(--hud-bd); padding: 6px 8px; }
 .hero-stats dt { color: var(--hud-dim); font-size: 13px; }
 .hero-stats dd { color: var(--hud-amber); margin: 0; font-size: 19px; }
+#hero-rates { display: grid; min-height: 2.4em; align-content: center; font-size: clamp(12px, 2.2vw, 15px); line-height: 1.2; }
+#hero-rates span { display: flex; justify-content: space-between; gap: 2px; }
+#hero-rates small { color: var(--hud-tx); font: inherit; }
 #menu-exit { width: min(100%, 440px); }
 #battle-settings[data-source=menu] .settings-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 560px) {
@@ -219,12 +222,16 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   #menu-heroes { padding: 14px; }
   #menu-heroes h2 { font-size: 23px; line-height: 1.25; margin-bottom: 8px; }
   #menu-heroes footer { margin-top: 8px; padding-top: 8px; }
-  .hero-stats div { padding-block: 4px; }
+  .hero-stats div { padding: 3px; }
+  .hero-stats dt { font-size: 11px; }
+  .hero-stats dd { font-size: 15px; }
   .hero-picker { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
   .hero-options { display: none; }
   #hero-choice { display: block; }
   .hero-portrait { width: 68px; }
-  .hero-reading { line-height: 1.4; }
+  .hero-reading { font-size: 14px; line-height: 1.35; }
+  .hero-stats { line-height: 1.2; }
+  .hero-summary h3 { font-size: 19px; }
 }
 @media (max-height: 480px) {
   #menu-heroes { padding: 10px 14px; }
@@ -264,11 +271,17 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
           </div>
           <p id="hero-story"></p>
           <p id="hero-traits"></p>
+          <p id="hero-timing" class="hero-role"></p>
         </div>
         <dl class="hero-stats">
           <div><dt data-ui-text="menuHeroHealth"></dt><dd id="hero-health"></dd></div>
           <div><dt data-ui-text="menuHeroAttack"></dt><dd id="hero-attack"></dd></div>
           <div><dt data-ui-text="menuHeroSpeed"></dt><dd id="hero-speed"></dd></div>
+          <div><dt data-ui-text="menuHeroRates"></dt><dd id="hero-rates"></dd></div>
+          <div><dt data-ui-text="menuHeroPhysRes"></dt><dd id="hero-PhysRes"></dd></div>
+          <div><dt data-ui-text="menuHeroMagicRes"></dt><dd id="hero-MagicRes"></dd></div>
+          <div><dt data-ui-text="menuHeroSlowRes"></dt><dd id="hero-SlowRes"></dd></div>
+          <div><dt data-ui-text="menuHeroRegen"></dt><dd id="hero-Regen"></dd></div>
         </dl>
       </article>
       <p id="hero-empty" data-ui-text="menuNoHeroes" hidden></p>
@@ -351,14 +364,16 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <script>// Independent of THREE and the game IIFE: also runs if either script cannot be evaluated.
 (() => {
   'use strict';
-  const edition = 'benchmark', build = 'ed455b43ba485e35', spans = [[496,567,"src/engine/core/math.js"],[568,979,"src/engine/presentation/graphics.js"],[980,1404,"src/engine/presentation/post.js"],[1405,1542,"src/engine/core/registry.js"],[1543,1586,"src/engine/world/biomes.js"],[1587,1989,"src/engine/world/layout.js"],[1990,3046,"src/engine/world/terrain.js"],[3047,3506,"src/engine/presentation/effects.js"],[3507,3555,"src/engine/presentation/weather.js"],[3556,3643,"src/engine/presentation/board-view.js"],[3644,3664,"src/engine/presentation/tower-blueprint.js"],[3665,4480,"src/game/ui/i18n.js"],[4481,4486,"src/game/rules/state.js"],[4487,4682,"src/engine/world/navigation.js"],[4683,4751,"src/engine/combat/spatial-index.js"],[4752,4872,"src/engine/combat/towers.js"],[4873,4969,"src/engine/combat/projectiles.js"],[4970,5130,"src/engine/combat/units.js"],[5131,5162,"src/game/rules/campaign.js"],[5163,5543,"src/game/rules/battle.js"],[5544,5587,"src/game/rules/allies.js"],[5588,5619,"src/game/behaviors/ally-aura.js"],[5620,5682,"src/game/behaviors/garrison.js"],[5683,5821,"src/game/behaviors/road-pursuit.js"],[5822,6022,"src/game/behaviors/unit-step.js"],[6023,6055,"src/game/behaviors/chain-lightning.js"],[6056,6275,"src/game/behaviors/hero.js"],[6276,6518,"src/game/behaviors/summon-retinue.js"],[6519,6581,"src/game/behaviors/retinue-spawn.js"],[6582,6601,"src/game/behaviors/ally-combat.js"],[6602,6756,"src/game/behaviors/gate-support.js"],[6757,6906,"src/game/rules/director.js"],[6907,7213,"src/engine/presentation/pixel-font.js"],[7214,7379,"src/game/ui/settings.js"],[7380,8102,"src/game/ui/hud.js"],[8103,8752,"src/engine/presentation/audio.js"],[8753,8849,"src/engine/presentation/entry-fog.js"],[8850,8953,"src/game/ui/main-menu.js"],[8954,9155,"src/game/showcase/road-cast.js"],[9156,9284,"src/game/showcase/menu-scene.js"],[9285,9603,"src/engine/presentation/rigs.js"],[9604,9759,"src/engine/presentation/rigid-motion.js"],[9760,9804,"src/engine/presentation/humanoid-procedural.js"],[9805,9915,"src/engine/presentation/item-models.js"],[9916,10128,"src/game/traits/monster-traits.js"],[10129,10164,"src/game/traits/hero-traits.js"],[10165,10184,"src/content/animations/clips-battle.js"],[10185,10192,"src/content/animations/clips-shield.js"],[10193,10200,"src/content/animations/clips-storm.js"],[10201,10210,"src/content/animations/clips-undead.js"],[10211,10239,"src/content/animations/procedural.js"],[10240,10254,"src/content/animations/profiles.js"],[10255,10617,"src/content/props/10-town.js"],[10618,10743,"src/content/props/20-ruins.js"],[10744,11148,"src/content/props/30-flora.js"],[11149,11335,"src/content/props/40-lakevale.js"],[11336,11488,"src/content/props/41-lakevale-landmarks.js"],[11489,11519,"src/content/biomes/01-forest.js"],[11520,11534,"src/content/biomes/02-ashen.js"],[11535,11557,"src/content/biomes/03-frost.js"],[11558,11588,"src/content/biomes/04-fen.js"],[11589,11612,"src/content/biomes/05-ember.js"],[11613,11642,"src/content/biomes/06-dunes.js"],[11643,11651,"src/content/soldiers/bowman.js"],[11652,11665,"src/content/soldiers/footman.js"],[11666,11833,"src/content/soldiers/hero-beacon-warden.js"],[11834,11910,"src/content/soldiers/hero-grave-keeper.js"],[11911,11987,"src/content/soldiers/hero-ranger.js"],[11988,12110,"src/content/soldiers/hero-storm-caller.js"],[12111,12168,"src/content/soldiers/hero-veteran.js"],[12169,12302,"src/content/towers/01-archer.js"],[12303,12412,"src/content/towers/02-bombard.js"],[12413,12502,"src/content/towers/03-spire.js"],[12503,12586,"src/content/towers/04-guard.js"],[12587,12596,"src/content/monsters/bat.js"],[12597,12606,"src/content/monsters/bomber.js"],[12607,12618,"src/content/monsters/boss-colossus.js"],[12619,12626,"src/content/monsters/boss-giant.js"],[12627,12647,"src/content/monsters/boss-jotun.js"],[12648,12656,"src/content/monsters/boss-king.js"],[12657,12664,"src/content/monsters/boss-ogre.js"],[12665,12674,"src/content/monsters/boss-queen.js"],[12675,12685,"src/content/monsters/brood.js"],[12686,12695,"src/content/monsters/brute.js"],[12696,12706,"src/content/monsters/drummer.js"],[12707,12735,"src/content/monsters/gargoyle.js"],[12736,12745,"src/content/monsters/ghoul.js"],[12746,12755,"src/content/monsters/golem.js"],[12756,12765,"src/content/monsters/knight.js"],[12766,12775,"src/content/monsters/mummy.js"],[12776,12785,"src/content/monsters/necro.js"],[12786,12817,"src/content/monsters/rat.js"],[12818,12827,"src/content/monsters/scarab.js"],[12828,12841,"src/content/monsters/skel.js"],[12842,12852,"src/content/monsters/slime.js"],[12853,12862,"src/content/monsters/slimelet.js"],[12863,12872,"src/content/monsters/spider.js"],[12873,12907,"src/content/monsters/toad.js"],[12908,12930,"src/content/monsters/wisp.js"],[12931,12961,"src/content/monsters/wolf.js"],[12962,12991,"src/content/monsters/wraith.js"],[12992,13233,"src/content/maps/01-stonebound-forest.js"],[13234,13264,"src/content/maps/02-crescent-oasis.js"],[13265,13392,"src/content/maps/03-lakevale-pass.js"],[13393,13395,"src/content/stages/00-defaults.js"],[13396,13418,"src/content/stages/01-stonebound-forest.js"],[13419,13425,"src/content/stages/02-crescent-oasis.js"],[13426,13433,"src/content/stages/03-lakevale-pass.js"],[13434,13498,"src/content/showcases/west-bridge.js"],[13499,13523,"src/content/music/01-beacon-vigil.js"],[13524,13538,"tools/benchmark/map.js"],[13539,13777,"tools/benchmark/fixture.js"],[13778,13828,"tools/benchmark/guard-check.js"],[13829,13904,"tools/benchmark/panel.js"],[13905,14334,"src/main.js"]];
+  const edition = 'benchmark', build = '4ecdae76f699521d', spans = [[535,606,"src/engine/core/math.js"],[607,1018,"src/engine/presentation/graphics.js"],[1019,1443,"src/engine/presentation/post.js"],[1444,1480,"src/engine/combat/stats.js"],[1481,1623,"src/engine/core/registry.js"],[1624,1667,"src/engine/world/biomes.js"],[1668,2070,"src/engine/world/layout.js"],[2071,3127,"src/engine/world/terrain.js"],[3128,3587,"src/engine/presentation/effects.js"],[3588,3636,"src/engine/presentation/weather.js"],[3637,3724,"src/engine/presentation/board-view.js"],[3725,3745,"src/engine/presentation/tower-blueprint.js"],[3746,4564,"src/game/ui/i18n.js"],[4565,4570,"src/game/rules/state.js"],[4571,4783,"src/engine/world/navigation.js"],[4784,4802,"src/engine/combat/casting.js"],[4803,4871,"src/engine/combat/spatial-index.js"],[4872,4993,"src/engine/combat/towers.js"],[4994,5091,"src/engine/combat/projectiles.js"],[5092,5252,"src/engine/combat/units.js"],[5253,5284,"src/game/rules/campaign.js"],[5285,5665,"src/game/rules/battle.js"],[5666,5687,"src/game/rules/battle-diagnostics.js"],[5688,5732,"src/game/rules/allies.js"],[5733,5757,"src/game/behaviors/ally-aura.js"],[5758,5825,"src/game/behaviors/garrison.js"],[5826,5964,"src/game/behaviors/road-pursuit.js"],[5965,6167,"src/game/behaviors/unit-step.js"],[6168,6200,"src/game/behaviors/chain-lightning.js"],[6201,6470,"src/game/behaviors/hero.js"],[6471,6747,"src/game/behaviors/summon-retinue.js"],[6748,6811,"src/game/behaviors/retinue-spawn.js"],[6812,6831,"src/game/behaviors/ally-combat.js"],[6832,6987,"src/game/behaviors/gate-support.js"],[6988,7137,"src/game/rules/director.js"],[7138,7444,"src/engine/presentation/pixel-font.js"],[7445,7610,"src/game/ui/settings.js"],[7611,8344,"src/game/ui/hud.js"],[8345,8994,"src/engine/presentation/audio.js"],[8995,9091,"src/engine/presentation/entry-fog.js"],[9092,9209,"src/game/ui/main-menu.js"],[9210,9411,"src/game/showcase/road-cast.js"],[9412,9540,"src/game/showcase/menu-scene.js"],[9541,9859,"src/engine/presentation/rigs.js"],[9860,10050,"src/engine/presentation/rigid-motion.js"],[10051,10095,"src/engine/presentation/humanoid-procedural.js"],[10096,10206,"src/engine/presentation/item-models.js"],[10207,10396,"src/game/traits/monster-traits.js"],[10397,10435,"src/game/traits/hero-traits.js"],[10436,10455,"src/content/animations/clips-battle.js"],[10456,10463,"src/content/animations/clips-shield.js"],[10464,10476,"src/content/animations/clips-storm.js"],[10477,10486,"src/content/animations/clips-undead.js"],[10487,10515,"src/content/animations/procedural.js"],[10516,10530,"src/content/animations/profiles.js"],[10531,10893,"src/content/props/10-town.js"],[10894,11019,"src/content/props/20-ruins.js"],[11020,11424,"src/content/props/30-flora.js"],[11425,11611,"src/content/props/40-lakevale.js"],[11612,11764,"src/content/props/41-lakevale-landmarks.js"],[11765,11795,"src/content/biomes/01-forest.js"],[11796,11810,"src/content/biomes/02-ashen.js"],[11811,11833,"src/content/biomes/03-frost.js"],[11834,11864,"src/content/biomes/04-fen.js"],[11865,11888,"src/content/biomes/05-ember.js"],[11889,11918,"src/content/biomes/06-dunes.js"],[11919,11928,"src/content/soldiers/bowman.js"],[11929,11943,"src/content/soldiers/footman.js"],[11944,12113,"src/content/soldiers/hero-beacon-warden.js"],[12114,12191,"src/content/soldiers/hero-grave-keeper.js"],[12192,12269,"src/content/soldiers/hero-ranger.js"],[12270,12393,"src/content/soldiers/hero-storm-caller.js"],[12394,12452,"src/content/soldiers/hero-veteran.js"],[12453,12586,"src/content/towers/01-archer.js"],[12587,12696,"src/content/towers/02-bombard.js"],[12697,12786,"src/content/towers/03-spire.js"],[12787,12870,"src/content/towers/04-guard.js"],[12871,12881,"src/content/monsters/bat.js"],[12882,12892,"src/content/monsters/bomber.js"],[12893,12905,"src/content/monsters/boss-colossus.js"],[12906,12914,"src/content/monsters/boss-giant.js"],[12915,12936,"src/content/monsters/boss-jotun.js"],[12937,12946,"src/content/monsters/boss-king.js"],[12947,12955,"src/content/monsters/boss-ogre.js"],[12956,12966,"src/content/monsters/boss-queen.js"],[12967,12978,"src/content/monsters/brood.js"],[12979,12988,"src/content/monsters/brute.js"],[12989,13000,"src/content/monsters/drummer.js"],[13001,13029,"src/content/monsters/gargoyle.js"],[13030,13040,"src/content/monsters/ghoul.js"],[13041,13050,"src/content/monsters/golem.js"],[13051,13060,"src/content/monsters/knight.js"],[13061,13071,"src/content/monsters/mummy.js"],[13072,13082,"src/content/monsters/necro.js"],[13083,13115,"src/content/monsters/rat.js"],[13116,13126,"src/content/monsters/scarab.js"],[13127,13141,"src/content/monsters/skel.js"],[13142,13153,"src/content/monsters/slime.js"],[13154,13164,"src/content/monsters/slimelet.js"],[13165,13175,"src/content/monsters/spider.js"],[13176,13211,"src/content/monsters/toad.js"],[13212,13235,"src/content/monsters/wisp.js"],[13236,13267,"src/content/monsters/wolf.js"],[13268,13298,"src/content/monsters/wraith.js"],[13299,13540,"src/content/maps/01-stonebound-forest.js"],[13541,13571,"src/content/maps/02-crescent-oasis.js"],[13572,13699,"src/content/maps/03-lakevale-pass.js"],[13700,13702,"src/content/stages/00-defaults.js"],[13703,13725,"src/content/stages/01-stonebound-forest.js"],[13726,13732,"src/content/stages/02-crescent-oasis.js"],[13733,13740,"src/content/stages/03-lakevale-pass.js"],[13741,13805,"src/content/showcases/west-bridge.js"],[13806,13830,"src/content/music/01-beacon-vigil.js"],[13831,13845,"tools/benchmark/map.js"],[13846,14084,"tools/benchmark/fixture.js"],[14085,14135,"tools/benchmark/guard-check.js"],[14136,14211,"tools/benchmark/panel.js"],[14212,14637,"src/main.js"]];
   const prefix = 'cinderwatch.diag.v1.' + edition + '.', started = Date.now();
   const nonce = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(performance.now() * 1000);
   const session = started + '-' + nonce.toString(36);
   const key = prefix + session, clock = () => Math.round(performance.now());
   const ring = new Array(64);
   let total = 0, version = 0, lastVersion = -1, lastSecond, sample = () => null;
-  let previous = null, persistent = true, status = 'running', firstError = null, fatalError = null, boot = true;
+  const retainedKey = 'cinderwatch.diag.retained.v1.' + edition;
+  const rows = []; let timeline = null, lastIdleCheck = -Infinity, retained = null;
+  let previous = null, previousBasis=null, warned=false, persistent = true, status = 'running', firstError = null, fatalError = null, boot = true;
   let lastSaved = null; // Also available to the optional external browser observer.
   try {
     const keys = [];
@@ -370,12 +385,25 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     let prior;
     try { prior = sessionStorage.getItem(prefix + 'tab'); sessionStorage.setItem(prefix + 'tab', key); } catch (_) {}
     if (keys.includes(prior)) { keys.splice(keys.indexOf(prior), 1); keys.unshift(prior); }
+    let previousKey;
     for (const k of keys) {
       if (!previous) {
-        try { const p = JSON.parse(localStorage.getItem(k)); if (p?.schema === 1 && p.edition === edition) { previous = p; continue; } } catch (_) {}
+        try { const p = JSON.parse(localStorage.getItem(k)); if (p?.schema === 1 && p.edition === edition) { previous = p; previousKey=k; continue; } } catch (_) {}
       }
       localStorage.removeItem(k);
     }
+    // Ordinary reloads after an incident should not evict its only surviving evidence.
+    // A latest-local candidate could belong to a still-open tab: label its provenance, not a crash.
+    try {
+      previousBasis=previous ? (prior===previousKey?'same-tab':'latest-local') : null;
+      retained=JSON.parse(localStorage.getItem(retainedKey));
+      if(retained?.schema!==1 || retained.edition!==edition)retained=null;
+      if(previous?.state?.scene==='battle' && (previous.status==='failed' || previous.status==='webgl-reload' ||
+          ['running','hidden','suspended'].includes(previous.status)) &&
+          (!retained || previous.started>=retained.started)) {
+        retained={...previous,recoveredVia:previousBasis}; localStorage.setItem(retainedKey,JSON.stringify(retained));
+      }
+    } catch (_) {} // Optional archive; a full quota must not disable ordinary checkpoints.
   } catch (_) { persistent = false; }
 
   function mark(event, ...values) {
@@ -385,20 +413,23 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   function current(state = snapshot()) {
     const events = [];
     for (let i = Math.max(0, total - ring.length); i < total; i++) events.push(ring[i % ring.length]);
-    return { schema: 1, edition, build, session, started, atMs: clock(), status, state, firstError, fatalError,
+    return { schema: 1, edition, build, session, started, atMs: clock(), wallMs: Date.now(), status, state, firstError, fatalError,
+      timeline: timeline ? {columns: timeline.columns, rows: rows.slice()} : null,
       viewport: [innerWidth, innerHeight], browser: navigator.userAgent.match(/(?:Edg|Firefox|Chrome|Version)\/[\d.]+/g), events };
   }
-  function save(force) {
-    const state = snapshot(), second = state?.simSecond;
-    if (!force && version === lastVersion && second === lastSecond) return;
+  function save(force, state=snapshot(), heartbeat=false) {
+    const second = state?.simSecond;
+    if (!force && !heartbeat && version === lastVersion && second === lastSecond) return;
     lastVersion = version; lastSecond = second;
     lastSaved = current(state);
-    if (persistent) try { localStorage.setItem(key, JSON.stringify(lastSaved)); } catch (_) { persistent = false; }
+    const observed=typeof window.__cwCheckpointSink==='function';
+    const json=persistent || observed ? JSON.stringify(lastSaved) : null;
+    if (persistent) try { localStorage.setItem(key, json); } catch (_) { persistent = false; }
     // A developer-attached CDP binding only exists in an explicitly observed browser.
-    if (typeof window.__cwCheckpointSink === 'function') {
-      try { window.__cwCheckpointSink(JSON.stringify(lastSaved)); } catch (_) {}
+    if (observed) {
+      try { window.__cwCheckpointSink(json); } catch (_) {}
     }
-    if (!persistent) for (const el of document.querySelectorAll('[data-diag-volatile]')) el.hidden = false;
+    if (!persistent && !warned) { warned=true; for (const el of document.querySelectorAll('[data-diag-volatile]')) el.hidden=false; }
   }
   function checkpoint(event, ...values) { mark(event, ...values); save(true); }
   const here = location.href.split(/[?#]/)[0];
@@ -430,7 +461,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     checkpoint(fatal ? 'fatal' : 'error', where);
   }
   function report() {
-    return { persistent, previous, previousUnconfirmedEnd: previous ? ['running','hidden','suspended'].includes(previous.status) : null, current: current() };
+    return { persistent, previous, previousBasis, retained: retained?.session===previous?.session ? null : retained, previousUnconfirmedEnd: previous ? ['running','hidden','suspended'].includes(previous.status) : null, current: current() };
   }
   function download() {
     const blob = new Blob([JSON.stringify(report(), null, 2)], {type:'application/json'});
@@ -438,9 +469,9 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     a.href = url; a.download = 'stonebound-' + edition + '-' + session + '.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function lifecycle(next) { if (status !== 'failed' && status !== 'webgl-reload') status = next; }
+  function lifecycle(next) { if (status !== 'failed' && status !== 'webgl-reload' && status !== 'awaiting-manual-reload') status = next; }
   window.CWDiag = { mark, checkpoint, failure, report, get lastSaved() { return lastSaved; },
-    bind(fn) { sample = fn; }, booted() { boot = false; },
+    bind(fn, series) { sample = fn; timeline = series; }, booted() { boot = false; },
     beforeReload() {
       status = 'webgl-reload'; checkpoint('battle.context-restored.reload');
       if (persistent) return true;
@@ -464,7 +495,15 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   });
   window.addEventListener('pagehide', e => { lifecycle(e.persisted ? 'suspended' : 'page-left'); checkpoint('pagehide', e.persisted); });
   window.addEventListener('pageshow', e => { if (e.persisted) { lifecycle('running'); checkpoint('resume'); } });
-  setInterval(() => { if (!document.hidden) save(false); }, 10000);
+  setInterval(() => {
+    if (document.hidden || status!=='running') return;
+    const state=snapshot(), now=clock();
+    if (timeline && state?.scene==='battle' && !state.paused && (!state.manual || state.simSecond!==lastSecond)) {
+      // No frame hook, GPU readback or per-actor traversal. Keep ~24 s of scalar history.
+      if (rows.length===12) rows.shift();
+      rows.push(timeline.row(now,state)); save(false,state,true); lastIdleCheck=now;
+    } else if(now-lastIdleCheck>=10000) { lastIdleCheck=now; save(false,state); }
+  }, 2000);
   checkpoint('boot', document.wasDiscarded === true);
 })();</script>
 <style>
@@ -1402,6 +1441,43 @@ function renderFrame(refreshFocus = true) {
   fsPass(M.up, null);
 }
 
+// Data shared by every combat actor. Compile once per definition/level, not per tick.
+// Instantaneous HP, cast progress, cooldowns and targeting do not belong here.
+const STAT_DEFAULTS = Object.freeze({maxHp:0, attackPower:0, moveSpeed:0, meleeSpeed:1, rangedSpeed:1,
+  castSpeed:1, physicalResist:0, magicResist:0, slowResist:0, regen:0, regenDelay:4});
+function combatStats(values, base=STAT_DEFAULTS) {
+  const s={...base,...values};
+  for (const k in s) {
+    const n=s[k];
+    if (!Object.hasOwn(STAT_DEFAULTS,k) || !Number.isFinite(n) || n<0 ||
+      ((k==='meleeSpeed' || k==='rangedSpeed' || k==='castSpeed') && n===0) || (k.endsWith('Resist') && n>1))
+      throw Error('Invalid combat stat '+k+': '+n);
+  }
+  return Object.freeze(s);
+}
+function takeUnitDamage(u, amount, school, now) {
+  const stats=u.stats, net=amount*(1-(school==='magic' ? stats.magicResist : stats.physicalResist));
+  if (!(net>0)) return 0;
+  u.hp-=net; u.hitAt=now;
+  return net;
+}
+function regenerateUnit(u, dt, now) {
+  if (u.hp<=0 || u.hp>=u.maxHp || !u.stats.regen) return;
+  const elapsed=now-u.hitAt-u.stats.regenDelay;
+  if (elapsed>0) u.hp=Math.min(u.maxHp,u.hp+u.maxHp*u.stats.regen*Math.min(dt,elapsed));
+}
+
+// Duration is independent of resistance. Only active slows need a timer update.
+function applyUnitSlow(u, amount, duration) {
+  const strength=Math.min(1,amount)*(1-u.stats.slowResist);
+  if (strength<=0 || duration<=0) return;
+  u.slowF=Math.max(u.slowF || 0,strength); u.slowT=Math.max(u.slowT || 0,duration);
+}
+function tickUnitSlow(u,dt) {
+  if (u.slowT>0 && (u.slowT-=dt)<=0) u.slowF=0;
+}
+function unitMoveSpeed(u) { return u.stats.moveSpeed*(1-(u.slowF || 0)); }
+
 // ============================================================================
 // engine/core/registry.js — 插件化实体注册中心与战场语义工具箱 (CTX)
 // 按 ID 注册内容；召唤、波次与测试夹具可能引用这些 ID。
@@ -1409,7 +1485,7 @@ function renderFrame(refreshFocus = true) {
 // 【注册契约速查】
 // 1. registerMonster(def)  -> 见 src/content/monsters/*.js
 //    - id, i18n: { zh: { name, tip }, en: ... }
-//    - hp, spd, rad, mass, bounty, lives, hitH, top, dmg, atkT, scale, death
+//    - stats (combat/stats.js), rad, mass, bounty, lives, hitH, top, atkT, scale, death
 //    - eye: [r, g, b]（发光眼颜色） | eyePos: [x, y, z, size]（头部局部偏移，如 SKEL_EYE）
 //    - roster: [cost, min, max, gap, unlockWave, weight]（省略则不进常规波次刷怪池）
 //    - initKit()：用于延迟创建专属 PartBatch；注册时渲染资源还没就绪
@@ -1417,11 +1493,11 @@ function renderFrame(refreshFocus = true) {
 //    - traits: [TRAIT.xxx(...)] + 可选生命周期钩子 onSpawn/onTick/onHurt/onAttack/onDraw/onDeath
 //
 // 2. registerTower(def)    -> 见 src/content/towers/*.js
-//    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
+//    - id, cost[3], range[3], levelStats[3], weapon intervals, light[3], air, ground, iconGrid, i18n
 //    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
 //    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
 //    - onDraw(tower): submit dynamic visuals during a frozen transition; do not advance combat.
-// 3. registerSoldier(def) -> src/content/soldiers/；hp/dmg/attack 可供援军读取；model(e) 只负责外观。
+// 3. registerSoldier(def) -> src/content/soldiers/；stats/attack 可供援军读取；model(e) 只负责外观。
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
@@ -1459,6 +1535,7 @@ function registerBiome(def) {
 
 function registerTower(def) {
   if (!def || !def.id) return;
+  def.levelStats = def.levelStats.map(s => combatStats(s));
   def.icon = def.icon || def.id;
   TOWER[def.id] = def;
   if (!TOWER_KINDS.includes(def.id)) TOWER_KINDS.push(def.id);
@@ -1469,6 +1546,9 @@ function registerTower(def) {
 
 function registerSoldier(def) {
   if (!def || !def.id || typeof def.model !== 'function') return;
+  def.stats = combatStats(def.stats);
+  const a=def.basicAttack;
+  if (a?.kind==='spell' && (!Number.isFinite(a.castTime) || !Number.isFinite(a.cooldown) || a.castTime<0 || a.cooldown<0 || a.castTime+a.cooldown<=0 || typeof a.fire!=='function')) throw Error('Invalid spell attack: '+def.id);
   SOLDIER[def.id] = def;
   if (def.portraitGrid && typeof PX !== 'undefined') PX.registerIcon(def.id, def.portraitGrid);
   if (!def.hero && def.initKit) registerKit(def.initKit);
@@ -1486,6 +1566,7 @@ function _compileHooks(def) {
 
 function registerMonster(def) {
   if (!def || !def.id) return;
+  def.stats = combatStats(def.stats);
   def._hooks = _compileHooks(def);
   MON[def.id] = def;
   if (def.roster) {
@@ -1523,8 +1604,8 @@ const CTX = {
     return false;
   },
   spawn(type, opts) { return spawnMonster(type, opts); },
-  slow(m, factor, dur) { slowMonster(m, factor, dur); },
-  damageMonster(m, dmg, kind, dx, dz, tower) { return hitMonster(m, dmg, kind, dx, dz, tower); },
+  slow(m, factor, dur) { applyUnitSlow(m, factor, dur); },
+  damageMonster(m, dmg, kind, dx, dz, tower, school) { return hitMonster(m, dmg, kind, dx, dz, tower, school); },
   aoeMonsters(x, z, radius, fn) { forNearMons(x, z, radius, fn); },
   stunTowers(x, z, radius, stunSec) {
     const r2 = radius * radius;
@@ -3723,6 +3804,7 @@ const I18N = (() => {
         menuTitle: '界碑镇', menuStart: '开始游戏', menuQuit: '退出', menuBack: '返回主界面',
         menuQuitHint: '现在可以关闭此页面。', menuChooseHero: '选择英雄', menuDeploy: '出征', menuNoHeroes: '当前没有可用英雄。',
         menuHeroHealth: '生命', menuHeroAttack: '攻击', menuHeroSpeed: '移速',
+        menuHeroRates: '攻击速度', menuHeroMelee: '近战', menuHeroRanged: '远程', menuHeroCast: '施法', menuHeroPhysRes: '物理抗性', menuHeroMagicRes: '法术抗性', menuHeroSlowRes: '减速抗性', menuHeroRegen: '每秒回血', menuHeroTiming: '吟唱 {cast} 秒 · 释放后冷却 {cd} 秒',
         loadRenderer: '正在初始化渲染器', loadTerrain: '正在生成战场', loadUnits: '正在部署英雄与守军', loadFrame: '正在准备战场画面', loadReady: '战场已就绪',
         loadBatch: '第 {n} 批', loadFailed: '战场加载失败',
         settingsTitle: '设置', settingsBattle: '战况', settingsPrefs: '偏好', settingsControls: '操作与镜头', settingsTests: '测试与诊断',
@@ -3854,6 +3936,7 @@ const I18N = (() => {
         menuTitle: 'Stonebound', menuStart: 'Start Game', menuQuit: 'Exit', menuBack: 'Back to Main Menu',
         menuQuitHint: 'You can close this page now.', menuChooseHero: 'Choose a Hero', menuDeploy: 'Deploy', menuNoHeroes: 'No heroes are available.',
         menuHeroHealth: 'Health', menuHeroAttack: 'Attack', menuHeroSpeed: 'Speed',
+        menuHeroRates: 'Attack rates', menuHeroMelee: 'Melee', menuHeroRanged: 'Ranged', menuHeroCast: 'Cast', menuHeroPhysRes: 'Physical resist', menuHeroMagicRes: 'Magic resist', menuHeroSlowRes: 'Slow resist', menuHeroRegen: 'Regen / sec', menuHeroTiming: 'Cast: {cast}s · Cooldown after release: {cd}s',
         loadRenderer: 'Initializing the renderer', loadTerrain: 'Generating the battlefield', loadUnits: 'Deploying the hero and defenders', loadFrame: 'Preparing the first frame', loadReady: 'Battlefield ready',
         loadBatch: 'Batch {n}', loadFailed: 'Could not load the battlefield',
         settingsTitle: 'Settings', settingsBattle: 'Battle', settingsPrefs: 'Preferences', settingsControls: 'Controls & Camera', settingsTests: 'Tests & Diagnostics',
@@ -3978,6 +4061,7 @@ const I18N = (() => {
         menuTitle: '界碑鎮', menuStart: '開始遊戲', menuQuit: '退出', menuBack: '返回主選單',
         menuQuitHint: '現在可以關閉此頁面。', menuChooseHero: '選擇英雄', menuDeploy: '出征', menuNoHeroes: '目前沒有可用英雄。',
         menuHeroHealth: '生命', menuHeroAttack: '攻擊', menuHeroSpeed: '移速',
+        menuHeroRates: '攻擊速度', menuHeroMelee: '近戰', menuHeroRanged: '遠程', menuHeroCast: '施法', menuHeroPhysRes: '物理抗性', menuHeroMagicRes: '法術抗性', menuHeroSlowRes: '減速抗性', menuHeroRegen: '每秒回血', menuHeroTiming: '吟唱 {cast} 秒 · 釋放後冷卻 {cd} 秒',
         loadRenderer: '正在初始化渲染器', loadTerrain: '正在生成戰場', loadUnits: '正在部署英雄與守軍', loadFrame: '正在準備戰場畫面', loadReady: '戰場已就緒',
         loadBatch: '第 {n} 批', loadFailed: '戰場載入失敗',
         settingsTitle: '設定', settingsBattle: '戰況', settingsPrefs: '偏好', settingsControls: '操作與鏡頭', settingsTests: '測試與診斷',
@@ -4571,13 +4655,16 @@ function groundFloor(B, x, z, rad) {
   if (B.waterSurfaceAt(x, z, rad) >= Math.max(B.heightAt(x, z), gate ?? -Infinity) - .02) return NaN;
   return Math.max(dryGroundSurface(B, x, z), gate ?? -Infinity);
 }
-function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad), heights = null) {
+function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad), heights = null, skin = 0) {
   if (!Number.isFinite(ay)) return false;
   const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(d / .23));
-  let last = ay;
+  const ds=d/n; let last = ay;
   for (let i = 1; i <= n; i++) {
-    const t = i / n, y = groundFloor(B, ax + dx * t, az + dz * t, rad);
-    if (!Number.isFinite(y) || Math.abs(y - last) > .24 + d / n * .4) return false;
+    // Leave a small margin between route samples; taper it at exact endpoints so a
+    // unit can step *away* from a wall or finish at a legal click beside it.
+    const t=i/n, clearance=skin ? rad+Math.min(skin,ds*i*.35,ds*(n-i)*.35) : rad;
+    const y=groundFloor(B,ax+dx*t,az+dz*t,clearance);
+    if (!Number.isFinite(y) || Math.abs(y - last) > .24 + ds * .4) return false;
     if (heights) heights.push(y); // Optional height profile for replaying this checked segment.
     last = y;
   }
@@ -4586,52 +4673,66 @@ function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad
 
 // Exact straight segment first. For an obstructed command, a bounded local search
 // samples a sparse grid around the requested corridor. No build-time full-map grid.
-function planGroundPath(B, from, x, z) {
+function groundRouteClear(B,a,b,rad,avoid) {
+  if(avoid){ // Do not immediately retry the bearing of a step that really failed in the simulation.
+    const dx=b.x-a.x,dz=b.z-a.z;
+    if(dx*avoid.x+dz*avoid.z>.985*Math.hypot(dx,dz)) return false;
+  }
+  return groundLineClear(B,a.x,a.z,b.x,b.z,rad,a.y,null,.045);
+}
+function planGroundPath(B, from, x, z, avoid=null) {
   if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(groundFloor(B, x, z, from.rad))) return null;
   const goal = { x, z };
-  if (groundLineClear(B, from.x, from.z, x, z, from.rad, from.y)) return [goal];
-  return searchGroundPath(B, from, x, z, [goal], 0);
+  if (groundRouteClear(B,from,goal,from.rad,avoid)) return [goal];
+  return searchGroundPath(B, from, x, z, [goal], 0, 780, avoid);
 }
-function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780) {
+function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=null) {
   const reach2 = (radius + 1.5) ** 2;
-  const dx = (x - from.x) / NAV_CELL, dz = (z - from.z) / NAV_CELL, extra = 8;
-  const xmin = Math.floor(Math.min(0, dx)) - extra, xmax = Math.ceil(Math.max(0, dx)) + extra;
-  const zmin = Math.floor(Math.min(0, dz)) - extra, zmax = Math.ceil(Math.max(0, dz)) + extra;
-  const root = { x: from.x, z: from.z, y: from.y, ix: 0, iz: 0, g: 0, f: Math.hypot(dx, dz) };
+  // Only the start of a tight route needs a finer lattice. A full .65 step can be
+  // blocked in all eight directions even though two short steps lead into open ground.
+  const scale=avoid || !Number.isFinite(groundFloor(B,from.x,from.z,from.rad+.38)) ? 2 : 1;
+  const cell=NAV_CELL/scale, dx=(x-from.x)/cell,dz=(z-from.z)/cell;
+  const extra=scale*(maxNodes>64 ? Math.min(20,8+Math.floor(Math.hypot(x-from.x,z-from.z)/4)) : 8);
+  const xmin=Math.floor(Math.min(0,dx))-extra,xmax=Math.ceil(Math.max(0,dx))+extra;
+  const zmin=Math.floor(Math.min(0,dz))-extra,zmax=Math.ceil(Math.max(0,dz))+extra;
+  const octile=(ax,az)=>Math.max(ax,az)+(Math.SQRT2-1)*Math.min(ax,az);
+  const root={x:from.x,z:from.z,y:from.y,ix:0,iz:0,g:0,f:octile(Math.abs(dx),Math.abs(dz))};
   const open = [root], nodes = new Map([[0, root]]);
   for (let iter = 0; open.length && iter < maxNodes; iter++) {
     let first = 0;
-    for (let i = 1; i < open.length; i++) if (open[i].f < open[first].f) first = i;
+    for (let i = 1; i < open.length; i++) if (open[i].f < open[first].f || (open[i].f===open[first].f && open[i].g>open[first].g)) first = i;
     const p = open[first]; swapRemove(open, first); p.closed = true;
     const goal = dist2(p.x, p.z, x, z) < reach2 && goals.find(q =>
-      dist2(p.x, p.z, q.x, q.z) < 2.25 && groundLineClear(B, p.x, p.z, q.x, q.z, from.rad, p.y));
+      dist2(p.x, p.z, q.x, q.z) < 2.25 && groundRouteClear(B,p,q,from.rad,p===root && avoid));
     if (goal) {
       const way = [goal];
-      for (let q = p; q.parent; q = q.parent) way.push({ x: q.x, z: q.z });
+      for (let q = p; q.parent; q = q.parent) way.push({ x: q.x, z: q.z, y:q.y });
       way.reverse();
       // Skip adjacent grid turns where the real swept segment is clear.
       const path = []; let a = from;
       for (let i = 0; i < way.length; i++) {
-        while (i + 1 < way.length && groundLineClear(B, a.x, a.z, way[i + 1].x, way[i + 1].z, from.rad)) i++;
+        while (i + 1 < way.length && groundRouteClear(B,a,way[i+1],from.rad,a===from && avoid)) i++;
         path.push(a = way[i]);
       }
       return path;
     }
+    const stride=scale===2 && (Math.max(Math.abs(p.ix),Math.abs(p.iz))<4 || ((p.ix|p.iz)&1)) ? 1 : scale;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       if (!i && !j) continue;
-      const ix = p.ix + i, iz = p.iz + j, key = ix + 65536 * iz;
+      const ix=p.ix+i*stride, iz=p.iz+j*stride, key=ix+65536*iz;
+      if(scale===2 && ((ix|iz)&1) && Math.max(Math.abs(ix),Math.abs(iz))>4) continue;
       if (ix < xmin || ix > xmax || iz < zmin || iz > zmax) continue;
       let q = nodes.get(key);
-      const g = p.g + (i && j ? Math.SQRT2 : 1);
+      const g = p.g + stride*(i && j ? Math.SQRT2 : 1);
       if (q && (!Number.isFinite(q.y) || q.closed || g >= q.g)) continue;
       if (!q) {
-        const qx = from.x + ix * NAV_CELL, qz = from.z + iz * NAV_CELL;
+        const qx = from.x + ix * cell, qz = from.z + iz * cell;
         q = { x: qx, z: qz, y: groundFloor(B, qx, qz, from.rad), ix, iz, g: Infinity, f: Infinity };
         nodes.set(key, q);
       }
-      if (!Number.isFinite(q.y) || !groundLineClear(B, p.x, p.z, q.x, q.z, from.rad, p.y)) continue;
+      if (!Number.isFinite(q.y) || !groundRouteClear(B,p,q,from.rad,p===root && avoid)) continue;
       if (!Number.isFinite(q.g)) open.push(q);
-      q.parent = p; q.g = g; q.f = g + Math.hypot(ix - dx, iz - dz);
+      q.parent = p; q.g = g; q.f = g + octile(Math.abs(ix-dx),Math.abs(iz-dz));
     }
   }
   return null;
@@ -4650,7 +4751,7 @@ function planGroundOrder(B, from, x, z) {
       const a = toward + (i % 2 ? (i + 1) / 2 : -i / 2) * TAU / n;
       const q = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
       if (!Number.isFinite(groundFloor(B, q.x, q.z, from.rad))) continue;
-      if (probes++ < 12 && groundLineClear(B, from.x, from.z, q.x, q.z, from.rad, from.y)) return [q];
+      if (probes++ < 12 && groundRouteClear(B,from,q,from.rad)) return [q];
       goals.push(q);
     }
   }
@@ -4678,6 +4779,25 @@ function pickGroundSurface(B, o, d) {
     last = t;
   }
   return null;
+}
+
+// A unit has a single cast slot. No timer, promise or allocation per cast/tick.
+// The caller validates its target and commits effects/cooldown only on completion.
+function resetUnitCast(u) {
+  u.casting=null; u.castTarget=null; u.castProgress=0; u.atk=-1; u.struck=false;
+}
+function advanceUnitCast(u, spell, target, dt) {
+  if (u.casting!==spell) { u.casting=spell; u.castProgress=0; }
+  // The caller may supply a new valid recipient for this same cast, or explicitly cancel it.
+  u.castTarget=target;
+  const duration=spell.castTime/u.stats.castSpeed;
+  const left=(1-u.castProgress)*duration;
+  if (dt+1e-9<left) {
+    u.castProgress+=dt/duration; u.atk=u.castProgress;
+    return -1;
+  }
+  resetUnitCast(u);
+  return Math.max(0,dt-left);
 }
 
 // Shared spatial candidate grid for towers and friendly-unit AI.
@@ -4797,6 +4917,7 @@ class Tower {
   get range() { return this.def.range[this.lvl]; }
   w(l, out) { out.x = this.x + l[0] * this.cs + l[2] * this.sn; out.y = this.y + l[1]; out.z = this.z - l[0] * this.sn + l[2] * this.cs; return out; }
   begin() {
+    this.stats = this.def.levelStats[this.lvl];
     const bp = buildTowerBlueprint(this.def, this.lvl); this.bp = bp; this.mounts = bp.mounts; this.bt = 0; this.state = this.lvl ? 'upgrade' : 'build';
     this.clearModel(true);
     const n = bp.pieces.length, gap = Math.min(.2, 1.45 / Math.max(1, n));
@@ -4873,7 +4994,8 @@ class Tower {
 // Common arrow, shell, and area-hit simulation.
 // The legacy arrow is a lit fire arrow. A shooter may instead supply a shared ammo
 // definition; snapshot it at release so a buff ending mid-flight cannot change the shot.
-const DEFAULT_ARROW = {flame:true, light:22, emberRate:26};
+const PLAIN_ARROW = {school:"physical",flame:false,light:0,emberRate:0};
+const DEFAULT_ARROW = {school:"magic",flame:true, light:22, emberRate:26};
 function shootArrow(x, y, z, m, dmg, tower, ammo=DEFAULT_ARROW) {
   const dist = Math.hypot(m.x - x, m.z - z), T = clamp(dist / 14, .22, .62), q = aimPoint(m, T, _ap2);
   G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, ammo, x, y, z, dx: 0, dy: 0, dz: 1, arc: .25 + dist * .07, alive: true, lI: ammo.light, lCol: 0xff9040, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0 });
@@ -4897,7 +5019,7 @@ function updateSpiritBolts(dt) {
       FX.add.push(b.x,b.y,b.z,.32,.32,0,0,1.2,3.4,2.15,1,0,0,0,0);
       FX.add.push(b.x,b.y,b.z,.78,.78,0,0,.28,.95,.75,.38,2,0,0,0);
     }
-    if(k===1){swapRemove(bolts,i); fxTimed(2,b.x,b.y,b.z,.8,.8,.4,1.8,1.2,.8,.14); hitMonster(m,b.damage,'magic',0,0,null);}
+    if(k===1){swapRemove(bolts,i); fxTimed(2,b.x,b.y,b.z,.8,.8,.4,1.8,1.2,.8,.14); hitMonster(m,b.damage,'magic',0,0,null,'magic');}
   }
 }
 function updateProjectiles(dt) {
@@ -4923,7 +5045,7 @@ function updateProjectiles(dt) {
       a.alive = false; swapRemove(A, i);
       if (m && !m.dead && m.hp > 0 && dist2(a.tx, a.tz, m.x, m.z) < 1.0) {
         if (a.ammo.flame) { fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, .4, { size: .055, grav: 6 }); fxTimed(2, a.x, a.y, a.z, .9, .9, 1.6, .8, .25, .8, .12); }
-        sfx('arrowHit', a.x, a.z, .55, rnd()); hitMonster(m, a.dmg, 'arrow', a.dx, a.dz, a.tower);
+        sfx('arrowHit', a.x, a.z, .55, rnd()); hitMonster(m, a.dmg, 'arrow', a.dx, a.dz, a.tower, a.ammo.school);
       } else if (!m || !m.fly) {
         const gy = B.heightAt(a.x, a.z);
         G.stuck.push({ x: a.x, y: gy + .12, z: a.z, dx: a.dx, dy: Math.min(-.5, a.dy), dz: a.dz, flame:a.ammo.flame, life: 3.2 });
@@ -4977,13 +5099,14 @@ function spawnMonster(type, o = {}) {
   const hpMul = o.hpMul || 1, bt = B.bio.tints;
   const rt = (o.route !== undefined && B.routes && B.routes[o.route]) ? B.routes[o.route] : (B.routes ? B.routes[0] : B);
   const cv = rt.cave || B.cave;
-  const m = {
+  const stats = hpMul===1 ? def.stats : combatStats({maxHp:def.stats.maxHp*hpMul},def.stats);
+  const m = { stats,
     type, def, route: rt, rid: rt.id || 0,
-    hp: def.hp * hpMul, maxHp: def.hp * hpMul, s: o.s === undefined ? cv.s + .1 + rnd() * .5 : o.s, lat: o.lat === undefined ? rr(-.85, .85) : o.lat,
-    x: 0, y: 0, z: 0, yaw: 0, ph: rnd() * 6, mv: 1, vf: def.spd, spdNow: def.spd, spdMul: rr(.93, 1.07) * (o.spdMul || 1), spdK: 1, hopMul: 1, slowT: 0, slowF: 0,
+    hp: stats.maxHp, maxHp: stats.maxHp, s: o.s === undefined ? cv.s + .1 + rnd() * .5 : o.s, lat: o.lat === undefined ? rr(-.85, .85) : o.lat,
+    x: 0, y: 0, z: 0, yaw: 0, ph: rnd() * 6, mv: 1, vf: stats.moveSpeed, spdNow: stats.moveSpeed, spdMul: rr(.93, 1.07) * (o.spdMul || 1), spdK: 1, hopMul: 1, slowT: 0, slowF: 0,
     flash: 0, flinch: 0, atk: -1, cd: rr(.1, .5), foe: null, prog: 0, vis: false, dead: false, dying: 0, ks: 0, kl: 0, hop: rnd(), rad: def.rad * (o.radMul || 1), mass: def.mass,
     hitH: def.hitH, scale: def.scale * rr(.95, 1.05), fly: !!def.fly, torch: false, flame: null, tint: (bt && bt[type]) || def.tint || null, men: 0, struck: false, step: 0, alive: true, lI: 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, vx: 0, vz: 0, pop: o.pop || 0,
-    haste: 0, hitAt: -9, beat: rnd() * 6, eth: false, gT: rnd() * 4, cast: 0, rage: false,
+    haste: 0, hitAt: -Infinity, beat: rnd() * 6, eth: false, gT: rnd() * 4, cast: 0, rage: false,
   };
   const walks=def.motion?.walks;
   if (walks) m.walkClip=walks[Math.floor((m.ph/6)*walks.length)]; // existing uniform birth roll, no gameplay RNG consumed
@@ -5000,18 +5123,17 @@ function spawnMonster(type, o = {}) {
 
 function removeMonster(m) { m.dead = true; m.alive = false; if (m.flame) { removeFlame(m.flame); m.flame = null; } if (m.foe) { m.foe = null; } }
 
-function slowMonster(m, f, t) {
-  if (m.def.boss) { f *= .4; t *= .6; }
-  if (m.def.slowRes) f *= 1 - m.def.slowRes;
-  m.slowF = Math.max(m.slowF, f); m.slowT = Math.max(m.slowT, t);
-}
-
-function hitMonster(m, dmg, kind, dx, dz, tower) {
+function hitMonster(m, dmg, kind, dx, dz, tower, school="physical") {
   if (m.dead || m.hp <= 0) return false;
-  const hit = { dmg, kind, dx, dz, tower, dodged: false };
-  for (const fn of m.def._hooks.onHurt) { fn(m, hit, CTX); if (hit.dodged) return false; }
-  dmg = hit.dmg;
-  m.hp -= dmg; m.flash = 1; m.flinch = m.def.boss ? Math.max(m.flinch, .25) : 1; m.hitAt = G.t;
+  const hooks=m.def._hooks.onHurt;
+  if (hooks.length) {
+    const hit={dmg,kind,school,dx,dz,tower,dodged:false};
+    for (const fn of hooks) { fn(m,hit,CTX); if (hit.dodged) return false; }
+    dmg=hit.dmg;
+  }
+  dmg=takeUnitDamage(m,dmg,school,G.t);
+  if (dmg<=0) return false;
+  m.flash = 1; m.flinch = m.def.boss ? Math.max(m.flinch, .25) : 1;
   const kb = (kind === 'blast' ? 2.6 : kind === 'sword' ? 1.3 : kind === 'arrow' ? .7 : .2) / Math.sqrt(m.mass);
   if (!m.fly && (dx || dz)) { const p = pathAt(m.route || G.B, m.s, _ap); m.ks += (dx * p.tx + dz * p.tz) * kb; m.kl += (-dx * p.tz + dz * p.tx) * kb; }
   if (tower) { tower.dealt += dmg; tower.recent += dmg; }
@@ -5075,11 +5197,11 @@ function finishBoss(m) {
 function rigMonster(m) { return RIGS[m.type](m); }
 
 const _hbarPool = [];
-function pushHbar(x, y, z, f, boss, man, name, hero = false) {
+function pushHbar(x, y, z, f, boss, man, name, hero = false, cast = -1) {
   const i = G.hbars.length;
   let b = _hbarPool[i];
   if (!b) b = _hbarPool[i] = { x: 0, y: 0, z: 0, f: 0, boss: false, man: false, name: null, hero: false };
-  b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name; b.hero = hero;
+  b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name; b.hero = hero; b.cast = cast;
   G.hbars.push(b);
 }
 
@@ -5102,7 +5224,7 @@ function strike(a, b, dmg, byMan) {
   const rot = Math.atan2(dx * ux + dz * uz, dx * rx + dz * rz);
   const blade = byMan || (a.def && a.def.blade) || big;
   if (blade) fxTimed(7, mx, my, mz, big ? 4.2 : 1.55, big ? 4.2 : 1.55, byMan ? 2.2 : 2.0, byMan ? 2.2 : 1.7, byMan ? 2.4 : 1.3, .9, .2, { rot });
-  if (byMan) { const metal = !!b.def.armor || (b.def.death === 'bones' && rnd() < .4); fxSparks(b.x - dx / l * b.rad, my, b.z - dz / l * b.rad, metal ? 7 : 3, 3.6, 3, 2.3, 1.2, { size: .055, grav: 7 }); sfx(metal ? 'clash' : 'slash', mx, mz, .7, rnd()); hitMonster(b, dmg, 'sword', dx / l, dz / l, a.tower); if (a.tower) a.tower.recent += dmg * .5; }
+  if (byMan) { const metal = !!b.def.metalBody || (b.def.death === 'bones' && rnd() < .4); fxSparks(b.x - dx / l * b.rad, my, b.z - dz / l * b.rad, metal ? 7 : 3, 3.6, 3, 2.3, 1.2, { size: .055, grav: 7 }); sfx(metal ? 'clash' : 'slash', mx, mz, .7, rnd()); hitMonster(b, dmg, 'sword', dx / l, dz / l, a.tower); if (a.tower) a.tower.recent += dmg * .5; }
   else {
     for (const fn of a.def._hooks.onAttack) fn(a, b, CTX);
     if (big) { fxDust(b.x, b.y + .1, b.z, 10, 1.4, { speed: 3 }); FX.shake = Math.min(1.2, FX.shake + .5); sfx('bossStep', b.x, b.z, 1, 1); fxTimed(4, b.x, b.y + .08, b.z, 4.5, 4.5, 1.2, .9, .6, .5, .35, { ground: true }); }
@@ -5541,7 +5663,37 @@ function leak(m) {
   removeMonster(m);
 }
 
-// Friendly casualties, hero respawn and out-of-combat regeneration.
+// Only sampled by the shell recorder, never from a combat/render loop. Read existing
+// counters and references; do not traverse actors, query a driver, or serialize a path.
+function battleDiagnosticState(){
+  const h=G.hero, o=h?.order, squad=G.retinue, info=R.renderer?.info;
+  return { entry:directBattle?'direct':'menu', manual:!!HASH.manual, scene:menuShowcase?'showcase':G.B?'battle':'startup',
+    level:G.level, phase:G.phase, map:G.B?.custom?.id || (G.B?'random':null), biome:G.B?.bio?.key,
+    board:diagnosticBoard, wave:G.k, hero:h?.def?.id || G.heroId, speed:G.speed, paused:!!G.paused,
+    simSecond:Math.floor(G.t), monsters:G.mons.length, allies:G.men.length, towers:G.towers.length,
+    resolution:[R.iw,R.ih], quality:R.quality, maxFrameMs, framesOver100ms:slowFrames,
+    actor:h ? {x:Math.round(h.x*10)/10,z:Math.round(h.z*10)/10,goal:o?[Math.round(h.holdX),Math.round(h.holdZ)]:null,
+      waypointsLeft:o?o.path.length-o.at:0,repairs:o?.repairs || 0,cast:h.casting ? h.casting===h.def.basicAttack?'basic':'utility' : null} : null,
+    retinue:squad ? {count:squad.count,forming:squad.rising,moving:squad.moving,retreat:squad.retreat} : null,
+    projectiles:G.arrows.length+G.shells.length+G.spellBolts.length, particles:FX.parts.length+FX.smokes.length,
+    drawn:R.drawnMons ?? 0, frameMs:R.frameMs ?? null, calls:info?.render.calls ?? null,
+    geometries:info?.memory.geometries ?? null,textures:info?.memory.textures ?? null, programs:info?.programs?.length ?? null };
+}
+const BATTLE_DIAG_SERIES={
+  columns:['atMs','simSecond','level','phase','wave','monsters','allies','retinue','forming','waypointsLeft','projectiles','particles','drawn','calls','geometries','textures','programs','frameMs','framesOver100ms'],
+  row:(t,s)=>[t,s.simSecond,s.level,s.phase,s.wave,s.monsters,s.allies,s.retinue?.count ?? 0,s.retinue?.forming ?? 0,s.actor?.waypointsLeft ?? 0,
+    s.projectiles,s.particles,s.drawn,s.calls,s.geometries,s.textures,s.programs,s.frameMs,s.framesOver100ms]
+};
+
+function installAllyStats(f, base, fraction=1) {
+  f.baseStats=base;
+  const a=f.aura;
+  f.stats=a ? combatStats({maxHp:base.maxHp*(a.health ?? 1), attackPower:base.attackPower*(a.damage ?? 1),
+    moveSpeed:base.moveSpeed*(a.move ?? 1), meleeSpeed:base.meleeSpeed*(a.attackRate ?? 1), rangedSpeed:base.rangedSpeed*(a.attackRate ?? 1)},base) : base;
+  f.maxHp=f.stats.maxHp; f.dmg=f.stats.attackPower; f.hp=f.maxHp*fraction;
+  return f;
+}
+// Friendly casualties, hero respawn and damage handling.
 // Retired actors are not indexed/targetable. The short, capped list only submits visible poses.
 function drawFallenAllies(dt) {
   const list=G.fallen;
@@ -5554,7 +5706,7 @@ function killFootman(f, dx, dz, source) {
   f.dead = true; f.alive = false; f.gone = true; if (f.flame) { fxEmbers(f.flame.x, f.flame.y, f.flame.z, 6, .1); removeFlame(f.flame); f.flame = null; }
   if (f.target && !f.target.dead) { if (f.tower) f.target.men = Math.max(0, f.target.men - 1); if (f.target.foe === f) f.target.foe = null; }
   if (f.isSummon && f.squad.members[f.slot] === f) { f.squad.members[f.slot] = null; f.squad.count--; }
-  if (f.isHero) f.target = f.order = null;
+  if (f.isHero) { resetUnitCast(f); f.target = f.order = null; }
   const clips=f.def.motion?.deaths;
   if(clips && !source?.def?.boss){
     if(inView(f.x,f.y+.6,f.z,2.5)){
@@ -5570,29 +5722,16 @@ function killFootman(f, dx, dz, source) {
     respawnStageHero(f);
   }
 }
-function hitAlly(f, dmg, dx, dz, source=null) {
+function hitAlly(f, dmg, dx, dz, source=null,school="physical") {
   if (f.dead || f.riseLeft>0 || (f.isHero && f.respawnUntil > G.t)) return;
   if (G.retinue && source && (f.isHero || f.isSummon)) signalRetinue(G.retinue,source,f);
-  f.hp -= dmg; f.flash = f.flinch = 1; f.combatAt = G.t;
+  if (!takeUnitDamage(f,dmg,school,G.t)) return;
+  f.flash = f.flinch = 1;
   if (f.hp <= 0) killFootman(f, dx, dz, source);
-}
-const ALLY_REGEN_DELAY = 4, GUARD_REGEN_RATE = .08, HERO_REGEN_RATE = .16;
-function updateAllyRegen(f, dt) {
-  if (f.dead || f.hp >= f.maxHp || G.phase !== 'play') return;
-  const target = f.target;
-  if (f.foes > 0 || f.atk >= 0 || (target && !target.dead && target.hp > 0)) { f.combatAt = G.t; return; }
-  const elapsed = G.t - f.combatAt - ALLY_REGEN_DELAY;
-  if (elapsed > 0) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * (f.isHero ? HERO_REGEN_RATE : GUARD_REGEN_RATE) * Math.min(dt, elapsed));
 }
 
 ﻿// One deployed hero. Re-evaluate friendly membership four times per simulation second;
 // never scan the monster grid, change shared definitions, or allocate a status per tick.
-function setAllyBaseStats(f, hp, dmg, fraction) {
-  f.baseAllyHp = hp; f.baseAllyDmg = dmg;
-  f.maxHp = hp * (f.aura?.health ?? 1);
-  f.hp = f.maxHp * fraction;
-  f.dmg = dmg * (f.aura?.damage ?? 1);
-}
 function pulseAllyAura(owner, cfg, clear=false) {
   if (!clear && owner.auraNext > G.t) return;
   owner.auraNext = G.t + .25;
@@ -5601,10 +5740,9 @@ function pulseAllyAura(owner, cfg, clear=false) {
     if (f.dead || f.gone || f === owner) continue;
     const next = !clear && !f.leave && !(f.riseLeft > 0) && dist2(owner.x,owner.z,f.x,f.z) <= r2 ? cfg : null;
     if ((f.aura ?? null) === next) continue;
-    const hp = f.aura ? f.baseAllyHp : f.maxHp, dmg = f.aura ? f.baseAllyDmg : f.dmg;
     const fraction = f.hp / f.maxHp;
     f.aura = next;
-    setAllyBaseStats(f,hp,dmg,fraction);
+    installAllyStats(f,f.baseStats,fraction);
   }
   // Tower crew do not own HP or locomotion; only the archer's shot and draw speed change.
   for (const t of G.towers) if (t.alive && t.archers?.length) for (const {e} of t.archers)
@@ -5618,14 +5756,19 @@ function drawAllyAura(f) {
 }
 
 // Barracks own the rally point, unit level, and replacements.
+function barracksStats(tower) {
+  const def=tower.def, levels=def.soldierLevels ??= [];
+  return levels[tower.lvl] ??= combatStats(def.garrisonStats[tower.lvl],SOLDIER[def.soldierId].stats);
+}
 function spawnFootman(tower) {
   const d = tower.def, def = SOLDIER[d.soldierId], lvl = tower.lvl, door = tower.w(tower.mounts.door, {});
   const used = tower.men.map(f => f.slot); let slot = 0; while (used.includes(slot)) slot++;
   const f = {
-    isMan: true, def, tower, slot, x: door.x, y: door.y, z: door.z, yaw: tower.yaw, ph: 0, mv: 0, atk: -1, flinch: 0, flash: 0, hp: d.hp[lvl], maxHp: d.hp[lvl], dmg: d.dmg[lvl],
+    isMan: true, def, tower, slot, x: door.x, y: door.y, z: door.z, yaw: tower.yaw, ph: 0, mv: 0, atk: -1, flinch: 0, flash: 0,
     rad: .26, mass: 7, s: tower.pad.s, lat: 0, onRoad: false, state: 'march', target: null, cd: rr(.2, .6), torch: slot === 0, gone: false, dead: false, vf: 0, scale: def.scaleAtLevel(lvl),
-    struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0, combatAt: G.t,
+    struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0, hitAt: -Infinity,
   };
+  installAllyStats(f,barracksStats(tower));
   if (f.torch) f.flame = addFlame({ x: door.x, y: -50, z: door.z, size: .34, embers: .45, glow: .8 });
   tower.men.push(f); G.men.push(f); return f;
 }
@@ -5637,9 +5780,9 @@ function slotPos(f, out) {
 const _fp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 function footmanThink(f, dt) {
   const B = G.B, tw = f.tower, pad = tw.pad; f.age += dt;
-  if (f.lvlUp) { f.lvlUp = false; const d = tw.def, r = f.hp / f.maxHp; setAllyBaseStats(f, d.hp[tw.lvl], d.dmg[tw.lvl], Math.max(r, .6)); f.scale = f.def.scaleAtLevel(tw.lvl); }
+  if (f.lvlUp) { f.lvlUp = false; const r = f.hp / f.maxHp; installAllyStats(f,barracksStats(tw),Math.max(r,.6)); f.scale = f.def.scaleAtLevel(tw.lvl); }
   if (!tw.alive) f.leave = true;
-  let gx, gz, face = null, speed = 2.1, fighting = false;
+  let gx, gz, face = null, speed = unitMoveSpeed(f), fighting = false;
   const rally = slotPos(f, _fp), rx = pad.rx !== undefined ? pad.rx : rally.x, rz = pad.rz !== undefined ? pad.rz : rally.z;
   if (f.leave) { f.gone = true; f.alive = false; if (f.flame) { removeFlame(f.flame); f.flame = null; } fxDust(f.x, f.y + .3, f.z, 4, .6); return; }
   let m = f.target;
@@ -5662,10 +5805,10 @@ function footmanThink(f, dt) {
     if (d < reach + .3) { fighting = true; if (!m.foe && !m.def.slip) m.foe = f; if (d < reach + .12) { gx = f.x; gz = f.z; } }
   } else { gx = rally.x; gz = rally.z; if (f.state === 'march' && Math.hypot(gx - f.x, gz - f.z) < .2) f.state = 'ready'; }
   const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
-  if (dl > .06) { const st = Math.min(dl, speed * (f.aura?.move ?? 1) * dt); f.x += dx / dl * st; f.z += dz / dl * st; f.ph += st * 6.2; f.mv = damp(f.mv, 1, 12, dt); if (!fighting) face = Math.atan2(dx, dz); }
+  if (dl > .06) { const st = Math.min(dl, speed * dt); f.x += dx / dl * st; f.z += dz / dl * st; f.ph += st * 6.2; f.mv = damp(f.mv, 1, 12, dt); if (!fighting) face = Math.atan2(dx, dz); }
   else { f.mv = damp(f.mv, 0, 10, dt); if (!m) face = Math.atan2(-(pad.rtx || rally.tx || 0), -(pad.rtz || rally.tz || 1)); }
   if (face !== null) f.yaw = angDamp(f.yaw, face, 12, dt);
-  const attackDt = dt * (f.aura?.attackRate ?? 1);
+  const attackDt = dt * f.stats.meleeSpeed;
   f.cd -= attackDt;
   if (f.atk >= 0) {
     f.atk += attackDt / .58;
@@ -5747,7 +5890,7 @@ function offerRoadPursuit(f) {
   pursuitBudget--;
   const side=slot ? -1 : 1, path=pursuitPath(m,f,side);
   if (!path) {m.roadUntil=G.t+.9;return;}
-  const travelTime = Math.hypot(f.x - m.x, f.z - m.z) / (m.def.spd * m.spdMul);
+  const travelTime = Math.hypot(f.x - m.x, f.z - m.z) / (m.stats.moveSpeed * m.spdMul);
   m.pursuit = {target: f, path, at: 0, pos: 0, side, fx: f.x, fz: f.z,
     review: G.t + .35, until: G.t + Math.max(PURSUIT_TIMEOUT, 3 + travelTime)};
   (f.pursuers || (f.pursuers=[]))[slot]=m;
@@ -5822,10 +5965,11 @@ function updateRoadPursuit(m,c,want,dt) {
 // Shared wind-up and impact. Pursuit targets become foes only in real melee contact.
 function updateMonsterAttack(m,dt) {
   const def=m.def;
+  dt *= m.stats.meleeSpeed;
   m.cd -= dt;
   if (m.atk >= 0) {
     m.atk += dt / def.atkT * 1.7;
-    if (m.atk >= .5 && !m.struck) { m.struck = true; const f = m.foe; if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8)) strike(m, f, def.dmg * G.dmgMul, false); }
+    if (m.atk >= .5 && !m.struck) { m.struck = true; const f = m.foe; if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8)) strike(m, f, m.stats.attackPower * G.dmgMul, false); }
     if (m.atk >= 1) { m.atk = -1; m.cd = def.atkT * rr(.35, .5); }
   } else if (m.foe && m.cd <= 0) { m.atk = 0; m.struck = false; if (def.boss) sfx('roar', m.x, m.z, .5, .7); }
 }
@@ -5835,7 +5979,7 @@ function updateUnits(dt) {
   R.stepDt = dt;
   const B = G.B, mons = G.mons, men = G.men, maxLatBase = ROAD_HALF + .04;
   if (G.retinue && G.phase==='play') updateRetinueAnchor(G.retinue,dt);
-  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } if (f.isSummon) summonThink(f, dt); else if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
+  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } tickUnitSlow(f,dt); if (f.isSummon) summonThink(f, dt); else if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
   if (G.phase==='play' && mons.length) {
     pursuitBudget = Math.min(PURSUIT_BURST, pursuitBudget + PURSUIT_PROBES_PER_SECOND * dt);
     if (G.hero) offerRoadPursuit(G.hero);
@@ -5858,8 +6002,9 @@ function updateUnits(dt) {
   let maxGuardRadius = null; // Build lazily, after guards move and only if a monster needs it.
   for (const m of mons) {
     if (m.dead) continue;
+    if (m.stats.regen && G.phase==='play') regenerateUnit(m,dt,G.t);
     m.flash = Math.max(0, m.flash - dt * 7); m.flinch = Math.max(0, m.flinch - dt * 4.2);
-    if (m.slowT > 0) { m.slowT -= dt; if (m.slowT <= 0) m.slowF = 0; }
+    tickUnitSlow(m,dt);
     if (m.fly) { for (const fn of m.def._hooks.onTick) fn(m, dt, CTX); if (!m.dead) updateBat(m, dt); continue; }
     const rt = m.route || B, rL = rt.L, rOff = (m.rid || 0) << 9;
     const def = m.def, maxLat = Math.max(0, maxLatBase - m.rad * .7);
@@ -5877,7 +6022,7 @@ function updateUnits(dt) {
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1);
     for (const fn of def._hooks.onTick) { fn(m, dt, CTX); if (m.dead) break; }
     if (m.dead) continue;
-    const want = def.spd * m.spdMul * (1 - m.slowF) * (1 + m.haste) * m.spdK;
+    const want = m.stats.moveSpeed * m.spdMul * (1 - m.slowF) * (1 + m.haste) * m.spdK;
     if (m.pursuit) {
       updateRoadPursuit(m,m.pursuit,want,dt);
       updateMonsterAttack(m,dt);
@@ -6002,7 +6147,7 @@ function updateUnits(dt) {
 function updateBat(m, dt) {
   const B = G.B, rt = m.route || B, cv = rt.cave || B.cave, gt = rt.gate || B.gate;
   const goal = gt.keep ? B.beacon : { x: gt.x, y: gt.y + 2.2, z: gt.z };
-  const def = m.def, v = def.spd * m.spdMul * (1 - m.slowF);
+  const def = m.def, v = m.stats.moveSpeed * m.spdMul * (1 - m.slowF);
   m.s = Math.min(rt.L, m.s + v * dt);
   const f = clamp(m.s / PATH_STEP, 0, rt.n - 1.001), i = Math.floor(f), u = f - i, dxp = rt.ax[i + 1] - rt.ax[i], dzp = rt.az[i + 1] - rt.az[i], dl = Math.hypot(dxp, dzp) || 1;
   const lat = m.side + Math.sin(G.t * (def.glow ? 2.6 : 1.7) + m.lseed * 3) * (def.glow ? .7 : .45), e = sat((m.s - (rt.L - 6)) / 6), e2 = e * e * (3 - 2 * e);
@@ -6031,8 +6176,8 @@ function castChainLightning(x, y, z, first, damage, maxTargets, chain, tower = n
     fxBolt(from, to, .26 - i * .015, [.5, .78, 1.6], .1 - i * .008);
     fxSparks(cx, to[1], cz, 5, 3.5, 1.2, 2, 4, { grav: 3, size: .06 });
     fxTimed(2, cx, to[1], cz, 1.6, 1.6, .5, .9, 2, .7, .16);
-    if (slow) slowMonster(cur, slow, slowTime);
-    hitMonster(cur, damage, 'bolt', 0, 0, tower);
+    if (slow) applyUnitSlow(cur, slow, slowTime);
+    hitMonster(cur, damage, 'bolt', 0, 0, tower,'magic');
     if (i + 1 === maxTargets) break;
     cur = null; let best = radius * radius;
     forNearMons(cx, cz, radius, m => {
@@ -6080,9 +6225,9 @@ function spawnStageHero(B) {
   for (const [x, z, yaw] of candidates) {
     const y = groundFloor(B, x, z, def.rad);
     if (!Number.isFinite(y)) continue;
-    return { def, isHero: true, alive: true, gone: false, dead: false, x, z, y, yaw, holdX: x, holdZ: z,
-      scale: def.scale, rad: def.rad, mass: def.mass, hp: def.hp, maxHp: def.hp, dmg: def.dmg,
-      ph: 0, mv: 0, atk: -1, cd: 0, flash: 0, flinch: 0, foes: 0, combatAt: G.t, scan: 0, target: null, order: null };
+    return installAllyStats({ def, isHero: true, alive: true, gone: false, dead: false, x, z, y, yaw, holdX: x, holdZ: z,
+      scale: def.scale, rad: def.rad, mass: def.mass,
+      ph: 0, mv: 0, atk: -1, cd: 0, flash: 0, flinch: 0, foes: 0, hitAt: -Infinity, scan: 0, target: null, order: null },def.stats);
   }
   return null;
 }
@@ -6096,30 +6241,33 @@ function respawnStageHero(fallen) {
   if (selected) UI.heroSelected = hero;
 }
 function cancelHeroAttack(h) {
+  h.castCarry=0;
+  if (h.casting || h.def.basicAttack?.kind==='spell') { resetUnitCast(h); return; }
   if (h.atk >= 0) {
-    const ranged = h.def.ranged;
-    const remaining = ranged?.continuousBow ? (1-h.atk)*h.def.atkT/(h.shotRate ?? 1) : (1-h.atk)*h.def.atkT+.28;
-    h.cd = Math.max(h.cd, ranged && h.struck ? remaining : .18);
+    const ranged = h.def.basicAttack;
+    const remaining = ranged?.continuousBow ? (1-h.atk)*h.def.atkT/((h.shotRate ?? 1)*h.stats.rangedSpeed) : ((1-h.atk)*h.def.atkT+.28)/h.stats.rangedSpeed;
+    h.cd = Math.max(h.cd, ranged?.kind==='bow' && h.struck && h.weaponMode!=='melee' ? remaining : .18);
   }
   h.atk = -1; h.struck = false;
 }
 function heroMoveTo(x, z) {
   const h = G.hero;
   if (!h || h.dead || G.phase !== 'play') return null;
+  const diag=globalThis.CWDiag, start=diag ? performance.now() : 0;
   const path = planGroundOrder(G.B, h, x, z);
-  if (!path) return null;
-  cancelHeroAttack(h);
-  const ranged = h.def.ranged;
+  if (!path) { diag?.mark('hero.move-denied',Math.round(x),Math.round(z),Math.round(performance.now()-start)); return null; }
+  cancelHeroAttack(h); h.castReleasedAt=undefined;
+  const ranged = h.def.basicAttack;
   if (ranged?.sidearm) { h.weaponMode = 'melee'; h.meleeGoal = null; h.threatScanAt = 0; }
   if (ranged?.sidearm || ranged?.continuousBow) h.draw = h.release = 0;
   h.target = null; h.scan = 0;
   const goal = path[path.length - 1];
-  globalThis.CWDiag?.mark('hero.move', Math.round(goal.x), Math.round(goal.z));
+  diag?.mark('hero.move',Math.round(goal.x),Math.round(goal.z),path.length,Math.round(performance.now()-start),goal.x!==x || goal.z!==z);
   h.holdX = goal.x; h.holdZ = goal.z; h.order = { path, at: 0 };
   return { ...goal, y: groundFloor(G.B, goal.x, goal.z, h.rad), adjusted: goal.x !== x || goal.z !== z };
 }
 function heroWalk(h, x, z, dt) {
-  const dx = x - h.x, dz = z - h.z, len = Math.hypot(dx, dz), step = Math.min(h.def.spd * dt, len);
+  const dx = x - h.x, dz = z - h.z, len = Math.hypot(dx, dz), step = Math.min(unitMoveSpeed(h) * dt, len);
   if (step <= 1e-5) return 0;
   const nx = h.x + dx / len * step, nz = h.z + dz / len * step;
   if (!groundLineClear(G.B, h.x, h.z, nx, nz, h.rad, h.y)) return 0;
@@ -6147,9 +6295,9 @@ function heroApproach(h, m) {
 function advanceHeroMelee(h, m, p, dt) {
   h.yaw = angDamp(h.yaw, Math.atan2(m.x - h.x, m.z - h.z), 14, dt);
   if (h.atk >= 0) {
-    h.atk += dt / h.def.atkT;
+    h.atk += dt * h.stats.meleeSpeed / h.def.atkT;
     if (h.atk >= .5 && !h.struck) { h.struck = true; if (heroContact(h, m, p.reach + .16)) strike(h, m, h.dmg, true); }
-    if (h.atk >= 1) { h.atk = -1; h.cd = .28; }
+    if (h.atk >= 1) { h.atk = -1; h.cd = .28/h.stats.meleeSpeed; }
   } else if (dist2(h.x,h.z,m.x,m.z) > p.reach*p.reach) return heroWalk(h, p.x, p.z, dt);
   else if (h.cd <= 0) { h.atk = 0; h.struck = false; }
   return 0;
@@ -6169,37 +6317,61 @@ function updateHeroBowPose(h,m,drawing) {
 // the next draw so a short rapid shot does not lose a simulation frame every cycle.
 function advanceContinuousBow(h,weapon,m,dt) {
   if (!m || h.cd > 0) {h.atk=-1; h.struck=false; updateHeroBowPose(h,null,false); return;}
-  const start=Math.max(0,h.atk), end=start+dt*(h.shotRate ?? 1)/h.def.atkT;
+  const start=Math.max(0,h.atk), end=start+dt*(h.shotRate ?? 1)*h.stats.rangedSpeed/h.def.atkT;
   if (Math.floor(end+.5)>Math.floor(start+.5)) weapon.fire(h,m,weapon);
   h.atk=end%1; h.struck=h.atk>=.5;
   updateHeroBowPose(h,m,true);
 }
+// The same target rules apply to acquisition, validation and replacement. Use the
+// existing spatial grid on loss once; an uninterrupted cast never scans for a better foe.
+function rangedTargetDistance(h,m,weapon) {
+  return m && !m.dead && m.vis && m.hp>0 && !m.dying && (m.fly ? weapon.air : weapon.ground!==false)
+    ? dist2(h.x,h.z,m.x,m.z) : Infinity;
+}
+function nearestRangedTarget(h,weapon) {
+  let target=null, best=weapon.range*weapon.range;
+  forNearMons(h.x,h.z,weapon.range,q=>{
+    const d=rangedTargetDistance(h,q,weapon);
+    if(d<=best){best=d; target=q;}
+  });
+  return target;
+}
 function updateRangedHero(h, spell, dt) {
-  const r = spell.range, r2 = r * r;
-  let m = h.target;
-  if (m && (m.dead || !m.vis || m.hp <= 0 || m.dying || (!spell.air && m.fly) || dist2(h.x,h.z,m.x,m.z) > r2)) h.target = m = null;
-  if (!m && h.atk >= 0 && !h.struck) { h.atk = -1; h.cd = .18; }
-  h.scan -= dt;
-  const ready = h.cd <= 0 && (!h.nextDrawAt || G.t >= h.nextDrawAt);
-  if ((!m || (spell.sidearm && ready)) && h.atk < 0 && h.scan <= 0) {
-    h.scan = .18; let best = Infinity;
-    forNearMons(h.x, h.z, r, q => {
-      if (q.dead || !q.vis || q.hp <= 0 || q.dying || (!spell.air && q.fly)) return;
-      const d = dist2(h.x, h.z, q.x, q.z);
-      if (d <= r2 && d <= best) { best = d; h.target = m = q; }
-    });
+  let m=h.target;
+  if (m && rangedTargetDistance(h,m,spell)>spell.range*spell.range) h.target=m=null;
+  const redirect=!m && h.casting===spell;
+  if (!m && spell.kind!=='spell' && h.atk>=0 && !h.struck) { h.atk=-1; h.cd=.18; }
+  h.scan-=dt;
+  const ready=h.cd<=0 && (!h.nextDrawAt || G.t>=h.nextDrawAt);
+  if (redirect || ((!m || (spell.sidearm && ready)) && h.atk<0 && h.scan<=0)) {
+    h.scan=.18; h.target=m=nearestRangedTarget(h,spell);
   }
+  if (!m && spell.kind==='spell') { if (redirect) resetUnitCast(h); h.castCarry=0; }
   if (m) h.yaw = angDamp(h.yaw, Math.atan2(m.x-h.x, m.z-h.z), 14, dt);
+  if (spell.kind==='spell') {
+    if (m && ready && dt>0) {
+      const budget=Math.min(dt,-h.cd)+(h.castCarry || 0); h.castCarry=0;
+      const over=advanceUnitCast(h,spell,m,budget);
+      if (over>=0) {
+        h.yaw=Math.atan2(m.x-h.x,m.z-h.z); // Even a last-tick replacement receives a correctly aimed discharge.
+        spell.fire(h,m,spell);
+        h.castReleasedAt=G.t;
+        h.cd=Math.max(0,spell.cooldown-over);
+        h.castCarry=Math.max(0,over-spell.cooldown);
+      }
+    }
+    return;
+  }
   if (spell.continuousBow) { advanceContinuousBow(h,spell,m,dt); return; }
   if (h.atk >= 0) {
-    h.atk += dt / h.def.atkT;
+    h.atk += dt * h.stats.rangedSpeed / h.def.atkT;
     if (!h.struck && m && h.atk >= .5) {
       h.struck = true;
       spell.fire(h, m, spell);
       // Measured release-to-release. Switching weapons or issuing orders cannot reload a fired arrow.
-      if (spell.interval) h.nextDrawAt = G.t + spell.interval - h.def.atkT*.5;
+      if (spell.interval) h.nextDrawAt = G.t + (spell.interval - h.def.atkT*.5)/h.stats.rangedSpeed;
     }
-    if (h.atk >= 1) { h.atk = -1; h.cd = .28; }
+    if (h.atk >= 1) { h.atk = -1; h.cd = .28/h.stats.rangedSpeed; }
   } else if (m && ready) {
     h.atk = 0; h.struck = false;
   }
@@ -6209,7 +6381,7 @@ function updateSidearmHero(h, weapon, dt) {
   const lost = old && (!heroSees(h.target) || Math.abs(h.y-h.target.y) > .72 || dist2(h.x,h.z,h.target.x,h.target.z) > radius*radius);
   // Keep a committed sword swing. Otherwise check the local grid periodically, and once
   // before releasing an arrow so a threat arriving between scans can interrupt the draw.
-  const releasing = !old && h.atk >= 0 && !h.struck && h.atk + dt/h.def.atkT >= .5;
+  const releasing = !old && h.atk >= 0 && !h.struck && h.atk + dt*h.stats.rangedSpeed/h.def.atkT >= .5;
   if (lost || ((!old || h.atk < 0) && (G.t >= (h.threatScanAt ?? 0) || releasing))) {
     h.threatScanAt = G.t + .12;
     let nearest = null, goal = null, best = radius*radius;
@@ -6223,7 +6395,12 @@ function updateSidearmHero(h, weapon, dt) {
       if (p) { nearest = q; best = d; goal = p; }
     });
     if (goal || old) {
-      if (!old || nearest !== h.target) cancelHeroAttack(h);
+      if (!old || nearest !== h.target) {
+        cancelHeroAttack(h);
+        // The bow keeps its release deadline while holstered. Only the weapon-switch
+        // delay, not the slow bow recovery, should delay the first sword strike.
+        if (!old && goal && weapon.interval) h.cd=Math.min(h.cd,.18);
+      }
       h.target = nearest; h.meleeGoal = goal; h.scan = 0;
     }
   }
@@ -6239,20 +6416,38 @@ function updateSidearmHero(h, weapon, dt) {
 }
 function updateHero(dt, allowPassive=true) {
   const h = G.hero;
-  if (!h || h.dead || G.phase !== 'play') return;
+  if (!h || h.dead || G.paused || dt<=0 || G.phase !== 'play') return;
+  tickUnitSlow(h,dt);
   h.flash = Math.max(0, h.flash - dt * 7); h.flinch = Math.max(0, h.flinch - dt * 4.5); h.cd -= dt;
-  const passive = allowPassive && dt>0 && !G.paused ? h.def.passive : null;
+  const passive = allowPassive ? h.def.passive : null;
   passive?.beforeAttack?.(h,dt);
+  // The current cast owns the slot. A ready passive may take the next slot before an auto attack.
+  const utility=!h.order && passive && (h.casting && h.casting!==h.def.basicAttack ? h.casting :
+    !h.casting && h.atk<0 ? passive.nextSpell?.(h) : null);
   let moved = 0;
   if (h.order) {
     const o = h.order, p = o.path[o.at];
     moved = heroWalk(h, p.x, p.z, dt);
     if (dist2(h.x, h.z, p.x, p.z) <= 1e-10) { if (++o.at >= o.path.length) h.order = null; }
-    else if (!moved && dt > 0) { h.order = null; h.holdX = h.x; h.holdZ = h.z; UI.heroBlocked(); }
-  } else if (h.def.ranged?.sidearm) {
-    moved = updateSidearmHero(h, h.def.ranged, dt);
-  } else if (h.def.ranged) {
-    updateRangedHero(h, h.def.ranged, dt);
+    else if (!moved) {
+      // The simulation caught a grazing edge between route samples. Preserve the actual
+      // destination; try a different first step, at most twice for this player order.
+      const d=Math.hypot(p.x-h.x,p.z-h.z), goal=o.path[o.path.length-1];
+      const path=(o.repairs || 0)<2 && planGroundPath(G.B,h,goal.x,goal.z,{x:(p.x-h.x)/d,z:(p.z-h.z)/d});
+      globalThis.CWDiag?.mark('hero.route-repair',(o.repairs || 0)+1,path?.length || 0);
+      if(path){o.path=path;o.at=0;o.repairs=(o.repairs || 0)+1;}
+      else {h.order=null;h.holdX=h.x;h.holdZ=h.z;UI.heroBlocked();}
+    }
+  } else if (utility) {
+    h.castCarry=0;
+    if (advanceUnitCast(h,utility,null,dt)>=0) {
+      const result=utility.fire(h);
+      if (result!==0 && result!==false) h.castReleasedAt=G.t;
+    }
+  } else if (h.def.basicAttack?.sidearm) {
+    moved = updateSidearmHero(h, h.def.basicAttack, dt);
+  } else if (h.def.basicAttack && h.def.basicAttack.kind !== 'melee') {
+    updateRangedHero(h, h.def.basicAttack, dt);
   } else {
     let m = h.target, p = m && heroApproach(h, m);
     if (!p) { h.target = m = null; if (h.atk >= 0) { h.atk = -1; h.cd = .18; } }
@@ -6290,10 +6485,10 @@ function dropRetinueTarget(f) {
   if(f.target?.foe===f) f.target.foe=null;
   f.target=null; f.atk=-1;
 }
-function recordRetinueTrail(s,h) {
+function recordRetinueTrail(s,h,x=h.x,z=h.z,gap=.55) {
   const last=s.trail[s.seq%RETINUE_TRAIL];
-  if(last && dist2(last.x,last.z,h.x,h.z)<.55**2) return;
-  const i=++s.seq%RETINUE_TRAIL, p=s.trail[i] || (s.trail[i]={}); p.x=h.x;p.z=h.z;
+  if(last && dist2(last.x,last.z,x,z)<gap*gap) return;
+  const i=++s.seq%RETINUE_TRAIL, p=s.trail[i] || (s.trail[i]={}); p.x=x;p.z=z;
 }
 // Sample short rows along the *walked* polyline, not along a straight projection through
 // turns. Compute four row centers once per moving tick for the entire squad.
@@ -6306,7 +6501,8 @@ function updateMarchRows(s,h){
       if(len>.0001){tx=dx/len;tz=dz/len;if(consumed+len>=back) break;consumed+=len;}
       ax=p.x;az=p.z;i--;
     }
-    const r=s.rows[row];r.x=ax-tx*(back-consumed);r.z=az-tz*(back-consumed);r.tx=tx;r.tz=tz;
+    const r=s.rows[row];const offset=i>=Math.max(0,s.seq-RETINUE_TRAIL+1) ? back-consumed : 0;
+    r.x=ax-tx*offset;r.z=az-tz*offset;r.tx=tx;r.tz=tz;
   }
 }
 function retinueEnemy(m){return m && m.vis && !m.dead && m.hp>0 && !m.dying;}
@@ -6323,7 +6519,11 @@ function updateRetinueAnchor(s,dt) {
   const h = s.owner;
   const dx=h.x-s.hx,dz=h.z-s.hz,moved=Math.hypot(dx,dz);
   const marching=!h.dead && moved>.00001;
-  if(marching){s.dirX=dx/moved;s.dirZ=dz/moved;updateMarchRows(s,h);}
+  if(marching){
+    const tx=dx/moved,tz=dz/moved;
+    if(s.moving && tx*s.dirX+tz*s.dirZ<.88) recordRetinueTrail(s,h,s.hx,s.hz,.10);
+    s.dirX=tx;s.dirZ=tz;updateMarchRows(s,h);
+  }
   if(marching!==s.moving){s.moving=marching;s.epoch++;}
   s.hx=h.x;s.hz=h.z;recordRetinueTrail(s,h);
   // Reserve the slot immediately, but enter G.men only when fully assembled. This
@@ -6368,7 +6568,11 @@ function updateRetinueAnchor(s,dt) {
   }
 }
 function retinueGoal(f,x,z) {
-  if(dist2(f.x,f.z,x,z)>.025**2 && !groundLineClear(G.B,f.x,f.z,x,z,f.rad,f.y)) return false;
+  // A real step is a stronger signal than a coarsely sampled segment. Try a
+  // different direction on the next scheduled scan instead of replaying the bad step.
+  const blocked=f.blockedStep;
+  if(blocked && (x-f.x)*blocked.x+(z-f.z)*blocked.z>.985*Math.hypot(x-f.x,z-f.z))return false;
+  if(dist2(f.x,f.z,x,z)>.025**2 && !groundLineClear(G.B,f.x,f.z,x,z,f.rad,f.y,null,.045)) return false;
   f.gx=x; f.gz=z; return true;
 }
 function planRetinueFollow(f,h) {
@@ -6390,13 +6594,20 @@ function planRetinueFollow(f,h) {
   }
   // Reuse the owner's actual route around bends and across bridges. Only try a
   // handful of *local* swept segments, never eight independent A* searches.
-  let probes=0;
+  let probes=0, nearest=null, near2=Infinity, nearIndex=-1;
   for(let i=s.seq;i>=Math.max(0,s.seq-RETINUE_TRAIL+1,f.trailAt);i--){
     const p=s.trail[i%RETINUE_TRAIL],ds=dist2(f.x,f.z,p.x,p.z);
-    if(ds>5**2 || ds<.08**2) continue;
-    if(retinueGoal(f,p.x,p.z)){ f.trailAt=i; return true; }
-    if(++probes===4) break;
+    if(ds<.08**2) continue;
+    if(ds<near2){near2=ds;nearest=p;nearIndex=i;}
+    // The newest points can all be on the far side of the same corner. Reserve
+    // the last visibility probe for the closest breadcrumb on our side of it.
+    if(ds<=25 && probes++<3 && retinueGoal(f,p.x,p.z)){f.trailAt=i;return true;}
   }
+  if(nearest && near2<=25 && retinueGoal(f,nearest.x,nearest.z)){f.trailAt=nearIndex;return true;}
+  // If separated from the trail (e.g. after a fight), reconnect by walking a
+  // short shared corridor. Do not search all the way across the board per member.
+  const aim=d>100 && nearest && near2<d ? nearest : h;
+  if(retinueDetour(f,h,aim,'followRoute'))return true;
   f.gx=f.x; f.gz=f.z; return false;
 }
 function retinueSees(f,m) { return f.ranged ? alliedWeaponTarget(m) : heroSees(m); }
@@ -6422,20 +6633,33 @@ function retinueMeleeApproach(f, m, angle, reach) {
   const x = m.x + Math.sin(angle) * reach, z = m.z + Math.cos(angle) * reach;
   return groundLineClear(G.B, m.x, m.z, x, z, 0, m.y) && retinueGoal(f, x, z);
 }
-// Only a blocked assist uses a detour. Cache one short corridor across the squad;
-// never start a per-follower A* or repeat a failed search at scan frequency.
-function retinueAssistPath(f,m){
-  const s=f.squad;
-  if(!s.alert || dist2(f.x,f.z,m.x,m.z)>10**2) return false;
-  const retry=!s.route && dist2(s.routeFromX,s.routeFromZ,f.x,f.z)>1.5**2;
-  if(G.t>=(s.routeAfter ?? 0) && (s.routeEnemy!==m || dist2(s.routeX,s.routeZ,m.x,m.z)>.8**2 || retry)){
-    s.routeEnemy=m;s.routeX=m.x;s.routeZ=m.z;s.routeFromX=f.x;s.routeFromZ=f.z;s.routeAfter=G.t+1.5;
-    s.route=searchGroundPath(G.B,f,m.x,m.z,[{x:m.x,z:m.z}],0,64);
-  }
-  if(s.routeEnemy===m && s.route) for(let i=s.route.length-1;i>=0;i--){
-    const p=s.route[i];if(dist2(f.x,f.z,p.x,p.z)>.12**2 && retinueGoal(f,p.x,p.z))return true;
+// Assist and regroup have independent cached corridors but share one squad search budget.
+// Each member approaches the furthest visible waypoint and never walks back to a used one.
+function retinueRouteGoal(f,route){
+  if(!route)return false;
+  if(f.detour!==route){f.detour=route;f.detourAt=0;}
+  for(let i=route.length-1;i>=f.detourAt;i--){
+    const p=route[i];
+    if(dist2(f.x,f.z,p.x,p.z)<.10**2){f.detourAt=i+1;break;}
+    if(retinueGoal(f,p.x,p.z)){f.detourAt=i;return true;}
   }
   return false;
+}
+function retinueDetour(f,target,aim,key){
+  const s=f.squad, old=s[key];
+  if(old?.target===target && dist2(old.x,old.z,aim.x,aim.z)<2**2){
+    if(retinueRouteGoal(f,old.path))return true;
+    if(!old.path && G.t<old.retry && dist2(old.fromX,old.fromZ,f.x,f.z)<1.5**2)return false;
+  }
+  if(G.t<(s.detourAfter ?? 0))return false;
+  s.detourAfter=G.t+1.5;
+  const goal={x:aim.x,z:aim.z},path=searchGroundPath(G.B,f,goal.x,goal.z,[goal],0,64,f.blockedStep);
+  globalThis.CWDiag?.mark('retinue.detour',key,path?.length || 0);
+  s[key]={target,x:goal.x,z:goal.z,fromX:f.x,fromZ:f.z,retry:G.t+3,path};
+  return retinueRouteGoal(f,path);
+}
+function retinueAssistPath(f,m){
+  return f.squad.alert && dist2(f.x,f.z,m.x,m.z)<=100 && retinueDetour(f,m,m,'fightRoute');
 }
 function summonThink(f,dt) {
   if(f.dead || f.riseLeft>0 || G.phase!=='play') return;
@@ -6482,7 +6706,7 @@ function summonThink(f,dt) {
         f.blockedAt ??= G.t;
         // If even the trail was lost (e.g. cut off behind a newly blocked corner),
         // reform at a legal owner-side slot rather than teleporting on every obstruction.
-        if(G.t-f.blockedAt>3){const p=retinueSpot(h,f.rad,f.ox,f.oz); if(p){Object.assign(f,p); f.gx=p.x;f.gz=p.z;f.trailAt=s.seq;s.cfg.onAppear?.(f);} f.blockedAt=null;}
+        if(G.t-f.blockedAt>(hd>(s.cfg.leash+2)**2 ? 6 : 12)){const p=retinueSpot(h,f.rad,f.ox,f.oz); if(p){Object.assign(f,p); f.gx=p.x;f.gz=p.z;f.trailAt=s.seq;f.blockedStep=null;globalThis.CWDiag?.mark('retinue.regroup',f.slot);s.cfg.onAppear?.(f);} f.blockedAt=null;}
       } else f.blockedAt=null;
     } else f.blockedAt=null;
   }
@@ -6494,16 +6718,21 @@ function summonThink(f,dt) {
     f.gx=f.liveSlot===3?h.x:row.x+side*row.tz;f.gz=f.liveSlot===3?h.z:row.z-side*row.tx;
   }
   const dx=f.gx-f.x,dz=f.gz-f.z,d=Math.hypot(dx,dz);
-  const step=!contact && d>.0001 ? Math.min(d,(f.rejoining?4.6:m?2.6:3.75)*(f.hasteUntil>G.t?1+f.haste:1)*(f.aura?.move ?? 1)*dt) : 0;
+  // Rows are a destination, not a command to reverse through the leader. When the
+  // hero walks toward a nearby member, let the row catch up before falling in.
+  // Apply only to unobstructed live formation slots, never to combat or detour legs.
+  const yieldRow=f.liveSlot && s.moving && !m && hd<7**2 &&
+    Math.abs((f.x-h.x)*s.dirZ-(f.z-h.z)*s.dirX)<2.1 && dx*s.dirX+dz*s.dirZ<-.015;
+  let step=!yieldRow && !contact && d>.0001 ? Math.min(d,(f.rejoining?1.77:m?1:1.44)*(f.hasteUntil>G.t?1+f.haste:1)*unitMoveSpeed(f)*dt) : 0;
   if(step){
     const x=f.x+dx/d*step,z=f.z+dz/d*step,y=groundFloor(G.B,x,z,f.rad);
-    if(Number.isFinite(y) && Math.abs(y-f.y)<=.24+step*.4){f.x=x;f.z=z;f.y=y;f.ph+=step*5.6;}
-    else {f.gx=f.x;f.gz=f.z;f.liveSlot=false;}
+    if(Number.isFinite(y) && Math.abs(y-f.y)<=.24+step*.4 && (step<=.23 || groundLineClear(G.B,f.x,f.z,x,z,f.rad,f.y))){f.x=x;f.z=z;f.y=y;f.ph+=step*5.6;f.blockedStep=null;}
+    else {f.blockedStep={x:dx/d,z:dz/d};f.gx=f.x;f.gz=f.z;f.liveSlot=false;step=0;}
   }
   f.mv=damp(f.mv,step?1:0,12,dt);
   if(contact || step) f.yaw=angDamp(f.yaw,contact?Math.atan2(m.x-f.x,m.z-f.z):Math.atan2(dx,dz),13,dt);
   if(contact && !f.ranged && !m.foe && !m.def.slip) m.foe=f;
-  const attackDt=dt*(f.aura?.attackRate ?? 1);
+  const attackDt=dt*(f.ranged ? f.stats.rangedSpeed : f.stats.meleeSpeed);
   f.cd-=attackDt;
   if(f.ranged) advanceAllyBow(f,m,contact,bowDistance,dt,attackDt);
   else if(f.atk>=0){
@@ -6528,7 +6757,7 @@ function raiseRetinue(h,cfg) {
   if (s && (s.readyAt > G.t || s.count >= cfg.cap || s.retryAt > G.t || (s.cfg===cfg && !s.pool.length))) return 0;
   if (!s || s.owner !== h) {
     const defs = cfg.source==='monster' ? MON : SOLDIER;
-    const pool = s?.cfg === cfg ? s.pool : cfg.roster.map(id => defs[id]).filter(d => d && !d.hero && !d.boss && d.hp>0 && d.dmg>0);
+    const pool = s?.cfg === cfg ? s.pool : cfg.roster.map(id => defs[id]).filter(d => d && !d.hero && !d.boss && d.stats.maxHp>0 && d.stats.attackPower>0);
     s=G.retinue={cfg,pool,owner:h,readyAt:0,retryAt:0,members:new Array(cfg.cap),count:0,rising:0,trail:[],seq:-1,
       hx:h.x,hz:h.z,dirX:Math.sin(h.yaw),dirZ:Math.cos(h.yaw),rows:Array.from({length:Math.ceil(cfg.cap/2)},()=>({})),
       moving:false,alert:null,epoch:0,retreat:false};
@@ -6543,17 +6772,18 @@ function raiseRetinue(h,cfg) {
     const row=s.rows[slot>>1],side=(slot%2?1:-1)*.43;
     const rad=def.rad ?? .24;
     const p=s.moving && s.owner===h && dist2(h.x,h.z,row.x,row.z)<6**2 ? retinueSpot(h,rad,row.x+row.tz*side-h.x,row.z-row.tx*side-h.z) : retinueSpot(h,rad,ox,oz); if(!p) continue;
-    const hp=def.hp*cfg.hpMul, ph=rnd()*TAU, walks=def.motion?.walks;
+    const ph=rnd()*TAU, walks=def.motion?.walks;
     const f={...p,isMan:true,isSummon:true,riseLeft:cfg.riseTime,alive:!cfg.riseTime,dead:false,gone:false,def,slot,ox,oz,squad:s,
-      hp,maxHp:hp,dmg:def.dmg,rad,scale:def.scale ?? def.scaleAtLevel?.(0) ?? 1,mass:def.mass ?? 5,hitH:def.hitH ?? .85,
+      rad,scale:def.scale ?? def.scaleAtLevel?.(0) ?? 1,mass:def.mass ?? 5,hitH:def.hitH ?? .85,
       tint:cfg.tint ?? def.tint,shieldTint:cfg.tint,eyeGlow:cfg.eyeGlow, ranged:(cfg.attack ?? def.attack)==='bow',draw:0,pitch:0,
-      ph,mv:0,yaw:h.yaw,atk:-1,cd:.22,foes:0,flash:0,flinch:0,combatAt:G.t,target:null,onRoad:false,
+      ph,mv:0,yaw:h.yaw,atk:-1,cd:.22,foes:0,flash:0,flinch:0,hitAt:-Infinity,target:null,onRoad:false,
       walkClip:walks?.[Math.floor(ph/TAU*walks.length)],scan:slot*.035,rejoining:false,gx:p.x,gz:p.z,trailAt:-1,blockedAt:null,formation:{}};
+    installAllyStats(f,combatStats({...cfg.memberStats,maxHp:def.stats.maxHp*cfg.hpMul},def.stats));
     s.members[slot]=f; s.count++; raised++;
     if(f.riseLeft>0) s.rising++; else G.men.push(f);
     cfg.onAppear?.(f);
   }
-  if(raised){s.readyAt=G.t+cfg.cooldown; cfg.onSummon?.(h);}
+  if(raised){s.readyAt=G.t+cfg.cooldown; globalThis.CWDiag?.mark('retinue.raised',raised,s.count,s.rising); cfg.onSummon?.(h);}
   else s.retryAt=G.t+.5; // No valid floor: do not probe four spawn points every simulation tick.
   return raised;
 }
@@ -6600,7 +6830,7 @@ function advanceAllyBow(f, m, fighting, distance, dt, attackDt) {
 }
 
 // Autonomous reinforcements share the friendly-unit combat, not barracks ownership.
-const SUPPORT_SPEED = 1.9, SUPPORT_SCAN = 6;
+const SUPPORT_MARCH = .90, SUPPORT_SCAN = 6;
 const SUPPORT_LANES = [0, -.55, .55], _supportPath = {};
 
 function resetGateSupport(config) {
@@ -6608,7 +6838,7 @@ function resetGateSupport(config) {
   if (!config) return;
   const roster = Array.from(new Set(config.roster), id => {
     const def = SOLDIER[id];
-    if (!def || def.hero || !(def.hp > 0 && def.dmg > 0) || !['melee', 'bow'].includes(def.attack))
+    if (!def || def.hero || !(def.stats.maxHp > 0 && def.stats.attackPower > 0) || !['melee', 'bow'].includes(def.attack))
       throw new Error('Invalid gate support soldier: ' + id);
     return def;
   });
@@ -6648,9 +6878,10 @@ function addSupportSquad(state, size) {
     const p = supportSlot(squad, slot, _supportPath);
     const f = { isMan: true, isSupport: true, def, squad, slot, ranged, x: p.x, z: p.z, y: p.y + .03,
       yaw: Math.atan2(-p.tx, -p.tz), ph: 0, mv: 0, atk: -1, draw: 0, pitch: 0,
-      hp: def.hp, maxHp: def.hp, dmg: def.dmg, rad: .24, mass: 5, scale: def.scale ?? def.scaleAtLevel(0), tint: def.tint,
+      rad: .24, mass: 5, scale: def.scale ?? def.scaleAtLevel(0), tint: def.tint,
       target: null, cd: rr(.25, .8), struck: false, dead: false, gone: false, alive: true, onRoad: true,
-      torch: false, flash: 0, flinch: 0, foes: 0, combatAt: G.t };
+      torch: false, flash: 0, flinch: 0, foes: 0, hitAt: -Infinity };
+    installAllyStats(f,def.stats);
     squad.members.push(f); G.men.push(f);
   }
 }
@@ -6686,7 +6917,7 @@ function updateGateSupport(dt) {
       if (f.gone || f.dead) swapRemove(s.members, j);
       else {
         if (f.ranged) hasBow = true; else hasMelee = true;
-        marchRate = Math.min(marchRate, f.aura?.move ?? 1); // Keep the formation with its slowest member.
+        marchRate = Math.min(marchRate, unitMoveSpeed(f)); // Keep the formation with its slowest member.
       }
     }
     if (!s.members.length) { swapRemove(state.squads, i); continue; }
@@ -6695,7 +6926,7 @@ function updateGateSupport(dt) {
     if (!hasBow || !alliedWeaponTarget(s.bowTarget)) s.bowTarget = null;
     s.scan -= dt;
     if (s.scan <= 0) { scanSupportTargets(s, hasMelee, hasBow); s.scan = .22; }
-    const step = SUPPORT_SPEED * marchRate * dt;
+    const step = SUPPORT_MARCH * marchRate * dt;
     if (s.meleeTarget) {
       const m = s.meleeTarget;
       if (m.route === s.route && !m.pursuit) s.meleeS = m.s;
@@ -6728,7 +6959,7 @@ function supportThink(f, dt) {
     else if (s.meleeS >= s.turn && s.meleeS <= s.home && alliedGroundContact(f, m, 2.6)) { gx = m.x; gz = m.z; }
   }
   const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
-  const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_SPEED : 2.5) * (f.aura?.move ?? 1) * dt) : 0;
+  const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_MARCH : 1.19) * (unitMoveSpeed(f)) * dt) : 0;
   if (step > 0) {
     f.x += dx / dl * step; f.z += dz / dl * step; f.ph += step * 6;
   }
@@ -6741,7 +6972,7 @@ function supportThink(f, dt) {
     f.onRoad = B.dRoadAt(f.x, f.z) <= ROAD_HALF + .35;
     f.y = f.onRoad ? B.yRoadAt(f.x, f.z) + .03 : B.heightAt(f.x, f.z);
   }
-  const attackDt = dt * (f.aura?.attackRate ?? 1);
+  const attackDt = dt * (ranged ? f.stats.rangedSpeed : f.stats.meleeSpeed);
   f.cd -= attackDt;
   if (ranged) advanceAllyBow(f,m,fighting,d,dt,attackDt);
   else if (f.atk >= 0) {
@@ -7616,7 +7847,7 @@ const UI = (() => {
     const order = h.order, route = previewHeroRoute(G.B, h, order, goal);
     const last = route[route.length - 1], len = Math.hypot(last.dx, last.dz);
     const dx = len > 1e-4 ? last.dx / len : Math.sin(h.yaw), dz = len > 1e-4 ? last.dz / len : Math.cos(h.yaw);
-    U.heroMark = { h, goal, order, route, dx, dz, t: HERO_MARK_TIME }; U.heroDeny = 0;
+    U.heroMark = { h, goal, order, path:order.path, route, dx, dz, t: HERO_MARK_TIME }; U.heroDeny = 0;
     sfx('uiClick', goal.x, goal.z, .55);
   }
   function previewHeroRoute(B, h, order, goal) {
@@ -7647,6 +7878,11 @@ const UI = (() => {
     // HUD projection intentionally shows the route through roofs, arches and props.
     // Use only the exact order associated with this marker.
     if (m.goal && m.h.order === m.order) {
+      if(m.path!==m.order.path){ // Only redraw a repaired path while its marker is visible.
+        m.path=m.order.path; m.route=previewHeroRoute(G.B,m.h,m.order,m.goal);
+        const last=m.route[m.route.length-1],len=Math.hypot(last.dx,last.dz);
+        if(len>.0001){m.dx=last.dx/len;m.dz=last.dz/len;}
+      }
       const h = m.h, i0 = m.order.at, seg = m.route[i0];
       const passed = seg.len2 ? ((h.x - seg.x) * seg.dx + (h.z - seg.z) * seg.dz) / seg.len2 : 0;
       const start = project(h); c.beginPath(); c.moveTo(start.x, start.y);
@@ -7801,7 +8037,7 @@ const UI = (() => {
     R.canvas.style.cursor = U.panning ? 'grabbing' : U.gest?.mode === 'box' ? 'crosshair' : (U.hotBtn || U.hover || U.hudHot || inRect(heroBounds(), U.mx, U.my, 0)) ? 'pointer' : 'default';
   }
 
-  function drawHeroHbar(c, p, f, pix) {
+  function drawHeroHbar(c, p, f, pix, cast) {
     c.save(); c.globalAlpha = .96;
     const w = 21 * pix, h = 3 * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y), edge = x - 3 * pix;
     // Teal shield colors, bronze trim and a small flame crest match the Warden.
@@ -7812,6 +8048,12 @@ const UI = (() => {
     if (n > 0) {
       c.fillStyle = f > .28 ? '#4eae9d' : '#d9674a'; c.fillRect(x, y, n, h);
       c.fillStyle = f > .28 ? '#a8e8cd' : '#ffc196'; c.fillRect(x, y, n, pix);
+    }
+    if (cast>=0) {
+      const by=y+h+3*pix;
+      c.fillStyle=COLR.dark; c.fillRect(x-pix,by-pix,w+2*pix,4*pix);
+      c.fillStyle='#313046'; c.fillRect(x,by,w,2*pix);
+      c.fillStyle='#91cfff'; c.fillRect(x,by,Math.round(w*cast),2*pix);
     }
     const cy = y + h / 2;
     const diamond = (r, color) => {
@@ -7839,7 +8081,7 @@ const UI = (() => {
       const p = proj(b.x, b.y, b.z);
       if (b.hero) {
         const margin = 20 * pix;
-        if (p.x > -margin && p.x < W + margin && p.y > -margin && p.y < H + margin) drawHeroHbar(c, p, b.f, pix);
+        if (p.x > -margin && p.x < W + margin && p.y > -margin && p.y < H + margin) drawHeroHbar(c, p, b.f, pix, b.cast);
         continue;
       }
       const w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
@@ -8054,8 +8296,8 @@ const UI = (() => {
       } else {
         const t = m.tower, d = t.def, td = I18N.tower(t.kind), maxed = t.lvl >= 2, upc = maxed ? 0 : d.cost[t.lvl + 1], can = !maxed && G.gold >= upc && t.state === 'active', refund = Math.round(t.spent * .6), L1 = t.lvl + 1;
         const ul = maxed ? T('maxLevel') : T('upgradeCost', { cost: upc }), sl = m.sellArm ? T('confirmSell', { gold: refund }) : T('sellRefund', { gold: refund }), iw9 = 9 * s, bw3 = Math.max(tw(ul), tw(sl), tw(T('confirmSell', { gold: refund }))) + iw9 + 11 * s, bh = (tch ? 24 : 15) * s, by0 = Math.round((bh - LH) / 2), iy0 = Math.round((bh - 9 * s) / 2);
-        const st = d.isGuard ? T('guardStat', { n: d.n[t.lvl], hp: d.hp[t.lvl] }) : T('towerStat', { range: d.range[t.lvl].toFixed(1), dmg: d.dmg[t.lvl] });
-        const nx = maxed ? T('killsStat', { kills: t.kills }) : (d.isGuard ? T('nextGuardStat', { n: d.n[L1], hp: d.hp[L1] }) : T('nextTowerStat', { range: d.range[L1].toFixed(1), dmg: d.dmg[L1] }));
+        const st = d.isGuard ? T('guardStat', { n: d.n[t.lvl], hp: d.garrisonStats[t.lvl].maxHp }) : T('towerStat', { range: d.range[t.lvl].toFixed(1), dmg: d.levelStats[t.lvl].attackPower });
+        const nx = maxed ? T('killsStat', { kills: t.kills }) : (d.isGuard ? T('nextGuardStat', { n: d.n[L1], hp: d.garrisonStats[L1].maxHp }) : T('nextTowerStat', { range: d.range[L1].toFixed(1), dmg: d.levelStats[L1].attackPower }));
         const wP = Math.max(bw3 * 2 + 3 * s, tw(td.name) + 26 * s, tw(st), tw(nx)) + mp * 2, hP = mp * 2 + LH * 3 + 6 * s + bh, [px, py] = place(wP, hP);
         U.menuRect = { x: px, y: py, w: wP, h: hP };
         plate(px, py, wP, hP); text(td.name, px + mp, py + mp, COLR.amber);
@@ -8871,9 +9113,23 @@ function initMainMenu(onDeploy) {
     get('hero-role').textContent = profile?.role ?? '';
     get('hero-story').textContent = profile?.story ?? '';
     get('hero-traits').textContent = profile?.traits ?? '';
-    get('hero-health').textContent = chosen.hp ?? '-';
-    get('hero-attack').textContent = chosen.dmg ?? '-';
-    get('hero-speed').textContent = chosen.spd ?? '-';
+    const s=chosen.stats, weapon=chosen.basicAttack;
+    get('hero-health').textContent=s.maxHp;
+    get('hero-attack').textContent=s.attackPower;
+    get('hero-speed').textContent=s.moveSpeed;
+    const rates=get('hero-rates'); rates.replaceChildren();
+    const parts=chosen.passive?.parts ?? [chosen.passive];
+    for(const [key,stat,uses] of [
+      ['Melee','meleeSpeed',!weapon || weapon.kind==='melee' || weapon.sidearm],
+      ['Ranged','rangedSpeed',weapon?.kind==='bow'],
+      ['Cast','castSpeed',weapon?.kind==='spell' || parts.some(p=>p?.nextSpell && p.castTime>0)]
+    ]) if(uses){
+      const row=document.createElement('span'), label=document.createElement('small');
+      label.textContent=T('menuHero'+key); row.dataset.stat=stat;
+      row.append(label,s[stat]+'×'); rates.append(row);
+    }
+    for (const [id,k] of [['PhysRes','physicalResist'],['MagicRes','magicResist'],['SlowRes','slowResist'],['Regen','regen']]) get('hero-'+id).textContent=Math.round(s[k]*100)+'%';
+    get('hero-timing').textContent=weapon?.kind==='spell' ? T('menuHeroTiming',{cast:+(weapon.castTime/s.castSpeed).toFixed(2),cd:weapon.cooldown}) : '';
     get('hero-reading').scrollTop = 0;
     const [width, height] = PX.iconSize(chosen.id);
     portrait.hidden = !width;
@@ -8991,7 +9247,7 @@ function createRoadCast(board, shot) {
     const bow = def.attack === 'bow', lane = post ? post.lane : rng.range(-.9,.9);
     const home = post ? bridge + post.offset : 0;
     const a = { slot, def, bow, torch: !!role.torch, home, lane, file: lane, s: post ? home : initial,
-      hp: def.hp, flinch: 0, range: bow ? 5.6 : 1.03, speed: (def.spd || 1.6) * rng.range(.85, 1),
+      hp: def.stats.maxHp, flinch: 0, range: bow ? 5.6 : 1.03, speed: (role.moveSpeed ?? def.stats.moveSpeed) * rng.range(.85, 1),
       target: null, cool: rng(), swing: -1, visualContact: .53, aim: null, ph: rng() * TAU, mv: 0, atk: -1,
       scale: def.scale ?? def.scaleAtLevel?.(1) ?? 1, tint: def.tint };
     if (def.motion?.walks) a.walkClip=def.motion.walks[Math.floor(a.ph/TAU*def.motion.walks.length)];
@@ -9097,8 +9353,8 @@ function createRoadCast(board, shot) {
         a.swing += dt/.68;
         if (a.swing >= a.visualContact && a.aim) {
           const t = a.aim; a.aim = null;
-          if (a.bow) fire(a.x, a.y + .97, a.z, t, a.def.dmg, false);
-          else if (dist2(t.x, t.z, a.x, a.z) < (a.range + .28) ** 2) hit(t, a.def.dmg, t.x - a.x, t.z - a.z);
+          if (a.bow) fire(a.x, a.y + .97, a.z, t, a.def.stats.attackPower, false);
+          else if (dist2(t.x, t.z, a.x, a.z) < (a.range + .28) ** 2) hit(t, a.def.stats.attackPower, t.x - a.x, t.z - a.z);
         }
         if (a.swing >= 1) a.swing = -1;
       }
@@ -9658,10 +9914,45 @@ function putTorsoGear(e,M2,M3,fl) {
   if (e.keg) I.keg.put(M2, fl, null); if (e.wraps) { I.wraps.put(M2, fl, null); I.wrapHead.put(M3, fl, null); } if (e.crown) I.crown.put(M3, fl, null);
 }
 
+// Show the contact frame only on discharge. A very short cast compresses the lift;
+// a long one loops the charge pose rather than stretching a completed strike.
+function sampleCastWindup(e,clips) {
+  const duration=e.casting.castTime/e.stats.castSpeed, elapsed=e.castProgress*duration;
+  const lift=Math.min(clips.enter.seconds,duration*.48), lead=Math.min(.11,duration*.16);
+  if (elapsed<lift) { sampleRigid(clips.enter,elapsed/lift,rigidPose); return; }
+  const loop=(elapsed-lift)/clips.hold.seconds;
+  sampleRigid(clips.hold,loop-Math.floor(loop),rigidPose);
+  if (lead>0 && duration-elapsed<lead) {
+    const u=sat(1-(duration-elapsed)/lead);
+    layerRigid(clips.release,u*clips.contact,Math.min(1,u*3));
+  }
+}
+function sampleCasterPose(e,set,clips) {
+  const age=SH.uTime.value-(e.castReleasedAt ?? -Infinity), following=age>=0 && age<clips.followTime;
+  if (!e.casting && !following) return false;
+  if (e.casting) sampleCastWindup(e,clips);
+  if (following) {
+    const u=age/clips.followTime;
+    // A zero-CD next cast starts on schedule. Blend out the old follow-through
+    // over its new windup, never turn a presentation tail into a gameplay lock.
+    const weight=1-sat(Math.max((u-.70)/.30,e.casting ? e.castProgress*3 : 0));
+    if (weight<1 && !e.casting) {
+      const t=(SH.uTime.value+(e.lseed ?? e.slot ?? 0))/set.idle.seconds; sampleRigid(set.idle,t-Math.floor(t),rigidPose);
+    }
+    if (weight>0) layerRigid(clips.release,lerp(clips.contact,1,u),weight);
+  }
+  if (e.flinch>.001 && set.hit) {
+    // Recoil still reads during charging, but cannot displace the baked emitter at contact.
+    const toBeat=e.casting ? sat((1-e.castProgress)*12) : 1, fromBeat=following ? sat(age/.08) : 1;
+    recoilRigid(set.hit,e.flinch,.55*Math.min(toBeat,fromBeat));
+  }
+  return true;
+}
 function rigHumanoid(kit,sp,e,swordMount=null) {
   // Missing active channels use the original procedural performance on the same kit.
   // Only require locomotion clips while blending locomotion into/out of the strike.
   const profile=e.def.motion, set=(e.bow && profile.bowStance) || (e.torch && profile.torch) || profile;
+  if (set.castMotion && sampleCasterPose(e,set,set.castMotion)) return submitHumanoidPose(kit,sp,e,set.tip);
   if (set.spell && e.cast>0) {
     sampleRigid(set.spell,1-e.cast,rigidPose); if(e.flinch>.001) recoilRigid(set.hit,e.flinch,.85);
     return submitHumanoidPose(kit,sp,e,set.tip);
@@ -9932,18 +10223,6 @@ const TRAIT = {
     };
   },
 
-  // 重甲偏折箭矢伤害（如骷髅骑士、石像鬼、魔像、熔岩巨像）
-  armor(arrowMult = .35) {
-    return {
-      onHurt(m, hit) {
-        if (hit.kind === 'arrow') {
-          hit.dmg *= arrowMult;
-          if (rnd() < .6) fxSparks(m.x, m.y + m.hitH, m.z, 3, 3, 2.4, 2.2, 1.6, { size: .05 });
-        }
-      },
-    };
-  },
-
   // 周期性灵体虚化，虚化期间免疫刀剑与箭矢（如幽灵）
   ghostPhase(ethDur = 1.7, solidDur = 3.0) {
     return {
@@ -9953,7 +10232,7 @@ const TRAIT = {
       },
       onHurt(m, hit) {
         if (!m.eth) return;
-        if (hit.kind === 'arrow' || hit.kind === 'sword') {
+        if (hit.school === 'physical') {
           if (rnd() < .5) fxTimed(0, m.x + rr(-.2, .2), m.y + m.hitH + rr(-.2, .3), m.z + rr(-.2, .2), .5, .5, .5, .9, 1.8, .7, .18);
           hit.dodged = true;
         } else {
@@ -9979,7 +10258,7 @@ const TRAIT = {
             route: m.rid,
             s: Math.max(.5, m.s - .15 - .1 * Math.abs(u)),
             lat: clamp(m.lat + u * .34, -.95, .95),
-            hpMul: m.maxHp / m.def.hp,
+            hpMul: m.maxHp / m.def.stats.maxHp,
             pop: 1,
           });
           if (q) q.kl = u * 2.2;
@@ -10017,17 +10296,6 @@ const TRAIT = {
           if (d < radius) {
             hitAlly(f, menDmg * G.dmgMul * .6, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1), m);
           }
-        }
-      },
-    };
-  },
-
-  // 脱战后每秒按最大生命比例回血（如巨魔）
-  regen(ratePerSec = .035, delaySec = 2.2) {
-    return {
-      onTick(m, dt, ctx) {
-        if (m.hp < m.maxHp && ctx.time - m.hitAt > delaySec) {
-          m.hp = Math.min(m.maxHp, m.hp + m.maxHp * ratePerSec * dt);
         }
       },
     };
@@ -10106,7 +10374,7 @@ const TRAIT = {
               route: m.rid,
               s: Math.max(.5, m.s - .6 - .3 * i - (m.def.boss ? 1.2 : 0)),
               lat: clamp(m.lat + (i - (count - 1) / 2) * .8 + rr(-.1, .1), -.9, .9),
-              hpMul: (m.maxHp / m.def.hp) * hpRatio,
+              hpMul: (m.maxHp / m.def.stats.maxHp) * hpRatio,
               pop: 1,
             });
             if (q) {
@@ -10132,9 +10400,10 @@ const HERO_TRAIT = {
   retinue(cfg) {
     if (!['soldier','monster'].includes(cfg.source) || !cfg.roster?.length ||
         !(Number.isInteger(cfg.cap) && cfg.cap>0 && Number.isInteger(cfg.batch) && cfg.batch>0 && cfg.leash>0 && cfg.cooldown>=0 &&
-          (cfg.riseTime ?? 0)>=0 && (cfg.hpMul ?? 1)>0) || (cfg.attack && !['melee','bow'].includes(cfg.attack))) throw Error('Invalid retinue configuration');
-    return {hpMul:1, riseTime:0, ...cfg, kind:'retinue',
-      tick(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}};
+          (cfg.castTime ?? 0)>=0 && (cfg.riseTime ?? 0)>=0 && (cfg.hpMul ?? 1)>0) || (cfg.attack && !['melee','bow'].includes(cfg.attack))) throw Error('Invalid retinue configuration');
+    return {hpMul:1, riseTime:0, castTime:0, ...cfg, kind:'retinue',
+      nextSpell(){const s=G.retinue; return !s || (s.readyAt<=G.t && s.count<this.cap && s.retryAt<=G.t && s.pool.length) ? this : null;},
+      fire(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}};
   },
   allyAura(cfg) {
     return {...cfg, kind:'allyAura', tick(h){pulseAllyAura(h,this);}, onOwnerDeath(h){pulseAllyAura(h,this,true);}};
@@ -10158,6 +10427,8 @@ const HERO_TRAIT = {
       if(hooks.length===1) result[key]=hooks[0];
       else if(hooks.length) result[key]=(h,dt)=>{for(const hook of hooks) hook(h,dt);};
     }
+    const spells=parts.filter(p=>p.nextSpell);
+    if(spells.length) result.nextSpell=h=>{for (const p of spells) {const s=p.nextSpell(h); if(s) return s;}};
     return result;
   },
 };
@@ -10190,12 +10461,17 @@ const SHIELD_MOTION = {
   hit: rigidClip(0.333333, 'dACd+i3/oe4q8agA8H06BZsA6wTLf2Duuf/8/cN+gOvYA3wTxnwsxHr+aAAkceEHd/GX6ht9/9C6Ee0HdnXl70P/vhDefWg0/g7B76py/O9N/RYcL4RgLgbX1xGdbhoi81KwNiNJAAAAAAAA/3+r7Wf1SgE6fuTdCRN3DSV5dACy+hD/Ku8s8ZcAA34dB54AeAS4f+TnbQADALR9SOqpAs8TjHzMwwAAfQHycBwE+/Qz7Oh9g8+6Db4Gd3Vw70X/3hDLfRs0Ag+278tydPBW/d0bE4QRLuLW5BGubgEkE1JhOOtHAAAAAAAA/3/s7XT1TwFEfhve+hJVDTp5dQDm+sn+dPAw8XEALn5aC5kAdgNxf/bgCwIFAiR8uOgqAWMUMXwKww4C5wJ9cCL/q/ny7Y5+v8wqCDIF43Ra7kr/KxGafV0zCw+Z7xtzkvFr/VYb0oNPLYzWARLZbrAlQVHbOc5GAAAAAAAA/3+L7pX1XQFdfqLe2BIDDW55dgAu+2f+Q/I08ToAZX6qEH0ANALjftTdOgQSAz17cOjmAIIUH3xEwp8CbwMLcDr+hvo47qB+NMqCBjQF2HPd7FL/mRFTfUUyGA9r745zH/OI/ZYafIMzLBTWJhIZb+0jCFJSOAxIAAAAAAAA/39v78b1cgGAfmffqBKQDLd5dwCD+/X9WfQ28fv/mn7FFUoAAQEgfnHerwaLA0l77+heAUgUQHzhwSsCSgPYb9f///jB7X9+CsmlBxsGLnM0613/HBL9fO8wJw8t7xZ04fSr/bcZIYPXKozVTBJnb7sfx1OZNMZKAAAAAAAA/39/8AT2jwGnflTgcxIKDAt6eADb+4T9b/Y08b3/x375GBwAQwCJfQ/sLwllAhR+uukgAvoTb3xCwiYBkgIVcF4Cnfbn7DF+aMpwCgQHjnOd6Wj/pRKifHwvNg/e7qJ0m/bO/dUYz4JgKQbVcBK8b1kar1W4L+pNAAAAAAAA/3+b8Un2tAHNflDhQRKAC2B6eQAo/CH9QPgw8Yb/5n7RGQ4AEQBefTL45ArKAEp/jerrArcTmnwGw/f/ogGHcPQEMPTm68J9Dc21DaAHXnRL6HT/IxNRfCIuQg+K7h91EPjr/RAYjoIBKJPUkRIJcIMVDldFK29QAAAAAAAA/3+b8on23AHtfjbiFxIDC6t6egBf/Nv8jfkt8V//+H7RGQ4AEQBefdv73wvi/2F/NeuPA4wTuXzKw/P+zADxcPwGTPID61N9sM92EOIHHXVk533/gxMVfBktTA9A7nl1E/kB/oMXY4L1JkLUrhJDcL0R61fJJzJSAAAAAAAA/39a87v2/wEEf+Li+hGkCuF6egB3/L78GPor8U///37RGQ4AEQBefXj8QgyT/1x/gOvYA3wTxnwsxHr+aAAkceEHd/GX6ht9/9C6Ee0HdnUG54H/rRP8e6YsTw8e7qB1fPkJ/kkXU4KAJiHUvRJccPoPRFgpJvNSAAAAAAAA/3+s89H2EAIOfyzj7hF6Cvd6'), // Hit_Chest
 };
 
-// Generated by tools/animation/promote.py. Hero-proportioned staff poses and release socket.
+// Generated by tools/animation/promote.py. Shared staff motion, planted feet; contact is the baked socket frame.
 const STORM_MOTION = {
   idle:rigidClip(2.500000,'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'),
   walk:rigidClip(1.333333,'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'),
-  attack:rigidClip(1.466666,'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'),
-  contact:0.51428571, tip:.87, socket:[-0.252931,1.033444,0.990448]
+  castMotion:{
+    enter:rigidClip(0.533333,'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'),
+    hold:rigidClip(2.100000,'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'),
+    release:rigidClip(0.933333,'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'),
+    contact:0.22727273, followTime:.32
+  },
+  tip:.87, socket:[-0.252931,1.033444,0.990448]
 };
 
 // Generated by tools/animation/bake-quaternius.py. Quaternius UAL1 Standard (CC0).
@@ -10243,7 +10519,7 @@ const HUMANOID = (() => {
   const deaths=[C.back,C.impact], guard={...classic,...SHIELD_MOTION,contact:.28,tip:.7,deaths};
   const undead={...classic,shamble:true,idle:UNDEAD_CLIPS.guard,attack:UNDEAD_CLIPS.slash,contact:.28,tip:.67};
   const hero={...guard,hit:C.head,tip:.812,deaths:[C.heroBack,C.heroImpact]};
-  return {classic,guard,hero,ranger:{...hero,shot:C.bow},veteran:{...hero,bowStance:{...hero,shot:C.bow}},staffHero:{...hero,...STORM_MOTION},
+  return {classic,guard,hero,ranger:{...hero,shot:C.bow},veteran:{...hero,bowStance:{...hero,shot:C.bow}},staffHero:{...classic,hit:C.head,deaths:hero.deaths,...STORM_MOTION},
     bowman:{...classic,idle:SHIELD_MOTION.idle,walk:SHIELD_MOTION.walk,shot:C.bow,deaths},
     bone:{...undead,walk:C.front,walks:[C.front,C.left,C.right]},knight:{...undead,walk:UNDEAD_CLIPS.march},
     mummy:{...classic,shamble:true,idle:UNDEAD_CLIPS.reach,walk:UNDEAD_CLIPS.drag,attack:UNDEAD_CLIPS.strike,contact:7/24},
@@ -11641,7 +11917,8 @@ registerBiome({
 });
 
 registerSoldier({
-  hp: 31, dmg: 4.8, attack: 'bow',
+  stats: { maxHp:31, attackPower:4.8, moveSpeed:2.2, regen:.08 },
+  attack: 'bow',
   id: 'bowman', motion: HUMANOID.bowman, name: '驻塔弓手', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
   model(e, rig = rigHumanoid) {
     e.bow = true;
@@ -11650,7 +11927,8 @@ registerSoldier({
 });
 
 registerSoldier({
-  hp: 44, dmg: 6.2, attack: 'melee',
+  stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regen:.08 },
+  attack: 'melee',
   id: 'footman', attackPose: 'melee', motion: HUMANOID.guard,
   variants: [
     { id: 'foot', name: '持盾步兵', pose: { torch: false } },
@@ -11815,7 +12093,9 @@ registerSoldier({
     '.oskGSSoseeo.',
     '..oksskooeeo.',
   ],
-  hp: 420, dmg: 24, spd: 3.25, atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  stats: { maxHp:420, attackPower:24, moveSpeed:3.25, physicalResist:.20, magicResist:.12, slowResist:.20, regen:.16 },
+  atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
+  basicAttack:{kind:'melee'},
   passive: HERO_TRAIT.allyAura({ radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2, glow:[1.5,.08,.055,.26] }),
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e, rig = rigHumanoid) {
@@ -11899,9 +12179,10 @@ registerSoldier({
       traits: 'Soul bolts strike one foe. Every 30 seconds Vael automatically raises up to four skeletons with double health, to a maximum of eight. They follow him into battle or retreat, and fall when he does.' },
   },
   portraitGrid:['....okko.....','...okssko....','..okssskko.C.','..okBbbkkoBCB','..oBoBbkko.B.','..okBwbko..W.','...oBbkoo..W.','..osgGgkso.W.','.osksCskksoW.','.okskkkskkoW.'],
-  hp:240,dmg:16,spd:3.05,atkT:1.18,scale:1.08,rad:.30,mass:6,hitH:.98,
-  ranged:{range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
-  passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
+  stats: { maxHp:240, attackPower:16, moveSpeed:3.05, magicResist:.15, regen:.16 },
+  scale:1.08,rad:.30,mass:6,hitH:.98,
+  basicAttack:{kind:'spell',castTime:.35,cooldown:.85,range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
+  passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',castTime:.7,memberStats:{moveSpeed:2.6,regen:.08},riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
     tint:[.57,1.16,.91],eyeGlow:[.65,3.1,1.9],onAppear:graveKeeperRise,
     drawForming(f,phase){drawAssembly(f,phase);},onSummon(h){sfx('boneRattle',h.x,h.z,.8);}}),
   initKit(){graveKeeperKit=buildGraveKeeperKit();},
@@ -11967,13 +12248,14 @@ registerSoldier({
   },
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
-  hp:255,dmg:20,spd:3.4,atkT:1/1.625,rad:.29,mass:6,hitH:.98,scale:1.09,
+  stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regen:.16 },
+  atkT:1,rad:.29,mass:6,hitH:.98,scale:1.09,
   passive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
     h.volleyActive=active; h.shotRate=active ? this.rate : 1;
-    if (!h.volleyActive) h.fieldAmmo ??= h.def.ranged.pickFieldAmmo();
+    if (!h.volleyActive) h.fieldAmmo ??= h.def.basicAttack.pickFieldAmmo();
   }}),
-  ranged:{range:9.25,air:true,continuousBow:true,
-    field:{flame:false,light:0,emberRate:0}, fireArrow:{flame:true,light:0,emberRate:8},
+  basicAttack:{kind:'bow',range:9.25,air:true,continuousBow:true,
+    field:{school:"physical",flame:false,light:0,emberRate:0}, fireArrow:{school:"magic",flame:true,light:0,emberRate:8},
     pickFieldAmmo(){return rnd()<.5 ? this.field : this.fireArrow;},
     fire(h,m,weapon){
       shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,
@@ -12101,8 +12383,9 @@ registerSoldier({
     '.oBBBBBBBbbo.','...SBobSo....','...SBBbSo..C.','...SobbSo.cCc',
     '..oBBCBBbo.G.','.oBBbBbBSboW.','.oBbbSbBSboW.',
   ],
-  hp:265, dmg:36, spd:3.05, atkT:1.12, rad:.30, mass:7, hitH:.98, scale:1.08,
-  ranged:{range:6.4, air:true, maxTargets:4, jumpRange:3, falloff:.75,
+  stats: { maxHp:265, attackPower:36, moveSpeed:3.05, magicResist:.20, slowResist:.10, regen:.16 },
+  rad:.30, mass:7, hitH:.98, scale:1.08,
+  basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, jumpRange:3, falloff:.75,
     fire(hero,target,spell){fireHeroChain(hero,target,spell);}},
   initKit(){stormCallerKit=buildStormCallerKit();},
   model(e,rig=rigHumanoid){e.weapon=stormCallerKit.staff;return rig(stormCallerKit.rig,STORM_CALLER_RIG,e);},
@@ -12147,21 +12430,22 @@ registerSoldier({
   id:'hero-veteran',hero:true,heroOrder:4,name:'老兵',enName:'The Veteran',motion:HUMANOID.veteran,attackPose:'melee',
   profile:{
     zh:{role:'剑与弓 · 真名不详',story:'没人知道老兵的真名。他只是个没有过人天赋的普通人，唯一的优势是在一场场战斗中积攒下来的经验。',
-      traits:'没有特殊能力，但生命、单次伤害和移速都高于其他英雄。他用剑迎击近身的地面敌人，用弓对付远处或空中的敌人。'},
+      traits:'没有特殊能力，但体格强健、剑击有力，综合基础属性出众。弓术讲求稳准，射速较慢。他用剑迎击近身的地面敌人，用弓对付远处或空中的敌人。'},
     'zh-TW':{role:'劍與弓 · 真名不詳',story:'沒人知道老兵的真名。他只是個沒有過人天賦的普通人，唯一的優勢是在一場場戰鬥中累積下來的經驗。',
-      traits:'沒有特殊能力，但生命、單次傷害和移速都高於其他英雄。他用劍迎擊近身的地面敵人，用弓對付遠處或空中的敵人。'},
+      traits:'沒有特殊能力，但體格強健、劍擊有力，綜合基礎屬性出眾。弓術講求穩準，射速較慢。他用劍迎擊近身的地面敵人，用弓對付遠處或空中的敵人。'},
     en:{role:'Sword and bow · Name unknown',story:'No one knows the Veteran’s real name. He is an ordinary man with no special gifts. His only advantage is the experience he has earned, battle after battle.',
-      traits:'No special abilities, but his health, damage per hit, and movement speed are higher than any other hero’s. He uses a sword against nearby ground enemies and a bow against distant or flying foes.'},
+      traits:'No special abilities, but exceptional overall fundamentals: he is tough and hits hard. His bow shots are deliberate and slow. He uses a sword against nearby ground enemies and a bow against distant or flying foes.'},
   },
   portraitGrid:['....obbbbo...','...obSSSSbo..','...obBbBbo.W.','...oBoBobo..W','...oBBbbbo..W','...obSbbbo..W','....owwwo...W','..ossbwkkbo.W','.ossswssksoW.','.osswsssksoW.'],
-  hp:520,dmg:46,spd:3.6,atkT:.52,reach:.42,rad:.33,mass:11,hitH:.98,scale:1.1,
-  ranged:{range:7.6,air:true,interval:1.6,sidearm:{range:2},fire(h,m){
-    shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null);
+  stats: { maxHp:520, attackPower:46, moveSpeed:3.2, rangedSpeed:.5, physicalResist:.25, magicResist:.22, slowResist:.25, regen:.18 },
+  atkT:.52,reach:.42,rad:.33,mass:11,hitH:.98,scale:1.1,
+  basicAttack:{kind:'bow',range:7.6,air:true,interval:.8,sidearm:{range:2},fire(h,m){
+    shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,PLAIN_ARROW);
     sfx('bow',h.x,h.z,.62,rnd());
   }},
-  initKit(){veteranKit=buildVeteranKit();},
+  initKit(){ensureFieldArrows(); veteranKit=buildVeteranKit();},
   model(e,rig=rigHumanoid){
-    e.bow=e.weaponMode==='bow'; e.weapon=e.bow?null:KIT.item.blade;
+    e.bow=e.weaponMode==='bow'; e.nockedArrow=KIT.fieldArrow; e.weapon=e.bow?null:KIT.item.blade;
     return rig(veteranKit,SPEC.foot,e);
   },
 });
@@ -12188,8 +12472,8 @@ registerTower({
   },
   cost: [70, 90, 140],
   range: [6.2, 6.8, 7.4],
-  dmg: [9, 11, 14],
-  rate: [.85, .78, .7],
+  levelStats: [{attackPower:9}, {attackPower:11, rangedSpeed:.85/.78}, {attackPower:14, rangedSpeed:.85/.7}],
+  shotInterval: .85,
   n: [1, 2, 3],
   air: true,
   ground: true,
@@ -12277,7 +12561,7 @@ registerTower({
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true);
     for (const a of tw.archers) {
       const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = a.soldier.scale * (.3 + .7 * tw.appear);
-      const attackDt = dt * (e.aura?.attackRate ?? 1);
+      const attackDt = dt * tw.stats.rangedSpeed * (e.aura?.attackRate ?? 1);
       e.release=Math.max(0,(e.release||0)-dt/.22); a.cool -= attackDt;
       if (tgt) {
         const T = clamp(Math.hypot(tgt.x - p.x, tgt.z - p.z) / 14, .22, .62), q = aimPoint(tgt, T, _ap2);
@@ -12285,8 +12569,8 @@ registerTower({
         e.pitch = clamp(Math.atan2(q.y - (p.y + 1), Math.hypot(q.x - p.x, q.z - p.z)) * .7 + .2, -.5, .6);
         a.draw = a.cool < .34 ? Math.min(1, a.draw + attackDt * 3.6) : Math.max(0, a.draw - dt * 6);
         if (a.cool <= 0 && a.draw > .95) {
-          a.cool = d.rate[lvl] * rr(.9, 1.12); a.draw = 0; e.release=1;
-          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, d.dmg[lvl] * (e.aura?.damage ?? 1), tw);
+          a.cool = d.shotInterval * rr(.9, 1.12); a.draw = 0; e.release=1;
+          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, tw.stats.attackPower * (e.aura?.damage ?? 1), tw);
           sfx('bow', p.x, p.z, .6, rnd());
         }
       } else { a.draw = Math.max(0, a.draw - dt * 3); a.yaw = angDamp(a.yaw, tw.yaw + Math.sin(G.t * .5 + a.l[0] * 3) * .5, 2, dt); e.pitch = damp(e.pitch, 0, 4, dt); if (a.cool < .3) a.cool = .3; }
@@ -12315,9 +12599,9 @@ registerTower({
   cost: [120, 130, 190],
   range: [7.4, 8.0, 8.6],
   minRange: 2.3,
-  dmg: [36, 60, 98],
+  levelStats: [{attackPower:36}, {attackPower:60, rangedSpeed:2.9/2.7}, {attackPower:98, rangedSpeed:2.9/2.5}],
   splash: [1.55, 1.8, 2.1],
-  rate: [2.9, 2.7, 2.5],
+  shotInterval: 2.9,
   air: false,
   ground: true,
   light: [50, 62, 80],
@@ -12386,12 +12670,12 @@ registerTower({
       const dist = Math.hypot(tgt.x - tw.x, tgt.z - tw.z), T = clamp(dist / 7.2, .75, 1.45), q = aimPoint(tgt, T, _ap2);
       const want = Math.atan2(q.x - tw.x, q.z - tw.z); tw.gunYaw = angDamp(tw.gunYaw, want, 5, dt); aligned = Math.abs(angDiff(tw.gunYaw, want)) < .12;
       if (aligned && tw.cool <= 0) {
-        tw.cool = d.rate[lvl] * rr(.95, 1.08); tw.recoil = 1;
+        tw.cool = d.shotInterval / tw.stats.rangedSpeed * rr(.95, 1.08); tw.recoil = 1;
         tw.carriage.rotation.y = tw.gunYaw - tw.yaw;
         const k0 = tw.recoil; tw.barrel.position.z = -.3 * k0 * k0; tw.barrel.rotation.x = -.42 - .1 * k0 * k0;
         tw.carriage.updateMatrixWorld(true); const mz = _tv.set(0, 0, tw.mounts.gunLen - .2).applyMatrix4(tw.barrel.matrixWorld);
         const gy = G.B.heightAt(q.x, q.z);
-        G.shells.push({ x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: d.dmg[lvl], splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
+        G.shells.push({ x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: tw.stats.attackPower, splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
         const dx = Math.sin(tw.gunYaw), dz = Math.cos(tw.gunYaw);
         if (vis) {
           lightFlash(mz.x, mz.y + .2, mz.z, 0xffc880, 420, .16, 15);
@@ -12424,9 +12708,9 @@ registerTower({
   },
   cost: [110, 120, 180],
   range: [5.5, 6.0, 6.5],
-  dmg: [17, 25, 35],
+  levelStats: [{attackPower:17}, {attackPower:25, castSpeed:2.3/2.1}, {attackPower:35, castSpeed:2.3/1.9}],
   jumps: [3, 4, 6], chain: { jumpRange: 3, falloff: .86 },
-  rate: [2.3, 2.1, 1.9],
+  castTime: 2.3,
   slow: [.36, .42, .48],
   slowT: [1.3, 1.5, 1.7],
   air: true,
@@ -12477,7 +12761,7 @@ registerTower({
   onUpdate(tw, dt, d, lvl) {
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true), vis = inView(tw.x, tw.y + 2.0, tw.z, 6.0);
     const was = tw.charge;
-    tw.charge = tgt ? Math.min(1, tw.charge + dt / d.rate[lvl]) : Math.max(0, tw.charge - dt * .25);
+    tw.charge = tgt ? Math.min(1, tw.charge + dt * tw.stats.castSpeed / d.castTime) : Math.max(0, tw.charge - dt * .25);
     if (was < .68 && tw.charge >= .68 && tgt) sfx('charge', tw.x, tw.z, .5);
     const c = tw.charge, pulse = .85 + .15 * Math.sin(G.t * (6 + c * 20));
     tw.spin += dt * (.8 + c * 5);
@@ -12493,7 +12777,7 @@ registerTower({
     }
     if (c >= 1 && tgt) {
       tw.charge = 0;
-      castChainLightning(cp.x, cp.y, cp.z, tgt, d.dmg[lvl], d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
+      castChainLightning(cp.x, cp.y, cp.z, tgt, tw.stats.attackPower, d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
       lightFlash(tgt.x, tgt.y + 1.2, tgt.z, 0x9fd0ff, 520, .22, 16); lightFlash(cp.x, cp.y, cp.z, 0x9fd0ff, 300, .18, 12);
       sfx('zap', tw.x, tw.z, 1, lvl / 2); FX.shake = Math.min(1, FX.shake + .08);
     }
@@ -12516,9 +12800,9 @@ registerTower({
   cost: [80, 90, 150],
   range: [3.4, 3.7, 4.0],
   n: [2, 3, 3],
-  hp: [62, 90, 135],
-  dmg: [7, 10, 15],
-  rate: [7, 6, 5],
+  levelStats: [{},{},{}], // The barracks deploys soldiers; it has no attack of its own.
+  garrisonStats: [{maxHp:62,attackPower:7}, {maxHp:90,attackPower:10}, {maxHp:135,attackPower:15}],
+  respawnTime: [7, 6, 5],
   air: false,
   ground: true,
   light: [55, 70, 90],
@@ -12577,7 +12861,7 @@ registerTower({
     if (tw.men.length < d.n[lvl]) {
       tw.respawn -= dt;
       if (tw.respawn <= 0) {
-        tw.respawn = tw.men.length === 0 && G.t < 4 ? .5 : d.rate[lvl];
+        tw.respawn = tw.men.length === 0 && G.t < 4 ? .5 : d.respawnTime[lvl];
         spawnFootman(tw);
       }
     }
@@ -12588,7 +12872,8 @@ registerMonster({
   id: 'bat', name: 'Bat',
   i18n: { zh: { name: '夜蝠', tip: '从空中掠过道路，可用箭矢或闪电将它击落。' }, en: { name: 'Bat', tip: 'Flies over the road. Bring it down with arrows or lightning.' } },
   roster: [4.2, 3, 5, .35, 2, 1.3],
-  hp: 20, spd: 2.3, rad: .22, mass: .3, bounty: 6, lives: 1, hitH: 0, top: .35, dmg: 0, atkT: 1,
+  stats: { maxHp:20, attackPower:0, moveSpeed:2.3 },
+  rad: .22, mass: .3, bounty: 6, lives: 1, hitH: 0, top: .35, atkT: 1,
   eye: [3.2, .5, .3], eyePos: [.04, .03, .16, .05], scale: 1.25, fly: true, death: 'bat', cat: 'air', alt: [2.9, 3.8], flap: 21,
   initKit: ensureBatKit,
   model: m => rigBat(m),
@@ -12598,7 +12883,8 @@ registerMonster({
   id: 'bomber', motion: HUMANOID.classic, name: 'Sapper',
   i18n: { zh: { name: '爆破工兵', tip: '背负火药桶，死时引爆并波及周围敌我。' }, en: { name: 'Sapper', tip: 'Its powder keg blows up friend and foe.' } },
   roster: [6, 1, 2, .8, 4, 1.2],
-  hp: 38, spd: 1.55, rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, dmg: 0, atkT: 1,
+  stats: { maxHp:38, attackPower:0, moveSpeed:1.55 },
+  rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, atkT: 1,
   eye: [3.6, 1.4, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', tint: [.95, .85, .75],
   traits: [TRAIT.torchCarrier(1, 26, .3, .7, .7), TRAIT.explodeOnDeath(1.7, 46, 30)],
   model(m, rig = rigHumanoid) { m.keg = true; return rig(KIT.skel, SPEC.skel, m); },
@@ -12607,9 +12893,10 @@ registerMonster({
 registerMonster({
   id: 'colossus', motion: HUMANOID.heavy, name: 'Magma Colossus', boss: true,
   i18n: { zh: { name: '熔岩巨像', tip: '生命垂危时会狂暴加速。' }, en: { name: 'Magma Colossus', tip: 'Speeds up when it is nearly dead.' } },
-  hp: 1250, spd: .7, rad: 1.05, mass: 60, bounty: 200, lives: 5, hitH: 2.2, top: 4.3, dmg: 60, atkT: 2.0,
-  eye: [4, 1.6, .3], eyePos: [.04, .1, .17, .05], scale: 3.0, armor: .85, slowRes: .3, death: 'rock', cat: 'armor', tint: [1.5, .5, .26],
-  traits: [TRAIT.armor(.85), TRAIT.enrage(.3, 1.25)],
+  stats: { maxHp:1250, attackPower:60, moveSpeed:.7, physicalResist:.15, magicResist:.20, slowResist:.72 },
+  rad: 1.05, mass: 60, bounty: 200, lives: 5, hitH: 2.2, top: 4.3, atkT: 2.0,
+  eye: [4, 1.6, .3], eyePos: [.04, .1, .17, .05], scale: 3.0, metalBody: true, death: 'rock', cat: 'armor', tint: [1.5, .5, .26],
+  traits: [TRAIT.enrage(.3, 1.25)],
   onDraw(m) {
     if (rnd() < (m.rage ? .5 : .12)) fxPart(m.x + rr(-.7, .7), m.y + rr(.6, 3), m.z + rr(-.7, .7), rr(-.3, .3), rr(.6, 1.8), rr(-.3, .3), rr(.6, 1.2), rr(.05, .08), 2.6, .9, .15, { drag: .3, wob: 1, rise: .3 });
   },
@@ -12619,7 +12906,8 @@ registerMonster({
 registerMonster({
   id: 'giant', motion: HUMANOID.great, name: 'Bone Giant', boss: true,
   i18n: { zh: { name: '骸骨巨人', tip: '缓慢而庞大的首领，倾泻全部火力拦下它！' }, en: { name: 'Bone Giant', tip: 'Slow and enormous. Hit it with everything.' } },
-  hp: 1250, spd: .88, rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.0, dmg: 46, atkT: 1.7,
+  stats: { maxHp:1250, attackPower:46, moveSpeed:.88, physicalResist:.15, slowResist:.60 },
+  rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.0, atkT: 1.7,
   eye: [5, .9, .2], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor',
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.greatsword; m.wScale = 1; return rig(KIT.giant, SPEC.skel, m); },
 });
@@ -12627,7 +12915,8 @@ registerMonster({
 registerMonster({
   id: 'jotun', motion: HUMANOID.heavy, name: 'Frost Jotun', boss: true,
   i18n: { zh: { name: '霜寒巨人', tip: '重踏地面会冰封并瘫痪附近的防御塔。' }, en: { name: 'Frost Jotun', tip: 'Its stomp freezes nearby towers.' } },
-  hp: 1150, spd: .8, rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.6, dmg: 52, atkT: 1.8,
+  stats: { maxHp:1150, attackPower:52, moveSpeed:.8, magicResist:.20, slowResist:.60 },
+  rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.6, atkT: 1.8,
   eye: [.8, 2.4, 4], eyePos: OGRE_EYE, scale: 2.75, death: 'flesh', blade: true, cat: 'armor', tint: [1.0, 1.25, 3.4],
   onSpawn(m) { m.stT = 6; },
   onTick(m, dt, ctx) {
@@ -12648,7 +12937,8 @@ registerMonster({
 registerMonster({
   id: 'king', motion: HUMANOID.king, name: 'The Buried King', boss: true,
   i18n: { zh: { name: '尘封之王', tip: '召唤木乃伊随驾护卫。' }, en: { name: 'The Buried King', tip: 'Summons mummies to walk with him.' } },
-  hp: 1250, spd: .86, rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.2, dmg: 46, atkT: 1.7,
+  stats: { maxHp:1250, attackPower:46, moveSpeed:.86, magicResist:.15, slowResist:.60 },
+  rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.2, atkT: 1.7,
   eye: [.6, 3.0, 2.6], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor', tint: [1.2, 1.0, .55],
   traits: [TRAIT.summon('mummy', 1, 9, 99, .7, [.4, 1.5, 1.3])],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.khopesh; m.wScale = 1.25; m.crown = true; m.wraps = true; return rig(KIT.giant, SPEC.skel, m); },
@@ -12657,7 +12947,8 @@ registerMonster({
 registerMonster({
   id: 'ogre', motion: HUMANOID.heavy, name: 'Ogre', boss: true,
   i18n: { zh: { name: '食人魔首领', tip: '挥舞巨棒，能将卫兵直接震飞。' }, en: { name: 'Ogre', tip: 'Smashes footmen aside.' } },
-  hp: 1400, spd: .8, rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.4, dmg: 52, atkT: 1.8,
+  stats: { maxHp:1400, attackPower:52, moveSpeed:.8, physicalResist:.12, slowResist:.60, meleeSpeed:.95 },
+  rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.4, atkT: 1.8,
   eye: [4.5, 2.2, .3], eyePos: OGRE_EYE, scale: 2.6, death: 'flesh', blade: true, cat: 'armor',
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.club; m.wScale = 1.2; return rig(KIT.ogre, SPEC.ogre, m); },
 });
@@ -12665,7 +12956,8 @@ registerMonster({
 registerMonster({
   id: 'queen', name: 'Brood Queen', boss: true,
   i18n: { zh: { name: '蛛巢女皇', tip: '行进途中会源源不断地孵化小蜘蛛。' }, en: { name: 'Brood Queen', tip: 'Keeps hatching spiders.' } },
-  hp: 1150, spd: .85, rad: 1.1, mass: 40, bounty: 200, lives: 5, hitH: 1.0, top: 2.0, dmg: 40, atkT: 1.5,
+  stats: { maxHp:1150, attackPower:40, moveSpeed:.85, physicalResist:.08, slowResist:.60 },
+  rad: 1.1, mass: 40, bounty: 200, lives: 5, hitH: 1.0, top: 2.0, atkT: 1.5,
   eye: [3.8, .3, .9], eyePos: [.05, .055, .19, .016], scale: 4.2, death: 'bug', cat: 'armor', tint: [.85, .55, 1.0],
   traits: [TRAIT.summon('spider', 2, 8, 99, 1, [1.2, .5, 1.6])],
   initKit: ensureSpiderKit,
@@ -12676,7 +12968,8 @@ registerMonster({
   id: 'brood', name: 'Brood mother',
   i18n: { zh: { name: '育母蜘蛛', tip: '倒下时会涌出大量洞穴蜘蛛。' }, en: { name: 'Brood mother', tip: 'Bursts into spiders when it falls.' } },
   roster: [30, 1, 1, 2, 9, .6],
-  hp: 230, spd: .92, rad: .55, mass: 5, bounty: 24, lives: 2, hitH: .45, top: 1.05, dmg: 14, atkT: 1.0,
+  stats: { maxHp:230, attackPower:14, moveSpeed:.92 },
+  rad: .55, mass: 5, bounty: 24, lives: 2, hitH: .45, top: 1.05, atkT: 1.0,
   eye: [3.4, .3, .2], eyePos: [.05, .055, .19, .022], scale: 2.3, death: 'bug', tint: [.7, .5, .6],
   traits: [TRAIT.splitOnDeath('spider', 5)],
   initKit: ensureSpiderKit,
@@ -12687,9 +12980,9 @@ registerMonster({
   id: 'brute', motion: HUMANOID.heavy, name: 'Troll',
   i18n: { zh: { name: '巨魔', tip: '一旦脱离受击，便会迅速恢复生命。' }, en: { name: 'Troll', tip: 'Heals unless you keep hitting it.' } },
   roster: [32, 1, 1, 2, 8, .7],
-  hp: 360, spd: .82, rad: .5, mass: 8, bounty: 30, lives: 2, hitH: 1.0, top: 1.95, dmg: 24, atkT: 1.4,
+  stats: { maxHp:360, attackPower:24, moveSpeed:.82, regen:.035, regenDelay:2.2 },
+  rad: .5, mass: 8, bounty: 30, lives: 2, hitH: 1.0, top: 1.95, atkT: 1.4,
   eye: [3.4, 2.4, .4], eyePos: OGRE_EYE, scale: 1.5, death: 'flesh', cat: 'armor', tint: [.83, .8, 2.0],
-  traits: [TRAIT.regen(.035, 2.2)],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.club; m.wScale = 1.1; return rig(KIT.ogre, SPEC.ogre, m); },
 });
 
@@ -12697,7 +12990,8 @@ registerMonster({
   id: 'drummer', motion: HUMANOID.classic, name: 'War drummer',
   i18n: { zh: { name: '战鼓骷髅', tip: '敲击战鼓，为周围所有怪物提供加速。' }, en: { name: 'War drummer', tip: 'Speeds up everything near it.' } },
   roster: [13, 1, 1, 1, 6, .9],
-  hp: 92, spd: 1.15, rad: .3, mass: 1.6, bounty: 14, lives: 1, hitH: .8, top: 2.35, dmg: 6, atkT: 1,
+  stats: { maxHp:92, attackPower:6, moveSpeed:1.15 },
+  rad: .3, mass: 1.6, bounty: 14, lives: 1, hitH: .8, top: 2.35, atkT: 1,
   eye: [3.6, .6, .2], eyePos: SKEL_EYE, scale: 1.05, death: 'bones',
   retinueHaste: {radius:3.4, bonus:.3}, // The friendly version boosts only its own retinue.
   traits: [TRAIT.auraHaste(3.4, .3)],
@@ -12706,11 +13000,11 @@ registerMonster({
 
 registerMonster({
   id: 'gargoyle', name: 'Gargoyle',
-  i18n: { zh: { name: '石像鬼', tip: '岩石身躯的飞行单位，能抵御大量箭矢伤害。' }, en: { name: 'Gargoyle', tip: 'A flyer that shrugs off arrows.' } },
+  i18n: { zh: { name: '石像鬼', tip: '岩石身躯的飞行单位，能抵御大量物理伤害。' }, en: { name: 'Gargoyle', tip: 'A flyer that resists physical damage.' } },
   roster: [11, 1, 3, .6, 6, .9],
-  hp: 90, spd: 1.6, rad: .32, mass: 1.2, bounty: 13, lives: 1, hitH: 0, top: .6, dmg: 0, atkT: 1,
-  eye: [3.6, 1.2, .2], eyePos: [.045, .15, .28, .045], scale: 1.15, fly: true, armor: .5, death: 'rock', cat: 'air', alt: [2.4, 3.1], flap: 9,
-  traits: [TRAIT.armor(.5)],
+  stats: { maxHp:90, attackPower:0, moveSpeed:1.6, physicalResist:.50 },
+  rad: .32, mass: 1.2, bounty: 13, lives: 1, hitH: 0, top: .6, atkT: 1,
+  eye: [3.6, 1.2, .2], eyePos: [.045, .15, .28, .045], scale: 1.15, fly: true, metalBody: true, death: 'rock', cat: 'air', alt: [2.4, 3.1], flap: 9,
   initKit() {
     if (KIT.garg) return;
     KIT.garg = {
@@ -12737,7 +13031,8 @@ registerMonster({
   id: 'ghoul', motion: HUMANOID.claw, name: 'Ghoul',
   i18n: { zh: { name: '食尸鬼', tip: '受伤越重，奔跑速度越快。' }, en: { name: 'Ghoul', tip: 'Runs faster the more it is hurt.' } },
   roster: [5.5, 2, 4, .4, 2, 2],
-  hp: 40, spd: 1.85, rad: .27, mass: .9, bounty: 7, lives: 1, hitH: .5, top: .95, dmg: 9, atkT: .7,
+  stats: { maxHp:40, attackPower:9, moveSpeed:1.85, meleeSpeed:1.08 },
+  rad: .27, mass: .9, bounty: 7, lives: 1, hitH: .5, top: .95, atkT: .7,
   eye: [3.2, 2.8, .6], eyePos: OGRE_EYE, scale: .62, death: 'flesh', tint: [1.24, 1.03, 1.9],
   traits: [TRAIT.frenzy(.55)],
   model(m, rig = rigHumanoid) { return rig(KIT.ogre, SPEC.ogre, m); },
@@ -12745,21 +13040,21 @@ registerMonster({
 
 registerMonster({
   id: 'golem', motion: HUMANOID.heavy, name: 'Golem',
-  i18n: { zh: { name: '岩石魔像', tip: '无视大部分箭矢，且极难被减速。' }, en: { name: 'Golem', tip: 'Shrugs off arrows and is hard to slow.' } },
+  i18n: { zh: { name: '岩石魔像', tip: '抵挡大部分物理伤害，且极难被减速。' }, en: { name: 'Golem', tip: 'Resists physical damage and is hard to slow.' } },
   roster: [40, 1, 1, 2, 8, .7],
-  hp: 470, spd: .62, rad: .5, mass: 9, bounty: 34, lives: 2, hitH: 1.1, top: 2.1, dmg: 26, atkT: 1.5,
-  eye: [3.2, 2.6, 1.6], eyePos: [.04, .1, .17, .05], scale: 1.5, armor: .35, slowRes: .5, death: 'rock', cat: 'armor',
-  traits: [TRAIT.armor(.35)],
+  stats: { maxHp:470, attackPower:26, moveSpeed:.62, physicalResist:.65, slowResist:.50 },
+  rad: .5, mass: 9, bounty: 34, lives: 2, hitH: 1.1, top: 2.1, atkT: 1.5,
+  eye: [3.2, 2.6, 1.6], eyePos: [.04, .1, .17, .05], scale: 1.5, metalBody: true, death: 'rock', cat: 'armor',
   model(m, rig = rigHumanoid) { return rig(KIT.golem, SPEC.golem, m); },
 });
 
 registerMonster({
   id: 'knight', motion: HUMANOID.knight, name: 'Skeleton knight',
-  i18n: { zh: { name: '骷髅骑士', tip: '身披重甲，能偏折大部分箭矢伤害。' }, en: { name: 'Skeleton knight', tip: 'Its armor turns most arrows.' } },
+  i18n: { zh: { name: '骷髅骑士', tip: '身披重甲，能抵挡大部分物理伤害。' }, en: { name: 'Skeleton knight', tip: 'Its armor absorbs most physical damage.' } },
   roster: [12.5, 1, 3, .5, 4, 2],
-  hp: 118, spd: 1.0, rad: .3, mass: 2.2, bounty: 15, lives: 1, hitH: .8, top: 1.6, dmg: 11, atkT: 1.05,
-  eye: [.5, 1.7, 3.4], eyePos: SKEL_EYE, scale: 1.08, armor: .35, death: 'bones', blade: true, cat: 'armor', tint: [.74, .78, .9],
-  traits: [TRAIT.armor(.35)],
+  stats: { maxHp:118, attackPower:11, moveSpeed:1.0, physicalResist:.65, slowResist:.15, meleeSpeed:.95 },
+  rad: .3, mass: 2.2, bounty: 15, lives: 1, hitH: .8, top: 1.6, atkT: 1.05,
+  eye: [.5, 1.7, 3.4], eyePos: SKEL_EYE, scale: 1.08, metalBody: true, death: 'bones', blade: true, cat: 'armor', tint: [.74, .78, .9],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.sword; m.wScale = 1.2; m.shield = KIT.item.shieldR; m.helm = true; m.plate = true; return rig(KIT.skel, SPEC.skel, m); },
 });
 
@@ -12767,7 +13062,8 @@ registerMonster({
   id: 'mummy', motion: HUMANOID.mummy, name: 'Mummy',
   i18n: { zh: { name: '木乃伊', tip: '倒下时会爆出一群圣甲虫。' }, en: { name: 'Mummy', tip: 'Bursts into scarabs when it falls.' } },
   roster: [15, 1, 2, .9, 7, .9],
-  hp: 135, spd: .9, rad: .3, mass: 2, bounty: 14, lives: 1, hitH: .8, top: 1.55, dmg: 12, atkT: 1.1,
+  stats: { maxHp:135, attackPower:12, moveSpeed:.9, magicResist:.12 },
+  rad: .3, mass: 2, bounty: 14, lives: 1, hitH: .8, top: 1.55, atkT: 1.1,
   eye: [.6, 3.0, 2.6], eyePos: SKEL_EYE, scale: 1.1, death: 'bones', tint: [1.08, .95, .72],
   traits: [TRAIT.splitOnDeath('scarab', 3)],
   model(m, rig = rigHumanoid) { m.wraps = true; return rig(KIT.skel, SPEC.skel, m); },
@@ -12777,7 +13073,8 @@ registerMonster({
   id: 'necro', motion: HUMANOID.caster, name: 'Necromancer',
   i18n: { zh: { name: '死灵法师', tip: '行进途中会不断召唤骷髅兵助战。' }, en: { name: 'Necromancer', tip: 'Raises skeletons as it walks.' } },
   roster: [18, 1, 1, 1.2, 7, .9],
-  hp: 105, spd: .85, rad: .3, mass: 1.6, bounty: 18, lives: 1, hitH: .8, top: 1.8, dmg: 5, atkT: 1.2,
+  stats: { maxHp:105, attackPower:5, moveSpeed:.85, magicResist:.20 },
+  rad: .3, mass: 1.6, bounty: 18, lives: 1, hitH: .8, top: 1.8, atkT: 1.2,
   eye: [.6, 3.4, 1.0], eyePos: SKEL_EYE, scale: 1.08, death: 'bones', tint: [.7, .74, .7],
   traits: [TRAIT.summon('skel', 2, 7.5, 3, .6, [.4, 1.6, .6])],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.staff; m.hood = true; m.robe = true; return rig(KIT.skel, SPEC.skel, m); },
@@ -12787,7 +13084,8 @@ registerMonster({
   id: 'rat', name: 'Giant rat',
   i18n: { zh: { name: '巨鼠', tip: '行动迅捷但脆弱，常成群结队袭来。' }, en: { name: 'Giant rat', tip: 'Fast and frail. Comes in packs.' } },
   roster: [1.7, 5, 9, .2, 2, 3],
-  hp: 13, spd: 2.65, rad: .2, mass: .45, bounty: 3, lives: 1, hitH: .2, top: .5, dmg: 3, atkT: .6,
+  stats: { maxHp:13, attackPower:3, moveSpeed:2.65 },
+  rad: .2, mass: .45, bounty: 3, lives: 1, hitH: .2, top: .5, atkT: .6,
   eye: [3.2, .4, .3], eyePos: [.05, .03, .42, .05], scale: 1, death: 'fur', cat: 'swarm',
   initKit() {
     if (KIT.rat) return;
@@ -12819,7 +13117,8 @@ registerMonster({
   id: 'scarab', name: 'Scarab',
   i18n: { zh: { name: '圣甲虫', tip: '' }, en: { name: 'Scarab', tip: '' } },
   roster: [1.9, 5, 8, .18, 2, 0],
-  hp: 9, spd: 2.5, rad: .15, mass: .2, bounty: 1, lives: 1, hitH: .1, top: .28, dmg: 2, atkT: .6,
+  stats: { maxHp:9, attackPower:2, moveSpeed:2.5 },
+  rad: .15, mass: .2, bounty: 1, lives: 1, hitH: .1, top: .28, atkT: .6,
   eye: [1.2, 3.0, 2.6], eyePos: BUG_EYE, scale: .5, slip: true, death: 'bug', cat: 'swarm', tint: [1.5, 1.15, .45],
   initKit: ensureSpiderKit,
   model: rigSpider,
@@ -12829,7 +13128,8 @@ registerMonster({
   id: 'skel', motion: HUMANOID.bone, name: 'Skeleton',
   i18n: { zh: { name: '骷髅兵', tip: '' }, en: { name: 'Skeleton', tip: '' } },
   roster: [4, 3, 6, .5, 1, 5],
-  hp: 34, spd: 1.35, rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, dmg: 6, atkT: .95,
+  stats: { maxHp:34, attackPower:6, moveSpeed:1.35 },
+  rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, atkT: .95,
   eye: [3.4, .9, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', blade: true,
   traits: [TRAIT.torchCarrier(.26, 30, .36, .45, .8)],
   onSpawn(m) { if (rnd() < .3) m.tint = [.9, .86, .74]; },
@@ -12843,7 +13143,8 @@ registerMonster({
   id: 'slime', name: 'Slime',
   i18n: { zh: { name: '史莱姆', tip: '死亡时会分裂成两只小史莱姆。' }, en: { name: 'Slime', tip: 'Splits in two when it dies.' } },
   roster: [9.5, 1, 3, .9, 3, 2],
-  hp: 95, spd: .82, rad: .42, mass: 2.2, bounty: 9, lives: 1, hitH: .3, top: .75, dmg: 8, atkT: 1.2,
+  stats: { maxHp:95, attackPower:8, moveSpeed:.82 },
+  rad: .42, mass: 2.2, bounty: 9, lives: 1, hitH: .3, top: .75, atkT: 1.2,
   eye: [1.8, 2.8, .4], eyePos: [.13, .2, .44, .08], scale: 1, death: 'goo',
   traits: [TRAIT.hop(.95, 2.35), TRAIT.splitOnDeath('slimelet', 2)],
   initKit: ensureSlimeKit,
@@ -12853,7 +13154,8 @@ registerMonster({
 registerMonster({
   id: 'slimelet', name: 'Slimelet',
   i18n: { zh: { name: '小史莱姆', tip: '' }, en: { name: 'Slimelet', tip: '' } },
-  hp: 30, spd: 1.2, rad: .26, mass: .9, bounty: 3, lives: 1, hitH: .2, top: .48, dmg: 4, atkT: 1.0,
+  stats: { maxHp:30, attackPower:4, moveSpeed:1.2 },
+  rad: .26, mass: .9, bounty: 3, lives: 1, hitH: .2, top: .48, atkT: 1.0,
   eye: [1.8, 2.8, .4], eyePos: [.13, .2, .44, .08], scale: .58, death: 'goo', cat: 'swarm',
   traits: [TRAIT.hop(1.25, 2.35)],
   initKit: ensureSlimeKit,
@@ -12864,7 +13166,8 @@ registerMonster({
   id: 'spider', name: 'Cave spider',
   i18n: { zh: { name: '洞穴蜘蛛', tip: '身形灵巧，会直接钻过卫兵的防线。' }, en: { name: 'Cave spider', tip: 'Slips past your footmen.' } },
   roster: [3, 3, 6, .25, 3, 2],
-  hp: 20, spd: 2.25, rad: .24, mass: .4, bounty: 3, lives: 1, hitH: .18, top: .45, dmg: 4, atkT: .6,
+  stats: { maxHp:20, attackPower:4, moveSpeed:2.25 },
+  rad: .24, mass: .4, bounty: 3, lives: 1, hitH: .18, top: .45, atkT: .6,
   eye: [3.4, .3, .2], eyePos: BUG_EYE, scale: 1, slip: true, death: 'bug', cat: 'swarm', tint: [.6, .55, .6],
   initKit: ensureSpiderKit,
   model: rigSpider,
@@ -12874,7 +13177,8 @@ registerMonster({
   id: 'toad', name: 'Bog toad',
   i18n: { zh: { name: '沼泽巨蟾', tip: '以远距离跳跃快速推进。' }, en: { name: 'Bog toad', tip: 'Covers ground in long hops.' } },
   roster: [8, 1, 3, .7, 5, .7],
-  hp: 78, spd: 1.0, rad: .38, mass: 1.8, bounty: 9, lives: 1, hitH: .3, top: .75, dmg: 9, atkT: 1.0,
+  stats: { maxHp:78, attackPower:9, moveSpeed:1.0 },
+  rad: .38, mass: 1.8, bounty: 9, lives: 1, hitH: .3, top: .75, atkT: 1.0,
   eye: [3.0, 2.4, .3], eyePos: [.125, .345, .285, .035], scale: 1, death: 'flesh',
   traits: [TRAIT.hop(1.2, 2.5)],
   initKit() {
@@ -12909,7 +13213,8 @@ registerMonster({
   id: 'wisp', name: 'Wisp',
   i18n: { zh: { name: '鬼火', tip: '高速飞行单位，容易击杀但极难捕捉。' }, en: { name: 'Wisp', tip: 'A fast flyer. Easy to kill, hard to catch.' } },
   roster: [2.6, 4, 7, .22, 5, .8],
-  hp: 10, spd: 3.0, rad: .14, mass: .1, bounty: 2, lives: 1, hitH: 0, top: .3, dmg: 0, atkT: 1,
+  stats: { maxHp:10, attackPower:0, moveSpeed:3.0, magicResist:.15 },
+  rad: .14, mass: .1, bounty: 2, lives: 1, hitH: 0, top: .3, atkT: 1,
   eye: [1, 1, 1], eyePos: null, scale: 1, fly: true, death: 'wisp', cat: 'air', alt: [1.3, 2.3], flap: 6, glow: 8,
   initKit() {
     if (KIT.wisp) return;
@@ -12932,7 +13237,8 @@ registerMonster({
   id: 'wolf', name: 'Dire wolf',
   i18n: { zh: { name: '恐狼', tip: '极速突袭，撕咬伤害极高。' }, en: { name: 'Dire wolf', tip: 'Fast, and it bites hard.' } },
   roster: [5.5, 2, 4, .35, 4, 1.6],
-  hp: 38, spd: 2.7, rad: .3, mass: .9, bounty: 7, lives: 1, hitH: .4, top: .85, dmg: 12, atkT: .7,
+  stats: { maxHp:38, attackPower:12, moveSpeed:2.7 },
+  rad: .3, mass: .9, bounty: 7, lives: 1, hitH: .4, top: .85, atkT: .7,
   eye: [3.4, 2.6, .3], eyePos: [.05, .27, .63, .04], scale: 1, death: 'fur', cat: 'swarm', tint: [.8, .8, .9],
   initKit() {
     if (KIT.wolf) return;
@@ -12961,9 +13267,10 @@ registerMonster({
 
 registerMonster({
   id: 'wraith', name: 'Wraith',
-  i18n: { zh: { name: '幽灵', tip: '进入虚化状态时，箭矢与刀剑均无法命中。' }, en: { name: 'Wraith', tip: 'Arrows and swords miss while it fades.' } },
+  i18n: { zh: { name: '幽灵', tip: '进入虚化状态时，免疫物理伤害，法术伤害减半。' }, en: { name: 'Wraith', tip: 'Immune to physical damage and takes half magic damage while faded.' } },
   roster: [9, 1, 3, .7, 5, 1.4],
-  hp: 58, spd: 1.3, rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, dmg: 0, atkT: 1,
+  stats: { maxHp:58, attackPower:0, moveSpeed:1.3 },
+  rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, atkT: 1,
   eye: [.8, 2.4, 3.6], eyePos: [.045, 1.04, .17, .055], scale: 1, noBlock: true, death: 'ghost',
   traits: [TRAIT.ghostPhase(1.7, 3.0)],
   initKit() {
@@ -13490,9 +13797,9 @@ const WEST_BRIDGE_SHOWCASE = {
     leadOffset: 3.7, limit: 7, interval: 2.45 },
   // Rally behind the eastern bridgeposts. Pursuit and bow range are unchanged.
   guardPosts: [
-    { unit: 'footman', offset: 5.35, lane: .66, torch: true },
-    { unit: 'footman', offset: 5.55, lane: -.66 },
-    { unit: 'bowman', offset: 6.1, lane: -.75 },
+    { unit: 'footman', moveSpeed:1.6, offset: 5.35, lane: .66, torch: true },
+    { unit: 'footman', moveSpeed:1.6, offset: 5.55, lane: -.66 },
+    { unit: 'bowman', moveSpeed:1.6, offset: 6.1, lane: -.75 },
   ],
 };
 
@@ -14058,7 +14365,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
       if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) squad.cfg.drawForming(f,1-f.riseLeft/squad.cfg.riseTime);
     }
     for (const f of G.men) if (!f.dead) {
-      if (live) updateAllyRegen(f, dt);
+      if (G.phase==='play') regenerateUnit(f,dt,G.t);
       if (inView(f.x, f.y + .8, f.z, 2.2)) {
         drawFootman(f, live);
         if (f.aura) drawAllyAura(f);
@@ -14066,11 +14373,11 @@ function step(rdt, hudDt = rdt, revealing = false) {
       else if (f.torch && f.flame) { f.flame.x = f.x; f.flame.y = f.y + .9; f.flame.z = f.z; f.lx = f.x; f.ly = f.y + 1.1; f.lz = f.z; }
     }
     const hero = G.hero;
-    if (live && hero) updateAllyRegen(hero, dt);
+    if (G.phase==='play' && hero) regenerateUnit(hero,dt,G.t);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
       hero.def.model(hero);
       if (live) {
-        pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true);
+        pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true, hero.casting ? hero.castProgress : -1);
       }
     }
     if (G.phase === 'play') {
@@ -14105,11 +14412,7 @@ const battleQuality = createQualityGovernor();
 let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0;
 // No per-frame log entries or allocations. Preserve real foreground intervals before dt clamping.
 let battleFrameRequest = 0, framePart = 'simulation', maxFrameMs = 0, slowFrames = 0, firstBattleDraw = true;
-CWDiag.bind(() => ({ entry: directBattle ? 'direct' : 'menu', manual: !!HASH.manual, scene: menuShowcase ? 'showcase' : G.B ? 'battle' : 'startup',
-  level: G.level, phase: G.phase, map: G.B?.custom?.id || (G.B ? 'random' : null), biome: G.B?.bio?.key,
-  board: diagnosticBoard, wave: G.k, hero: G.hero?.def?.id || G.heroId, speed: G.speed, paused: !!G.paused,
-  simSecond: Math.floor(G.t), monsters: G.mons.length, allies: G.men.length, towers: G.towers.length,
-  resolution: [R.iw, R.ih], quality: R.quality, maxFrameMs, framesOver100ms: slowFrames }));
+CWDiag.bind(battleDiagnosticState, BATTLE_DIAG_SERIES);
 function frame(now) {
   try { runFrame(now); }
   catch (error) { CWDiag.failure('frame.' + framePart, error, true); console.error('Battle stopped', error); return; }

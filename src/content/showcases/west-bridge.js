@@ -57,8 +57,8 @@ const WEST_BRIDGE_SHOWCASE = {
     leadOffset: 3.7, limit: 7, interval: 2.45 },
   // Rally behind the eastern bridgeposts. Pursuit and bow range are unchanged.
   guardPosts: [
-    { unit: 'footman', offset: 5.35, lane: .66, torch: true },
-    { unit: 'footman', offset: 5.55, lane: -.66 },
-    { unit: 'bowman', offset: 6.1, lane: -.75 },
+    { unit: 'footman', moveSpeed:1.6, offset: 5.35, lane: .66, torch: true },
+    { unit: 'footman', moveSpeed:1.6, offset: 5.55, lane: -.66 },
+    { unit: 'bowman', moveSpeed:1.6, offset: 6.1, lane: -.75 },
   ],
 };

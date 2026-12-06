@@ -154,7 +154,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
       if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) squad.cfg.drawForming(f,1-f.riseLeft/squad.cfg.riseTime);
     }
     for (const f of G.men) if (!f.dead) {
-      if (live) updateAllyRegen(f, dt);
+      if (G.phase==='play') regenerateUnit(f,dt,G.t);
       if (inView(f.x, f.y + .8, f.z, 2.2)) {
         drawFootman(f, live);
         if (f.aura) drawAllyAura(f);
@@ -162,11 +162,11 @@ function step(rdt, hudDt = rdt, revealing = false) {
       else if (f.torch && f.flame) { f.flame.x = f.x; f.flame.y = f.y + .9; f.flame.z = f.z; f.lx = f.x; f.ly = f.y + 1.1; f.lz = f.z; }
     }
     const hero = G.hero;
-    if (live && hero) updateAllyRegen(hero, dt);
+    if (G.phase==='play' && hero) regenerateUnit(hero,dt,G.t);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
       hero.def.model(hero);
       if (live) {
-        pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true);
+        pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true, hero.casting ? hero.castProgress : -1);
       }
     }
     if (G.phase === 'play') {
@@ -201,11 +201,7 @@ const battleQuality = createQualityGovernor();
 let _last = 0, _acc = 0, _frames = 0, _fAcc = 0, _fCnt = 0;
 // No per-frame log entries or allocations. Preserve real foreground intervals before dt clamping.
 let battleFrameRequest = 0, framePart = 'simulation', maxFrameMs = 0, slowFrames = 0, firstBattleDraw = true;
-CWDiag.bind(() => ({ entry: directBattle ? 'direct' : 'menu', manual: !!HASH.manual, scene: menuShowcase ? 'showcase' : G.B ? 'battle' : 'startup',
-  level: G.level, phase: G.phase, map: G.B?.custom?.id || (G.B ? 'random' : null), biome: G.B?.bio?.key,
-  board: diagnosticBoard, wave: G.k, hero: G.hero?.def?.id || G.heroId, speed: G.speed, paused: !!G.paused,
-  simSecond: Math.floor(G.t), monsters: G.mons.length, allies: G.men.length, towers: G.towers.length,
-  resolution: [R.iw, R.ih], quality: R.quality, maxFrameMs, framesOver100ms: slowFrames }));
+CWDiag.bind(battleDiagnosticState, BATTLE_DIAG_SERIES);
 function frame(now) {
   try { runFrame(now); }
   catch (error) { CWDiag.failure('frame.' + framePart, error, true); console.error('Battle stopped', error); return; }

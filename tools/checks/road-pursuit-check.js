@@ -2,13 +2,13 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const ctx=vm.createContext({assert,console,THREE:{Color:class{},Vector3:class{},Quaternion:class{},Matrix4:class{}}});
 const run=s=>vm.runInContext(s,ctx),load=f=>run(fs.readFileSync(path.resolve(__dirname,'../../src',f+'.js'),'utf8'));
-for(const f of ['engine/core/math','engine/world/navigation','engine/combat/towers','engine/combat/spatial-index','game/rules/state','game/behaviors/hero','game/behaviors/ally-combat','game/behaviors/gate-support','game/behaviors/road-pursuit','game/behaviors/unit-step'])load(f);
-run(`const R={},CTX={},ROAD_HALF=1.25,rt={L:60,cave:{s:0}},base={spd:1.5,dmg:6,atkT:.95,_hooks:{onTick:[]}};
+for(const f of ['engine/core/math','engine/combat/stats','engine/combat/casting','engine/world/navigation','engine/combat/towers','engine/combat/spatial-index','game/rules/state','game/behaviors/hero','game/behaviors/ally-combat','game/behaviors/gate-support','game/behaviors/road-pursuit','game/behaviors/unit-step'])load(f);
+run(`const R={},CTX={},ROAD_HALF=1.25,rt={L:60,cave:{s:0}},base={stats:combatStats({moveSpeed:1.5,attackPower:6}),atkT:.95,_hooks:{onTick:[]}};
 function pathAt(r,s,p){Object.assign(p,{x:s,y:0,z:0,tx:1,tz:0});return p;}
 function strike(m,f,d){f.hp-=d}function footmanThink(){} // Isolate a stationary attacker, without a barracks owner.
 function reset(){Object.assign(G,{t:0,phase:'play',dmgMul:1,mons:[],men:[],hero:null,retinue:null});pursuitBudget=2;
  G.B={wbh:65,gateWalk:[],roadSegs:[],pads:[],cave:rt.cave,playSdfAt:()=>-5,heightAt:()=>0,dRoadAt:(x,z)=>Math.abs(z),yRoadAt:()=>0,waterSurfaceAt:()=>-2};}
-function monster(s=12){const m={route:rt,rid:0,s,x:s,z:0,y:.02,def:base,hp:100,maxHp:100,vis:true,slowF:0,spdMul:1,rad:.27,mass:1,scale:1,hitH:.7,home:0,lane:0,lat:0,
+function monster(s=12){const m={route:rt,rid:0,s,x:s,z:0,y:.02,def:base,stats:base.stats,hp:100,maxHp:100,vis:true,slowF:0,spdMul:1,rad:.27,mass:1,scale:1,hitH:.7,home:0,lane:0,lat:0,
  atk:-1,cd:0,ks:0,kl:0,yaw:0,ph:0,mv:0,spdNow:1.5,foe:null,flash:0,flinch:0,prog:s/rt.L};G.mons.push(m);return m;}
 function ally(hero=false){const f={x:12,z:4,y:0,rad:.28,hp:100,foes:0};if(hero){G.hero=f;f.isHero=true;}else G.men.push(f);return f;}
 function tick(n,check){for(let i=0;i<n;i++){G.t+=1/60;rebuildMonGrid();updateUnits(1/60);check?.();}}

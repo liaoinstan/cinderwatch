@@ -20,8 +20,8 @@ registerTower({
   },
   cost: [70, 90, 140],
   range: [6.2, 6.8, 7.4],
-  dmg: [9, 11, 14],
-  rate: [.85, .78, .7],
+  levelStats: [{attackPower:9}, {attackPower:11, rangedSpeed:.85/.78}, {attackPower:14, rangedSpeed:.85/.7}],
+  shotInterval: .85,
   n: [1, 2, 3],
   air: true,
   ground: true,
@@ -109,7 +109,7 @@ registerTower({
     const tgt = findTarget(tw.x, tw.z, d.range[lvl], true, true);
     for (const a of tw.archers) {
       const p = tw.w(a.l, _ap), e = a.e; e.x = p.x; e.y = p.y - (1 - easeOut(tw.appear)) * .5; e.z = p.z; e.scale = a.soldier.scale * (.3 + .7 * tw.appear);
-      const attackDt = dt * (e.aura?.attackRate ?? 1);
+      const attackDt = dt * tw.stats.rangedSpeed * (e.aura?.attackRate ?? 1);
       e.release=Math.max(0,(e.release||0)-dt/.22); a.cool -= attackDt;
       if (tgt) {
         const T = clamp(Math.hypot(tgt.x - p.x, tgt.z - p.z) / 14, .22, .62), q = aimPoint(tgt, T, _ap2);
@@ -117,8 +117,8 @@ registerTower({
         e.pitch = clamp(Math.atan2(q.y - (p.y + 1), Math.hypot(q.x - p.x, q.z - p.z)) * .7 + .2, -.5, .6);
         a.draw = a.cool < .34 ? Math.min(1, a.draw + attackDt * 3.6) : Math.max(0, a.draw - dt * 6);
         if (a.cool <= 0 && a.draw > .95) {
-          a.cool = d.rate[lvl] * rr(.9, 1.12); a.draw = 0; e.release=1;
-          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, d.dmg[lvl] * (e.aura?.damage ?? 1), tw);
+          a.cool = d.shotInterval * rr(.9, 1.12); a.draw = 0; e.release=1;
+          shootArrow(p.x + Math.sin(a.yaw) * .3, p.y + 1.0, p.z + Math.cos(a.yaw) * .3, tgt, tw.stats.attackPower * (e.aura?.damage ?? 1), tw);
           sfx('bow', p.x, p.z, .6, rnd());
         }
       } else { a.draw = Math.max(0, a.draw - dt * 3); a.yaw = angDamp(a.yaw, tw.yaw + Math.sin(G.t * .5 + a.l[0] * 3) * .5, 2, dt); e.pitch = damp(e.pitch, 0, 4, dt); if (a.cool < .3) a.cool = .3; }

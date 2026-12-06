@@ -4,7 +4,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
 const root = path.resolve(__dirname, '../../src');
 const ctx = vm.createContext({ Math, assert, HUMANOID: { guard:{}, classic:{}, bone:{} }, THREE: { Color: class {} }, SPEC: { foot: {} } });
 function load(file) { vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file }); }
-for (const file of ['engine/core/math.js', 'engine/core/registry.js', 'engine/world/layout.js', 'engine/world/terrain.js',
+for (const file of ['engine/core/math.js','engine/combat/stats.js','game/rules/allies.js', 'engine/core/registry.js', 'engine/world/layout.js', 'engine/world/terrain.js',
   'game/traits/hero-traits.js', 'game/behaviors/ally-combat.js', 'game/rules/state.js', 'game/rules/campaign.js', 'game/behaviors/gate-support.js']) load(file);
 for (const dir of ['soldiers', 'maps', 'stages']) for (const name of fs.readdirSync(path.join(root, 'content', dir)).sort()) {
   if (name.endsWith('.js')) load('content/' + dir + '/' + name);
@@ -33,14 +33,14 @@ vm.runInContext(`
   assert.throws(() => resetGateSupport({...config, roster:['footman', BATTLE_DEFAULTS.heroId]}), /Invalid gate support/);
   assert.throws(() => resetGateSupport({...config, roster:['footman','footman']}), /two distinct/);
   // A third definition using an existing attack mode needs only its definition + roster entry.
-  registerSoldier({...SOLDIER.bowman, id:'check-only', hp:57, dmg:9});
+  registerSoldier({...SOLDIER.bowman, id:'check-only', stats:{...SOLDIER.bowman.stats,maxHp:57,attackPower:9}});
   resetGateSupport({...config, roster:[...config.roster,'check-only']});
   const seen = new Set();
   for (let i=0;i<60;i++) {
     addSupportSquad(G.gateSupport,3+i%4);
     const members = G.gateSupport.squads.at(-1).members;
     assert.ok(new Set(members.map(f=>f.def.id)).size >= 2);
-    assert.ok(members.every(f=>!f.def.hero && f.hp===f.def.hp && f.dmg===f.def.dmg && f.ranged===(f.def.attack==='bow')));
+    assert.ok(members.every(f=>!f.def.hero && f.hp===f.def.stats.maxHp && f.dmg===f.def.stats.attackPower && f.ranged===(f.def.attack==='bow')));
     for (const f of members) seen.add(f.def.id);
   }
   assert.equal(seen.size,3);

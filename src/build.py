@@ -47,7 +47,7 @@ def three_classic():
 SHARED_SOURCES = (
     'engine/core/math.js',
     'engine/presentation/graphics.js', 'engine/presentation/post.js',
-    'engine/core/registry.js',
+    'engine/combat/stats.js', 'engine/core/registry.js',
     'engine/world/biomes.js', 'engine/world/layout.js', 'engine/world/terrain.js',
     'engine/presentation/effects.js', 'engine/presentation/weather.js',
     'engine/presentation/board-view.js', 'engine/presentation/tower-blueprint.js',
@@ -57,8 +57,8 @@ DEFINITION_SOURCES = ('engine/presentation/rigs.js', 'engine/presentation/rigid-
                       'game/traits/monster-traits.js', 'game/traits/hero-traits.js')
 BATTLE_SOURCES = (
     'game/ui/i18n.js', 'game/rules/state.js', 'engine/world/navigation.js',
-    'engine/combat/spatial-index.js', 'engine/combat/towers.js', 'engine/combat/projectiles.js', 'engine/combat/units.js',
-    'game/rules/campaign.js', 'game/rules/battle.js',
+    'engine/combat/casting.js', 'engine/combat/spatial-index.js', 'engine/combat/towers.js', 'engine/combat/projectiles.js', 'engine/combat/units.js',
+    'game/rules/campaign.js', 'game/rules/battle.js', 'game/rules/battle-diagnostics.js',
     'game/rules/allies.js', 'game/behaviors/ally-aura.js', 'game/behaviors/garrison.js', 'game/behaviors/road-pursuit.js', 'game/behaviors/unit-step.js',
     'game/behaviors/chain-lightning.js', 'game/behaviors/hero.js', 'game/behaviors/summon-retinue.js', 'game/behaviors/retinue-spawn.js', 'game/behaviors/ally-combat.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
     'engine/presentation/pixel-font.js', 'game/ui/settings.js', 'game/ui/hud.js', 'engine/presentation/audio.js',

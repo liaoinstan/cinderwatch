@@ -85,13 +85,16 @@ function groundFloor(B, x, z, rad) {
   if (B.waterSurfaceAt(x, z, rad) >= Math.max(B.heightAt(x, z), gate ?? -Infinity) - .02) return NaN;
   return Math.max(dryGroundSurface(B, x, z), gate ?? -Infinity);
 }
-function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad), heights = null) {
+function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad), heights = null, skin = 0) {
   if (!Number.isFinite(ay)) return false;
   const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(d / .23));
-  let last = ay;
+  const ds=d/n; let last = ay;
   for (let i = 1; i <= n; i++) {
-    const t = i / n, y = groundFloor(B, ax + dx * t, az + dz * t, rad);
-    if (!Number.isFinite(y) || Math.abs(y - last) > .24 + d / n * .4) return false;
+    // Leave a small margin between route samples; taper it at exact endpoints so a
+    // unit can step *away* from a wall or finish at a legal click beside it.
+    const t=i/n, clearance=skin ? rad+Math.min(skin,ds*i*.35,ds*(n-i)*.35) : rad;
+    const y=groundFloor(B,ax+dx*t,az+dz*t,clearance);
+    if (!Number.isFinite(y) || Math.abs(y - last) > .24 + ds * .4) return false;
     if (heights) heights.push(y); // Optional height profile for replaying this checked segment.
     last = y;
   }
@@ -100,52 +103,66 @@ function groundLineClear(B, ax, az, bx, bz, rad, ay = groundFloor(B, ax, az, rad
 
 // Exact straight segment first. For an obstructed command, a bounded local search
 // samples a sparse grid around the requested corridor. No build-time full-map grid.
-function planGroundPath(B, from, x, z) {
+function groundRouteClear(B,a,b,rad,avoid) {
+  if(avoid){ // Do not immediately retry the bearing of a step that really failed in the simulation.
+    const dx=b.x-a.x,dz=b.z-a.z;
+    if(dx*avoid.x+dz*avoid.z>.985*Math.hypot(dx,dz)) return false;
+  }
+  return groundLineClear(B,a.x,a.z,b.x,b.z,rad,a.y,null,.045);
+}
+function planGroundPath(B, from, x, z, avoid=null) {
   if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(groundFloor(B, x, z, from.rad))) return null;
   const goal = { x, z };
-  if (groundLineClear(B, from.x, from.z, x, z, from.rad, from.y)) return [goal];
-  return searchGroundPath(B, from, x, z, [goal], 0);
+  if (groundRouteClear(B,from,goal,from.rad,avoid)) return [goal];
+  return searchGroundPath(B, from, x, z, [goal], 0, 780, avoid);
 }
-function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780) {
+function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=null) {
   const reach2 = (radius + 1.5) ** 2;
-  const dx = (x - from.x) / NAV_CELL, dz = (z - from.z) / NAV_CELL, extra = 8;
-  const xmin = Math.floor(Math.min(0, dx)) - extra, xmax = Math.ceil(Math.max(0, dx)) + extra;
-  const zmin = Math.floor(Math.min(0, dz)) - extra, zmax = Math.ceil(Math.max(0, dz)) + extra;
-  const root = { x: from.x, z: from.z, y: from.y, ix: 0, iz: 0, g: 0, f: Math.hypot(dx, dz) };
+  // Only the start of a tight route needs a finer lattice. A full .65 step can be
+  // blocked in all eight directions even though two short steps lead into open ground.
+  const scale=avoid || !Number.isFinite(groundFloor(B,from.x,from.z,from.rad+.38)) ? 2 : 1;
+  const cell=NAV_CELL/scale, dx=(x-from.x)/cell,dz=(z-from.z)/cell;
+  const extra=scale*(maxNodes>64 ? Math.min(20,8+Math.floor(Math.hypot(x-from.x,z-from.z)/4)) : 8);
+  const xmin=Math.floor(Math.min(0,dx))-extra,xmax=Math.ceil(Math.max(0,dx))+extra;
+  const zmin=Math.floor(Math.min(0,dz))-extra,zmax=Math.ceil(Math.max(0,dz))+extra;
+  const octile=(ax,az)=>Math.max(ax,az)+(Math.SQRT2-1)*Math.min(ax,az);
+  const root={x:from.x,z:from.z,y:from.y,ix:0,iz:0,g:0,f:octile(Math.abs(dx),Math.abs(dz))};
   const open = [root], nodes = new Map([[0, root]]);
   for (let iter = 0; open.length && iter < maxNodes; iter++) {
     let first = 0;
-    for (let i = 1; i < open.length; i++) if (open[i].f < open[first].f) first = i;
+    for (let i = 1; i < open.length; i++) if (open[i].f < open[first].f || (open[i].f===open[first].f && open[i].g>open[first].g)) first = i;
     const p = open[first]; swapRemove(open, first); p.closed = true;
     const goal = dist2(p.x, p.z, x, z) < reach2 && goals.find(q =>
-      dist2(p.x, p.z, q.x, q.z) < 2.25 && groundLineClear(B, p.x, p.z, q.x, q.z, from.rad, p.y));
+      dist2(p.x, p.z, q.x, q.z) < 2.25 && groundRouteClear(B,p,q,from.rad,p===root && avoid));
     if (goal) {
       const way = [goal];
-      for (let q = p; q.parent; q = q.parent) way.push({ x: q.x, z: q.z });
+      for (let q = p; q.parent; q = q.parent) way.push({ x: q.x, z: q.z, y:q.y });
       way.reverse();
       // Skip adjacent grid turns where the real swept segment is clear.
       const path = []; let a = from;
       for (let i = 0; i < way.length; i++) {
-        while (i + 1 < way.length && groundLineClear(B, a.x, a.z, way[i + 1].x, way[i + 1].z, from.rad)) i++;
+        while (i + 1 < way.length && groundRouteClear(B,a,way[i+1],from.rad,a===from && avoid)) i++;
         path.push(a = way[i]);
       }
       return path;
     }
+    const stride=scale===2 && (Math.max(Math.abs(p.ix),Math.abs(p.iz))<4 || ((p.ix|p.iz)&1)) ? 1 : scale;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       if (!i && !j) continue;
-      const ix = p.ix + i, iz = p.iz + j, key = ix + 65536 * iz;
+      const ix=p.ix+i*stride, iz=p.iz+j*stride, key=ix+65536*iz;
+      if(scale===2 && ((ix|iz)&1) && Math.max(Math.abs(ix),Math.abs(iz))>4) continue;
       if (ix < xmin || ix > xmax || iz < zmin || iz > zmax) continue;
       let q = nodes.get(key);
-      const g = p.g + (i && j ? Math.SQRT2 : 1);
+      const g = p.g + stride*(i && j ? Math.SQRT2 : 1);
       if (q && (!Number.isFinite(q.y) || q.closed || g >= q.g)) continue;
       if (!q) {
-        const qx = from.x + ix * NAV_CELL, qz = from.z + iz * NAV_CELL;
+        const qx = from.x + ix * cell, qz = from.z + iz * cell;
         q = { x: qx, z: qz, y: groundFloor(B, qx, qz, from.rad), ix, iz, g: Infinity, f: Infinity };
         nodes.set(key, q);
       }
-      if (!Number.isFinite(q.y) || !groundLineClear(B, p.x, p.z, q.x, q.z, from.rad, p.y)) continue;
+      if (!Number.isFinite(q.y) || !groundRouteClear(B,p,q,from.rad,p===root && avoid)) continue;
       if (!Number.isFinite(q.g)) open.push(q);
-      q.parent = p; q.g = g; q.f = g + Math.hypot(ix - dx, iz - dz);
+      q.parent = p; q.g = g; q.f = g + octile(Math.abs(ix-dx),Math.abs(iz-dz));
     }
   }
   return null;
@@ -164,7 +181,7 @@ function planGroundOrder(B, from, x, z) {
       const a = toward + (i % 2 ? (i + 1) / 2 : -i / 2) * TAU / n;
       const q = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
       if (!Number.isFinite(groundFloor(B, q.x, q.z, from.rad))) continue;
-      if (probes++ < 12 && groundLineClear(B, from.x, from.z, q.x, q.z, from.rad, from.y)) return [q];
+      if (probes++ < 12 && groundRouteClear(B,from,q,from.rad)) return [q];
       goals.push(q);
     }
   }

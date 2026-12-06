@@ -145,7 +145,7 @@ def controls_and_battle(c):
     advance(c, 300)
     assert math.dist(hero_point(c)[::2], offroad[::2]) < .14
     assert c.evaluate('!foe.foe && !__cw.G.hero.order && !__cw.G.hero.target && __cw.G.phase===\'play\'')
-    c.evaluate('''(() => {const h=__cw.G.hero;window.fallen=h;Object.assign(h,{x:foe.x,y:foe.y,z:foe.z+.25,hp:1e-3,scan:0,atk:-1,cd:10});
+    c.evaluate('''(() => {const h=__cw.G.hero;window.fallen=h;Object.assign(h,{x:foe.x,y:foe.y,z:foe.z+.25,hp:1e-3,hitAt:__cw.G.t,scan:0,atk:-1,cd:10});
       Object.assign(foe,{atk:-1,cd:0,foe:null});})()''')
     advance(c, 105)
     assert c.evaluate("fallen.dead && __cw.G.phase==='play' && __cw.G.hero!==fallen && __cw.UI.heroSelected===__cw.G.hero && __cw.G.hero.hp===__cw.G.hero.maxHp && Math.hypot(__cw.G.hero.x-__cw.G.B.gate.x,__cw.G.hero.z-__cw.G.B.gate.z)<6")
@@ -171,7 +171,7 @@ def ally_focus_and_recovery(c):
       const y=heroFloor(B,m.x,m.z,h.rad);if(!Number.isFinite(y))throw Error('blocked bomb fixture');
       Object.assign(h,{x:m.x,y,z:m.z,holdX:m.x,holdZ:m.z});
       const before=f.hp;hitMonster(m,1e4,'blast',0,0,null);
-      if(h.hp>=h.maxHp||f.hp>=before||f.dead||h.combatAt!==G.t||f.combatAt!==G.t)throw Error('blast must damage both and restart recovery delay');
+      if(h.hp>=h.maxHp||f.hp>=before||f.dead||h.hitAt!==G.t||f.hitAt!==G.t)throw Error('blast must damage both and restart recovery delay');
       // Use a common missing-health fraction to compare recovery speed.
       h.hp=h.maxHp*.4; f.hp=f.maxHp*.4; window.testGuard=f;})()''')
     advance(c, 230)
@@ -179,7 +179,7 @@ def ally_focus_and_recovery(c):
     advance(c, 70)
     ratios = c.evaluate('[__cw.G.hero.hp/__cw.G.hero.maxHp,testGuard.hp/testGuard.maxHp]')
     assert math.isclose(ratios[0], .56, abs_tol=.005) and math.isclose(ratios[1], .48, abs_tol=.005), ratios
-    # Re-engage without taking further damage: just holding an enemy still stops healing.
+    # Re-engage without taking further damage: merely holding an enemy must not stop healing.
     c.evaluate('''(() => {const {G,spawnMonster}=__cw,h=G.hero,f=testGuard,p=f.tower.pad;
       const m=spawnMonster('skel',{route:p.route.id,s:p.s,lat:0,hpMul:100});
       m.vis=true;m.spdMul=0;m.cd=1e3;h.cd=f.cd=1e3;
@@ -188,10 +188,10 @@ def ally_focus_and_recovery(c):
     assert c.evaluate('Boolean(__cw.G.hero.target && testGuard.target)')
     during = c.evaluate('[__cw.G.hero.hp,testGuard.hp]')
     advance(c, 280)
-    assert c.evaluate('[__cw.G.hero.hp,testGuard.hp]') == during
+    assert all(a>b for a,b in zip(c.evaluate('[__cw.G.hero.hp,testGuard.hp]'),during))
     c.evaluate('for(const m of __cw.G.mons)m.dead=true')
     advance(c, 230)
-    assert c.evaluate('[__cw.G.hero.hp,testGuard.hp]') == during
+    assert all(a>b for a,b in zip(c.evaluate('[__cw.G.hero.hp,testGuard.hp]'),during))
     advance(c, 430)
     assert c.evaluate('__cw.G.hero.hp===__cw.G.hero.maxHp && testGuard.hp===testGuard.maxHp')
     c.evaluate('delete __cw.lock')
@@ -446,12 +446,12 @@ def motion_casualties(c):
       const rand=Math.random;
       try {
         for(const [f,n] of [[foot,0],[bow,1]]){
-          Math.random=()=>n?.99:.01; hitAlly(f,f.hp,0,1,{def:MON.skel});
+          Math.random=()=>n?.99:.01; hitAlly(f,1e5,0,1,{def:MON.skel});
           ok(f.dead&&G.fallen.includes(f)&&f.fallClip===f.def.motion.deaths[n],'wrong ordinary casualty '+n);
         }
       }finally{Math.random=rand;}
       // Leave an independently animated body behind; the selectable actor respawns at the gate.
-      hero.x+=1.5;const deathX=hero.x;UI.heroSelected=hero;hitAlly(hero,hero.hp,0,1,{def:MON.skel});
+      hero.x+=1.5;const deathX=hero.x;UI.heroSelected=hero;hitAlly(hero,1e5,0,1,{def:MON.skel});
       ok(G.fallen.includes(hero)&&hero.x===deathX&&G.hero!==hero&&UI.heroSelected===G.hero&&G.hero.x===gate[0]&&G.hero.hp===G.hero.maxHp,'hero lifecycle');
       const victim=group.find(f=>!f.dead);ok(victim,'third guard');victim.hp=1;
       const boss=spawnMonster('giant',{route:r.id,s:victim.squad.s,lat:0});
@@ -476,7 +476,7 @@ def check(c):
     c.call('Emulation.setDeviceMetricsOverride',width=1280,height=720,deviceScaleFactor=1,mobile=False)
     a = boot(c,'manual=1&seed=4&map=stonebound_forest')
     assert a['id']=='stonebound_forest' and a['gate']=='main' and a['distance']<6,a
-    assert c.evaluate('(()=>{const h=__cw.G.hero;return h.hp===420 && h.dmg===24 && h.def.spd===3.25 && h.def.atkT===.60})()')
+    assert c.evaluate('(()=>{const h=__cw.G.hero;return h.hp===420 && h.dmg===24 && h.stats.moveSpeed===3.25 && h.def.atkT===.60})()')
     gates(c)
     controls_and_battle(c)
     boot(c,'manual=1&seed=4&map=stonebound_forest')

@@ -14,9 +14,9 @@ registerTower({
   cost: [80, 90, 150],
   range: [3.4, 3.7, 4.0],
   n: [2, 3, 3],
-  hp: [62, 90, 135],
-  dmg: [7, 10, 15],
-  rate: [7, 6, 5],
+  levelStats: [{},{},{}], // The barracks deploys soldiers; it has no attack of its own.
+  garrisonStats: [{maxHp:62,attackPower:7}, {maxHp:90,attackPower:10}, {maxHp:135,attackPower:15}],
+  respawnTime: [7, 6, 5],
   air: false,
   ground: true,
   light: [55, 70, 90],
@@ -75,7 +75,7 @@ registerTower({
     if (tw.men.length < d.n[lvl]) {
       tw.respawn -= dt;
       if (tw.respawn <= 0) {
-        tw.respawn = tw.men.length === 0 && G.t < 4 ? .5 : d.rate[lvl];
+        tw.respawn = tw.men.length === 0 && G.t < 4 ? .5 : d.respawnTime[lvl];
         spawnFootman(tw);
       }
     }

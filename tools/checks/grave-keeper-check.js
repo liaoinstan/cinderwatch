@@ -3,28 +3,28 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const ctx=vm.createContext({assert,console,THREE:{Color:class{}}});
 const run=s=>vm.runInContext(s,ctx), load=s=>run(fs.readFileSync(path.resolve(__dirname,'../../src',s+'.js'),'utf8'));
-for(const file of ['engine/core/math','engine/world/navigation','engine/combat/spatial-index','engine/combat/projectiles','game/rules/state','game/rules/allies','game/behaviors/hero','game/behaviors/gate-support','game/traits/hero-traits','game/behaviors/ally-combat','game/behaviors/retinue-spawn','game/behaviors/summon-retinue'])load(file);
+for(const file of ['engine/core/math','engine/combat/stats','engine/combat/casting','engine/world/navigation','engine/combat/spatial-index','engine/combat/projectiles','game/rules/state','game/rules/allies','game/behaviors/hero','game/behaviors/gate-support','game/traits/hero-traits','game/behaviors/ally-combat','game/behaviors/retinue-spawn','game/behaviors/summon-retinue'])load(file);
 run(`const SPEC={foot:{}}, HUMANOID={}, SKEL_EYE=[], MON={}, SOLDIER={}; const TRAIT=new Proxy({},{get(){return ()=>({})}});
-function registerMonster(d){MON[d.id]=d} function registerSoldier(d){SOLDIER[d.id]=d}
+function registerMonster(d){d.stats=combatStats(d.stats);MON[d.id]=d} function registerSoldier(d){d.stats=combatStats(d.stats);SOLDIER[d.id]=d}
 const UI={heroSelected:null}, stageBattle=()=>null;
 const ROAD_HALF=1.2, inView=()=>false,sfx=()=>{},fxTimed=()=>{},fxDust=()=>{},shatter=()=>{};
 const hits=[]; function hitMonster(m,damage,kind){m.hp-=damage;hits.push(kind)}function strike(f,m,d){hitMonster(m,d,'sword')}
 G.B={wbh:60,gateWalk:[],roadSegs:[],pads:[],playSdfAt:()=>-2,dRoadAt:()=>10,heightAt:()=>0,yRoadAt:()=>0,waterSurfaceAt:()=>-2};`);
 for(const f of ['skel','knight','drummer'])load('content/monsters/'+f);
 load('content/soldiers/hero-grave-keeper');
-run(`const def=SOLDIER['hero-grave-keeper'],cfg=def.passive; const h=G.hero={isHero:true,x:0,y:0,z:0,yaw:0,def,rad:def.rad,scale:1,atk:-1,scan:0,cd:0,mv:0,ph:0};
+run(`const def=SOLDIER['hero-grave-keeper'],cfg=def.passive; const h=G.hero={isHero:true,x:0,y:0,z:0,yaw:0,def,stats:def.stats,rad:def.rad,scale:1,atk:-1,scan:0,cd:0,mv:0,ph:0};
 MON.testBoss={...MON.knight,boss:true};cfg.roster.push('testBoss');
 assert(!def.ability);G.paused=true;updateHero(.01);G.paused=false;updateHero(0);updateHero(.01,false);assert(!G.retinue);
-updateHero(.01);const s=G.retinue,first=s.members.filter(Boolean);
+updateHero(.01);assert(h.casting===cfg && !G.retinue);updateHero(.69);const s=G.retinue,first=s.members.filter(Boolean);
 const tick=dt=>{G.t+=dt;rebuildMonGrid();updateRetinueAnchor(s,dt);for(const f of G.men)if(!f.dead)summonThink(f,dt);};
 const frames=(n)=>{for(let i=0;i<n;i++)tick(1/60);};
 assert.equal(G.mons.length,0);assert.equal(s.count,4);assert.equal(s.rising,4);assert.equal(G.men.length,0);
 const birth=first.map(f=>[f.x,f.z]);frames(40);hitAlly(first[0],999,0,0);assert.equal(first[0].hp,first[0].maxHp);
 assert.deepEqual(first.map(f=>[f.x,f.z]),birth);assert.equal(G.men.length,0);frames(28);assert.equal(s.rising,0);assert.equal(G.men.length,4);
-G.t=29.999;assert.equal(cfg.tick(h),0);G.t=30;assert.equal(cfg.tick(h),4);assert.equal(cfg.status().cd,30);frames(68);
-const all=G.men.slice();assert.equal(new Set(all.map(f=>f.slot)).size,8);assert(all.every(f=>!f.def.boss && f.hp===2*f.def.hp));
-assert(new Set(all.map(f=>f.def.id)).size>=2);G.t=630;assert.equal(cfg.tick(h),0);assert.equal(s.readyAt,60);
-const gold=G.gold,kills=G.slain;hitAlly(first[0],999,0,0);assert.equal(s.count,7);assert.equal(cfg.tick(h),1);frames(68);
+G.t=29.999;assert.equal(cfg.fire(h),0);G.t=30;assert.equal(cfg.fire(h),4);assert.equal(cfg.status().cd,30);frames(68);
+const all=G.men.slice();assert.equal(new Set(all.map(f=>f.slot)).size,8);assert(all.every(f=>!f.def.boss && f.hp===2*f.def.stats.maxHp));
+assert(new Set(all.map(f=>f.def.id)).size>=2);G.t=630;assert.equal(cfg.fire(h),0);assert.equal(s.readyAt,60);
+const gold=G.gold,kills=G.slain;hitAlly(first[0],999,0,0);assert.equal(s.count,7);assert.equal(cfg.fire(h),1);frames(68);
 assert.equal(s.count,8);assert.equal(G.gold,gold);assert.equal(G.slain,kills);assert.equal(s.members[1],first[1]);
 // One member spots an enemy. More distant members neither see it locally nor need to target the same opponent.
 const enemy=(x,z)=>({def:{},vis:true,hp:9999,rad:.28,x,y:0,z,hitH:.8});
@@ -57,23 +57,38 @@ h.target=null;flyer.dead=switched.dead=true;G.mons=[];frames(100);
 // Long straight: actual per-frame displacement, not just a nonzero gait or the final position.
 // After forming up, every guard stays behind the hero and advances every single 60Hz tick.
 h.order={};for(let i=0;i<240;i++){h.x+=.05;const old=s.members.map(f=>f.x);tick(1/60);
- if(i>110) s.members.forEach((f,j)=>{assert(f.x<h.x-.9);assert(Math.abs((f.x-old[j])-.05)<.002,'stop-start following');});}
+ if(i>138) s.members.forEach((f,j)=>{assert(f.x<h.x-.9);assert(Math.abs((f.x-old[j])-.05)<.002,'stop-start following');});}
 h.order=null;frames(120);for(const f of s.members){assert(Math.hypot(f.x-h.x-f.ox,f.z-h.z-f.oz)<.03,'guard the ring');}
+// On a reversal the hero passes through the close front rank. Let them wait, not
+// run against the new direction to the freshly projected rear row.
+h.order={};const forward=s.members.filter(f=>f.x<h.x-.4);assert(forward.length);
+for(let i=0;i<18;i++){h.x-=.035;const old=forward.map(f=>f.x);tick(1/60);
+ forward.forEach((f,j)=>assert(f.x<=old[j]+.001,'marched backwards to reach a slot'));}
+h.order=null;frames(90);
 // Actual solid obstacle, including turns: no jump, wall crossing or missing floor.
 G.B.propFootprints=[[12,0,4,{scale:1,c:1,s:0,solids:[[0,0,.75,3]]}]];G.B.groundNav=null;
 const march=(x,z)=>{h.order={};while(Math.hypot(x-h.x,z-h.z)>.001){const d=Math.hypot(x-h.x,z-h.z),q=Math.min(d,.09)/d;
  h.x+=(x-h.x)*q;h.z+=(z-h.z)*q;checkedTick();}h.order=null;};
 function checkedTick(){const old=s.members.map(f=>[f.x,f.z]);tick(1/30);s.members.forEach((f,i)=>{assert(Number.isFinite(groundFloor(G.B,f.x,f.z,f.rad)));assert(Math.hypot(f.x-old[i][0],f.z-old[i][1])<.21,'jumped instead of following');});}
 march(9,4.5);march(15,4.5);march(18,0);for(let i=0;i<150;i++)checkedTick();assert(s.members.every(f=>Math.hypot(f.x-h.x,f.z-h.z)<1.6));
+// Force a squad cut off on the other side of a short wall, with no useful old
+// breadcrumbs. It must walk around, not jump, and share the corridor budget.
+G.B.propFootprints=[[15,0,2,{scale:1,c:1,s:0,solids:[[0,0,.52,1.65]]}]];G.B.groundNav=null;
+s.seq=-1;s.trail.length=0;recordRetinueTrail(s,h);s.followRoute=null;s.detourAfter=0;
+for(const [j,f] of s.members.entries()){Object.assign(f,{x:13,z:(j%2?1:-1)*.2,gx:13,gz:0,trailAt:-1,scan:0});}
+const search=searchGroundPath;let searches=0;searchGroundPath=(...args)=>{searches++;return search(...args);};
+for(let i=0;i<195;i++) checkedTick();searchGroundPath=search;
+assert(searches>=1 && searches<=5,'bounded squad detours: '+searches);
+assert(s.members.every(f=>Math.hypot(f.x-h.x,f.z-h.z)<1.6),'stranded outside formation');
 // Lose the owner during a reinforcement cast, with both live and reserved members.
 for (const f of s.members.slice(4)) hitAlly(f,999,0,0);
-G.t=s.readyAt;assert.equal(cfg.tick(h),4);assert.equal(s.rising,4);
+G.t=s.readyAt;assert.equal(cfg.fire(h),4);assert.equal(s.rising,4);
 const lastSquad=s.members.slice(), readyAt=s.readyAt;
 h.hp=1;hitAlly(h,2,0,0);assert(h.dead);assert.equal(s.count,0);assert.equal(s.rising,0);
 assert(lastSquad.every(f=>f.hp===0 && f.dead && f.gone && !f.alive && !f.riseLeft));
 assert.equal(s.readyAt,readyAt);
 const newOwner=G.hero={...h,hp:240,dead:false,gone:false,alive:true,x:-15};
-assert.equal(cfg.tick(newOwner),0);G.t=readyAt;assert.equal(cfg.tick(newOwner),4);
+assert.equal(cfg.fire(newOwner),0);G.t=readyAt;assert.equal(cfg.fire(newOwner),4);
 assert.equal(G.retinue.owner,newOwner);assert(G.retinue.members.filter(Boolean).every(f=>!lastSquad.includes(f)));
 // Single target needs flight time, follows a moving target, never hits a bystander or redirects on death.
 const target={x:5,y:0,z:0,hitH:1,hp:50},other={...target};G.mons=[target,other];

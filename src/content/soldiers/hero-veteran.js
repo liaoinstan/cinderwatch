@@ -37,21 +37,22 @@ registerSoldier({
   id:'hero-veteran',hero:true,heroOrder:4,name:'老兵',enName:'The Veteran',motion:HUMANOID.veteran,attackPose:'melee',
   profile:{
     zh:{role:'剑与弓 · 真名不详',story:'没人知道老兵的真名。他只是个没有过人天赋的普通人，唯一的优势是在一场场战斗中积攒下来的经验。',
-      traits:'没有特殊能力，但生命、单次伤害和移速都高于其他英雄。他用剑迎击近身的地面敌人，用弓对付远处或空中的敌人。'},
+      traits:'没有特殊能力，但体格强健、剑击有力，综合基础属性出众。弓术讲求稳准，射速较慢。他用剑迎击近身的地面敌人，用弓对付远处或空中的敌人。'},
     'zh-TW':{role:'劍與弓 · 真名不詳',story:'沒人知道老兵的真名。他只是個沒有過人天賦的普通人，唯一的優勢是在一場場戰鬥中累積下來的經驗。',
-      traits:'沒有特殊能力，但生命、單次傷害和移速都高於其他英雄。他用劍迎擊近身的地面敵人，用弓對付遠處或空中的敵人。'},
+      traits:'沒有特殊能力，但體格強健、劍擊有力，綜合基礎屬性出眾。弓術講求穩準，射速較慢。他用劍迎擊近身的地面敵人，用弓對付遠處或空中的敵人。'},
     en:{role:'Sword and bow · Name unknown',story:'No one knows the Veteran’s real name. He is an ordinary man with no special gifts. His only advantage is the experience he has earned, battle after battle.',
-      traits:'No special abilities, but his health, damage per hit, and movement speed are higher than any other hero’s. He uses a sword against nearby ground enemies and a bow against distant or flying foes.'},
+      traits:'No special abilities, but exceptional overall fundamentals: he is tough and hits hard. His bow shots are deliberate and slow. He uses a sword against nearby ground enemies and a bow against distant or flying foes.'},
   },
   portraitGrid:['....obbbbo...','...obSSSSbo..','...obBbBbo.W.','...oBoBobo..W','...oBBbbbo..W','...obSbbbo..W','....owwwo...W','..ossbwkkbo.W','.ossswssksoW.','.osswsssksoW.'],
-  hp:520,dmg:46,spd:3.6,atkT:.52,reach:.42,rad:.33,mass:11,hitH:.98,scale:1.1,
-  ranged:{range:7.6,air:true,interval:1.6,sidearm:{range:2},fire(h,m){
-    shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null);
+  stats: { maxHp:520, attackPower:46, moveSpeed:3.2, rangedSpeed:.5, physicalResist:.25, magicResist:.22, slowResist:.25, regen:.18 },
+  atkT:.52,reach:.42,rad:.33,mass:11,hitH:.98,scale:1.1,
+  basicAttack:{kind:'bow',range:7.6,air:true,interval:.8,sidearm:{range:2},fire(h,m){
+    shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,PLAIN_ARROW);
     sfx('bow',h.x,h.z,.62,rnd());
   }},
-  initKit(){veteranKit=buildVeteranKit();},
+  initKit(){ensureFieldArrows(); veteranKit=buildVeteranKit();},
   model(e,rig=rigHumanoid){
-    e.bow=e.weaponMode==='bow'; e.weapon=e.bow?null:KIT.item.blade;
+    e.bow=e.weaponMode==='bow'; e.nockedArrow=KIT.fieldArrow; e.weapon=e.bow?null:KIT.item.blade;
     return rig(veteranKit,SPEC.foot,e);
   },
 });

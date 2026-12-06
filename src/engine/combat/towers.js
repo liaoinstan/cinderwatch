@@ -46,6 +46,7 @@ class Tower {
   get range() { return this.def.range[this.lvl]; }
   w(l, out) { out.x = this.x + l[0] * this.cs + l[2] * this.sn; out.y = this.y + l[1]; out.z = this.z - l[0] * this.sn + l[2] * this.cs; return out; }
   begin() {
+    this.stats = this.def.levelStats[this.lvl];
     const bp = buildTowerBlueprint(this.def, this.lvl); this.bp = bp; this.mounts = bp.mounts; this.bt = 0; this.state = this.lvl ? 'upgrade' : 'build';
     this.clearModel(true);
     const n = bp.pieces.length, gap = Math.min(.2, 1.45 / Math.max(1, n));

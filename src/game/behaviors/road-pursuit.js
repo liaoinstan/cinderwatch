@@ -65,7 +65,7 @@ function offerRoadPursuit(f) {
   pursuitBudget--;
   const side=slot ? -1 : 1, path=pursuitPath(m,f,side);
   if (!path) {m.roadUntil=G.t+.9;return;}
-  const travelTime = Math.hypot(f.x - m.x, f.z - m.z) / (m.def.spd * m.spdMul);
+  const travelTime = Math.hypot(f.x - m.x, f.z - m.z) / (m.stats.moveSpeed * m.spdMul);
   m.pursuit = {target: f, path, at: 0, pos: 0, side, fx: f.x, fz: f.z,
     review: G.t + .35, until: G.t + Math.max(PURSUIT_TIMEOUT, 3 + travelTime)};
   (f.pursuers || (f.pursuers=[]))[slot]=m;

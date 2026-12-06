@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const ctx=vm.createContext({assert,THREE:{Color:class{}},HUMANOID:{},console});
 const run=s=>vm.runInContext(s,ctx);
-for(const file of ['engine/core/math','engine/core/registry','engine/world/navigation','engine/combat/spatial-index',
+for(const file of ['engine/core/math','engine/combat/stats','engine/combat/casting','engine/core/registry','engine/world/navigation','engine/combat/spatial-index',
   'game/rules/state','game/rules/allies','game/traits/hero-traits','game/behaviors/hero','game/behaviors/ally-aura',
   'game/behaviors/retinue-spawn','game/behaviors/summon-retinue','game/behaviors/ally-combat',
   'content/soldiers/bowman','content/soldiers/footman'])run(fs.readFileSync(path.resolve(__dirname,'../../src',file+'.js'),'utf8'));
@@ -17,16 +17,20 @@ for(const id of ['footman','bowman']) {
  const summon=HERO_TRAIT.retinue({source:'soldier',roster:[id],cap:2,batch:2,cooldown:30,leash:6});
  const aura=HERO_TRAIT.allyAura({radius:3,damage:1.5,glow:[.1,.3,.9,.2]});
  assert.throws(()=>HERO_TRAIT.compose(aura,aura),/Duplicate/);
- registerSoldier({id:'fixture',hero:true,passive:HERO_TRAIT.compose(summon,aura),model(){}});
- const h={isHero:true,hp:100,x:0,z:0,y:0,yaw:0,holdX:0,holdZ:0,flash:0,flinch:0,mv:0,cd:0,scan:0,def:SOLDIER.fixture,atk:-1};
- const guard={x:0,z:0,hp:40,maxHp:40,dmg:8};Object.assign(G,{B,phase:'play',hero:h,t:0,men:[guard],mons:[],towers:[],retinue:null});
+ registerSoldier({id:'fixture',stats:{maxHp:100},hero:true,passive:HERO_TRAIT.compose(summon,aura),model(){}});
+ const h={isHero:true,stats:SOLDIER.fixture.stats,hp:100,x:0,z:0,y:0,yaw:0,holdX:0,holdZ:0,flash:0,flinch:0,mv:0,cd:0,scan:0,def:SOLDIER.fixture,atk:-1};
+ const guard={x:0,z:0,hp:40,maxHp:40,dmg:8};installAllyStats(guard,combatStats({maxHp:40,attackPower:8}));Object.assign(G,{B,phase:'play',hero:h,t:0,men:[guard],mons:[],towers:[],retinue:null});
  sounds.length=hits.length=arrows.length=glows.length=0;rebuildMonGrid();updateHero(.01);
  const s=G.retinue, [a,b]=s.members, squadTick=()=>{G.t+=.03;rebuildMonGrid();updateRetinueAnchor(s,.03);for(const f of s.members)if(f)summonThink(f,.03);};
  assert.equal(s.rising,0);assert.equal(s.count,2);assert(guard.aura===aura && guard.dmg===12);
- for(const f of s.members){assert(G.men.includes(f)&&f.alive&&!f.riseLeft);assert.equal(f.def,SOLDIER[id]);assert.equal(f.maxHp,f.def.hp);
-  assert.equal(f.dmg,f.def.dmg*1.5);assert.equal(f.tint,f.def.tint);assert(!f.shieldTint&&!f.eyeGlow&&!f.riseParts);assert(!s.cfg.drawForming);}
+ for(const f of s.members){assert(G.men.includes(f)&&f.alive&&!f.riseLeft);assert.equal(f.def,SOLDIER[id]);assert.equal(f.maxHp,f.def.stats.maxHp);
+  assert.equal(f.dmg,f.def.stats.attackPower*1.5);assert.equal(f.tint,f.def.tint);assert(!f.shieldTint&&!f.eyeGlow&&!f.riseParts);assert(!s.cfg.drawForming);}
  assert.deepEqual(sounds,[]);drawAllyAura(a);assert.deepEqual(glows[0].slice(7,11),aura.glow);
- const m=enemy(0,5.25);assert(Math.hypot(b.x-m.x,b.z-m.z)>4.2);G.mons=[m];rebuildMonGrid();
+ // Non-undead melee and bow followers use the same wait-for-the-leader rule.
+ for(const f of s.members)Object.assign(f,{x:1,z:.2,gx:1,gz:.2});
+ for(let i=0;i<8;i++){h.x+=.045;const x=a.x;squadTick();assert(a.x>=x-.001);}
+ h.x=0;h.order=null;for(let i=0;i<50;i++)squadTick();
+ a.scan=b.scan=0;const m=enemy(0,5.25);assert(Math.hypot(b.x-m.x,b.z-m.z)>4.2);G.mons=[m];rebuildMonGrid();
  summonThink(a,.03);summonThink(b,.08);assert.equal(s.alert,m);assert.equal(a.target,m);assert.equal(b.target,m);
  for(let i=0;i<120;i++)squadTick();assert(id==='bowman'?arrows.some(p=>p[0]===m):hits.includes(m));
  const next=enemy(-5.8,0,id==='bowman');m.dead=true;G.mons=[next];h.target=next;squadTick();

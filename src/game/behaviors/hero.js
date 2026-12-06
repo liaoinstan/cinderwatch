@@ -25,9 +25,9 @@ function spawnStageHero(B) {
   for (const [x, z, yaw] of candidates) {
     const y = groundFloor(B, x, z, def.rad);
     if (!Number.isFinite(y)) continue;
-    return { def, isHero: true, alive: true, gone: false, dead: false, x, z, y, yaw, holdX: x, holdZ: z,
-      scale: def.scale, rad: def.rad, mass: def.mass, hp: def.hp, maxHp: def.hp, dmg: def.dmg,
-      ph: 0, mv: 0, atk: -1, cd: 0, flash: 0, flinch: 0, foes: 0, combatAt: G.t, scan: 0, target: null, order: null };
+    return installAllyStats({ def, isHero: true, alive: true, gone: false, dead: false, x, z, y, yaw, holdX: x, holdZ: z,
+      scale: def.scale, rad: def.rad, mass: def.mass,
+      ph: 0, mv: 0, atk: -1, cd: 0, flash: 0, flinch: 0, foes: 0, hitAt: -Infinity, scan: 0, target: null, order: null },def.stats);
   }
   return null;
 }
@@ -41,30 +41,33 @@ function respawnStageHero(fallen) {
   if (selected) UI.heroSelected = hero;
 }
 function cancelHeroAttack(h) {
+  h.castCarry=0;
+  if (h.casting || h.def.basicAttack?.kind==='spell') { resetUnitCast(h); return; }
   if (h.atk >= 0) {
-    const ranged = h.def.ranged;
-    const remaining = ranged?.continuousBow ? (1-h.atk)*h.def.atkT/(h.shotRate ?? 1) : (1-h.atk)*h.def.atkT+.28;
-    h.cd = Math.max(h.cd, ranged && h.struck ? remaining : .18);
+    const ranged = h.def.basicAttack;
+    const remaining = ranged?.continuousBow ? (1-h.atk)*h.def.atkT/((h.shotRate ?? 1)*h.stats.rangedSpeed) : ((1-h.atk)*h.def.atkT+.28)/h.stats.rangedSpeed;
+    h.cd = Math.max(h.cd, ranged?.kind==='bow' && h.struck && h.weaponMode!=='melee' ? remaining : .18);
   }
   h.atk = -1; h.struck = false;
 }
 function heroMoveTo(x, z) {
   const h = G.hero;
   if (!h || h.dead || G.phase !== 'play') return null;
+  const diag=globalThis.CWDiag, start=diag ? performance.now() : 0;
   const path = planGroundOrder(G.B, h, x, z);
-  if (!path) return null;
-  cancelHeroAttack(h);
-  const ranged = h.def.ranged;
+  if (!path) { diag?.mark('hero.move-denied',Math.round(x),Math.round(z),Math.round(performance.now()-start)); return null; }
+  cancelHeroAttack(h); h.castReleasedAt=undefined;
+  const ranged = h.def.basicAttack;
   if (ranged?.sidearm) { h.weaponMode = 'melee'; h.meleeGoal = null; h.threatScanAt = 0; }
   if (ranged?.sidearm || ranged?.continuousBow) h.draw = h.release = 0;
   h.target = null; h.scan = 0;
   const goal = path[path.length - 1];
-  globalThis.CWDiag?.mark('hero.move', Math.round(goal.x), Math.round(goal.z));
+  diag?.mark('hero.move',Math.round(goal.x),Math.round(goal.z),path.length,Math.round(performance.now()-start),goal.x!==x || goal.z!==z);
   h.holdX = goal.x; h.holdZ = goal.z; h.order = { path, at: 0 };
   return { ...goal, y: groundFloor(G.B, goal.x, goal.z, h.rad), adjusted: goal.x !== x || goal.z !== z };
 }
 function heroWalk(h, x, z, dt) {
-  const dx = x - h.x, dz = z - h.z, len = Math.hypot(dx, dz), step = Math.min(h.def.spd * dt, len);
+  const dx = x - h.x, dz = z - h.z, len = Math.hypot(dx, dz), step = Math.min(unitMoveSpeed(h) * dt, len);
   if (step <= 1e-5) return 0;
   const nx = h.x + dx / len * step, nz = h.z + dz / len * step;
   if (!groundLineClear(G.B, h.x, h.z, nx, nz, h.rad, h.y)) return 0;
@@ -92,9 +95,9 @@ function heroApproach(h, m) {
 function advanceHeroMelee(h, m, p, dt) {
   h.yaw = angDamp(h.yaw, Math.atan2(m.x - h.x, m.z - h.z), 14, dt);
   if (h.atk >= 0) {
-    h.atk += dt / h.def.atkT;
+    h.atk += dt * h.stats.meleeSpeed / h.def.atkT;
     if (h.atk >= .5 && !h.struck) { h.struck = true; if (heroContact(h, m, p.reach + .16)) strike(h, m, h.dmg, true); }
-    if (h.atk >= 1) { h.atk = -1; h.cd = .28; }
+    if (h.atk >= 1) { h.atk = -1; h.cd = .28/h.stats.meleeSpeed; }
   } else if (dist2(h.x,h.z,m.x,m.z) > p.reach*p.reach) return heroWalk(h, p.x, p.z, dt);
   else if (h.cd <= 0) { h.atk = 0; h.struck = false; }
   return 0;
@@ -114,37 +117,61 @@ function updateHeroBowPose(h,m,drawing) {
 // the next draw so a short rapid shot does not lose a simulation frame every cycle.
 function advanceContinuousBow(h,weapon,m,dt) {
   if (!m || h.cd > 0) {h.atk=-1; h.struck=false; updateHeroBowPose(h,null,false); return;}
-  const start=Math.max(0,h.atk), end=start+dt*(h.shotRate ?? 1)/h.def.atkT;
+  const start=Math.max(0,h.atk), end=start+dt*(h.shotRate ?? 1)*h.stats.rangedSpeed/h.def.atkT;
   if (Math.floor(end+.5)>Math.floor(start+.5)) weapon.fire(h,m,weapon);
   h.atk=end%1; h.struck=h.atk>=.5;
   updateHeroBowPose(h,m,true);
 }
+// The same target rules apply to acquisition, validation and replacement. Use the
+// existing spatial grid on loss once; an uninterrupted cast never scans for a better foe.
+function rangedTargetDistance(h,m,weapon) {
+  return m && !m.dead && m.vis && m.hp>0 && !m.dying && (m.fly ? weapon.air : weapon.ground!==false)
+    ? dist2(h.x,h.z,m.x,m.z) : Infinity;
+}
+function nearestRangedTarget(h,weapon) {
+  let target=null, best=weapon.range*weapon.range;
+  forNearMons(h.x,h.z,weapon.range,q=>{
+    const d=rangedTargetDistance(h,q,weapon);
+    if(d<=best){best=d; target=q;}
+  });
+  return target;
+}
 function updateRangedHero(h, spell, dt) {
-  const r = spell.range, r2 = r * r;
-  let m = h.target;
-  if (m && (m.dead || !m.vis || m.hp <= 0 || m.dying || (!spell.air && m.fly) || dist2(h.x,h.z,m.x,m.z) > r2)) h.target = m = null;
-  if (!m && h.atk >= 0 && !h.struck) { h.atk = -1; h.cd = .18; }
-  h.scan -= dt;
-  const ready = h.cd <= 0 && (!h.nextDrawAt || G.t >= h.nextDrawAt);
-  if ((!m || (spell.sidearm && ready)) && h.atk < 0 && h.scan <= 0) {
-    h.scan = .18; let best = Infinity;
-    forNearMons(h.x, h.z, r, q => {
-      if (q.dead || !q.vis || q.hp <= 0 || q.dying || (!spell.air && q.fly)) return;
-      const d = dist2(h.x, h.z, q.x, q.z);
-      if (d <= r2 && d <= best) { best = d; h.target = m = q; }
-    });
+  let m=h.target;
+  if (m && rangedTargetDistance(h,m,spell)>spell.range*spell.range) h.target=m=null;
+  const redirect=!m && h.casting===spell;
+  if (!m && spell.kind!=='spell' && h.atk>=0 && !h.struck) { h.atk=-1; h.cd=.18; }
+  h.scan-=dt;
+  const ready=h.cd<=0 && (!h.nextDrawAt || G.t>=h.nextDrawAt);
+  if (redirect || ((!m || (spell.sidearm && ready)) && h.atk<0 && h.scan<=0)) {
+    h.scan=.18; h.target=m=nearestRangedTarget(h,spell);
   }
+  if (!m && spell.kind==='spell') { if (redirect) resetUnitCast(h); h.castCarry=0; }
   if (m) h.yaw = angDamp(h.yaw, Math.atan2(m.x-h.x, m.z-h.z), 14, dt);
+  if (spell.kind==='spell') {
+    if (m && ready && dt>0) {
+      const budget=Math.min(dt,-h.cd)+(h.castCarry || 0); h.castCarry=0;
+      const over=advanceUnitCast(h,spell,m,budget);
+      if (over>=0) {
+        h.yaw=Math.atan2(m.x-h.x,m.z-h.z); // Even a last-tick replacement receives a correctly aimed discharge.
+        spell.fire(h,m,spell);
+        h.castReleasedAt=G.t;
+        h.cd=Math.max(0,spell.cooldown-over);
+        h.castCarry=Math.max(0,over-spell.cooldown);
+      }
+    }
+    return;
+  }
   if (spell.continuousBow) { advanceContinuousBow(h,spell,m,dt); return; }
   if (h.atk >= 0) {
-    h.atk += dt / h.def.atkT;
+    h.atk += dt * h.stats.rangedSpeed / h.def.atkT;
     if (!h.struck && m && h.atk >= .5) {
       h.struck = true;
       spell.fire(h, m, spell);
       // Measured release-to-release. Switching weapons or issuing orders cannot reload a fired arrow.
-      if (spell.interval) h.nextDrawAt = G.t + spell.interval - h.def.atkT*.5;
+      if (spell.interval) h.nextDrawAt = G.t + (spell.interval - h.def.atkT*.5)/h.stats.rangedSpeed;
     }
-    if (h.atk >= 1) { h.atk = -1; h.cd = .28; }
+    if (h.atk >= 1) { h.atk = -1; h.cd = .28/h.stats.rangedSpeed; }
   } else if (m && ready) {
     h.atk = 0; h.struck = false;
   }
@@ -154,7 +181,7 @@ function updateSidearmHero(h, weapon, dt) {
   const lost = old && (!heroSees(h.target) || Math.abs(h.y-h.target.y) > .72 || dist2(h.x,h.z,h.target.x,h.target.z) > radius*radius);
   // Keep a committed sword swing. Otherwise check the local grid periodically, and once
   // before releasing an arrow so a threat arriving between scans can interrupt the draw.
-  const releasing = !old && h.atk >= 0 && !h.struck && h.atk + dt/h.def.atkT >= .5;
+  const releasing = !old && h.atk >= 0 && !h.struck && h.atk + dt*h.stats.rangedSpeed/h.def.atkT >= .5;
   if (lost || ((!old || h.atk < 0) && (G.t >= (h.threatScanAt ?? 0) || releasing))) {
     h.threatScanAt = G.t + .12;
     let nearest = null, goal = null, best = radius*radius;
@@ -168,7 +195,12 @@ function updateSidearmHero(h, weapon, dt) {
       if (p) { nearest = q; best = d; goal = p; }
     });
     if (goal || old) {
-      if (!old || nearest !== h.target) cancelHeroAttack(h);
+      if (!old || nearest !== h.target) {
+        cancelHeroAttack(h);
+        // The bow keeps its release deadline while holstered. Only the weapon-switch
+        // delay, not the slow bow recovery, should delay the first sword strike.
+        if (!old && goal && weapon.interval) h.cd=Math.min(h.cd,.18);
+      }
       h.target = nearest; h.meleeGoal = goal; h.scan = 0;
     }
   }
@@ -184,20 +216,38 @@ function updateSidearmHero(h, weapon, dt) {
 }
 function updateHero(dt, allowPassive=true) {
   const h = G.hero;
-  if (!h || h.dead || G.phase !== 'play') return;
+  if (!h || h.dead || G.paused || dt<=0 || G.phase !== 'play') return;
+  tickUnitSlow(h,dt);
   h.flash = Math.max(0, h.flash - dt * 7); h.flinch = Math.max(0, h.flinch - dt * 4.5); h.cd -= dt;
-  const passive = allowPassive && dt>0 && !G.paused ? h.def.passive : null;
+  const passive = allowPassive ? h.def.passive : null;
   passive?.beforeAttack?.(h,dt);
+  // The current cast owns the slot. A ready passive may take the next slot before an auto attack.
+  const utility=!h.order && passive && (h.casting && h.casting!==h.def.basicAttack ? h.casting :
+    !h.casting && h.atk<0 ? passive.nextSpell?.(h) : null);
   let moved = 0;
   if (h.order) {
     const o = h.order, p = o.path[o.at];
     moved = heroWalk(h, p.x, p.z, dt);
     if (dist2(h.x, h.z, p.x, p.z) <= 1e-10) { if (++o.at >= o.path.length) h.order = null; }
-    else if (!moved && dt > 0) { h.order = null; h.holdX = h.x; h.holdZ = h.z; UI.heroBlocked(); }
-  } else if (h.def.ranged?.sidearm) {
-    moved = updateSidearmHero(h, h.def.ranged, dt);
-  } else if (h.def.ranged) {
-    updateRangedHero(h, h.def.ranged, dt);
+    else if (!moved) {
+      // The simulation caught a grazing edge between route samples. Preserve the actual
+      // destination; try a different first step, at most twice for this player order.
+      const d=Math.hypot(p.x-h.x,p.z-h.z), goal=o.path[o.path.length-1];
+      const path=(o.repairs || 0)<2 && planGroundPath(G.B,h,goal.x,goal.z,{x:(p.x-h.x)/d,z:(p.z-h.z)/d});
+      globalThis.CWDiag?.mark('hero.route-repair',(o.repairs || 0)+1,path?.length || 0);
+      if(path){o.path=path;o.at=0;o.repairs=(o.repairs || 0)+1;}
+      else {h.order=null;h.holdX=h.x;h.holdZ=h.z;UI.heroBlocked();}
+    }
+  } else if (utility) {
+    h.castCarry=0;
+    if (advanceUnitCast(h,utility,null,dt)>=0) {
+      const result=utility.fire(h);
+      if (result!==0 && result!==false) h.castReleasedAt=G.t;
+    }
+  } else if (h.def.basicAttack?.sidearm) {
+    moved = updateSidearmHero(h, h.def.basicAttack, dt);
+  } else if (h.def.basicAttack && h.def.basicAttack.kind !== 'melee') {
+    updateRangedHero(h, h.def.basicAttack, dt);
   } else {
     let m = h.target, p = m && heroApproach(h, m);
     if (!p) { h.target = m = null; if (h.atk >= 0) { h.atk = -1; h.cd = .18; } }

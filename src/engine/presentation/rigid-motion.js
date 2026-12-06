@@ -55,10 +55,45 @@ function putTorsoGear(e,M2,M3,fl) {
   if (e.keg) I.keg.put(M2, fl, null); if (e.wraps) { I.wraps.put(M2, fl, null); I.wrapHead.put(M3, fl, null); } if (e.crown) I.crown.put(M3, fl, null);
 }
 
+// Show the contact frame only on discharge. A very short cast compresses the lift;
+// a long one loops the charge pose rather than stretching a completed strike.
+function sampleCastWindup(e,clips) {
+  const duration=e.casting.castTime/e.stats.castSpeed, elapsed=e.castProgress*duration;
+  const lift=Math.min(clips.enter.seconds,duration*.48), lead=Math.min(.11,duration*.16);
+  if (elapsed<lift) { sampleRigid(clips.enter,elapsed/lift,rigidPose); return; }
+  const loop=(elapsed-lift)/clips.hold.seconds;
+  sampleRigid(clips.hold,loop-Math.floor(loop),rigidPose);
+  if (lead>0 && duration-elapsed<lead) {
+    const u=sat(1-(duration-elapsed)/lead);
+    layerRigid(clips.release,u*clips.contact,Math.min(1,u*3));
+  }
+}
+function sampleCasterPose(e,set,clips) {
+  const age=SH.uTime.value-(e.castReleasedAt ?? -Infinity), following=age>=0 && age<clips.followTime;
+  if (!e.casting && !following) return false;
+  if (e.casting) sampleCastWindup(e,clips);
+  if (following) {
+    const u=age/clips.followTime;
+    // A zero-CD next cast starts on schedule. Blend out the old follow-through
+    // over its new windup, never turn a presentation tail into a gameplay lock.
+    const weight=1-sat(Math.max((u-.70)/.30,e.casting ? e.castProgress*3 : 0));
+    if (weight<1 && !e.casting) {
+      const t=(SH.uTime.value+(e.lseed ?? e.slot ?? 0))/set.idle.seconds; sampleRigid(set.idle,t-Math.floor(t),rigidPose);
+    }
+    if (weight>0) layerRigid(clips.release,lerp(clips.contact,1,u),weight);
+  }
+  if (e.flinch>.001 && set.hit) {
+    // Recoil still reads during charging, but cannot displace the baked emitter at contact.
+    const toBeat=e.casting ? sat((1-e.castProgress)*12) : 1, fromBeat=following ? sat(age/.08) : 1;
+    recoilRigid(set.hit,e.flinch,.55*Math.min(toBeat,fromBeat));
+  }
+  return true;
+}
 function rigHumanoid(kit,sp,e,swordMount=null) {
   // Missing active channels use the original procedural performance on the same kit.
   // Only require locomotion clips while blending locomotion into/out of the strike.
   const profile=e.def.motion, set=(e.bow && profile.bowStance) || (e.torch && profile.torch) || profile;
+  if (set.castMotion && sampleCasterPose(e,set,set.castMotion)) return submitHumanoidPose(kit,sp,e,set.tip);
   if (set.spell && e.cast>0) {
     sampleRigid(set.spell,1-e.cast,rigidPose); if(e.flinch>.001) recoilRigid(set.hit,e.flinch,.85);
     return submitHumanoidPose(kit,sp,e,set.tip);

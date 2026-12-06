@@ -5,7 +5,7 @@
 // 【注册契约速查】
 // 1. registerMonster(def)  -> 见 src/content/monsters/*.js
 //    - id, i18n: { zh: { name, tip }, en: ... }
-//    - hp, spd, rad, mass, bounty, lives, hitH, top, dmg, atkT, scale, death
+//    - stats (combat/stats.js), rad, mass, bounty, lives, hitH, top, atkT, scale, death
 //    - eye: [r, g, b]（发光眼颜色） | eyePos: [x, y, z, size]（头部局部偏移，如 SKEL_EYE）
 //    - roster: [cost, min, max, gap, unlockWave, weight]（省略则不进常规波次刷怪池）
 //    - initKit()：用于延迟创建专属 PartBatch；注册时渲染资源还没就绪
@@ -13,11 +13,11 @@
 //    - traits: [TRAIT.xxx(...)] + 可选生命周期钩子 onSpawn/onTick/onHurt/onAttack/onDraw/onDeath
 //
 // 2. registerTower(def)    -> 见 src/content/towers/*.js
-//    - id, cost[3], range[3], dmg[3], rate[3], light[3], air, ground, iconGrid, i18n
+//    - id, cost[3], range[3], levelStats[3], weapon intervals, light[3], air, ground, iconGrid, i18n
 //    - blueprint(lvl, piece, mounts)：用 Soup 构建 1~3 级静态建筑分块并记录挂点 mounts
 //    - onFinish(tower, mounts, lvl) / onUpdate(tower, dt, def, lvl, ctx)
 //    - onDraw(tower): submit dynamic visuals during a frozen transition; do not advance combat.
-// 3. registerSoldier(def) -> src/content/soldiers/；hp/dmg/attack 可供援军读取；model(e) 只负责外观。
+// 3. registerSoldier(def) -> src/content/soldiers/；stats/attack 可供援军读取；model(e) 只负责外观。
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
@@ -55,6 +55,7 @@ function registerBiome(def) {
 
 function registerTower(def) {
   if (!def || !def.id) return;
+  def.levelStats = def.levelStats.map(s => combatStats(s));
   def.icon = def.icon || def.id;
   TOWER[def.id] = def;
   if (!TOWER_KINDS.includes(def.id)) TOWER_KINDS.push(def.id);
@@ -65,6 +66,9 @@ function registerTower(def) {
 
 function registerSoldier(def) {
   if (!def || !def.id || typeof def.model !== 'function') return;
+  def.stats = combatStats(def.stats);
+  const a=def.basicAttack;
+  if (a?.kind==='spell' && (!Number.isFinite(a.castTime) || !Number.isFinite(a.cooldown) || a.castTime<0 || a.cooldown<0 || a.castTime+a.cooldown<=0 || typeof a.fire!=='function')) throw Error('Invalid spell attack: '+def.id);
   SOLDIER[def.id] = def;
   if (def.portraitGrid && typeof PX !== 'undefined') PX.registerIcon(def.id, def.portraitGrid);
   if (!def.hero && def.initKit) registerKit(def.initKit);
@@ -82,6 +86,7 @@ function _compileHooks(def) {
 
 function registerMonster(def) {
   if (!def || !def.id) return;
+  def.stats = combatStats(def.stats);
   def._hooks = _compileHooks(def);
   MON[def.id] = def;
   if (def.roster) {
@@ -119,8 +124,8 @@ const CTX = {
     return false;
   },
   spawn(type, opts) { return spawnMonster(type, opts); },
-  slow(m, factor, dur) { slowMonster(m, factor, dur); },
-  damageMonster(m, dmg, kind, dx, dz, tower) { return hitMonster(m, dmg, kind, dx, dz, tower); },
+  slow(m, factor, dur) { applyUnitSlow(m, factor, dur); },
+  damageMonster(m, dmg, kind, dx, dz, tower, school) { return hitMonster(m, dmg, kind, dx, dz, tower, school); },
   aoeMonsters(x, z, radius, fn) { forNearMons(x, z, radius, fn); },
   stunTowers(x, z, radius, stunSec) {
     const r2 = radius * radius;

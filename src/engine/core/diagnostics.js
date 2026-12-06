@@ -8,7 +8,9 @@
   const key = prefix + session, clock = () => Math.round(performance.now());
   const ring = new Array(64);
   let total = 0, version = 0, lastVersion = -1, lastSecond, sample = () => null;
-  let previous = null, persistent = true, status = 'running', firstError = null, fatalError = null, boot = true;
+  const retainedKey = 'cinderwatch.diag.retained.v1.' + edition;
+  const rows = []; let timeline = null, lastIdleCheck = -Infinity, retained = null;
+  let previous = null, previousBasis=null, warned=false, persistent = true, status = 'running', firstError = null, fatalError = null, boot = true;
   let lastSaved = null; // Also available to the optional external browser observer.
   try {
     const keys = [];
@@ -20,12 +22,25 @@
     let prior;
     try { prior = sessionStorage.getItem(prefix + 'tab'); sessionStorage.setItem(prefix + 'tab', key); } catch (_) {}
     if (keys.includes(prior)) { keys.splice(keys.indexOf(prior), 1); keys.unshift(prior); }
+    let previousKey;
     for (const k of keys) {
       if (!previous) {
-        try { const p = JSON.parse(localStorage.getItem(k)); if (p?.schema === 1 && p.edition === edition) { previous = p; continue; } } catch (_) {}
+        try { const p = JSON.parse(localStorage.getItem(k)); if (p?.schema === 1 && p.edition === edition) { previous = p; previousKey=k; continue; } } catch (_) {}
       }
       localStorage.removeItem(k);
     }
+    // Ordinary reloads after an incident should not evict its only surviving evidence.
+    // A latest-local candidate could belong to a still-open tab: label its provenance, not a crash.
+    try {
+      previousBasis=previous ? (prior===previousKey?'same-tab':'latest-local') : null;
+      retained=JSON.parse(localStorage.getItem(retainedKey));
+      if(retained?.schema!==1 || retained.edition!==edition)retained=null;
+      if(previous?.state?.scene==='battle' && (previous.status==='failed' || previous.status==='webgl-reload' ||
+          ['running','hidden','suspended'].includes(previous.status)) &&
+          (!retained || previous.started>=retained.started)) {
+        retained={...previous,recoveredVia:previousBasis}; localStorage.setItem(retainedKey,JSON.stringify(retained));
+      }
+    } catch (_) {} // Optional archive; a full quota must not disable ordinary checkpoints.
   } catch (_) { persistent = false; }
 
   function mark(event, ...values) {
@@ -35,20 +50,23 @@
   function current(state = snapshot()) {
     const events = [];
     for (let i = Math.max(0, total - ring.length); i < total; i++) events.push(ring[i % ring.length]);
-    return { schema: 1, edition, build, session, started, atMs: clock(), status, state, firstError, fatalError,
+    return { schema: 1, edition, build, session, started, atMs: clock(), wallMs: Date.now(), status, state, firstError, fatalError,
+      timeline: timeline ? {columns: timeline.columns, rows: rows.slice()} : null,
       viewport: [innerWidth, innerHeight], browser: navigator.userAgent.match(/(?:Edg|Firefox|Chrome|Version)\/[\d.]+/g), events };
   }
-  function save(force) {
-    const state = snapshot(), second = state?.simSecond;
-    if (!force && version === lastVersion && second === lastSecond) return;
+  function save(force, state=snapshot(), heartbeat=false) {
+    const second = state?.simSecond;
+    if (!force && !heartbeat && version === lastVersion && second === lastSecond) return;
     lastVersion = version; lastSecond = second;
     lastSaved = current(state);
-    if (persistent) try { localStorage.setItem(key, JSON.stringify(lastSaved)); } catch (_) { persistent = false; }
+    const observed=typeof window.__cwCheckpointSink==='function';
+    const json=persistent || observed ? JSON.stringify(lastSaved) : null;
+    if (persistent) try { localStorage.setItem(key, json); } catch (_) { persistent = false; }
     // A developer-attached CDP binding only exists in an explicitly observed browser.
-    if (typeof window.__cwCheckpointSink === 'function') {
-      try { window.__cwCheckpointSink(JSON.stringify(lastSaved)); } catch (_) {}
+    if (observed) {
+      try { window.__cwCheckpointSink(json); } catch (_) {}
     }
-    if (!persistent) for (const el of document.querySelectorAll('[data-diag-volatile]')) el.hidden = false;
+    if (!persistent && !warned) { warned=true; for (const el of document.querySelectorAll('[data-diag-volatile]')) el.hidden=false; }
   }
   function checkpoint(event, ...values) { mark(event, ...values); save(true); }
   const here = location.href.split(/[?#]/)[0];
@@ -80,7 +98,7 @@
     checkpoint(fatal ? 'fatal' : 'error', where);
   }
   function report() {
-    return { persistent, previous, previousUnconfirmedEnd: previous ? ['running','hidden','suspended'].includes(previous.status) : null, current: current() };
+    return { persistent, previous, previousBasis, retained: retained?.session===previous?.session ? null : retained, previousUnconfirmedEnd: previous ? ['running','hidden','suspended'].includes(previous.status) : null, current: current() };
   }
   function download() {
     const blob = new Blob([JSON.stringify(report(), null, 2)], {type:'application/json'});
@@ -88,9 +106,9 @@
     a.href = url; a.download = 'stonebound-' + edition + '-' + session + '.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function lifecycle(next) { if (status !== 'failed' && status !== 'webgl-reload') status = next; }
+  function lifecycle(next) { if (status !== 'failed' && status !== 'webgl-reload' && status !== 'awaiting-manual-reload') status = next; }
   window.CWDiag = { mark, checkpoint, failure, report, get lastSaved() { return lastSaved; },
-    bind(fn) { sample = fn; }, booted() { boot = false; },
+    bind(fn, series) { sample = fn; timeline = series; }, booted() { boot = false; },
     beforeReload() {
       status = 'webgl-reload'; checkpoint('battle.context-restored.reload');
       if (persistent) return true;
@@ -114,6 +132,14 @@
   });
   window.addEventListener('pagehide', e => { lifecycle(e.persisted ? 'suspended' : 'page-left'); checkpoint('pagehide', e.persisted); });
   window.addEventListener('pageshow', e => { if (e.persisted) { lifecycle('running'); checkpoint('resume'); } });
-  setInterval(() => { if (!document.hidden) save(false); }, 10000);
+  setInterval(() => {
+    if (document.hidden || status!=='running') return;
+    const state=snapshot(), now=clock();
+    if (timeline && state?.scene==='battle' && !state.paused && (!state.manual || state.simSecond!==lastSecond)) {
+      // No frame hook, GPU readback or per-actor traversal. Keep ~24 s of scalar history.
+      if (rows.length===12) rows.shift();
+      rows.push(timeline.row(now,state)); save(false,state,true); lastIdleCheck=now;
+    } else if(now-lastIdleCheck>=10000) { lastIdleCheck=now; save(false,state); }
+  }, 2000);
   checkpoint('boot', document.wasDiscarded === true);
 })();

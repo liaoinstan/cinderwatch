@@ -1,10 +1,11 @@
 // Shared wind-up and impact. Pursuit targets become foes only in real melee contact.
 function updateMonsterAttack(m,dt) {
   const def=m.def;
+  dt *= m.stats.meleeSpeed;
   m.cd -= dt;
   if (m.atk >= 0) {
     m.atk += dt / def.atkT * 1.7;
-    if (m.atk >= .5 && !m.struck) { m.struck = true; const f = m.foe; if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8)) strike(m, f, def.dmg * G.dmgMul, false); }
+    if (m.atk >= .5 && !m.struck) { m.struck = true; const f = m.foe; if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : .8)) strike(m, f, m.stats.attackPower * G.dmgMul, false); }
     if (m.atk >= 1) { m.atk = -1; m.cd = def.atkT * rr(.35, .5); }
   } else if (m.foe && m.cd <= 0) { m.atk = 0; m.struck = false; if (def.boss) sfx('roar', m.x, m.z, .5, .7); }
 }
@@ -14,7 +15,7 @@ function updateUnits(dt) {
   R.stepDt = dt;
   const B = G.B, mons = G.mons, men = G.men, maxLatBase = ROAD_HALF + .04;
   if (G.retinue && G.phase==='play') updateRetinueAnchor(G.retinue,dt);
-  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } if (f.isSummon) summonThink(f, dt); else if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
+  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } tickUnitSlow(f,dt); if (f.isSummon) summonThink(f, dt); else if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
   if (G.phase==='play' && mons.length) {
     pursuitBudget = Math.min(PURSUIT_BURST, pursuitBudget + PURSUIT_PROBES_PER_SECOND * dt);
     if (G.hero) offerRoadPursuit(G.hero);
@@ -37,8 +38,9 @@ function updateUnits(dt) {
   let maxGuardRadius = null; // Build lazily, after guards move and only if a monster needs it.
   for (const m of mons) {
     if (m.dead) continue;
+    if (m.stats.regen && G.phase==='play') regenerateUnit(m,dt,G.t);
     m.flash = Math.max(0, m.flash - dt * 7); m.flinch = Math.max(0, m.flinch - dt * 4.2);
-    if (m.slowT > 0) { m.slowT -= dt; if (m.slowT <= 0) m.slowF = 0; }
+    tickUnitSlow(m,dt);
     if (m.fly) { for (const fn of m.def._hooks.onTick) fn(m, dt, CTX); if (!m.dead) updateBat(m, dt); continue; }
     const rt = m.route || B, rL = rt.L, rOff = (m.rid || 0) << 9;
     const def = m.def, maxLat = Math.max(0, maxLatBase - m.rad * .7);
@@ -56,7 +58,7 @@ function updateUnits(dt) {
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1);
     for (const fn of def._hooks.onTick) { fn(m, dt, CTX); if (m.dead) break; }
     if (m.dead) continue;
-    const want = def.spd * m.spdMul * (1 - m.slowF) * (1 + m.haste) * m.spdK;
+    const want = m.stats.moveSpeed * m.spdMul * (1 - m.slowF) * (1 + m.haste) * m.spdK;
     if (m.pursuit) {
       updateRoadPursuit(m,m.pursuit,want,dt);
       updateMonsterAttack(m,dt);
@@ -181,7 +183,7 @@ function updateUnits(dt) {
 function updateBat(m, dt) {
   const B = G.B, rt = m.route || B, cv = rt.cave || B.cave, gt = rt.gate || B.gate;
   const goal = gt.keep ? B.beacon : { x: gt.x, y: gt.y + 2.2, z: gt.z };
-  const def = m.def, v = def.spd * m.spdMul * (1 - m.slowF);
+  const def = m.def, v = m.stats.moveSpeed * m.spdMul * (1 - m.slowF);
   m.s = Math.min(rt.L, m.s + v * dt);
   const f = clamp(m.s / PATH_STEP, 0, rt.n - 1.001), i = Math.floor(f), u = f - i, dxp = rt.ax[i + 1] - rt.ax[i], dzp = rt.az[i + 1] - rt.az[i], dl = Math.hypot(dxp, dzp) || 1;
   const lat = m.side + Math.sin(G.t * (def.glow ? 2.6 : 1.7) + m.lseed * 3) * (def.glow ? .7 : .45), e = sat((m.s - (rt.L - 6)) / 6), e2 = e * e * (3 - 2 * e);

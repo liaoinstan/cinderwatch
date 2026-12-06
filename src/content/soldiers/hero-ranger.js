@@ -57,13 +57,14 @@ registerSoldier({
   },
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
-  hp:255,dmg:20,spd:3.4,atkT:1/1.625,rad:.29,mass:6,hitH:.98,scale:1.09,
+  stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regen:.16 },
+  atkT:1,rad:.29,mass:6,hitH:.98,scale:1.09,
   passive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
     h.volleyActive=active; h.shotRate=active ? this.rate : 1;
-    if (!h.volleyActive) h.fieldAmmo ??= h.def.ranged.pickFieldAmmo();
+    if (!h.volleyActive) h.fieldAmmo ??= h.def.basicAttack.pickFieldAmmo();
   }}),
-  ranged:{range:9.25,air:true,continuousBow:true,
-    field:{flame:false,light:0,emberRate:0}, fireArrow:{flame:true,light:0,emberRate:8},
+  basicAttack:{kind:'bow',range:9.25,air:true,continuousBow:true,
+    field:{school:"physical",flame:false,light:0,emberRate:0}, fireArrow:{school:"magic",flame:true,light:0,emberRate:8},
     pickFieldAmmo(){return rnd()<.5 ? this.field : this.fireArrow;},
     fire(h,m,weapon){
       shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,

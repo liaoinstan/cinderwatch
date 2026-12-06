@@ -17,18 +17,6 @@ const TRAIT = {
     };
   },
 
-  // 重甲偏折箭矢伤害（如骷髅骑士、石像鬼、魔像、熔岩巨像）
-  armor(arrowMult = .35) {
-    return {
-      onHurt(m, hit) {
-        if (hit.kind === 'arrow') {
-          hit.dmg *= arrowMult;
-          if (rnd() < .6) fxSparks(m.x, m.y + m.hitH, m.z, 3, 3, 2.4, 2.2, 1.6, { size: .05 });
-        }
-      },
-    };
-  },
-
   // 周期性灵体虚化，虚化期间免疫刀剑与箭矢（如幽灵）
   ghostPhase(ethDur = 1.7, solidDur = 3.0) {
     return {
@@ -38,7 +26,7 @@ const TRAIT = {
       },
       onHurt(m, hit) {
         if (!m.eth) return;
-        if (hit.kind === 'arrow' || hit.kind === 'sword') {
+        if (hit.school === 'physical') {
           if (rnd() < .5) fxTimed(0, m.x + rr(-.2, .2), m.y + m.hitH + rr(-.2, .3), m.z + rr(-.2, .2), .5, .5, .5, .9, 1.8, .7, .18);
           hit.dodged = true;
         } else {
@@ -64,7 +52,7 @@ const TRAIT = {
             route: m.rid,
             s: Math.max(.5, m.s - .15 - .1 * Math.abs(u)),
             lat: clamp(m.lat + u * .34, -.95, .95),
-            hpMul: m.maxHp / m.def.hp,
+            hpMul: m.maxHp / m.def.stats.maxHp,
             pop: 1,
           });
           if (q) q.kl = u * 2.2;
@@ -102,17 +90,6 @@ const TRAIT = {
           if (d < radius) {
             hitAlly(f, menDmg * G.dmgMul * .6, (f.x - m.x) / (d || 1), (f.z - m.z) / (d || 1), m);
           }
-        }
-      },
-    };
-  },
-
-  // 脱战后每秒按最大生命比例回血（如巨魔）
-  regen(ratePerSec = .035, delaySec = 2.2) {
-    return {
-      onTick(m, dt, ctx) {
-        if (m.hp < m.maxHp && ctx.time - m.hitAt > delaySec) {
-          m.hp = Math.min(m.maxHp, m.hp + m.maxHp * ratePerSec * dt);
         }
       },
     };
@@ -191,7 +168,7 @@ const TRAIT = {
               route: m.rid,
               s: Math.max(.5, m.s - .6 - .3 * i - (m.def.boss ? 1.2 : 0)),
               lat: clamp(m.lat + (i - (count - 1) / 2) * .8 + rr(-.1, .1), -.9, .9),
-              hpMul: (m.maxHp / m.def.hp) * hpRatio,
+              hpMul: (m.maxHp / m.def.stats.maxHp) * hpRatio,
               pop: 1,
             });
             if (q) {

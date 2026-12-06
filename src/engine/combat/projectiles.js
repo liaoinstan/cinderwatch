@@ -1,7 +1,8 @@
 // Common arrow, shell, and area-hit simulation.
 // The legacy arrow is a lit fire arrow. A shooter may instead supply a shared ammo
 // definition; snapshot it at release so a buff ending mid-flight cannot change the shot.
-const DEFAULT_ARROW = {flame:true, light:22, emberRate:26};
+const PLAIN_ARROW = {school:"physical",flame:false,light:0,emberRate:0};
+const DEFAULT_ARROW = {school:"magic",flame:true, light:22, emberRate:26};
 function shootArrow(x, y, z, m, dmg, tower, ammo=DEFAULT_ARROW) {
   const dist = Math.hypot(m.x - x, m.z - z), T = clamp(dist / 14, .22, .62), q = aimPoint(m, T, _ap2);
   G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, ammo, x, y, z, dx: 0, dy: 0, dz: 1, arc: .25 + dist * .07, alive: true, lI: ammo.light, lCol: 0xff9040, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0 });
@@ -25,7 +26,7 @@ function updateSpiritBolts(dt) {
       FX.add.push(b.x,b.y,b.z,.32,.32,0,0,1.2,3.4,2.15,1,0,0,0,0);
       FX.add.push(b.x,b.y,b.z,.78,.78,0,0,.28,.95,.75,.38,2,0,0,0);
     }
-    if(k===1){swapRemove(bolts,i); fxTimed(2,b.x,b.y,b.z,.8,.8,.4,1.8,1.2,.8,.14); hitMonster(m,b.damage,'magic',0,0,null);}
+    if(k===1){swapRemove(bolts,i); fxTimed(2,b.x,b.y,b.z,.8,.8,.4,1.8,1.2,.8,.14); hitMonster(m,b.damage,'magic',0,0,null,'magic');}
   }
 }
 function updateProjectiles(dt) {
@@ -51,7 +52,7 @@ function updateProjectiles(dt) {
       a.alive = false; swapRemove(A, i);
       if (m && !m.dead && m.hp > 0 && dist2(a.tx, a.tz, m.x, m.z) < 1.0) {
         if (a.ammo.flame) { fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, .4, { size: .055, grav: 6 }); fxTimed(2, a.x, a.y, a.z, .9, .9, 1.6, .8, .25, .8, .12); }
-        sfx('arrowHit', a.x, a.z, .55, rnd()); hitMonster(m, a.dmg, 'arrow', a.dx, a.dz, a.tower);
+        sfx('arrowHit', a.x, a.z, .55, rnd()); hitMonster(m, a.dmg, 'arrow', a.dx, a.dz, a.tower, a.ammo.school);
       } else if (!m || !m.fly) {
         const gy = B.heightAt(a.x, a.z);
         G.stuck.push({ x: a.x, y: gy + .12, z: a.z, dx: a.dx, dy: Math.min(-.5, a.dy), dz: a.dz, flame:a.ammo.flame, life: 3.2 });

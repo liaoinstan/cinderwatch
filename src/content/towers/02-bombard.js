@@ -13,9 +13,9 @@ registerTower({
   cost: [120, 130, 190],
   range: [7.4, 8.0, 8.6],
   minRange: 2.3,
-  dmg: [36, 60, 98],
+  levelStats: [{attackPower:36}, {attackPower:60, rangedSpeed:2.9/2.7}, {attackPower:98, rangedSpeed:2.9/2.5}],
   splash: [1.55, 1.8, 2.1],
-  rate: [2.9, 2.7, 2.5],
+  shotInterval: 2.9,
   air: false,
   ground: true,
   light: [50, 62, 80],
@@ -84,12 +84,12 @@ registerTower({
       const dist = Math.hypot(tgt.x - tw.x, tgt.z - tw.z), T = clamp(dist / 7.2, .75, 1.45), q = aimPoint(tgt, T, _ap2);
       const want = Math.atan2(q.x - tw.x, q.z - tw.z); tw.gunYaw = angDamp(tw.gunYaw, want, 5, dt); aligned = Math.abs(angDiff(tw.gunYaw, want)) < .12;
       if (aligned && tw.cool <= 0) {
-        tw.cool = d.rate[lvl] * rr(.95, 1.08); tw.recoil = 1;
+        tw.cool = d.shotInterval / tw.stats.rangedSpeed * rr(.95, 1.08); tw.recoil = 1;
         tw.carriage.rotation.y = tw.gunYaw - tw.yaw;
         const k0 = tw.recoil; tw.barrel.position.z = -.3 * k0 * k0; tw.barrel.rotation.x = -.42 - .1 * k0 * k0;
         tw.carriage.updateMatrixWorld(true); const mz = _tv.set(0, 0, tw.mounts.gunLen - .2).applyMatrix4(tw.barrel.matrixWorld);
         const gy = G.B.heightAt(q.x, q.z);
-        G.shells.push({ x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: d.dmg[lvl], splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
+        G.shells.push({ x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: tw.stats.attackPower, splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
         const dx = Math.sin(tw.gunYaw), dz = Math.cos(tw.gunYaw);
         if (vis) {
           lightFlash(mz.x, mz.y + .2, mz.z, 0xffc880, 420, .16, 15);

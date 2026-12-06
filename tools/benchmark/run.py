@@ -82,7 +82,7 @@ def campaign_check(c, html, screenshot):
     assert c.evaluate("""(() => {const {G,step}=__cw;G.gateSupport.timer=0;step(1/30);
       const squad=G.gateSupport.squads[0], ids=new Set(squad.members.map(f=>f.def.id));
       return ids.size===2 && squad.members.length>=3 && squad.members.length<=6 &&
-        squad.members.every(f=>!f.def.hero && f.hp===f.def.hp && f.dmg===f.def.dmg);})()""")
+        squad.members.every(f=>!f.def.hero && f.hp===f.def.stats.maxHp && f.dmg===f.def.stats.attackPower);})()""")
 
     def click_control(node_id):
         x,y=c.evaluate("""(()=>{const el=document.getElementById(%s);

@@ -217,6 +217,7 @@ def model_check(c):
 
 
 def check(c):
+    c.call('Emulation.setDeviceMetricsOverride', width=1280, height=720, deviceScaleFactor=1, mobile=False)
     stages = [('stonebound_forest', '01-stonebound-forest.js'), ('crescent_oasis', '02-crescent-oasis.js'),
               ('lakevale_pass', '03-lakevale-pass.js')]
     refs = {}

@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const ctx = vm.createContext({ assert, HUMANOID: { guard:{}, classic:{}, bone:{} }, THREE: { Color: class {}, Vector3: class {} }, SKEL_EYE: null, BUG_EYE: null,
   TRAIT: { torchCarrier() {} }, ensureSpiderKit() {}, rigSpider() {} });
-const files = ['engine/core/math','engine/core/registry','engine/world/layout','engine/world/terrain',
+const files = ['engine/core/math','engine/combat/stats','engine/combat/casting','engine/core/registry','engine/world/layout','engine/world/terrain',
   'content/monsters/skel','content/monsters/spider','content/monsters/wolf','content/soldiers/footman','content/soldiers/bowman','game/showcase/road-cast','content/showcases/west-bridge'];
 const source = files.map(name => fs.readFileSync(path.join(__dirname, '../../src', name+'.js'), 'utf8')).join('\n');
 vm.runInContext(`(() => {
@@ -63,10 +63,10 @@ ${source}
       previousFlinch.set(a, a.flinch);
       if (a.slot < 0) {
         kinds.add(a.def.id);
-        if (a.s < bank && a.hp < a.def.hp) onBridgeHits++;
+        if (a.s < bank && a.hp < a.def.stats.maxHp) onBridgeHits++;
         if (a.aim) enemySwings++;
       } else {
-        assert.equal(a.hp, a.def.hp);
+        assert.equal(a.hp, a.def.stats.maxHp);
         if (t === 0) assert(a.home >= bank && a.home <= bank + 3.5, 'all three rally near the bridgehead');
         if (!a.bow && a.aim) {
           // The front rank holds the bridgehead; the opponent can still be a sword's reach onto the deck.

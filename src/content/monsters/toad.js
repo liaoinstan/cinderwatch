@@ -2,7 +2,8 @@ registerMonster({
   id: 'toad', name: 'Bog toad',
   i18n: { zh: { name: '沼泽巨蟾', tip: '以远距离跳跃快速推进。' }, en: { name: 'Bog toad', tip: 'Covers ground in long hops.' } },
   roster: [8, 1, 3, .7, 5, .7],
-  hp: 78, spd: 1.0, rad: .38, mass: 1.8, bounty: 9, lives: 1, hitH: .3, top: .75, dmg: 9, atkT: 1.0,
+  stats: { maxHp:78, attackPower:9, moveSpeed:1.0 },
+  rad: .38, mass: 1.8, bounty: 9, lives: 1, hitH: .3, top: .75, atkT: 1.0,
   eye: [3.0, 2.4, .3], eyePos: [.125, .345, .285, .035], scale: 1, death: 'flesh',
   traits: [TRAIT.hop(1.2, 2.5)],
   initKit() {

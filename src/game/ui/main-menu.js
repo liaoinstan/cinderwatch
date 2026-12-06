@@ -22,9 +22,23 @@ function initMainMenu(onDeploy) {
     get('hero-role').textContent = profile?.role ?? '';
     get('hero-story').textContent = profile?.story ?? '';
     get('hero-traits').textContent = profile?.traits ?? '';
-    get('hero-health').textContent = chosen.hp ?? '-';
-    get('hero-attack').textContent = chosen.dmg ?? '-';
-    get('hero-speed').textContent = chosen.spd ?? '-';
+    const s=chosen.stats, weapon=chosen.basicAttack;
+    get('hero-health').textContent=s.maxHp;
+    get('hero-attack').textContent=s.attackPower;
+    get('hero-speed').textContent=s.moveSpeed;
+    const rates=get('hero-rates'); rates.replaceChildren();
+    const parts=chosen.passive?.parts ?? [chosen.passive];
+    for(const [key,stat,uses] of [
+      ['Melee','meleeSpeed',!weapon || weapon.kind==='melee' || weapon.sidearm],
+      ['Ranged','rangedSpeed',weapon?.kind==='bow'],
+      ['Cast','castSpeed',weapon?.kind==='spell' || parts.some(p=>p?.nextSpell && p.castTime>0)]
+    ]) if(uses){
+      const row=document.createElement('span'), label=document.createElement('small');
+      label.textContent=T('menuHero'+key); row.dataset.stat=stat;
+      row.append(label,s[stat]+'×'); rates.append(row);
+    }
+    for (const [id,k] of [['PhysRes','physicalResist'],['MagicRes','magicResist'],['SlowRes','slowResist'],['Regen','regen']]) get('hero-'+id).textContent=Math.round(s[k]*100)+'%';
+    get('hero-timing').textContent=weapon?.kind==='spell' ? T('menuHeroTiming',{cast:+(weapon.castTime/s.castSpeed).toFixed(2),cd:weapon.cooldown}) : '';
     get('hero-reading').scrollTop = 0;
     const [width, height] = PX.iconSize(chosen.id);
     portrait.hidden = !width;

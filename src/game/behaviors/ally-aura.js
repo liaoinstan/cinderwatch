@@ -1,11 +1,5 @@
 ﻿// One deployed hero. Re-evaluate friendly membership four times per simulation second;
 // never scan the monster grid, change shared definitions, or allocate a status per tick.
-function setAllyBaseStats(f, hp, dmg, fraction) {
-  f.baseAllyHp = hp; f.baseAllyDmg = dmg;
-  f.maxHp = hp * (f.aura?.health ?? 1);
-  f.hp = f.maxHp * fraction;
-  f.dmg = dmg * (f.aura?.damage ?? 1);
-}
 function pulseAllyAura(owner, cfg, clear=false) {
   if (!clear && owner.auraNext > G.t) return;
   owner.auraNext = G.t + .25;
@@ -14,10 +8,9 @@ function pulseAllyAura(owner, cfg, clear=false) {
     if (f.dead || f.gone || f === owner) continue;
     const next = !clear && !f.leave && !(f.riseLeft > 0) && dist2(owner.x,owner.z,f.x,f.z) <= r2 ? cfg : null;
     if ((f.aura ?? null) === next) continue;
-    const hp = f.aura ? f.baseAllyHp : f.maxHp, dmg = f.aura ? f.baseAllyDmg : f.dmg;
     const fraction = f.hp / f.maxHp;
     f.aura = next;
-    setAllyBaseStats(f,hp,dmg,fraction);
+    installAllyStats(f,f.baseStats,fraction);
   }
   // Tower crew do not own HP or locomotion; only the archer's shot and draw speed change.
   for (const t of G.towers) if (t.alive && t.archers?.length) for (const {e} of t.archers)

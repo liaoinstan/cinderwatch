@@ -1,5 +1,5 @@
 // Autonomous reinforcements share the friendly-unit combat, not barracks ownership.
-const SUPPORT_SPEED = 1.9, SUPPORT_SCAN = 6;
+const SUPPORT_MARCH = .90, SUPPORT_SCAN = 6;
 const SUPPORT_LANES = [0, -.55, .55], _supportPath = {};
 
 function resetGateSupport(config) {
@@ -7,7 +7,7 @@ function resetGateSupport(config) {
   if (!config) return;
   const roster = Array.from(new Set(config.roster), id => {
     const def = SOLDIER[id];
-    if (!def || def.hero || !(def.hp > 0 && def.dmg > 0) || !['melee', 'bow'].includes(def.attack))
+    if (!def || def.hero || !(def.stats.maxHp > 0 && def.stats.attackPower > 0) || !['melee', 'bow'].includes(def.attack))
       throw new Error('Invalid gate support soldier: ' + id);
     return def;
   });
@@ -47,9 +47,10 @@ function addSupportSquad(state, size) {
     const p = supportSlot(squad, slot, _supportPath);
     const f = { isMan: true, isSupport: true, def, squad, slot, ranged, x: p.x, z: p.z, y: p.y + .03,
       yaw: Math.atan2(-p.tx, -p.tz), ph: 0, mv: 0, atk: -1, draw: 0, pitch: 0,
-      hp: def.hp, maxHp: def.hp, dmg: def.dmg, rad: .24, mass: 5, scale: def.scale ?? def.scaleAtLevel(0), tint: def.tint,
+      rad: .24, mass: 5, scale: def.scale ?? def.scaleAtLevel(0), tint: def.tint,
       target: null, cd: rr(.25, .8), struck: false, dead: false, gone: false, alive: true, onRoad: true,
-      torch: false, flash: 0, flinch: 0, foes: 0, combatAt: G.t };
+      torch: false, flash: 0, flinch: 0, foes: 0, hitAt: -Infinity };
+    installAllyStats(f,def.stats);
     squad.members.push(f); G.men.push(f);
   }
 }
@@ -85,7 +86,7 @@ function updateGateSupport(dt) {
       if (f.gone || f.dead) swapRemove(s.members, j);
       else {
         if (f.ranged) hasBow = true; else hasMelee = true;
-        marchRate = Math.min(marchRate, f.aura?.move ?? 1); // Keep the formation with its slowest member.
+        marchRate = Math.min(marchRate, unitMoveSpeed(f)); // Keep the formation with its slowest member.
       }
     }
     if (!s.members.length) { swapRemove(state.squads, i); continue; }
@@ -94,7 +95,7 @@ function updateGateSupport(dt) {
     if (!hasBow || !alliedWeaponTarget(s.bowTarget)) s.bowTarget = null;
     s.scan -= dt;
     if (s.scan <= 0) { scanSupportTargets(s, hasMelee, hasBow); s.scan = .22; }
-    const step = SUPPORT_SPEED * marchRate * dt;
+    const step = SUPPORT_MARCH * marchRate * dt;
     if (s.meleeTarget) {
       const m = s.meleeTarget;
       if (m.route === s.route && !m.pursuit) s.meleeS = m.s;
@@ -127,7 +128,7 @@ function supportThink(f, dt) {
     else if (s.meleeS >= s.turn && s.meleeS <= s.home && alliedGroundContact(f, m, 2.6)) { gx = m.x; gz = m.z; }
   }
   const dx = gx - f.x, dz = gz - f.z, dl = Math.hypot(dx, dz);
-  const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_SPEED : 2.5) * (f.aura?.move ?? 1) * dt) : 0;
+  const step = dl > .065 ? Math.min(dl, (fighting && ranged ? SUPPORT_MARCH : 1.19) * (unitMoveSpeed(f)) * dt) : 0;
   if (step > 0) {
     f.x += dx / dl * step; f.z += dz / dl * step; f.ph += step * 6;
   }
@@ -140,7 +141,7 @@ function supportThink(f, dt) {
     f.onRoad = B.dRoadAt(f.x, f.z) <= ROAD_HALF + .35;
     f.y = f.onRoad ? B.yRoadAt(f.x, f.z) + .03 : B.heightAt(f.x, f.z);
   }
-  const attackDt = dt * (f.aura?.attackRate ?? 1);
+  const attackDt = dt * (ranged ? f.stats.rangedSpeed : f.stats.meleeSpeed);
   f.cd -= attackDt;
   if (ranged) advanceAllyBow(f,m,fighting,d,dt,attackDt);
   else if (f.atk >= 0) {

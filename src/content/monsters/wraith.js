@@ -1,8 +1,9 @@
 registerMonster({
   id: 'wraith', name: 'Wraith',
-  i18n: { zh: { name: '幽灵', tip: '进入虚化状态时，箭矢与刀剑均无法命中。' }, en: { name: 'Wraith', tip: 'Arrows and swords miss while it fades.' } },
+  i18n: { zh: { name: '幽灵', tip: '进入虚化状态时，免疫物理伤害，法术伤害减半。' }, en: { name: 'Wraith', tip: 'Immune to physical damage and takes half magic damage while faded.' } },
   roster: [9, 1, 3, .7, 5, 1.4],
-  hp: 58, spd: 1.3, rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, dmg: 0, atkT: 1,
+  stats: { maxHp:58, attackPower:0, moveSpeed:1.3 },
+  rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, atkT: 1,
   eye: [.8, 2.4, 3.6], eyePos: [.045, 1.04, .17, .055], scale: 1, noBlock: true, death: 'ghost',
   traits: [TRAIT.ghostPhase(1.7, 3.0)],
   initKit() {

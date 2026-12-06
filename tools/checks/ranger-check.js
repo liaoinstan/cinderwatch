@@ -3,16 +3,16 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({assert,THREE:{Color:class{}}}), run=s=>vm.runInContext(s,ctx);
 const load=s=>run(fs.readFileSync(path.resolve(__dirname,'../../src',s+'.js'),'utf8'));
-for(const f of ['engine/core/math','game/traits/hero-traits','engine/combat/spatial-index','engine/combat/projectiles','game/behaviors/hero'])load(f);
+for(const f of ['engine/core/math','engine/combat/stats','engine/combat/casting','game/traits/hero-traits','engine/combat/spatial-index','engine/combat/projectiles','game/behaviors/hero'])load(f);
 run(`const G={phase:'play',t:0,arrows:[],stuck:[],shells:[],spellBolts:[],mons:[],B:{dRoadAt:()=>0,heightAt:()=>0}},HUMANOID={},SOLDIER={},ROAD_HALF=1,_ap2={};
-const registerSoldier=d=>SOLDIER[d.id]=d,sfx=()=>{},inView=()=>false,groundFloor=()=>0,groundLineClear=()=>true,
+const registerSoldier=d=>{d.stats=combatStats(d.stats);SOLDIER[d.id]=d;},sfx=()=>{},inView=()=>false,groundFloor=()=>0,groundLineClear=()=>true,
  planGroundOrder=(b,h,x,z)=>[{x,z}],aimPoint=(m,t,p)=>Object.assign(p,{x:m.x,y:m.y+m.hitH,z:m.z}),fxSparks=()=>{},fxTimed=()=>{};
 function hitMonster(m,d,kind){assert.equal(kind,'arrow');m.hp-=d;}
 function strike(){throw Error('Ranger must not melee even at contact');}
 `);
 load('content/soldiers/hero-ranger');
 run(`const def=SOLDIER['hero-ranger'];assert(!def.ability && def.heroOrder===5);
-function fresh(){return G.hero={def,dmg:def.dmg,scale:def.scale,rad:def.rad,x:0,y:0,z:0,yaw:0,holdX:0,holdZ:0,cd:0,atk:-1,scan:0,flash:0,flinch:0,mv:0,ph:0};}
+function fresh(){return G.hero={def,stats:def.stats,dmg:def.stats.attackPower,scale:def.scale,rad:def.rad,x:0,y:0,z:0,yaw:0,holdX:0,holdZ:0,cd:0,atk:-1,scan:0,flash:0,flinch:0,mv:0,ph:0};}
 const logs=[];function tick(dt,enable=true){const n=G.arrows.length,drawn=G.hero.fieldAmmo; G.t+=dt;rebuildMonGrid();updateHero(dt,enable);
  if(G.arrows.length>n){const shot=G.arrows.at(-1);if(!G.hero.volleyActive&&drawn)assert.equal(shot.ammo,drawn,'fire the nocked arrow');
  logs.push({t:G.hero.volleyClock,ammo:shot.ammo,shot});} updateProjectiles(dt);}

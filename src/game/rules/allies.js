@@ -1,4 +1,12 @@
-// Friendly casualties, hero respawn and out-of-combat regeneration.
+function installAllyStats(f, base, fraction=1) {
+  f.baseStats=base;
+  const a=f.aura;
+  f.stats=a ? combatStats({maxHp:base.maxHp*(a.health ?? 1), attackPower:base.attackPower*(a.damage ?? 1),
+    moveSpeed:base.moveSpeed*(a.move ?? 1), meleeSpeed:base.meleeSpeed*(a.attackRate ?? 1), rangedSpeed:base.rangedSpeed*(a.attackRate ?? 1)},base) : base;
+  f.maxHp=f.stats.maxHp; f.dmg=f.stats.attackPower; f.hp=f.maxHp*fraction;
+  return f;
+}
+// Friendly casualties, hero respawn and damage handling.
 // Retired actors are not indexed/targetable. The short, capped list only submits visible poses.
 function drawFallenAllies(dt) {
   const list=G.fallen;
@@ -11,7 +19,7 @@ function killFootman(f, dx, dz, source) {
   f.dead = true; f.alive = false; f.gone = true; if (f.flame) { fxEmbers(f.flame.x, f.flame.y, f.flame.z, 6, .1); removeFlame(f.flame); f.flame = null; }
   if (f.target && !f.target.dead) { if (f.tower) f.target.men = Math.max(0, f.target.men - 1); if (f.target.foe === f) f.target.foe = null; }
   if (f.isSummon && f.squad.members[f.slot] === f) { f.squad.members[f.slot] = null; f.squad.count--; }
-  if (f.isHero) f.target = f.order = null;
+  if (f.isHero) { resetUnitCast(f); f.target = f.order = null; }
   const clips=f.def.motion?.deaths;
   if(clips && !source?.def?.boss){
     if(inView(f.x,f.y+.6,f.z,2.5)){
@@ -27,17 +35,10 @@ function killFootman(f, dx, dz, source) {
     respawnStageHero(f);
   }
 }
-function hitAlly(f, dmg, dx, dz, source=null) {
+function hitAlly(f, dmg, dx, dz, source=null,school="physical") {
   if (f.dead || f.riseLeft>0 || (f.isHero && f.respawnUntil > G.t)) return;
   if (G.retinue && source && (f.isHero || f.isSummon)) signalRetinue(G.retinue,source,f);
-  f.hp -= dmg; f.flash = f.flinch = 1; f.combatAt = G.t;
+  if (!takeUnitDamage(f,dmg,school,G.t)) return;
+  f.flash = f.flinch = 1;
   if (f.hp <= 0) killFootman(f, dx, dz, source);
-}
-const ALLY_REGEN_DELAY = 4, GUARD_REGEN_RATE = .08, HERO_REGEN_RATE = .16;
-function updateAllyRegen(f, dt) {
-  if (f.dead || f.hp >= f.maxHp || G.phase !== 'play') return;
-  const target = f.target;
-  if (f.foes > 0 || f.atk >= 0 || (target && !target.dead && target.hp > 0)) { f.combatAt = G.t; return; }
-  const elapsed = G.t - f.combatAt - ALLY_REGEN_DELAY;
-  if (elapsed > 0) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * (f.isHero ? HERO_REGEN_RATE : GUARD_REGEN_RATE) * Math.min(dt, elapsed));
 }

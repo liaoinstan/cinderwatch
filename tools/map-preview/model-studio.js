@@ -51,16 +51,27 @@ function createModelStudio(redraw) {
     else if (entry.kind === 'structure') sampleStructure(id,rng,mesh);
   }
   function hasLunge() { return ['fur','bug','goo'].includes(entry.data.death) || entry.id === 'toad'; }
+  function attackPoseTime(d,shoot) {
+    if (d.basicAttack?.kind==='spell') return d.basicAttack.castTime/d.stats.castSpeed;
+    const speed=shoot || d.basicAttack?.continuousBow ? d.stats?.rangedSpeed : d.stats?.meleeSpeed;
+    return (d.atkT ?? .85)/(speed ?? 1);
+  }
   function poseActor() {
     const e = actor, d = entry.data, walk = action === 'walk', shoot = action === 'shoot', volley = action === 'volley', strike = action === 'attack' || shoot || volley;
-    if(d.ranged?.continuousBow) e.volleyActive=volley;
-    if (d.ranged?.sidearm) e.weaponMode = shoot ? 'bow' : 'melee';
-    const p = volley ? (age*d.passive.rate/d.atkT)%1 : sat(age / (d.atkT || .85)), push = strike ? Math.sin(PI*p)**4 : 0;
+    if(d.basicAttack?.continuousBow) e.volleyActive=volley;
+    if (d.basicAttack?.sidearm) e.weaponMode = shoot ? 'bow' : 'melee';
+    const period=attackPoseTime(d,shoot), p = volley ? (age*d.passive.rate/period)%1 : period ? sat(age/period) : 1, push = strike ? Math.sin(PI*p)**4 : 0;
     e.mv = walk ? 1 : strike && hasLunge() ? push : 0; e.ph = age * (walk ? (d.flap || 6.5) : d.fly ? 3 : .9);
     e.y = d.fly ? (walk ? .12 : .03) * (d.top || 1) * Math.sin(e.ph*.6) : 0;
     e.z = push * (d.rad || .2) * .6; e.hop = walk ? (age*1.55)%1 : strike ? p : 0;
     e.atk = strike ? p : -1; e.draw = strike && p<.68 ? p/.68 : 0; e.release=strike && p>=.68 ? (1-p)/.32 : 0; e.pitch = .12*e.draw;
-    if(shoot || (strike && d.ranged?.continuousBow)){e.draw=p<.5?2*p:0;e.release=p>=.5?2*(1-p):0;}
+    if(shoot || (strike && d.basicAttack?.continuousBow)){e.draw=p<.5?2*p:0;e.release=p>=.5?2*(1-p):0;}
+    if (d.basicAttack?.kind==='spell') {
+      const active=action==='attack', channel=active && age<period;
+      e.stats=d.stats; e.casting=channel ? d.basicAttack : null;
+      e.castProgress=channel ? p : 0; e.atk=channel ? p : -1;
+      e.castReleasedAt=active && !channel ? clock-(age-period) : undefined;
+    }
     e.cast = action === 'cast' ? Math.sin(PI*sat(age)) : 0; e.beat = age * (action === 'beat' ? 12 : 1);
     e.flinch = action === 'hit' ? Math.max(0,1-age*3) : 0; e.flash = action === 'hit' ? Math.max(0,1-age*5) : 0;
     const matrix = studioActorModel(e);
@@ -120,9 +131,9 @@ function createModelStudio(redraw) {
     const out={idle:'待机'};
     if (actor) {
       out.walk=entry.data.fly?'飞行':entry.data.death==='goo'||entry.id==='toad'?'跳跃':'行走';
-      if (entry.data.dmg > 0 || entry.data.attackPose) out.attack = entry.data.attackPose==='bow'?'拉弓攻击':entry.data.attackPose==='spell'?'施法攻击':hasLunge()?'扑击示意':'攻击';
-      if (entry.data.ranged?.continuousBow && entry.data.passive?.rate) out.volley='火焰连射';
-      if (entry.data.ranged?.sidearm) { out.attack='挥剑攻击'; out.shoot='拉弓射击'; }
+      if (entry.data.stats?.attackPower > 0 || entry.data.attackPose) out.attack = entry.data.attackPose==='bow'?'拉弓攻击':entry.data.attackPose==='spell'?'施法攻击':hasLunge()?'扑击示意':'攻击';
+      if (entry.data.basicAttack?.continuousBow && entry.data.passive?.rate) out.volley='火焰连射';
+      if (entry.data.basicAttack?.sidearm) { out.attack='挥剑攻击'; out.shoot='拉弓射击'; }
       if (entry.id==='drummer') out.beat='击鼓'; if (entry.id==='necro') out.cast='施法';
       out.hit='受击'; out.death='死亡';
     } else if (tower?.archers.length || tower?.barrel || tower?.crystal) out.attack = tower.crystal?'蓄能':'攻击';
@@ -131,7 +142,7 @@ function createModelStudio(redraw) {
   function setAction(id) {
     clearDebris(); action=id; age=0;
     for (const button of actions.children) button.setAttribute('aria-pressed',String(button.value===id));
-    if (actor && id==='attack' && entry.data.ranged?.pickFieldAmmo) actor.fieldAmmo=entry.data.ranged.pickFieldAmmo();
+    if (actor && id==='attack' && entry.data.basicAttack?.pickFieldAmmo) actor.fieldAmmo=entry.data.basicAttack.pickFieldAmmo();
     if (id==='death') death();
   }
   function setPaused(value) { paused=value; $('model-motion').textContent=paused?'继续动画':'暂停动画'; $('model-motion').setAttribute('aria-pressed',String(paused)); }
@@ -182,7 +193,7 @@ function createModelStudio(redraw) {
     gaitSource=gaitSelect.value;
     const profile=entry.data.motion;
     actor.def.motion=gaitSource==='ual' ? {...profile,...PREVIEW_UAL_FOOT} : gaitSource==='legacy' ?
-      {...profile,idle:null,walk:null,attack:null,hit:null,shot:null,spell:null,torch:null} : profile;
+      {...profile,idle:null,walk:null,attack:null,hit:null,shot:null,spell:null,castMotion:null,torch:null} : profile;
     if (action==='death') setAction('death'); redraw(); };
   select.onchange=tier.onchange=choose; $('model-fit').onclick=home;
   $('model-motion').onclick=()=>{if(paused && audit.enabled && audit.ended)audit.rewind();setPaused(!paused); redraw();}; category.onchange();
@@ -195,7 +206,7 @@ function createModelStudio(redraw) {
       if (paused) dt=0; if(audit.enabled)audit.tick(dt); clock+=dt; age+=dt;
       SH.uTime.value=clock; SH.uCover.value.x=0; SH.uWind.value=1; SH.uSky.value=sky;
       if (!failure) {
-        if ((action==='death' && age>(actor?.fallClip?.seconds ?? (entry.data.death==='wisp' ? .8 : 2.4))) || ((action==='attack' || action==='shoot') && age>(entry.data?.atkT || 1)) || (action==='hit' && age>.6) || (action==='volley' && age>=entry.data.passive.duration) || (action==='cast' && age>1.1)) setAction('idle');
+        if ((action==='death' && age>(actor?.fallClip?.seconds ?? (entry.data.death==='wisp' ? .8 : 2.4))) || ((action==='attack' || action==='shoot') && age>attackPoseTime(entry.data,action==='shoot')+(entry.data.motion?.castMotion?.followTime ?? 0)) || (action==='hit' && age>.6) || (action==='volley' && age>=entry.data.passive.duration) || (action==='cast' && age>1.1)) setAction('idle');
         pose(dt);
         const span=radius*(audit.enabled?1.50:1.22)/Math.min(1,aspect)/zoom, dist=radius*6;
         camera.top=span; camera.bottom=-span; camera.right=span*aspect; camera.left=-camera.right; camera.near=radius*.005; camera.far=radius*22;

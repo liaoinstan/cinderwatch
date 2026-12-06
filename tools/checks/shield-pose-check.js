@@ -92,9 +92,33 @@ for(const [name,profile,sp] of [['guard',HUMANOID.guard,SPEC.foot],['hero',HUMAN
 }
 Object.assign(e,{def:{motion:HUMANOID.great},atk:-1,mv:1});
 for(let i=0;i<48;i++){e.ph=TAU*i/48;rigHumanoid(kit,SPEC.skel,e);assert(v.set(0,-.12,0).applyMatrix4(_M[8]).distanceTo(RIGOUT.handL)<.003,'second hand leaves the greatsword during march');}
-Object.assign(e,{def:{motion:HUMANOID.staffHero},atk:.5, mv:0,flinch:0,yaw:0,ph:0,scale:1,visualContact:.5});
-rigHumanoid(kit,{...SPEC.foot,hip:.61,shX:.25},e);
-assert(RIGOUT.tip.distanceTo(v.fromArray(HUMANOID.staffHero.socket))<.0001,'lightning must start at the posed crystal');
+// Exercise the same display inputs as combat, not the sword's half-swing proxy.
+const mage=HUMANOID.staffHero, mageRig={...SPEC.foot,hip:.61,shX:.25},socket=v.clone().fromArray(mage.socket);
+Object.assign(e,{def:{motion:mage},atk:-1,mv:0,flinch:0,yaw:0,ph:0,scale:1});
+for(const [base,speed] of [[1.6,1],[.35,1],[.7,2],[3.2,1]]) {
+ const duration=base/speed, spell={castTime:base};e.stats={castSpeed:speed};e.castReleasedAt=undefined;
+ let last=null,sole=null;
+ for(let i=0;i<=1000;i++) {
+   const p=i/1000;SH.uTime.value=p*duration;e.casting=i<1000?spell:null;e.castProgress=i<1000?p:0;
+   if(!e.casting) e.castReleasedAt=SH.uTime.value;
+   boots.length=0;rigHumanoid(kit,mageRig,e);
+   if(!i) sole=boots.map(b=>b.clone());
+   for(let j=0;j<2;j++) assert(boots[j].elements.every((n,k)=>Math.abs(n-sole[j].elements[k])<.001),'feet slid during cast');
+   if(p<=.8) assert(RIGOUT.tip.distanceTo(socket)>.40,'staff struck before charge finished: '+[base,p]);
+   if(last) assert(RIGOUT.tip.distanceTo(last)<.09,'staff jumps between phases: '+[base,p]);
+   last=RIGOUT.tip.clone();
+ }
+ assert(last.distanceTo(socket)<.0001,'discharge must start at the posed crystal');
+ SH.uTime.value+=mage.castMotion.followTime*.55;rigHumanoid(kit,mageRig,e);
+ assert(RIGOUT.tip.distanceTo(socket)>.10,'release did not follow through');
+}
+// Instant discharge (also hit on that tick), then a new channel overlapping recovery.
+e.casting=null;e.flinch=.9;e.castReleasedAt=SH.uTime.value;rigHumanoid(kit,mageRig,e);
+assert(RIGOUT.tip.distanceTo(socket)<.0001,'instant or hit-react displaced release');
+e.flinch=0;e.casting={castTime:.35};e.castProgress=.7;SH.uTime.value+=.245;rigHumanoid(kit,mageRig,e);
+assert(RIGOUT.tip.distanceTo(socket)>.40,'old follow-through overrode next cast');
+e.casting=null;e.castReleasedAt=undefined;
+console.log('Staff: grounded lift/loop/contact/follow-through, short, long, fast, instant and consecutive casts OK');
 const held=[],strings=[];KIT.arrow={put(m){held.push(m.clone());}};KIT.item.bow={put(){},stave:blank,string:{put(m){strings.push(m.clone());}}};
 Object.assign(e,{def:{motion:HUMANOID.bowman},bow:true,draw:1,release:0,atk:-1,pitch:.18,weapon:null});rigHumanoid(kit,SPEC.foot,e);
 assert.equal(held.length,1);assert.equal(strings.length,2);

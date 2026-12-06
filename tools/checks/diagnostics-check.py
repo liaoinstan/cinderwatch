@@ -59,17 +59,31 @@ def check():
             c.call('Page.reload'); wait(c, f'window.__cw && CWDiag.report().current.session !== {json.dumps(failed_session)}')
             old = c.evaluate('CWDiag.report().current.session')
             wait(c, "CWDiag.lastSaved?.events.some(e=>e[1]==='first-render.ok')")
+            # Observe actual storage cadence and cost, not inferred FPS. Do not instrument the shipping frame loop.
+            c.evaluate("""window.writes=[];const put=Storage.prototype.setItem;
+              Storage.prototype.setItem=function(k,v){const t=performance.now();put.call(this,k,v);const ms=performance.now()-t;
+                if(k.startsWith('cinderwatch.diag.v1.'))writes.push([new TextEncoder().encode(v).length,ms]);};void 0""")
+            wait(c,"CWDiag.lastSaved?.timeline?.rows.length>=2 && writes.length>=2")
+            saved=c.evaluate('CWDiag.lastSaved'); cols=saved['timeline']['columns']; rows=saved['timeline']['rows']
+            assert 2<=len(rows)<=12 and all(len(row)==len(cols) for row in rows)
+            assert rows[-1][0]>rows[-2][0] and rows[-1][cols.index('geometries')]>0 and saved['state']['actor'], saved
+            print('Heartbeat bytes and sync Storage.setItem ms:',c.evaluate('writes.slice(-2)'),flush=True)
             # Force only this disposable renderer to terminate, not the browser or the OS.
             try: c.call('Page.crash')
             except RuntimeError as exc: assert 'Inspector.targetCrashed' in str(exc), exc
             else: raise AssertionError('Missing crash notification')
             entries = [json.loads(line) for line in stream.getvalue().splitlines()]
-            assert any(row['event']=='Inspector.targetCrashed' for row in entries)
+            assert any(row['event']=='Inspector.targetCrashed' and row['detail']['lastCheckpoint']['session']==old for row in entries)
             assert any(row['event']=='checkpoint' and row['detail']['session']==old for row in entries)
         with chromium_page(profile) as c:
             c.call('Page.enable')
             c.call('Page.navigate', url=page); wait(c, '!!window.CWDiag')
             prior = c.evaluate('CWDiag.report()'); assert prior['previous']['session']==old and prior['previousUnconfirmedEnd'], prior
+            assert prior['previous']['timeline']['rows'][-1][0]>=rows[-1][0] and prior['previous']['wallMs']>=saved['wallMs']
+            # Even reloading the reopened menu must not evict the last unfinished battle.
+            menu_session=prior['current']['session']; c.call('Page.reload')
+            wait(c,f'window.CWDiag && CWDiag.report().current.session!=={json.dumps(menu_session)}')
+            assert c.evaluate('CWDiag.report().retained.session')==old
             # Denied persistent storage must not prevent startup or an in-memory report.
             c.call('Page.addScriptToEvaluateOnNewDocument', source="Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}})")
             c.call('Page.reload'); wait(c, 'window.CWDiag && !CWDiag.report().persistent')
