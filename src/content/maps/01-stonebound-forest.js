@@ -10,19 +10,20 @@ registerMap({
   id: 'stonebound_forest',
   name: { zh: '界碑镇·镜月湖畔', en: 'Stonebound: Mirrorlake Wilds' },
   biome: 'forest',
-  bh: 50,
-  chunk: 10,
-  district: {mapId:'stonebound_town', x:31.4, z:-34, scale:.78, entryStreet:'muster', approach:'east_postern'},
+  bh: 36,
+  chunk: 9,
+  // 镇区只叠在北侧陆地上；湖岸、河口和攻城路网仍由本图独立生成。
+  district: {mapId:'stonebound_town', x:0, z:-43, scale:1},
   foliageSeed: 2026,
   autoFoliage: true,
-  foliageMul: 1.9,
+  foliageMul: 3.0,
 
   // 不规则可游玩核心区（西依险峻山崖、北接界碑镇双门、东顺镜月大湖蜿蜒海岸线收束）
   playablePolygon: [
     [-34.5, -31.5],
     [-11.0, -34.5],
-    [  4.0, -36.5], [11,-40], [16,-47], [22,-52], [36,-53], [46,-50],
-    [ 51,-43], [51,-27], [47,-19], [39,-15], [26,-15], [21,-18],
+    [ 12.5, -33.5],
+    [ 21.5, -24.0],
     [ 19.5,  -8.5],
     [ 15.5,   6.5],
     [ 14.5,  17.5],
@@ -35,7 +36,7 @@ registerMap({
 
   // 不可游玩外围区（低模地形 + 四向山势 + 边界生态浓雾 + 雾中叙事远景地标）
   outskirts: {
-    width: 8,
+    width: 22,
     fogStart: -1.2,
     fogEnd: 16.5,
     density: 1.0,
@@ -44,6 +45,9 @@ registerMap({
       // 北门外薄雾中隐约可见的《界碑镇》内城屋顶群
       { kind: 'house',     x: -16.5, z: -39.5, ry:  0.15, tall: true },
       { kind: 'house',     x:  -5.5, z: -41.0, ry: -0.12, tall: true },
+      { kind: 'house',     x:   4.5, z: -39.2, ry:  0.22, tall: false },
+      // 东北岬角外雾中残破的远古望海石塔剪影
+      { kind: 'towerRuin', x:  24.5, z: -33.5, ry: -0.4 },
     ],
   },
 
@@ -56,8 +60,8 @@ registerMap({
       shoreWidth: 4.4,
       coastNoise: 3.0,
       polygon: [
-        [ 45.0, -15.0],
-        [ 58.0, -22.0],
+        [ 18.5, -58.0],
+        [ 58.0, -58.0],
         [ 58.0,  58.0],
         [  4.5,  58.0],
         [  5.5,  36.0],
@@ -65,7 +69,7 @@ registerMap({
         [ 11.5,  12.0],
         [ 13.5,   2.0],
         [ 16.5, -10.5],
-        [ 19.0, -15.5], [25.0,-12.6], [34.5,-12.4],
+        [ 17.5, -24.0],
       ],
     },
   ],
@@ -141,12 +145,9 @@ registerMap({
         [  9.5, -1.5],
       ],
     },
-    {id:'east_postern',fromRoad:'west_east',pts:[[9.5,-28.4],[9.5,-30.7],[9.5,-33.22]]},
-    {id:'wall_patrol',fromRoad:'south_north',toRoad:'west_east',
-      pts:[[-11,-26.5],[-7.7,-26.5],[-3,-26.1],[2,-26.1],[6.3,-25.5],[9.5,-25.4]]},
   ],
 
-  // 城门是进攻终点。门后的街道只供玩家与小队通行。
+  // 4 条完整怪物行进路线
   routes: [
     { cave: 'west',  gate: 'east', via: ['west_east'] },
     { cave: 'south', gate: 'main', via: ['south_north'] },
@@ -161,7 +162,7 @@ registerMap({
     [ -5.5, 11.5],
     [  4.0, 11.5],
     [ 10.5, 11.8],
-    [ 15.5, 12.2], [24,11], [32,5], [35,-3],
+    [ 15.5, 12.2],
   ],
 
   // 内陆森林水潭
@@ -212,7 +213,7 @@ registerMap({
     { kind: 'house',      x: -25.0, z: -26.5, ry:  0.42, tall: false },
     { kind: 'house',      x:  -3.2, z: -29.8, ry: -0.15, tall: true },
     { kind: 'house',      x:   2.2, z: -30.0, ry:  0.08, tall: false },
-    { kind: 'valeWall', x:16.1,z:-30.3 }, { kind:'valeCornerTower',x:18.5,z:-30.3,s:.8 },
+    { kind: 'house',      x:  16.2, z: -27.5, ry: -0.38, tall: true },
     { kind: 'house',      x:   3.8, z: -21.8, ry:  0.32, tall: false },
     // 水井、路牌、城门军旗与围栏
     { kind: 'well',       x:  -1.2, z: -21.2, ry:  0.5 },

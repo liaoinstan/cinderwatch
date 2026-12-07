@@ -115,7 +115,11 @@ const PARTY_PANEL=(()=>{
     if(nearTownPost(n)) {dialogue(n);return;}
     const legs=[];
     const gate=G.B.gates.find(g=>g.id===G.stage.recruitment.gate);
-    if(gate && h.x<gate.x+4 && h.z>gate.z-1) legs.push([gate.x,gate.z+1],[gate.x,gate.z-4.8]);
+    if(gate && h.x<gate.x+4 && h.z>gate.z-1) {
+      const via=G.stage.recruitment.approachVia;
+      if(via && dist2(h.x,h.z,...via)<dist2(h.x,h.z,gate.x,gate.z)) legs.push(via);
+      legs.push([gate.x,gate.z+1],[gate.x,gate.z-4.8]);
+    }
     legs.push([n.x,n.z]);
     nextLeg({npc:n,legs,hero:h});
   }

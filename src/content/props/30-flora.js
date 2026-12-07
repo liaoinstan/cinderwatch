@@ -231,8 +231,8 @@ function* scatterProps(B) {
     _T.clear(); PROP.tree(_T, rng, 3.6); B.put(_T, gx + 2.3 * cs - 2.0 * sn, gz - 2.3 * sn - 2.0 * cs, {});
     placed.push([gx, gz, 3.2]);
   };
-  if (B.custom && B.custom.props) {
-    for (const it of B.custom.props) {
+  function* placeBuildings(props) {
+    for (const it of props) {
       yield '建筑';
       const x = it.x, z = it.z, ry = it.ry || 0, s = it.s;
       if (it.kind === 'graveyard') { putGraveyard(x, z, ry); continue; }
@@ -265,7 +265,9 @@ function* scatterProps(B) {
         placed.push(p);
       }
     }
-  } else {
+  }
+  if (B.custom?.props) yield* placeBuildings(B.custom.props);
+  else {
     yield '遗迹'; drop(T => PROP.towerRuin(T, rng), 2.9, { far: 3.6 });
     drop(T => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 });
     drop(T => PROP.statue(T, rng), 1.2, { near: 6, far: 2.4 });
@@ -358,6 +360,10 @@ function* scatterProps(B) {
   // ── 不可游玩外围区（Outskirts）：雾中叙事远景地标 + 稀疏低模剪影林木与山石（不投射阴影） ──
   {
     const outCfg = (B.custom && B.custom.outskirts) || {}, wbh = B.wbh || BH, fogLim = (B.fogEnd || 15) - .5;
+    // Consume the host RNG normally, even for silhouettes replaced by the district.
+    const putBackdrop = (T,x,z,o) => {
+      if (!B.district || polySdf(x,z,B.district.boundary)>0) B.putOutskirt(T,x,z,o);
+    };
     if (outCfg.landmarks) {
       for (const it of outCfg.landmarks) {
         yield '外围地标';
@@ -368,7 +374,7 @@ function* scatterProps(B) {
         else if (it.kind === 'obelisk') PROP.obelisk(_T, rng);
         else if (it.kind === 'wallRun') PROP.wallRun(_T, rng, it.len || 6, it.h || 2.8);
         else if (PROP[it.kind]) PROP[it.kind](_T, rng);
-        if (_T.verts) B.putOutskirt(_T, it.x, it.z, { ry: it.ry || 0, s: it.s });
+        if (_T.verts) putBackdrop(_T, it.x, it.z, { ry: it.ry || 0, s: it.s });
       }
     }
     const dens = outCfg.density === undefined ? 1.0 : outCfg.density;
@@ -383,7 +389,7 @@ function* scatterProps(B) {
         const tk = bio.trees[rng.int(0, bio.trees.length - 1)];
         const h = rng.range(tk[2], tk[3]) * rng.range(1.05, 1.32);
         _T.clear(); PROP[tk[0]](_T, rng, h);
-        B.putOutskirt(_T, x, z, { ry: rng() * TAU, ao: null });
+        putBackdrop(_T, x, z, { ry: rng() * TAU, ao: null });
         made++;
       }
       const nOutRocks = Math.round(22 * Math.sqrt(areaMul) * dens);
@@ -394,11 +400,12 @@ function* scatterProps(B) {
         if (ps < 1.6 || ps > fogLim || B.seaSdfAt(x, z) < .8 || B.dRoadAt(x, z) < ROAD_HALF + 2.0) continue;
         const rr2 = rng.range(.7, 2.1);
         _T.clear(); _T.rock(rr2, 0, rr2 * .25, 0, mixC(COL.stoneD, COL.stone, rng()), { d: 0, sq: .7 });
-        B.putOutskirt(_T, x, z, { ry: rng() * TAU, ao: null });
+        putBackdrop(_T, x, z, { ry: rng() * TAU, ao: null });
         made++;
       }
     }
   }
+  if (B.district) yield* placeBuildings(B.district.props);
 }
 
 registerBoardBuilders({ scenery: scatterProps });

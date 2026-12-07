@@ -206,13 +206,32 @@ function* pickRoadPuddles(roads, junctions, spacing, override, rng) {
   return placed;
 }
 
+// Pedestrian lanes follow the floor; they neither grade it nor participate in siege routes.
+function* bakeFootLanes(B, lanes) {
+  for (const lane of lanes) {
+    yield '铺设步行街';
+    const pts = catmull(lane.pts,.38);
+    let prev;
+    for (let i=0; i<pts.length; i++) {
+      const [x,z]=pts[i], a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)];
+      const dx=b[0]-a[0], dz=b[1]-a[1], k=lane.width/(2*(Math.hypot(dx,dz)||1));
+      const row=[-1,0,1].map(t=>{
+        const px=x-t*dz*k, pz=z+t*dx*k;
+        return [px,B.heightAt(px,pz)+.045,pz];
+      });
+      if (prev) for (let j=0;j<2;j++) B.chunkAt(x,z).soup.quad(prev[j],prev[j+1],row[j+1],row[j],COL.road,L_COBBLE,.9);
+      prev=row;
+    }
+  }
+}
+
 function* decorateBattleBoard(B) {
   yield {op:'建造桥梁'}; BOARD_BUILDERS.bridge(B); yield* BOARD_BUILDERS.pads(B); yield '城堡'; BOARD_BUILDERS.keep(B); yield '洞穴'; BOARD_BUILDERS.cave(B);
   yield* BOARD_BUILDERS.scenery(B);
 }
 
 function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
-  customDef = attachDistrict(customDef);
+  const district = placedDistrict(customDef);
   const paged = !customDef || customDef.buildVariant !== 'legacy';
   let lay = null, ls = seed;
   if (customDef) {
@@ -862,7 +881,7 @@ function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
   };
   const B = {
     seed, index, bh: BH, wbh: WBH, outW: OUT_W, fogStart, fogEnd, hasSea, seaLevel,
-    custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
+    district, custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
     roadSegs, routes, rawGates, rawCaves, caves: [], gates: [], bridges: [],
     L: routes[0].L, n: routes[0].n, px: routes[0].px, pz: routes[0].pz, py: routes[0].py, tx: routes[0].tx, tz: routes[0].tz,
     pads, kx, zc, keepY, heightAt, hAt, terrainGrid, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
@@ -873,6 +892,21 @@ function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
     putOutskirt(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).outSoup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? null : o.ao }); },
   };
   yield* decorate(B);
+  if (customDef?.lanes) yield* bakeFootLanes(B, customDef.lanes);
+  if (district) {
+    yield* bakeFootLanes(B, district.lanes);
+    // Only open the walk/fog mask after baking the original terrain and scenery.
+    // Limit the transition to the district fringe; no change down the coast.
+    const poly = district.boundary, fringe = 5;
+    const x0 = Math.min(...poly.map(p=>p[0]))-fringe, x1 = Math.max(...poly.map(p=>p[0]))+fringe;
+    const z0 = Math.min(...poly.map(p=>p[1]))-fringe, z1 = Math.max(...poly.map(p=>p[1]))+fringe;
+    for (let j=Math.max(0,Math.ceil((z0+WBH)/PS)); j<PN && j*PS-WBH<z1; j++) {
+      for (let i=Math.max(0,Math.ceil((x0+WBH)/PS)); i<PN && i*PS-WBH<x1; i++) {
+        const d=polySdf(i*PS-WBH,j*PS-WBH,poly), k=j*PN+i;
+        if (d<fringe && d<playGrid[k]) playGrid[k]=lerp(d,playGrid[k],smooth(0,fringe,d));
+      }
+    }
+  }
   if (paged) for (const ch of chunks) { if (ch.outSoup.verts || ch.pages) yield '汇集区块'; yield* joinChunkPages(ch); }
   yield* finalizeBoard(B);
   return B;

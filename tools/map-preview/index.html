@@ -1231,25 +1231,22 @@ function registerMap(def) {
   return def;
 }
 
-// Bake a neighbouring settlement into the same terrain. Only its scenery and streets
-// travel with it. The host map owns the approaches, shore, boundary and siege routes.
-function attachDistrict(def) {
-  const placement = def?.district;
-  if (!placement) return def;
-  const district = CUSTOM_MAP_BY_ID[placement.mapId], scale = placement.scale;
-  const point = ([x,z]) => [placement.x + scale*x, placement.z + scale*z];
-  const prefix = id => id && placement.mapId + '/' + id;
-  const streets = district.roads.map(r => ({
-    id:prefix(r.id), pts:r.pts.map(point),
-    fromRoad:prefix(r.fromRoad) || (r.id===placement.entryStreet ? placement.approach : undefined),
-    toRoad:prefix(r.toRoad),
-  }));
-  const houses = district.props.filter(p=>!p.outerGate).map(p => {
-    const [x,z] = point([p.x,p.z]);
-    return {...p,x,z,s:(p.s ?? 1)*scale};
-  });
-  return {...def, roads:def.roads.concat(streets), props:def.props.concat(houses),
-    stream:def.stream.concat(district.stream.slice().reverse().map(point))};
+// Resolve only the walkable scenery layer. Never feed town lanes, water or bounds
+// into the host terrain generator: even its seeded dressing must remain reproducible.
+function placedDistrict(def) {
+  const place = def?.district;
+  if (!place) return null;
+  const town = CUSTOM_MAP_BY_ID[place.mapId];
+  if (!town) throw new Error('Unknown district map: ' + place.mapId);
+  const point = ([x,z]) => [place.x + x * place.scale, place.z + z * place.scale];
+  return {
+    boundary: town.playablePolygon.map(point),
+    lanes: (town.lanes || []).map(l => ({width:l.width * place.scale, pts:l.pts.map(point)})),
+    props: (town.props || []).filter(p => !p.outerGate).map(p => {
+      const [x,z] = point([p.x,p.z]);
+      return {...p, x, z, s:(p.s ?? 1) * place.scale};
+    }),
+  };
 }
 
 function segDist(px, pz, ax, az, bx, bz) {
@@ -1833,13 +1830,32 @@ function* pickRoadPuddles(roads, junctions, spacing, override, rng) {
   return placed;
 }
 
+// Pedestrian lanes follow the floor; they neither grade it nor participate in siege routes.
+function* bakeFootLanes(B, lanes) {
+  for (const lane of lanes) {
+    yield '铺设步行街';
+    const pts = catmull(lane.pts,.38);
+    let prev;
+    for (let i=0; i<pts.length; i++) {
+      const [x,z]=pts[i], a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)];
+      const dx=b[0]-a[0], dz=b[1]-a[1], k=lane.width/(2*(Math.hypot(dx,dz)||1));
+      const row=[-1,0,1].map(t=>{
+        const px=x-t*dz*k, pz=z+t*dx*k;
+        return [px,B.heightAt(px,pz)+.045,pz];
+      });
+      if (prev) for (let j=0;j<2;j++) B.chunkAt(x,z).soup.quad(prev[j],prev[j+1],row[j+1],row[j],COL.road,L_COBBLE,.9);
+      prev=row;
+    }
+  }
+}
+
 function* decorateBattleBoard(B) {
   yield {op:'建造桥梁'}; BOARD_BUILDERS.bridge(B); yield* BOARD_BUILDERS.pads(B); yield '城堡'; BOARD_BUILDERS.keep(B); yield '洞穴'; BOARD_BUILDERS.cave(B);
   yield* BOARD_BUILDERS.scenery(B);
 }
 
 function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
-  customDef = attachDistrict(customDef);
+  const district = placedDistrict(customDef);
   const paged = !customDef || customDef.buildVariant !== 'legacy';
   let lay = null, ls = seed;
   if (customDef) {
@@ -2489,7 +2505,7 @@ function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
   };
   const B = {
     seed, index, bh: BH, wbh: WBH, outW: OUT_W, fogStart, fogEnd, hasSea, seaLevel,
-    custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
+    district, custom: customDef || null, isCustom: !!customDef, keepOZ, caveOX, lay,
     roadSegs, routes, rawGates, rawCaves, caves: [], gates: [], bridges: [],
     L: routes[0].L, n: routes[0].n, px: routes[0].px, pz: routes[0].pz, py: routes[0].py, tx: routes[0].tx, tz: routes[0].tz,
     pads, kx, zc, keepY, heightAt, hAt, terrainGrid, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
@@ -2500,6 +2516,21 @@ function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
     putOutskirt(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).outSoup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? null : o.ao }); },
   };
   yield* decorate(B);
+  if (customDef?.lanes) yield* bakeFootLanes(B, customDef.lanes);
+  if (district) {
+    yield* bakeFootLanes(B, district.lanes);
+    // Only open the walk/fog mask after baking the original terrain and scenery.
+    // Limit the transition to the district fringe; no change down the coast.
+    const poly = district.boundary, fringe = 5;
+    const x0 = Math.min(...poly.map(p=>p[0]))-fringe, x1 = Math.max(...poly.map(p=>p[0]))+fringe;
+    const z0 = Math.min(...poly.map(p=>p[1]))-fringe, z1 = Math.max(...poly.map(p=>p[1]))+fringe;
+    for (let j=Math.max(0,Math.ceil((z0+WBH)/PS)); j<PN && j*PS-WBH<z1; j++) {
+      for (let i=Math.max(0,Math.ceil((x0+WBH)/PS)); i<PN && i*PS-WBH<x1; i++) {
+        const d=polySdf(i*PS-WBH,j*PS-WBH,poly), k=j*PN+i;
+        if (d<fringe && d<playGrid[k]) playGrid[k]=lerp(d,playGrid[k],smooth(0,fringe,d));
+      }
+    }
+  }
   if (paged) for (const ch of chunks) { if (ch.outSoup.verts || ch.pages) yield '汇集区块'; yield* joinChunkPages(ch); }
   yield* finalizeBoard(B);
   return B;
@@ -5125,8 +5156,8 @@ function* scatterProps(B) {
     _T.clear(); PROP.tree(_T, rng, 3.6); B.put(_T, gx + 2.3 * cs - 2.0 * sn, gz - 2.3 * sn - 2.0 * cs, {});
     placed.push([gx, gz, 3.2]);
   };
-  if (B.custom && B.custom.props) {
-    for (const it of B.custom.props) {
+  function* placeBuildings(props) {
+    for (const it of props) {
       yield '建筑';
       const x = it.x, z = it.z, ry = it.ry || 0, s = it.s;
       if (it.kind === 'graveyard') { putGraveyard(x, z, ry); continue; }
@@ -5159,7 +5190,9 @@ function* scatterProps(B) {
         placed.push(p);
       }
     }
-  } else {
+  }
+  if (B.custom?.props) yield* placeBuildings(B.custom.props);
+  else {
     yield '遗迹'; drop(T => PROP.towerRuin(T, rng), 2.9, { far: 3.6 });
     drop(T => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 });
     drop(T => PROP.statue(T, rng), 1.2, { near: 6, far: 2.4 });
@@ -5252,6 +5285,10 @@ function* scatterProps(B) {
   // ── 不可游玩外围区（Outskirts）：雾中叙事远景地标 + 稀疏低模剪影林木与山石（不投射阴影） ──
   {
     const outCfg = (B.custom && B.custom.outskirts) || {}, wbh = B.wbh || BH, fogLim = (B.fogEnd || 15) - .5;
+    // Consume the host RNG normally, even for silhouettes replaced by the district.
+    const putBackdrop = (T,x,z,o) => {
+      if (!B.district || polySdf(x,z,B.district.boundary)>0) B.putOutskirt(T,x,z,o);
+    };
     if (outCfg.landmarks) {
       for (const it of outCfg.landmarks) {
         yield '外围地标';
@@ -5262,7 +5299,7 @@ function* scatterProps(B) {
         else if (it.kind === 'obelisk') PROP.obelisk(_T, rng);
         else if (it.kind === 'wallRun') PROP.wallRun(_T, rng, it.len || 6, it.h || 2.8);
         else if (PROP[it.kind]) PROP[it.kind](_T, rng);
-        if (_T.verts) B.putOutskirt(_T, it.x, it.z, { ry: it.ry || 0, s: it.s });
+        if (_T.verts) putBackdrop(_T, it.x, it.z, { ry: it.ry || 0, s: it.s });
       }
     }
     const dens = outCfg.density === undefined ? 1.0 : outCfg.density;
@@ -5277,7 +5314,7 @@ function* scatterProps(B) {
         const tk = bio.trees[rng.int(0, bio.trees.length - 1)];
         const h = rng.range(tk[2], tk[3]) * rng.range(1.05, 1.32);
         _T.clear(); PROP[tk[0]](_T, rng, h);
-        B.putOutskirt(_T, x, z, { ry: rng() * TAU, ao: null });
+        putBackdrop(_T, x, z, { ry: rng() * TAU, ao: null });
         made++;
       }
       const nOutRocks = Math.round(22 * Math.sqrt(areaMul) * dens);
@@ -5288,11 +5325,12 @@ function* scatterProps(B) {
         if (ps < 1.6 || ps > fogLim || B.seaSdfAt(x, z) < .8 || B.dRoadAt(x, z) < ROAD_HALF + 2.0) continue;
         const rr2 = rng.range(.7, 2.1);
         _T.clear(); _T.rock(rr2, 0, rr2 * .25, 0, mixC(COL.stoneD, COL.stone, rng()), { d: 0, sq: .7 });
-        B.putOutskirt(_T, x, z, { ry: rng() * TAU, ao: null });
+        putBackdrop(_T, x, z, { ry: rng() * TAU, ao: null });
         made++;
       }
     }
   }
+  if (B.district) yield* placeBuildings(B.district.props);
 }
 
 registerBoardBuilders({ scenery: scatterProps });
@@ -7314,19 +7352,20 @@ registerMap({
   id: 'stonebound_forest',
   name: { zh: '界碑镇·镜月湖畔', en: 'Stonebound: Mirrorlake Wilds' },
   biome: 'forest',
-  bh: 50,
-  chunk: 10,
-  district: {mapId:'stonebound_town', x:31.4, z:-34, scale:.78, entryStreet:'muster', approach:'east_postern'},
+  bh: 36,
+  chunk: 9,
+  // 镇区只叠在北侧陆地上；湖岸、河口和攻城路网仍由本图独立生成。
+  district: {mapId:'stonebound_town', x:0, z:-43, scale:1},
   foliageSeed: 2026,
   autoFoliage: true,
-  foliageMul: 1.9,
+  foliageMul: 3.0,
 
   // 不规则可游玩核心区（西依险峻山崖、北接界碑镇双门、东顺镜月大湖蜿蜒海岸线收束）
   playablePolygon: [
     [-34.5, -31.5],
     [-11.0, -34.5],
-    [  4.0, -36.5], [11,-40], [16,-47], [22,-52], [36,-53], [46,-50],
-    [ 51,-43], [51,-27], [47,-19], [39,-15], [26,-15], [21,-18],
+    [ 12.5, -33.5],
+    [ 21.5, -24.0],
     [ 19.5,  -8.5],
     [ 15.5,   6.5],
     [ 14.5,  17.5],
@@ -7339,7 +7378,7 @@ registerMap({
 
   // 不可游玩外围区（低模地形 + 四向山势 + 边界生态浓雾 + 雾中叙事远景地标）
   outskirts: {
-    width: 8,
+    width: 22,
     fogStart: -1.2,
     fogEnd: 16.5,
     density: 1.0,
@@ -7348,6 +7387,9 @@ registerMap({
       // 北门外薄雾中隐约可见的《界碑镇》内城屋顶群
       { kind: 'house',     x: -16.5, z: -39.5, ry:  0.15, tall: true },
       { kind: 'house',     x:  -5.5, z: -41.0, ry: -0.12, tall: true },
+      { kind: 'house',     x:   4.5, z: -39.2, ry:  0.22, tall: false },
+      // 东北岬角外雾中残破的远古望海石塔剪影
+      { kind: 'towerRuin', x:  24.5, z: -33.5, ry: -0.4 },
     ],
   },
 
@@ -7360,8 +7402,8 @@ registerMap({
       shoreWidth: 4.4,
       coastNoise: 3.0,
       polygon: [
-        [ 45.0, -15.0],
-        [ 58.0, -22.0],
+        [ 18.5, -58.0],
+        [ 58.0, -58.0],
         [ 58.0,  58.0],
         [  4.5,  58.0],
         [  5.5,  36.0],
@@ -7369,7 +7411,7 @@ registerMap({
         [ 11.5,  12.0],
         [ 13.5,   2.0],
         [ 16.5, -10.5],
-        [ 19.0, -15.5], [25.0,-12.6], [34.5,-12.4],
+        [ 17.5, -24.0],
       ],
     },
   ],
@@ -7445,12 +7487,9 @@ registerMap({
         [  9.5, -1.5],
       ],
     },
-    {id:'east_postern',fromRoad:'west_east',pts:[[9.5,-28.4],[9.5,-30.7],[9.5,-33.22]]},
-    {id:'wall_patrol',fromRoad:'south_north',toRoad:'west_east',
-      pts:[[-11,-26.5],[-7.7,-26.5],[-3,-26.1],[2,-26.1],[6.3,-25.5],[9.5,-25.4]]},
   ],
 
-  // 城门是进攻终点。门后的街道只供玩家与小队通行。
+  // 4 条完整怪物行进路线
   routes: [
     { cave: 'west',  gate: 'east', via: ['west_east'] },
     { cave: 'south', gate: 'main', via: ['south_north'] },
@@ -7465,7 +7504,7 @@ registerMap({
     [ -5.5, 11.5],
     [  4.0, 11.5],
     [ 10.5, 11.8],
-    [ 15.5, 12.2], [24,11], [32,5], [35,-3],
+    [ 15.5, 12.2],
   ],
 
   // 内陆森林水潭
@@ -7516,7 +7555,7 @@ registerMap({
     { kind: 'house',      x: -25.0, z: -26.5, ry:  0.42, tall: false },
     { kind: 'house',      x:  -3.2, z: -29.8, ry: -0.15, tall: true },
     { kind: 'house',      x:   2.2, z: -30.0, ry:  0.08, tall: false },
-    { kind: 'valeWall', x:16.1,z:-30.3 }, { kind:'valeCornerTower',x:18.5,z:-30.3,s:.8 },
+    { kind: 'house',      x:  16.2, z: -27.5, ry: -0.38, tall: true },
     { kind: 'house',      x:   3.8, z: -21.8, ry:  0.32, tall: false },
     // 水井、路牌、城门军旗与围栏
     { kind: 'well',       x:  -1.2, z: -21.2, ry:  0.5 },
@@ -7707,72 +7746,43 @@ registerMap({
 }
 
 
-// 同一份钟市、军需院和井巷供独立预览与首关东门内城使用。
+// 镇区局部坐标：南口对准湖畔东门，东留潮岸，西街绕到北堡背后的缓坡。
 {
   const p = (kind,x,z,ry=0,s=1) => ({kind,x,z,ry,s});
-  const home = (x,z,ry=0,tall=false) => ({kind:'house',x,z,ry,tall});
-  const fence = (x,z,ry,len) => ({kind:'fence',x,z,ry,len});
-  const flag = (x,z,ry,blue=false) => ({kind:'banner',x,z,ry,blue});
-  const turn = Math.PI/2;
+  const home = (x,z,ry,tall=false) => ({kind:'house',x,z,ry,tall});
+  const boundary = [[7.7,12],[11.5,12],[14,6],[15,-3],[13,-9],[7,-11],[-8,-11.5],
+    [-19,-9],[-25,-5],[-25,1],[-21,5],[-15,5.6],[-6,4.8],[1,5.4],[6,7]];
   registerMap({
-    id:'stonebound_town', name:{zh:'界碑镇 · 双桥钟市',en:'Stonebound: The Two Bridges'},
-    biome:'forest', bh:28, chunk:7, foliageSeed:7214, autoFoliage:false, ponds:[], roadPuddles:0,
-    // 可玩轮廓面积 2005，约为镜月湖畔 3315 的 60.5%；外围山雾不计入面积。
-    playablePolygon:[[-25,-9],[-22,-19],[-14,-23],[5,-23],[16,-20],[23,-13],[24,4],
-      [22,15],[15,21],[-2,23],[-16,22],[-23,16],[-26,6]],
-    outskirts:{width:12,fogStart:0,fogEnd:11,ridge:{north:5,east:3,south:1,west:2}},
-    stream:[[1,-31],[2,-23],[3.3,-17],[3,-12],[.9,-6],[.6,1],[1.2,6],[-.2,12],[-.1,16],[2.5,23],[5,30]],
-    entrances:[{id:'west_road',kind:'fog',x:-28,z:1}],
-    gateBuilding:false,
-    gates:[{id:'fort',x:-9,z:-13,keep:true}],
-    roads:[
-      // 只把西驿道至北堡列为防守路线，桥市和住区的道路不承载怪潮。
-      {id:'muster',fromCave:'west_road',toGate:'fort',pts:[[-28,1],[-22,1],[-15,1],[-11,1],[-9,-1],[-9,-6],[-9,-13]]},
-      {id:'high_street',fromRoad:'muster',pts:[[-12,1],[-8,1],[-3,1],[3,1],[9,1],[14,.8],[18,1.8],[23,4]]},
-      {id:'mill_lane',fromRoad:'muster',pts:[[-15,1],[-15,5],[-14,9],[-12,12],[-7,12],[-2,12],[4,12],[10,12.5],[16,12],[20,10]]},
-      {id:'weavers_lane',fromRoad:'high_street',toRoad:'mill_lane',pts:[[15,1],[14.5,4.5],[14,8],[15,12]]},
-      {id:'wharf_lane',fromRoad:'high_street',pts:[[8.5,1],[8.3,-3],[8,-7],[8.7,-11],[10,-15],[13,-17]]},
-      {id:'drill_lane',fromRoad:'muster',pts:[[-9,-5],[-13,-5],[-17,-5.5],[-20,-7.5]]},
+    id:'stonebound_town', name:{zh:'界碑镇 · 湖岭钟市',en:'Stonebound: Lakeside Bell Market'},
+    biome:'forest', bh:27, chunk:9, foliageSeed:2026, autoFoliage:false, ponds:[], roadPuddles:0,
+    playablePolygon:boundary, outskirts:{width:12,ridge:{north:.35,west:1.8,east:.4,south:.3},density:0},
+    // 独立布景中的门外驿道；拼接时沿用宿主的城门、河流和战斗路网。
+    stream:[[-27,19],[-12,18],[1,17],[10,17],[18,16],[23,15]],
+    seas:[{level:-.58,shoreWidth:4.4,polygon:[[18,-40],[40,-40],[40,40],[17,40],[18,0]]}],
+    entrances:[{id:'approach',kind:'fog',x:9.5,z:24}], gates:[{id:'postern',x:9.5,z:10,keep:true}],
+    roads:[{id:'approach',fromCave:'approach',toGate:'postern',pts:[[9.5,24],[9.5,18],[9.5,10]]}],
+    routes:[{cave:'approach',gate:'postern',via:['approach']}], gateBuilding:false, pads:[],
+    // 步行街贴着现有地面，不像攻城路那样削坡、引水或生成桥梁。
+    lanes:[
+      {width:2.2,pts:[[9.5,10],[9.5,6.5],[8.8,3],[6.5,.5],[2,-1],[-4,-2],[-10,-1.6],[-16,0],[-19.65,.4]]},
+      {width:1.5,pts:[[8.8,3],[11,.6],[11.3,-3],[9.2,-5.6],[4,-6.4],[0,-6.5],[-4,-6],[-7,-4],[-10,-1.6]]},
+      {width:1.35,pts:[[-4,-2],[-3.2,.6],[-.7,2.4],[3.5,2.8],[6.5,.5]]},
+      {width:1.45,pts:[[-16,0],[-18.2,-2.2],[-18.3,-4.9],[-17.6,-7.5]]},
     ],
-    routes:[{cave:'west_road',gate:'fort',via:['muster']}], pads:[],
     props:[
-      // 西门、北堡与军需院：沿墙的硬直线，旗下的校场留空，营房与军需棚面向它。
-      ...[p('valeGate',-21.8,1,turn), p('valeWall',-21.8,-4,turn), p('valeWall',-21.8,-8,turn),
-        p('valeCornerTower',-21.8,-10.7), p('valeWall',-21.8,6,turn), p('valeCornerTower',-21.8,8.7)].map(p=>({...p,outerGate:true})),
-      home(-9,-16.1,.08,true), p('valeFishMarket',-4.8,-14.4,-.35,.85), p('well',-12.2,-13.2,0,.72),
-      p('valeGarrison',-16.5,-9.6,0,.92), p('valeTrailPost',-4.1,-8.4,-.14,.86),
-      p('cart',-14.4,-2.1,1.38), flag(-11.4,-9.4,.15,true), flag(-6.6,-9.4,-.12),
-      p('statue',-5.4,-4.7,.3), p('watchtower',-18.2,-16.3,-.25), p('signpost',-18,-1.1,.9),
-
-      // 钟市：桥头进镇先见界碑，钟楼门前为聚集空地；北边的货从河栈、手车送到布篷下。
-      p('valeBellHall',14,-4.6,-.10,1.15), p('obelisk',11.4,-1.5,.20,.78),
-      p('valeCraneLoft',6.3,-16.4,-turn,.84), p('valeFerry',4.4,-11.3,-turn,.76),
-      p('valeFishMarket',11.2,-8.4,-turn,.92), p('valeFishMarket',12.4,-12.1,-2.78,.93),
-      p('cart',6,-6.8,-.25), p('cart',16,-10.5,1.24), p('valeFerryman',4.4,-2.25,.25,.78),
-      home(17.2,-14.5,-.35,true), home(19.2,-10.6,-1.3), home(19.8,-6.6,-1.4,true),
-      home(19.5,-2.3,-1.25), p('signpost',6.1,2.7,.2), p('well',17.6,-5.2,.35,.8),
-      p('valeWatermill',-2.6,-5.2,-.18,.98), home(-2.2,-10.6,-1.78),
-
-      // 井巷民居：东岸短排屋围合两处院子；窗和门朝巷道，不沿边界摆同一排模型。
-      home(6.1,4.3,.14,true), home(9.7,4.2,-.12), home(11.25,8,-2.88,true), home(6,8.6,2.96),
-      home(18.5,5.9,-1.30,true), home(20.9,8.0,-1.54), p('well',8.4,6.6,.6,.82),
-      home(4.3,15.7,.35), home(8.1,15.5,.11,true), home(11.8,15.8,-.12), home(16,15.4,-.45,true),
-      p('valeHerbGarden',8.8,19,.14,.82), fence(4.8,18.3,.2,2.9), p('valeAmberGinkgo',14,18.5,-.5,.63),
-
-      // 南桥通往磨坊家属的后巷：一道篱笆、一车柴、一眼共用井。近桥两端留出转身的位置。
-      home(-17.7,4.6,turn), home(-18.2,8.2,1.38,true), home(-18.4,12,1.18),
-      home(-11.4,4.25,.18), home(-7.6,4.6,-.25,true), p('cart',-10.4,7.65,.35),
-      p('valeHerbGarden',-5.2,8.1,-.15,.85), fence(-8.1,8.8,-.2,2.8),
-      home(-16.5,16.3,.54,true), home(-12.7,17.4,.08), home(-8.5,16.1,-.20,true), home(-4.8,15.4,-.50),
-      p('well',-13.8,14.4,.5,.75), p('valeHerbGarden',-9.5,19.5,.12,.79),
-      p('valeAmberGinkgo',-19.8,14.8,.4,.61), p('signpost',-3.8,13.8,.60),
-    ],
-    // 只在岸边与镇缘种植，保留城门、钟市与两座桥之间的视线，不在院里随机撒树。
-    landscapeBands:[
-      {kind:'pine',habitat:'land',seed:22,points:[[-19,-17],[-14,-20],[-5,-21],[.5,-20]],width:1.6,count:9,height:3.3,radius:1,scale:[.75,1.12]},
-      {kind:'pine',habitat:'land',seed:44,points:[[15,-17.8],[19.4,-14],[21.5,-8.3],[22.4,-2]],width:1.1,count:6,height:2.9,radius:.9,scale:[.78,1.1]},
-      {kind:'reeds',habitat:'bank',seed:50,points:[[2.7,-19],[3,-10],[.8,-4],[.6,2],[1,6],[-.3,11],[-.1,16],[1.8,21]],width:2.1,count:23,radius:.33,scale:[.7,1.24]},
-      {kind:'shoreRock',habitat:'bank',seed:51,points:[[1,5],[-.4,12],[-.3,16],[2.4,22]],width:1.9,count:6,radius:.6,scale:[.65,.94]},
+      {...p('valeGate',9.5,10),outerGate:true},
+      // 东门内先见招募哨棚；市集只占湖岸内侧的干地，不把建筑摆进水里。
+      p('valeTrailPost',5.4,5.2,.36,.76),p('signpost',10.9,5.6,.4),home(13.1,3,.9),
+      p('valeFishMarket',14.1,-1.7,-.95,.68),p('cart',13.4,-5.5,-.5,.72),home(10.9,-7.8,-.22,true),
+      p('valeBellHall',6.2,-2.8,.22,.79),p('well',-.1,-4.3,.2,.76),home(7.1,-8.6,.08),
+      // 中段窄脊留给井巷；房子错开朝向，让出街口和北堡背墙。
+      home(-.6,5.1,-2.88),p('valeHerbGarden',-3.7,3,.24,.65),
+      home(-2.5,-8.7,.25,true),home(-7,-8.1,-.32),home(-10.2,-7.8,-.12,true),
+      // 西侧背风台地为军需院，南面朝校场；外圈由民居和药圃收住。
+      p('valeGarrison',-13.5,-4.8,.08,.68),p('banner',-15,1.2,0,.85),
+      p('valeTrailPost',-21.8,-3.1,.8,.78),p('well',-22.6,.3,.2,.7),
+      home(-18.2,3,-2.82,true),home(-12.7,2.5,2.95),home(-8.3,2.4,-3.05,true),
+      p('valeHerbGarden',-21.6,-5.9,.4,.72),p('valeAmberGinkgo',-23,2.2,.3,.64),
     ],
   });
 }

@@ -3,14 +3,14 @@ registerStage({
   startGold: 460,
   // Floor positions in the attached district's local coordinates.
   recruitment:{
-    gate:'east',
-    infirmary:[-9,-11.5],
-    heroPosts:[[-14,1],[-10,-2],[-9,-6],[-5,1],[5,1]],
+    gate:'east', approachVia:[2,-20],
+    infirmary:[-15.2,0],
+    heroPosts:[[9.5,6.2],[8.8,3],[6.5,.5],[2,-1],[-4,-2]],
     contracts:[
-      ['shield-1','footman',-15,3],['bow-1','bowman',-15,6],
-      ['shield-2','footman',-13,-5],['bow-2','bowman',-8.5,-4.3],
-      ['shield-3','footman',-12,12],['bow-3','bowman',-8,12],
-      ['shield-4','footman',8,1],['bow-4','bowman',9,12.3],
+      ['shield-1','footman',9.7,.4],['bow-1','bowman',12,-3],
+      ['shield-2','footman',5,1.8],['bow-2','bowman',2.3,2.8],
+      ['shield-3','footman',-10,-1.6],['bow-3','bowman',-16,0],
+      ['shield-4','footman',-17.9,-4.4],['bow-4','bowman',-7,-4],
     ],
   },
   battle: {

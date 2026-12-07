@@ -43,6 +43,14 @@ def check(c, screenshots=None):
     assert initial['routes'].count('east')==initial['routes'].count('main')==2
     assert initial['npcs']==13 and all(path for _, path in initial['paths']), initial
 
+    # Every lane must leave a pedestrian corridor, not just a path around the district.
+    obstructed = js("""game.B.district.lanes.flatMap(l=>l.pts.slice(1).flatMap(([bx,bz],i)=>{
+      const [ax,az]=l.pts[i],steps=Math.ceil(Math.hypot(bx-ax,bz-az)/.3), blocked=[];
+      for(let j=0;j<=steps;j++){const x=ax+(bx-ax)*j/steps,z=az+(bz-az)*j/steps;
+        if(!Number.isFinite(__cw.heroFloor(game.B,x,z,captain.rad)))blocked.push([x,z]);}
+      return blocked;}))""")
+    assert not obstructed, obstructed
+
     def click(xy, button='left'):
         for event in ('mousePressed','mouseReleased'):
             c.call('Input.dispatchMouseEvent', type=event, x=xy[0], y=xy[1], button=button, clickCount=1)
@@ -91,7 +99,7 @@ def check(c, screenshots=None):
     click_post('hero-storm-caller')
     control('#party-decline')
     assert js("!!post('hero-storm-caller') && game.party.roster.length===4 && game.hero===captain")
-    js('view(28,-34,1.46)')
+    js('view(-3,-43,1.46)')
     photo('town')
 
     key('i','KeyI')
@@ -116,7 +124,7 @@ def check(c, screenshots=None):
       game.party.roster[2].equipment.armor?.kind==='mail' && !game.party.roster[3].equipment.armor &&
       game.party.items.filter(i=>i.kind==='mail').length===1""")
 
-    order(12.8,-33.22)
+    order(9.5,-37)
     order(9.5,-33.22)
     order(9.5,-25.2)
     walk=js("""(()=>{ticks(110);return game.party.roster.slice(1).map(r=>[r.id,r.actor.x,r.actor.z,
@@ -138,7 +146,9 @@ def check(c, screenshots=None):
     print('Outside combat',combat,flush=True)
     assert combat['cast'] and combat['summons'] and combat['membersRespond'] and combat['damage']>0,combat
     order(9.5,-33.22)
-    order(15,-33.22)
+    order(8.8,-40)
+    # Give the rear rank time to file through the narrow original arch.
+    js('ticks(110)')
     assert js("""game.party.formation.members.filter(Boolean).every(f=>
       !f.target && Math.hypot(f.x-captain.x,f.z-captain.z)<5.5)""")
 
