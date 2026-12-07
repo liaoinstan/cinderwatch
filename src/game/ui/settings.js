@@ -114,7 +114,7 @@ const BATTLE_SETTINGS = (() => {
     };
     const language = byId('settings-language');
     for (const meta of I18N.list()) language.add(new Option(meta.name, meta.code));
-    language.onchange = () => { I18N.setLang(language.value); translate(); menuTranslate?.(); };
+    language.onchange = () => { I18N.setLang(language.value); translate(); PARTY_PANEL.sync(); menuTranslate?.(); };
     byId('settings-sound').onchange = e => UI.setMute(!e.target.checked);
     byId('settings-fullscreen').onclick = UI.toggleFull;
     byId('settings-fps').onchange = e => UI.setFps(e.target.checked);

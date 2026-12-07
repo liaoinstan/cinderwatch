@@ -190,6 +190,13 @@ function* buildPads(B) {
 }
 
 function buildKeep(B) {
+  if (B.custom?.gateBuilding === false) {
+    B.gateWalk = [];
+    B.gates = B.rawGates.map(g=>({...g}));
+    B.gate = B.gates[0];
+    B.beacon = {x:B.gate.x,y:B.gate.y+1,z:B.gate.z,unlit:true};
+    return;
+  }
   const rng = B.rng, kx = B.kx, ky = B.keepY, oz = B.keepOZ !== undefined ? B.keepOZ : -BH + 5.65;
   const TG = new Soup(), TT = new Soup();
   const st = COL.stone, sdk = COL.stoneD, sl = COL.stoneL;

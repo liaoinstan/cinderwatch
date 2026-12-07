@@ -246,6 +246,34 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   .hero-portrait { min-width: 54px; min-height: 54px; width: 54px; }
   .hero-stats div { padding-block: 2px; }
 }
+#party-button{position:fixed;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 64px);z-index:2;padding:7px 11px;font-size:14px}
+#party-panel{box-sizing:border-box;width:min(650px,94vw);max-height:86dvh;overflow:auto;padding:clamp(14px,3vw,28px);color:var(--hud-tx);background:#14181e}
+#party-panel::backdrop{background:#06080cb8}
+#party-panel header,#party-panel footer,.pack-row,.pack-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#party-panel h2{margin:0;font-size:clamp(21px,4vw,29px);color:#f2d399}
+#party-panel h3{margin:18px 0 8px;font-size:16px;color:#debd85}
+#party-panel button,#party-panel select{min-height:34px;font:inherit}
+#party-panel select{max-width:100%;color:#efe4cd;background:#232a32;padding:4px 7px;border:1px solid #725e42}
+#party-panel p{line-height:1.5}
+#party-panel footer{margin-top:16px;justify-content:flex-end}
+.pack-row{flex-wrap:wrap;margin-top:12px}.pack-stats,.pack-hint,.pack-item small{color:#bcb5a7;font-size:14px}
+.pack-item{padding:9px 0;border-bottom:1px solid #38352f}.pack-item small{display:block;margin-top:3px}
+#party-panel .hud-button{padding:4px 11px;flex-shrink:0}
+@media(max-height:480px){#party-panel{max-height:94dvh}}
+#party-button{position:fixed;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 64px);z-index:2;padding:7px 11px;font-size:14px}
+#party-panel{box-sizing:border-box;width:min(650px,94vw);max-height:86dvh;overflow:auto;padding:clamp(14px,3vw,28px);color:var(--hud-tx);background:#14181e}
+#party-panel::backdrop{background:#06080cb8}
+#party-panel header,#party-panel footer,.pack-row,.pack-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#party-panel h2{margin:0;font-size:clamp(21px,4vw,29px);color:#f2d399}
+#party-panel h3{margin:18px 0 8px;font-size:16px;color:#debd85}
+#party-panel button,#party-panel select{min-height:34px;font:inherit}
+#party-panel select{max-width:100%;color:#efe4cd;background:#232a32;padding:4px 7px;border:1px solid #725e42}
+#party-panel p{line-height:1.5}
+#party-panel footer{margin-top:16px;justify-content:flex-end}
+.pack-row{flex-wrap:wrap;margin-top:12px}.pack-stats,.pack-hint,.pack-item small{color:#bcb5a7;font-size:14px}
+.pack-item{padding:9px 0;border-bottom:1px solid #38352f}.pack-item small{display:block;margin-top:3px}
+#party-panel .hud-button{padding:4px 11px;flex-shrink:0}
+@media(max-height:480px){#party-panel{max-height:94dvh}}
 </style>
 </head>
 <body>
@@ -315,6 +343,16 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   </div>
 </div>
 <button class="hud-plate hud-button" id="battle-settings-button" type="button" aria-haspopup="dialog" aria-controls="battle-settings" hidden><span class="settings-gear" aria-hidden="true"></span></button>
+<button id="party-button" class="hud-plate hud-button" type="button" aria-haspopup="dialog" aria-controls="party-panel" hidden></button>
+<dialog id="party-panel" class="hud-plate" aria-labelledby="party-title">
+  <header><h2 id="party-title"></h2><button type="button" class="hud-plate hud-button" id="party-close" aria-label="关闭">×</button></header>
+  <div id="party-body"></div>
+</dialog>
+<button id="party-button" class="hud-plate hud-button" type="button" aria-haspopup="dialog" aria-controls="party-panel" hidden></button>
+<dialog id="party-panel" class="hud-plate" aria-labelledby="party-title">
+  <header><h2 id="party-title"></h2><button type="button" class="hud-plate hud-button" id="party-close" aria-label="关闭">×</button></header>
+  <div id="party-body"></div>
+</dialog>
 <dialog class="hud-plate" id="battle-settings" aria-labelledby="settings-title">
   <header class="settings-heading"><h2 id="settings-title" data-ui-text="settingsTitle"></h2><span id="settings-paused" data-ui-text="paused"></span></header>
   <div class="settings-tabs" role="tablist">
@@ -377,7 +415,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <script>// Independent of THREE and the game IIFE: also runs if either script cannot be evaluated.
 (() => {
   'use strict';
-  const edition = 'game', build = 'd48a65b965ee1ec9', spans = [[532,603,"src/engine/core/math.js"],[604,1034,"src/engine/presentation/graphics.js"],[1035,1459,"src/engine/presentation/post.js"],[1460,1496,"src/engine/combat/stats.js"],[1497,1639,"src/engine/core/registry.js"],[1640,1683,"src/engine/world/biomes.js"],[1684,2086,"src/engine/world/layout.js"],[2087,3143,"src/engine/world/terrain.js"],[3144,3620,"src/engine/presentation/effects.js"],[3621,3669,"src/engine/presentation/weather.js"],[3670,3757,"src/engine/presentation/board-view.js"],[3758,3778,"src/engine/presentation/tower-blueprint.js"],[3779,3789,"src/engine/presentation/context-recovery.js"],[3790,4611,"src/game/ui/i18n.js"],[4612,4617,"src/game/rules/state.js"],[4618,4830,"src/engine/world/navigation.js"],[4831,4849,"src/engine/combat/casting.js"],[4850,4918,"src/engine/combat/spatial-index.js"],[4919,5040,"src/engine/combat/towers.js"],[5041,5138,"src/engine/combat/projectiles.js"],[5139,5299,"src/engine/combat/units.js"],[5300,5331,"src/game/rules/campaign.js"],[5332,5712,"src/game/rules/battle.js"],[5713,5734,"src/game/rules/battle-diagnostics.js"],[5735,5779,"src/game/rules/allies.js"],[5780,5804,"src/game/behaviors/ally-aura.js"],[5805,5872,"src/game/behaviors/garrison.js"],[5873,6011,"src/game/behaviors/road-pursuit.js"],[6012,6214,"src/game/behaviors/unit-step.js"],[6215,6247,"src/game/behaviors/chain-lightning.js"],[6248,6517,"src/game/behaviors/hero.js"],[6518,6794,"src/game/behaviors/summon-retinue.js"],[6795,6858,"src/game/behaviors/retinue-spawn.js"],[6859,6878,"src/game/behaviors/ally-combat.js"],[6879,7034,"src/game/behaviors/gate-support.js"],[7035,7184,"src/game/rules/director.js"],[7185,7491,"src/engine/presentation/pixel-font.js"],[7492,7657,"src/game/ui/settings.js"],[7658,7699,"src/game/ui/graphics-recovery.js"],[7700,7748,"src/game/ui/hero-portrait.js"],[7749,8496,"src/game/ui/hud.js"],[8497,9146,"src/engine/presentation/audio.js"],[9147,9243,"src/engine/presentation/entry-fog.js"],[9244,9364,"src/game/ui/main-menu.js"],[9365,9566,"src/game/showcase/road-cast.js"],[9567,9697,"src/game/showcase/menu-scene.js"],[9698,10025,"src/engine/presentation/rigs.js"],[10026,10216,"src/engine/presentation/rigid-motion.js"],[10217,10261,"src/engine/presentation/humanoid-procedural.js"],[10262,10372,"src/engine/presentation/item-models.js"],[10373,10562,"src/game/traits/monster-traits.js"],[10563,10601,"src/game/traits/hero-traits.js"],[10602,10621,"src/content/animations/clips-battle.js"],[10622,10629,"src/content/animations/clips-shield.js"],[10630,10642,"src/content/animations/clips-storm.js"],[10643,10652,"src/content/animations/clips-undead.js"],[10653,10681,"src/content/animations/procedural.js"],[10682,10696,"src/content/animations/profiles.js"],[10697,11059,"src/content/props/10-town.js"],[11060,11185,"src/content/props/20-ruins.js"],[11186,11590,"src/content/props/30-flora.js"],[11591,11777,"src/content/props/40-lakevale.js"],[11778,11930,"src/content/props/41-lakevale-landmarks.js"],[11931,11961,"src/content/biomes/01-forest.js"],[11962,11976,"src/content/biomes/02-ashen.js"],[11977,11999,"src/content/biomes/03-frost.js"],[12000,12030,"src/content/biomes/04-fen.js"],[12031,12054,"src/content/biomes/05-ember.js"],[12055,12084,"src/content/biomes/06-dunes.js"],[12085,12094,"src/content/soldiers/bowman.js"],[12095,12109,"src/content/soldiers/footman.js"],[12110,12291,"src/content/soldiers/hero-beacon-warden.js"],[12292,12391,"src/content/soldiers/hero-grave-keeper.js"],[12392,12481,"src/content/soldiers/hero-ranger.js"],[12482,12619,"src/content/soldiers/hero-storm-caller.js"],[12620,12695,"src/content/soldiers/hero-veteran.js"],[12696,12829,"src/content/towers/01-archer.js"],[12830,12939,"src/content/towers/02-bombard.js"],[12940,13029,"src/content/towers/03-spire.js"],[13030,13113,"src/content/towers/04-guard.js"],[13114,13124,"src/content/monsters/bat.js"],[13125,13135,"src/content/monsters/bomber.js"],[13136,13148,"src/content/monsters/boss-colossus.js"],[13149,13157,"src/content/monsters/boss-giant.js"],[13158,13179,"src/content/monsters/boss-jotun.js"],[13180,13189,"src/content/monsters/boss-king.js"],[13190,13198,"src/content/monsters/boss-ogre.js"],[13199,13209,"src/content/monsters/boss-queen.js"],[13210,13221,"src/content/monsters/brood.js"],[13222,13231,"src/content/monsters/brute.js"],[13232,13243,"src/content/monsters/drummer.js"],[13244,13272,"src/content/monsters/gargoyle.js"],[13273,13283,"src/content/monsters/ghoul.js"],[13284,13293,"src/content/monsters/golem.js"],[13294,13303,"src/content/monsters/knight.js"],[13304,13314,"src/content/monsters/mummy.js"],[13315,13325,"src/content/monsters/necro.js"],[13326,13358,"src/content/monsters/rat.js"],[13359,13369,"src/content/monsters/scarab.js"],[13370,13384,"src/content/monsters/skel.js"],[13385,13396,"src/content/monsters/slime.js"],[13397,13407,"src/content/monsters/slimelet.js"],[13408,13418,"src/content/monsters/spider.js"],[13419,13454,"src/content/monsters/toad.js"],[13455,13478,"src/content/monsters/wisp.js"],[13479,13510,"src/content/monsters/wolf.js"],[13511,13541,"src/content/monsters/wraith.js"],[13542,13783,"src/content/maps/01-stonebound-forest.js"],[13784,13814,"src/content/maps/02-crescent-oasis.js"],[13815,13942,"src/content/maps/03-lakevale-pass.js"],[13943,14010,"src/content/maps/04-stonebound-town.js"],[14011,14013,"src/content/stages/00-defaults.js"],[14014,14036,"src/content/stages/01-stonebound-forest.js"],[14037,14043,"src/content/stages/02-crescent-oasis.js"],[14044,14051,"src/content/stages/03-lakevale-pass.js"],[14052,14116,"src/content/showcases/west-bridge.js"],[14117,14141,"src/content/music/01-beacon-vigil.js"],[14142,14592,"src/main.js"]];
+  const edition = 'game', build = '200fe219448f50ef', spans = [[570,641,"src/engine/core/math.js"],[642,1072,"src/engine/presentation/graphics.js"],[1073,1497,"src/engine/presentation/post.js"],[1498,1534,"src/engine/combat/stats.js"],[1535,1678,"src/engine/core/registry.js"],[1679,1722,"src/engine/world/biomes.js"],[1723,2146,"src/engine/world/layout.js"],[2147,3204,"src/engine/world/terrain.js"],[3205,3681,"src/engine/presentation/effects.js"],[3682,3730,"src/engine/presentation/weather.js"],[3731,3821,"src/engine/presentation/board-view.js"],[3822,3842,"src/engine/presentation/tower-blueprint.js"],[3843,3853,"src/engine/presentation/context-recovery.js"],[3854,4675,"src/game/ui/i18n.js"],[4676,4681,"src/game/rules/state.js"],[4682,4894,"src/engine/world/navigation.js"],[4895,4913,"src/engine/combat/casting.js"],[4914,4982,"src/engine/combat/spatial-index.js"],[4983,5104,"src/engine/combat/towers.js"],[5105,5202,"src/engine/combat/projectiles.js"],[5203,5363,"src/engine/combat/units.js"],[5364,5395,"src/game/rules/campaign.js"],[5396,5780,"src/game/rules/battle.js"],[5781,5802,"src/game/rules/battle-diagnostics.js"],[5803,5852,"src/game/rules/allies.js"],[5853,5890,"src/game/behaviors/ally-aura.js"],[5891,5958,"src/game/behaviors/garrison.js"],[5959,6097,"src/game/behaviors/road-pursuit.js"],[6098,6305,"src/game/behaviors/unit-step.js"],[6306,6338,"src/game/behaviors/chain-lightning.js"],[6339,6618,"src/game/behaviors/hero.js"],[6619,6915,"src/game/behaviors/summon-retinue.js"],[6916,6989,"src/game/behaviors/retinue-spawn.js"],[6990,7009,"src/game/behaviors/ally-combat.js"],[7010,7165,"src/game/behaviors/gate-support.js"],[7166,7315,"src/game/rules/director.js"],[7316,7622,"src/engine/presentation/pixel-font.js"],[7623,7788,"src/game/ui/settings.js"],[7789,7830,"src/game/ui/graphics-recovery.js"],[7831,7879,"src/game/ui/hero-portrait.js"],[7880,8634,"src/game/ui/hud.js"],[8635,9284,"src/engine/presentation/audio.js"],[9285,9381,"src/engine/presentation/entry-fog.js"],[9382,9502,"src/game/ui/main-menu.js"],[9503,9650,"src/game/rules/party.js"],[9651,9819,"src/game/ui/party-panel.js"],[9820,10021,"src/game/showcase/road-cast.js"],[10022,10152,"src/game/showcase/menu-scene.js"],[10153,10480,"src/engine/presentation/rigs.js"],[10481,10671,"src/engine/presentation/rigid-motion.js"],[10672,10716,"src/engine/presentation/humanoid-procedural.js"],[10717,10827,"src/engine/presentation/item-models.js"],[10828,11017,"src/game/traits/monster-traits.js"],[11018,11056,"src/game/traits/hero-traits.js"],[11057,11076,"src/content/animations/clips-battle.js"],[11077,11084,"src/content/animations/clips-shield.js"],[11085,11097,"src/content/animations/clips-storm.js"],[11098,11107,"src/content/animations/clips-undead.js"],[11108,11136,"src/content/animations/procedural.js"],[11137,11151,"src/content/animations/profiles.js"],[11152,11521,"src/content/props/10-town.js"],[11522,11647,"src/content/props/20-ruins.js"],[11648,12052,"src/content/props/30-flora.js"],[12053,12239,"src/content/props/40-lakevale.js"],[12240,12392,"src/content/props/41-lakevale-landmarks.js"],[12393,12423,"src/content/biomes/01-forest.js"],[12424,12438,"src/content/biomes/02-ashen.js"],[12439,12461,"src/content/biomes/03-frost.js"],[12462,12492,"src/content/biomes/04-fen.js"],[12493,12516,"src/content/biomes/05-ember.js"],[12517,12546,"src/content/biomes/06-dunes.js"],[12547,12557,"src/content/soldiers/bowman.js"],[12558,12573,"src/content/soldiers/footman.js"],[12574,12756,"src/content/soldiers/hero-beacon-warden.js"],[12757,12857,"src/content/soldiers/hero-grave-keeper.js"],[12858,12948,"src/content/soldiers/hero-ranger.js"],[12949,13087,"src/content/soldiers/hero-storm-caller.js"],[13088,13164,"src/content/soldiers/hero-veteran.js"],[13165,13298,"src/content/towers/01-archer.js"],[13299,13408,"src/content/towers/02-bombard.js"],[13409,13498,"src/content/towers/03-spire.js"],[13499,13582,"src/content/towers/04-guard.js"],[13583,13593,"src/content/monsters/bat.js"],[13594,13604,"src/content/monsters/bomber.js"],[13605,13617,"src/content/monsters/boss-colossus.js"],[13618,13626,"src/content/monsters/boss-giant.js"],[13627,13648,"src/content/monsters/boss-jotun.js"],[13649,13658,"src/content/monsters/boss-king.js"],[13659,13667,"src/content/monsters/boss-ogre.js"],[13668,13678,"src/content/monsters/boss-queen.js"],[13679,13690,"src/content/monsters/brood.js"],[13691,13700,"src/content/monsters/brute.js"],[13701,13712,"src/content/monsters/drummer.js"],[13713,13741,"src/content/monsters/gargoyle.js"],[13742,13752,"src/content/monsters/ghoul.js"],[13753,13762,"src/content/monsters/golem.js"],[13763,13772,"src/content/monsters/knight.js"],[13773,13783,"src/content/monsters/mummy.js"],[13784,13794,"src/content/monsters/necro.js"],[13795,13827,"src/content/monsters/rat.js"],[13828,13838,"src/content/monsters/scarab.js"],[13839,13853,"src/content/monsters/skel.js"],[13854,13865,"src/content/monsters/slime.js"],[13866,13876,"src/content/monsters/slimelet.js"],[13877,13887,"src/content/monsters/spider.js"],[13888,13923,"src/content/monsters/toad.js"],[13924,13947,"src/content/monsters/wisp.js"],[13948,13979,"src/content/monsters/wolf.js"],[13980,14010,"src/content/monsters/wraith.js"],[14011,14021,"src/content/equipment/field-kit.js"],[14022,14264,"src/content/maps/01-stonebound-forest.js"],[14265,14295,"src/content/maps/02-crescent-oasis.js"],[14296,14423,"src/content/maps/03-lakevale-pass.js"],[14424,14493,"src/content/maps/04-stonebound-town.js"],[14494,14496,"src/content/stages/00-defaults.js"],[14497,14531,"src/content/stages/01-stonebound-forest.js"],[14532,14538,"src/content/stages/02-crescent-oasis.js"],[14539,14546,"src/content/stages/03-lakevale-pass.js"],[14547,14611,"src/content/showcases/west-bridge.js"],[14612,14636,"src/content/music/01-beacon-vigil.js"],[14637,15089,"src/main.js"]];
   const prefix = 'cinderwatch.diag.v1.' + edition + '.', started = Date.now();
   const nonce = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(performance.now() * 1000);
   const session = started + '-' + nonce.toString(36);
@@ -1566,6 +1604,7 @@ function registerSoldier(def) {
   const a=def.basicAttack;
   if (a?.kind==='spell' && (!Number.isFinite(a.castTime) || !Number.isFinite(a.cooldown) || a.castTime<0 || a.cooldown<0 || a.castTime+a.cooldown<=0 || typeof a.fire!=='function')) throw Error('Invalid spell attack: '+def.id);
   SOLDIER[def.id] = def;
+  if(def.captainPassive && def.passive) def.captainTraits=HERO_TRAIT.compose(def.passive,def.captainPassive);
   if (def.portraitGrid && typeof PX !== 'undefined') PX.registerIcon(def.id, def.portraitGrid);
   if (!def.hero && def.initKit) registerKit(def.initKit);
 }
@@ -1710,6 +1749,27 @@ function registerMap(def) {
   CUSTOM_MAPS.push(def);
   CUSTOM_MAP_BY_ID[def.id] = def;
   return def;
+}
+
+// Bake a neighbouring settlement into the same terrain. Only its scenery and streets
+// travel with it. The host map owns the approaches, shore, boundary and siege routes.
+function attachDistrict(def) {
+  const placement = def?.district;
+  if (!placement) return def;
+  const district = CUSTOM_MAP_BY_ID[placement.mapId], scale = placement.scale;
+  const point = ([x,z]) => [placement.x + scale*x, placement.z + scale*z];
+  const prefix = id => id && placement.mapId + '/' + id;
+  const streets = district.roads.map(r => ({
+    id:prefix(r.id), pts:r.pts.map(point),
+    fromRoad:prefix(r.fromRoad) || (r.id===placement.entryStreet ? placement.approach : undefined),
+    toRoad:prefix(r.toRoad),
+  }));
+  const houses = district.props.filter(p=>!p.outerGate).map(p => {
+    const [x,z] = point([p.x,p.z]);
+    return {...p,x,z,s:(p.s ?? 1)*scale};
+  });
+  return {...def, roads:def.roads.concat(streets), props:def.props.concat(houses),
+    stream:def.stream.concat(district.stream.slice().reverse().map(point))};
 }
 
 function segDist(px, pz, ax, az, bx, bz) {
@@ -2298,6 +2358,7 @@ function* decorateBattleBoard(B) {
 }
 
 function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
+  customDef = attachDistrict(customDef);
   const paged = !customDef || customDef.buildVariant !== 'legacy';
   let lay = null, ls = seed;
   if (customDef) {
@@ -3219,7 +3280,7 @@ function updateLights(dt, t, focusX, focusZ) {
   LT.beaconGutter = Math.max(0, LT.beaconGutter - dt * 1.6);
   const flick = .86 + .1 * n1(t * 6.3, 1) + .06 * n1(t * 17, 2);
   const lvl = LT.beaconLevel * LT.beaconOn * (1 - .55 * LT.beaconGutter * (0.6 + .4 * Math.sin(t * 40)));
-  LT.beacon.intensity = LT.beaconBase * LT.beaconMul * (.35 + .65 * lvl) * (lvl > 0.001 ? 1 : 0) * flick * LT.beaconOn;
+  LT.beacon.intensity = LT.beaconPos?.unlit ? 0 : LT.beaconBase * LT.beaconMul * (.35 + .65 * lvl) * (lvl > 0.001 ? 1 : 0) * flick * LT.beaconOn;
   if (LT.beaconPos) LT.bp.set(LT.beaconPos.x + n1(t * 5, 3) * .1, LT.beaconPos.y + .5 + n1(t * 4, 4) * .08, LT.beaconPos.z + n1(t * 5, 5) * .1);
   for (const f of LT.flashes) { if (f.t < 1) { f.t += dt / f.dur; const k = Math.max(0, 1 - f.t); f.l.intensity = f.i0 * k * k; } else f.l.intensity = 0; }
   LT.spotTimer -= dt;
@@ -3730,7 +3791,10 @@ function initBoardRenderer() {
 function lightBoard(B, lit) {
   B.flames = [];
   const b = B.beacon;
-  B.beaconFlame = addFlame({ x: b.x, y: b.y - .12, z: b.z, size: 2.3, layers: 3, embers: 2.6, glow: 1.1, smoke: 5, on: lit ? 1 : 0 }); B.flames.push(B.beaconFlame);
+  if (!b.unlit) {
+    B.beaconFlame = addFlame({ x: b.x, y: b.y - .12, z: b.z, size: 2.3, layers: 3, embers: 2.6, glow: 1.1, smoke: 5, on: lit ? 1 : 0 });
+    B.flames.push(B.beaconFlame);
+  }
   for (const f of B.fires) B.flames.push(addFlame(Object.assign({ x: f.x, y: f.y, z: f.z, size: f.size, embers: .5, glow: .8, on: lit ? 1 : 0 }, f.fx)));
   LT.beaconPos = b; LT.beaconOn = lit ? 1 : 0; LT.beaconLevel = 1; LT.envSrc = B.env.slice(0, LT.env.length); LT.envK = lit ? 1 : 0; setBiomeLook(B, lit);
   FX.groundAt = B.heightAt;
@@ -5557,6 +5621,8 @@ function _clearBattleEntities() {
   for (const m of G.mons) if (!m.dead) removeMonster(m);
   for (const f of G.men) if (!f.dead) { f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
   G.hero = null; G.gateSupport = null; G.retinue = null; G.spellBolts.length = 0; UI.heroSelected = null;
+  releasePartyBoard();
+  PARTY_PANEL.sync();
   G.fallen.length = 0; G.mons.length = 0; G.men.length = 0; G.arrows.length = 0; G.shells.length = 0; G.stuck.length = 0;
   for (const t of G.towers) {
     t.em.alive = false; LT.emitters[t.idx] = null; removeFlame(t.flame); removeFlame(t.flame2); t.flame = t.flame2 = null; t.archers.length = 0; t.alive = false; t.state = 'gone';
@@ -5624,6 +5690,8 @@ function beginBattle(first) {
     }
   }
   G.hero = spawnStageHero(B); UI.heroSelected = G.hero;
+  setupPartyBoard();
+  PARTY_PANEL.sync();
   resetGateSupport(stageBattle()?.gateSupport);
   G.phase = 'play'; G.phaseT = 0; CWDiag.mark('phase', 'play');
   DIRECTOR.emit('onStart', first);
@@ -5637,7 +5705,7 @@ function updatePhase(dt) {
   LT.beaconOn = damp(LT.beaconOn, want, want ? 3.5 : 2.2, dt);
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt);
   if (B.beaconFlame) { const f = B.beaconFlame, lv = LT.beaconLevel; f.on = LT.beaconOn; f.size = 2.35 * (.42 + .58 * lv) * (1 - .32 * LT.beaconGutter); f.embers = 1 + 2 * lv + 6 * LT.beaconGutter; }
-  for (let i = 1; i < B.flames.length; i++) B.flames[i].on = LT.beaconOn;
+  for (const f of B.flames) f.on = LT.beaconOn;
   if (G.phase === 'clear') { if (t > 2.4) setPhase('fogOut'); }
   else if (G.phase === 'defeat') {
     for (const tw of G.towers) { tw.em.on = damp(tw.em.on, 0, 1.5 + tw.idx * .15, dt); if (tw.flame) tw.flame.on = tw.em.on; if (tw.flame2) tw.flame2.on = tw.em.on; }
@@ -5752,7 +5820,8 @@ function drawFallenAllies(dt) {
 function killFootman(f, dx, dz, source) {
   f.dead = true; f.alive = false; f.gone = true; if (f.flame) { fxEmbers(f.flame.x, f.flame.y, f.flame.z, 6, .1); removeFlame(f.flame); f.flame = null; }
   if (f.target && !f.target.dead) { if (f.tower) f.target.men = Math.max(0, f.target.men - 1); if (f.target.foe === f) f.target.foe = null; }
-  if (f.isSummon && f.squad.members[f.slot] === f) { f.squad.members[f.slot] = null; f.squad.count--; }
+  if ((f.isSummon || f.partyRecord) && f.squad?.members[f.slot] === f) { f.squad.members[f.slot] = null; f.squad.count--; }
+  if (f.partyRecord) { f.partyRecord.down=true; f.partyRecord.summonReadyAt=f.ownedRetinue?.readyAt ?? 0; }
   if (f.isHero) { resetUnitCast(f); f.target = f.order = null; }
   const clips=f.def.motion?.deaths;
   if(clips && !source?.def?.boss){
@@ -5764,36 +5833,53 @@ function killFootman(f, dx, dz, source) {
   } else shatter(f.def.model, f, [(dx || 0) * 1.6, .8, (dz || 0) * 1.6], { spread: .9, life: .8 });
   fxDust(f.x, f.y + .1, f.z, 3, .5, { a: .35 }); sfx('footmanDie', f.x, f.z, .8);
   if (f.isHero) {
-    f.def.passive?.onOwnerDeath?.(f);
-    if (G.retinue?.owner===f) collapseRetinue(f); // Owned members retire regardless of what summoned them.
-    respawnStageHero(f);
+    activeHeroTraits(f)?.onOwnerDeath?.(f);
+    if (f.ownedRetinue || G.retinue?.owner===f) collapseRetinue(f);
+    if (f===G.hero) respawnStageHero(f);
   }
+}
+function alertAlliedSquad(f,m) {
+  const s=f.isSummon || f.partyRecord && f.squad ? f.squad : f===G.hero ? G.party?.formation || G.retinue : null;
+  if(s) signalRetinue(s,m,f);
 }
 function hitAlly(f, dmg, dx, dz, source=null,school="physical") {
   if (f.dead || f.riseLeft>0 || (f.isHero && f.respawnUntil > G.t)) return;
-  if (G.retinue && source && (f.isHero || f.isSummon)) signalRetinue(G.retinue,source,f);
+  if (source && (f.isHero || f.isSummon || f.partyRecord)) alertAlliedSquad(f,source);
   if (!takeUnitDamage(f,dmg,school,G.t)) return;
   f.flash = f.flinch = 1;
   if (f.hp <= 0) killFootman(f, dx, dz, source);
 }
 
-﻿// One deployed hero. Re-evaluate friendly membership four times per simulation second;
+﻿// Each source re-evaluates nearby friendly membership four times per simulation second;
 // never scan the monster grid, change shared definitions, or allocate a status per tick.
+// Highest priority wins; equal priority keeps the first source in range.
+function applyAuraSource(f,owner,cfg,crew=false) {
+  let sources=f.auraSources;
+  if(cfg) {
+    if(sources?.get(owner)===cfg) return;
+    (sources ??= f.auraSources=new Map()).set(owner,cfg);
+  } else if(!sources?.delete(owner)) return;
+  let active=null;
+  for(const aura of sources.values()) if(!active || (aura.priority ?? 0)>(active.priority ?? 0)) active=aura;
+  if(!sources.size) f.auraSources=null;
+  if(f.aura===active) return;
+  f.aura=active;
+  if(!crew) installAllyStats(f,f.baseStats,f.hp/f.maxHp);
+}
 function pulseAllyAura(owner, cfg, clear=false) {
   if (!clear && owner.auraNext > G.t) return;
   owner.auraNext = G.t + .25;
   const r2 = cfg.radius * cfg.radius;
-  for (const f of G.men) {
-    if (f.dead || f.gone || f === owner) continue;
+  const affect=f=>{
+    if (!f || f.dead || f.gone || f === owner) return;
     const next = !clear && !f.leave && !(f.riseLeft > 0) && dist2(owner.x,owner.z,f.x,f.z) <= r2 ? cfg : null;
-    if ((f.aura ?? null) === next) continue;
-    const fraction = f.hp / f.maxHp;
-    f.aura = next;
-    installAllyStats(f,f.baseStats,fraction);
-  }
+    applyAuraSource(f,owner,next);
+  };
+  for(const f of G.men) affect(f);
+  affect(G.hero);
   // Tower crew do not own HP or locomotion; only the archer's shot and draw speed change.
   for (const t of G.towers) if (t.alive && t.archers?.length) for (const {e} of t.archers)
-    e.aura = !clear && dist2(owner.x,owner.z,e.x,e.z) <= r2 ? cfg : null;
+    applyAuraSource(e,owner,!clear && dist2(owner.x,owner.z,e.x,e.z) <= r2 ? cfg : null,true);
 }
 function drawAllyAura(f) {
   // Called only after the normal visibility test. One soft additive sprite, no light or emitter.
@@ -6025,8 +6111,13 @@ function updateMonsterAttack(m,dt) {
 function updateUnits(dt) {
   R.stepDt = dt;
   const B = G.B, mons = G.mons, men = G.men, maxLatBase = ROAD_HALF + .04;
+  const formation=G.party?.formation;
+  if (formation?.count && G.phase==='play') {
+    updateRetinueAnchor(formation,dt);
+    for(const member of formation.members) if(member?.ownedRetinue?.count) updateRetinueAnchor(member.ownedRetinue,dt);
+  }
   if (G.retinue && G.phase==='play') updateRetinueAnchor(G.retinue,dt);
-  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } tickUnitSlow(f,dt); if (f.isSummon) summonThink(f, dt); else if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
+  for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } tickUnitSlow(f,dt); if (f.isSummon || f.partyRecord) summonThink(f, dt); else if (f.isSupport) supportThink(f, dt); else footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
   if (G.phase==='play' && mons.length) {
     pursuitBudget = Math.min(PURSUIT_BURST, pursuitBudget + PURSUIT_PROBES_PER_SECOND * dt);
     if (G.hero) offerRoadPursuit(G.hero);
@@ -6043,7 +6134,7 @@ function updateUnits(dt) {
     _sHead[sb] = idx; _sStamp[sb] = _sTick;
   };
   for (const m of mons) { m.haste = 0; m.spdK = 1; m.hopMul = 1; if (!m.dead && !m.fly && !m.eth && !m.pursuit) addS(m); }
-  for (const f of men) if (!f.dead && f.onRoad && !f.isSummon) addS(f); // Free-ground followers must not be pushed off a validated path.
+  for (const f of men) if (!f.dead && f.onRoad && !f.isSummon && !f.partyRecord) addS(f); // Free-ground followers must not be pushed off a validated path.
   const nu = U.length;
   const useGuardIndex = men.length >= 16 && mons.length >= 16;
   let maxGuardRadius = null; // Build lazily, after guards move and only if a monster needs it.
@@ -6064,7 +6155,7 @@ function updateUnits(dt) {
     if (m.pursuit) m.foe=pursuitContact(m,m.pursuit) ? m.pursuit.target : null;
     else if (foe && (foe.dead || foe.gone ||
       (foe.isHero && !monsterCanEngageHero(m, foe, m.rad + foe.rad + (def.boss ? 1.07 : .52))) ||
-      (foe.isSummon && foe.rejoining) ||
+      (foe.squad && foe.rejoining) ||
       ((foe.isSupport || foe.isSummon) && (m.eth || !alliedGroundContact(foe, m, m.rad + foe.rad + (def.boss ? 1.4 : .8)))))) m.foe = null;
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1);
     for (const fn of def._hooks.onTick) { fn(m, dt, CTX); if (m.dead) break; }
@@ -6089,7 +6180,7 @@ function updateUnits(dt) {
         if (f.dead || !f.onRoad || (!def.boss && f.foes >= 2)) continue;
         const dx = f.x - m.x, dz = f.z - m.z, along = dx * pCur.tx + dz * pCur.tz, side = Math.abs(-dx * pCur.tz + dz * pCur.tx);
         if (along > -.25 && along < 1.85 + m.rad && side < m.rad + f.rad + (def.boss ? .95 : .35)) {
-          if (f.isSummon && (Math.abs(m.y-f.y)>.9 || !groundLineClear(B,m.x,m.z,f.x,f.z,0,m.y))) continue;
+          if ((f.isSummon || f.partyRecord) && (Math.abs(m.y-f.y)>.9 || !groundLineClear(B,m.x,m.z,f.x,f.z,0,m.y))) continue;
           if (def.boss) { m.foe = f; break; }
           const gap = along - (m.rad + f.rad), lim = Math.max(0, gap * 2.6);
           if (lim < v) { v = lim; obstacle = f; og = gap; }
@@ -6144,7 +6235,7 @@ function updateUnits(dt) {
   for (const f of men) f.foes = 0;
   if (G.hero) G.hero.foes = 0;
   for (const m of mons) if (!m.dead && m.foe) {
-    if(G.retinue && (m.foe.isHero || m.foe.isSummon) && !m.foe.foes) signalRetinue(G.retinue,m,m.foe);
+    if(!m.foe.foes && (m.foe.isHero || m.foe.isSummon || m.foe.partyRecord)) alertAlliedSquad(m.foe,m);
     m.foe.foes++;
   }
   for (const m of mons) { if (m.dead || m.fly || m.pursuit) continue; const rt = m.route || B, p = pathAt(rt, m.s, _ap); m.x = p.x - p.tz * m.lat; m.z = p.z + p.tx * m.lat; m.y = p.y + .02 - (m.dying > 0 ? (1.9 - m.dying) * .15 : 0); m._tx = p.tx; m._tz = p.tz; m._x0 = m.x; m._z0 = m.z; }
@@ -6247,6 +6338,7 @@ function fireHeroChain(h, target, spell) {
 
 // Player orders, autonomous contact and lifecycle of the stage hero.
 const HERO_CHASE = 3.25, HERO_SCAN = 3.0;
+function activeHeroTraits(h) { return (h===G.hero ? h.def.captainTraits ?? h.def.captainPassive : null) ?? h.def.passive; }
 
 // Simulation-space release point: no dependence on the last rendered pose or camera.
 const _heroEmitter = {};
@@ -6285,6 +6377,7 @@ function respawnStageHero(fallen) {
   const hero = G.hero = spawnStageHero(G.B);
   if (!hero) return;
   hero.respawnUntil = G.t + 2;
+  if (G.party) bindPartyCaptain(hero,fallen);
   if (selected) UI.heroSelected = hero;
 }
 function cancelHeroAttack(h) {
@@ -6461,13 +6554,21 @@ function updateSidearmHero(h, weapon, dt) {
   updateHeroBowPose(h,h.target,bow && h.atk >= 0);
   return bow ? 0 : returnHeroToPost(h,dt);
 }
-function updateHero(dt, allowPassive=true) {
-  const h = G.hero;
+function updateHero(dt, allowPassive=true, h=G.hero, following=false) {
   if (!h || h.dead || G.paused || dt<=0 || G.phase !== 'play') return;
-  tickUnitSlow(h,dt);
+  if (!h.squad) tickUnitSlow(h,dt);
   h.flash = Math.max(0, h.flash - dt * 7); h.flinch = Math.max(0, h.flinch - dt * 4.5); h.cd -= dt;
-  const passive = allowPassive ? h.def.passive : null;
+  const passive = allowPassive ? activeHeroTraits(h) : null;
   passive?.beforeAttack?.(h,dt);
+  if (following) {
+    cancelHeroAttack(h); h.meleeGoal=null; h.draw=h.release=0;
+    passive?.tick?.(h,dt);
+    return;
+  }
+  const alert=h===G.hero && G.party?.formation?.alert;
+  if (alert && !h.target && !h.order && !G.party.formation.retreat && retinueEnemy(alert)) {
+    if (h.def.basicAttack?.range ? rangedTargetDistance(h,alert,h.def.basicAttack)<=h.def.basicAttack.range**2 : heroApproach(h,alert)) h.target=alert;
+  }
   // The current cast owns the slot. A ready passive may take the next slot before an auto attack.
   const utility=!h.order && passive && (h.casting && h.casting!==h.def.basicAttack ? h.casting :
     !h.casting && h.atk<0 ? passive.nextSpell?.(h) : null);
@@ -6554,6 +6655,7 @@ function updateMarchRows(s,h){
 }
 function retinueEnemy(m){return m && m.vis && !m.dead && m.hp>0 && !m.dying;}
 function signalRetinue(s,m,source){
+  if (s.root && s.root!==s && m!==s.root.alert) signalRetinue(s.root,m,source);
   if (!s.count || s.retreat || source.dead || source.rejoining || source.riseLeft > 0 ||
       !retinueEnemy(m) || m === s.alert) return;
   // A new target from the owner takes priority over a stale shared engagement.
@@ -6581,6 +6683,12 @@ function updateRetinueAnchor(s,dt) {
   }
   const m=s.alert, leash2=s.cfg.leash**2;
   if(s.retreat && !h.order && !marching) s.retreat=false;
+  if(s.root?.retreat || h.rejoining) {
+    s.retreat=true; s.alert=s.assist=null;
+    for(const f of s.members) if(f && !f.rejoining){dropRetinueTarget(f);f.rejoining=true;f.scan=0;}
+  } else if(s.root?.alert && !s.retreat && s.root.alert!==s.alert) {
+    signalRetinue(s,s.root.alert,h);
+  }
   if(m){
     const far=dist2(h.x,h.z,m.x,m.z)>leash2;
     // Release a remote fight when the owner actually moves away from it; a stray
@@ -6657,15 +6765,16 @@ function planRetinueFollow(f,h) {
   if(retinueDetour(f,h,aim,'followRoute'))return true;
   f.gx=f.x; f.gz=f.z; return false;
 }
-function retinueSees(f,m) { return f.ranged ? alliedWeaponTarget(m) : heroSees(m); }
+function retinueSees(f,m) { return f.ranged ? alliedWeaponTarget(m) && (!m.fly || !f.def.basicAttack || f.def.basicAttack.air) : heroSees(m); }
 function retinueCanFight(f,m,h) {
   return retinueSees(f,m) && (dist2(h.x,h.z,m.x,m.z)<=f.squad.cfg.leash**2 ||
     (f.squad.alert && dist2(f.squad.alert.x,f.squad.alert.z,m.x,m.z)<3.5**2));
 }
 function bowRetinueGoal(f,m) {
   const dx=f.x-m.x,dz=f.z-m.z,d=Math.hypot(dx,dz);
-  if(d<=ALLY_BOW_RANGE){f.gx=f.x; f.gz=f.z; return true;}
-  const k=(ALLY_BOW_RANGE-.25)/d;
+  const range=f.def.basicAttack?.range ?? ALLY_BOW_RANGE;
+  if(d<=range){f.gx=f.x; f.gz=f.z; return true;}
+  const k=(range-.25)/d;
   return retinueGoal(f,m.x+dx*k,m.z+dz*k);
 }
 function meleeRetinueGoal(f,m) {
@@ -6730,8 +6839,9 @@ function summonThink(f,dt) {
       for(const ally of s.members) if(ally?.alive && ally!==f && dist2(f.x,f.z,ally.x,ally.z)<aura.radius**2){ally.haste=aura.bonus; ally.hasteUntil=G.t+.4;}
     }
     if(!f.target && !f.rejoining){
-      let best=4.2**2, target=null;
-      forNearMons(f.x,f.z,4.2,m=>{ if(!retinueCanFight(f,m,h)) return;
+      const sight=f.def.basicAttack?.range ?? 4.2;
+      let best=sight**2, target=null;
+      forNearMons(f.x,f.z,sight,m=>{ if(!retinueCanFight(f,m,h)) return;
         const d=dist2(f.x,f.z,m.x,m.z); if(d<best){best=d;target=m;}});
       if(target) signalRetinue(s,target,f);
       // Local opponents first, otherwise answer the shared call even when the
@@ -6759,7 +6869,7 @@ function summonThink(f,dt) {
   }
   const m=f.target,reach=m ? f.rad+m.rad+.28 : 0;
   const bowDistance=m && f.ranged ? Math.hypot(m.x-f.x,m.z-f.z) : Infinity;
-  const contact=m && (f.ranged ? bowDistance<=ALLY_BOW_RANGE : alliedGroundContact(f,m,reach) && (f.atk>=0 || heroContact(f,m,reach)));
+  const contact=m && (f.ranged ? bowDistance<=(f.def.basicAttack?.range ?? ALLY_BOW_RANGE) : alliedGroundContact(f,m,reach) && (f.atk>=0 || heroContact(f,m,reach)));
   if(f.liveSlot && s.moving && !m){
     const row=s.rows[f.slot>>1],side=f.liveSlot===1?(f.slot%2?1:-1)*.43:0;
     f.gx=f.liveSlot===3?h.x:row.x+side*row.tz;f.gz=f.liveSlot===3?h.z:row.z-side*row.tx;
@@ -6779,6 +6889,17 @@ function summonThink(f,dt) {
   f.mv=damp(f.mv,step?1:0,12,dt);
   if(contact || step) f.yaw=angDamp(f.yaw,contact?Math.atan2(m.x-f.x,m.z-f.z):Math.atan2(dx,dz),13,dt);
   if(contact && !f.ranged && !m.foe && !m.def.slip) m.foe=f;
+  if(f.def.hero) {
+    // Formation owns travel and its scan clock. At the post use the hero's actual weapon,
+    // utility spell and passive clocks, just as for the captain.
+    const formationScan=f.scan, gait=f.mv;
+    f.holdX=f.x; f.holdZ=f.z; f.scan=f.weaponScan ?? 0;
+    updateHero(dt,true,f,!!(f.rejoining || (!contact && (m || step || s.moving))));
+    f.weaponScan=f.scan; f.scan=formationScan;
+    f.mv=Math.max(gait,f.mv); f.onRoad=!f.rejoining && G.B.dRoadAt(f.x,f.z)<ROAD_HALF+.25;
+    if(f.target) signalRetinue(s,f.target,f);
+    return;
+  }
   const attackDt=dt*(f.ranged ? f.stats.rangedSpeed : f.stats.meleeSpeed);
   f.cd-=attackDt;
   if(f.ranged) advanceAllyBow(f,m,contact,bowDistance,dt,attackDt);
@@ -6793,23 +6914,37 @@ function summonThink(f,dt) {
 }
 
 // Spawn/lifecycle policy; team combat is independent of the unit registry and visuals.
-function retinueStatus(cfg) {
-  const s=G.retinue;
+function ownedRetinue(h) { return h===G.hero ? G.retinue : h?.ownedRetinue; }
+function retinueStatus(cfg,h=G.hero) {
+  const s=ownedRetinue(h);
   return {count:s?.count || 0, cap:cfg.cap, cd:Math.max(0,Math.ceil((s?.readyAt || 0)-G.t))};
 }
+function createFormation(h,cfg) {
+  const s={cfg,owner:h,members:new Array(cfg.cap),count:0,rising:0,trail:[],seq:-1,
+    hx:h.x,hz:h.z,dirX:Math.sin(h.yaw),dirZ:Math.cos(h.yaw),rows:Array.from({length:Math.ceil(cfg.cap/2)},()=>({})),
+    moving:false,alert:null,epoch:0,retreat:false};
+  recordRetinueTrail(s,h);
+  return s;
+}
+function makeFollower(s,slot,def,p) {
+  const a=(slot%4)*HPI+(slot>=4?PI/4:0), ph=rnd()*TAU, walks=def.motion?.walks;
+  return {...p,isMan:true,alive:true,dead:false,gone:false,def,slot,ox:Math.sin(a)*1.45,oz:Math.cos(a)*1.45,squad:s,
+    rad:def.rad ?? .24,scale:def.scale ?? def.scaleAtLevel?.(0) ?? 1,mass:def.mass ?? 5,hitH:def.hitH ?? .85,
+    tint:def.tint, ranged:def.attack==='bow' || !!def.basicAttack?.range,draw:0,pitch:0,
+    ph,mv:0,yaw:s.owner.yaw,atk:-1,cd:.22,foes:0,flash:0,flinch:0,hitAt:-Infinity,target:null,onRoad:false,
+    walkClip:walks?.[Math.floor(ph/TAU*walks.length)],scan:slot*.035,rejoining:false,gx:p.x,gz:p.z,trailAt:-1,formation:{}};
+}
 function raiseRetinue(h,cfg) {
-  if(!h || h!==G.hero || h.dead || G.paused || G.phase!=='play') return 0;
-  let s=G.retinue;
+  if(!h || (h!==G.hero && !h.partyRecord) || h.dead || G.paused || G.phase!=='play') return 0;
+  let s=ownedRetinue(h);
   // Respawn unlocks the same stage cooldown; no old members or trail follow it.
   if (s && (s.readyAt > G.t || s.count >= cfg.cap || s.retryAt > G.t || (s.cfg===cfg && !s.pool.length))) return 0;
   if (!s || s.owner !== h) {
     const defs = cfg.source==='monster' ? MON : SOLDIER;
     const pool = s?.cfg === cfg ? s.pool : cfg.roster.map(id => defs[id]).filter(d => d && !d.hero && !d.boss && d.stats.maxHp>0 && d.stats.attackPower>0);
-    s=G.retinue={cfg,pool,owner:h,readyAt:0,retryAt:0,members:new Array(cfg.cap),count:0,rising:0,trail:[],seq:-1,
-      hx:h.x,hz:h.z,dirX:Math.sin(h.yaw),dirZ:Math.cos(h.yaw),rows:Array.from({length:Math.ceil(cfg.cap/2)},()=>({})),
-      moving:false,alert:null,epoch:0,retreat:false};
+    s=Object.assign(createFormation(h,cfg),{pool,readyAt:0,retryAt:0,root:G.party?.formation});
+    if(h===G.hero) G.retinue=s; else h.ownedRetinue=s;
     if (!pool.length) return 0; // Empty/removed content: do not resolve the roster every frame.
-    recordRetinueTrail(s,h);
   }
   let raised=0;
   for(let slot=0;slot<cfg.cap && raised<cfg.batch;slot++) {
@@ -6819,12 +6954,8 @@ function raiseRetinue(h,cfg) {
     const row=s.rows[slot>>1],side=(slot%2?1:-1)*.43;
     const rad=def.rad ?? .24;
     const p=s.moving && s.owner===h && dist2(h.x,h.z,row.x,row.z)<6**2 ? retinueSpot(h,rad,row.x+row.tz*side-h.x,row.z-row.tx*side-h.z) : retinueSpot(h,rad,ox,oz); if(!p) continue;
-    const ph=rnd()*TAU, walks=def.motion?.walks;
-    const f={...p,isMan:true,isSummon:true,riseLeft:cfg.riseTime,alive:!cfg.riseTime,dead:false,gone:false,def,slot,ox,oz,squad:s,
-      rad,scale:def.scale ?? def.scaleAtLevel?.(0) ?? 1,mass:def.mass ?? 5,hitH:def.hitH ?? .85,
-      tint:cfg.tint ?? def.tint,shieldTint:cfg.tint,eyeGlow:cfg.eyeGlow, ranged:(cfg.attack ?? def.attack)==='bow',draw:0,pitch:0,
-      ph,mv:0,yaw:h.yaw,atk:-1,cd:.22,foes:0,flash:0,flinch:0,hitAt:-Infinity,target:null,onRoad:false,
-      walkClip:walks?.[Math.floor(ph/TAU*walks.length)],scan:slot*.035,rejoining:false,gx:p.x,gz:p.z,trailAt:-1,blockedAt:null,formation:{}};
+    const f=Object.assign(makeFollower(s,slot,def,p),{ox,oz,isSummon:true,riseLeft:cfg.riseTime,alive:!cfg.riseTime,
+      tint:cfg.tint ?? def.tint,shieldTint:cfg.tint,eyeGlow:cfg.eyeGlow,ranged:(cfg.attack ?? def.attack)==='bow'});
     installAllyStats(f,combatStats({...cfg.memberStats,maxHp:def.stats.maxHp*cfg.hpMul},def.stats));
     s.members[slot]=f; s.count++; raised++;
     if(f.riseLeft>0) s.rising++; else G.men.push(f);
@@ -6835,7 +6966,7 @@ function raiseRetinue(h,cfg) {
   return raised;
 }
 function collapseRetinue(owner) {
-  const squad = G.retinue;
+  const squad = ownedRetinue(owner);
   if (squad?.owner !== owner) return;
   for (const member of squad.members) {
     if (!member) continue;
@@ -7605,7 +7736,7 @@ const BATTLE_SETTINGS = (() => {
     };
     const language = byId('settings-language');
     for (const meta of I18N.list()) language.add(new Option(meta.name, meta.code));
-    language.onchange = () => { I18N.setLang(language.value); translate(); menuTranslate?.(); };
+    language.onchange = () => { I18N.setLang(language.value); translate(); PARTY_PANEL.sync(); menuTranslate?.(); };
     byId('settings-sound').onchange = e => UI.setMute(!e.target.checked);
     byId('settings-fullscreen').onclick = UI.toggleFull;
     byId('settings-fps').onchange = e => UI.setFps(e.target.checked);
@@ -7894,11 +8025,15 @@ const UI = (() => {
     window.addEventListener('blur', () => U.keys.clear());
     surface.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
     window.addEventListener('keydown', e => {
-      if (surface.inert || BATTLE_SETTINGS.active || e.defaultPrevented) return;
+      if (surface.inert || BATTLE_SETTINGS.active || PARTY_PANEL.active || e.defaultPrevented) return;
       if (e.target instanceof HTMLElement && e.target.closest('button, input, select, textarea, a[href], [contenteditable=true]')) return;
       if ((PAN[e.code] || ROT[e.code]) && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.code==='KeyI' || e.code==='KeyT') && G.party) {
+        if(e.code==='KeyI') PARTY_PANEL.pack(); else PARTY_PANEL.talkNearest();
+        e.preventDefault(); return;
+      }
       if (k >= '1' && k <= '9' && +k <= TOWER_KINDS.length) { pickKind(TOWER_KINDS[+k - 1]); e.preventDefault(); }
       else if (k === ' ' || k === 'Enter') { callWave(); e.preventDefault(); }
       else if (k === 'Escape') {
@@ -8087,9 +8222,11 @@ const UI = (() => {
     const now = performance.now();
     const b = held && inRect(held, x, y, U.touch ? 44 : 8) ? held : btnAt(x, y); if (b) { if (!b.hud) touchInput(); b.fn(); return; }
     if (hudAt(x, y)) return;
+    if (G.party && PARTY_PANEL.pickPost(x,y)) return;
     if (inRect(heroBounds(), x, y, 0)) { selectHero(liveHero()); return; }
-    U.heroSelected = null;
     const h = pickPad(x, y);
+    if (U.touch && selectedHero() && !h && !U.menu && !U.armed) { orderHeroAt(x,y); return; }
+    U.heroSelected = null;
     if (h) {
       touchInput(); U.lastTap.t = -9;
       if (!h.tower && U.armed) { doBuild(h.pad, U.armed); return; }
@@ -8135,7 +8272,7 @@ const UI = (() => {
   }
 
   function update(dt, hudDt = dt) {
-    if (BATTLE_SETTINGS.active) return;
+    if (BATTLE_SETTINGS.active || PARTY_PANEL.active) return;
     U.hurt = Math.max(0, U.hurt - dt * 1.6); U.goldBump = Math.max(0, U.goldBump - dt * 5);
     U.deny = Math.max(0, U.deny - dt * 3); U.titleT += dt;
     const dpr = R.dpr || 1;
@@ -8210,6 +8347,7 @@ const UI = (() => {
     const c = U.ctx, s = U.s, W = R.dw, H = R.dh, pad = 5 * s, LH = PX.LINE * s;
     c.clearRect(0, 0, W, H); U.btns.length = 0; U.heroRect = null; let hot = null;
     drawHeroMark(c);
+    if(G.phase==='play' && G.party) PARTY_PANEL.drawPosts(c);
     const g = U.gest;
     if (g?.mode === 'box' && G.phase === 'play') {
       const x = Math.min(g.x0, g.x), y = Math.min(g.y0, g.y), w = Math.abs(g.x - g.x0), h = Math.abs(g.y - g.y0);
@@ -9361,6 +9499,323 @@ function initMainMenu(onDeploy) {
   menu.addEventListener('keydown', startSound, true);
   AU.unlock(false);
 }
+
+// The run owns the roster and item instances. Actors and formations belong to a board.
+const PARTY_HALF_SLOTS=10, TALK_RANGE=2.5;
+function newPartyRecord(id,def) {
+  const record={id,def,equipment:{},down:false,actor:null};
+  const badge={kind:'token',wearer:record};
+  record.equipment.charm=badge;
+  G.party.items.push(badge);
+  G.party.roster.push(record);
+  return record;
+}
+function equippedStats(record) {
+  const stats={...record.def.stats};
+  for(const item of Object.values(record.equipment)) for(const [key,bonus] of Object.entries(FIELD_EQUIPMENT[item.kind].stats)) {
+    stats[key]+=bonus;
+    if(key.endsWith('Resist')) stats[key]=Math.min(1,stats[key]);
+  }
+  return combatStats(stats);
+}
+function refreshPartyGear(record) {
+  const f=record.actor;
+  if(f && !f.dead) installAllyStats(f,equippedStats(record),f.hp/f.maxHp);
+}
+function canWear(record,item) {
+  const armor=FIELD_EQUIPMENT[item.kind].armor;
+  return !armor || record.def.armorTraining?.includes(armor);
+}
+function changePartyGear(item,record) {
+  const party=G.party, old=item?.wearer;
+  if(!item || !party?.items.includes(item) || (record && (!party.roster.includes(record) || !canWear(record,item))) || old===record) return false;
+  const slot=FIELD_EQUIPMENT[item.kind].slot;
+  if(old) delete old.equipment[slot];
+  if(record) {
+    const previous=record.equipment[slot];
+    if(previous) previous.wearer=null;
+    record.equipment[slot]=item;
+  }
+  item.wearer=record;
+  if(old) refreshPartyGear(old);
+  if(record) refreshPartyGear(record);
+  return true;
+}
+function partySlotsUsed() {
+  return G.party.roster.reduce((n,r)=>n+(r.def.hero?2:1),0);
+}
+function bindPartyCaptain(h,fallen) {
+  const p=G.party, entry=p.roster[0];
+  entry.actor=h; entry.down=false; h.partyRecord=entry;
+  installAllyStats(h,equippedStats(entry));
+  if(fallen && p.formation) {
+    const old=p.formation, fresh=p.formation=createFormation(h,old.cfg);
+    fresh.members=old.members; fresh.count=old.count;
+    for(const f of fresh.members) if(f) {
+      dropRetinueTarget(f); f.squad=fresh; f.rejoining=true; f.trailAt=-1; f.scan=0; f.anchorX=null;
+      if(f.ownedRetinue) f.ownedRetinue.root=fresh;
+    }
+  }
+}
+function fieldPartyMember(record,position) {
+  const p=G.party,h=G.hero;
+  const s=p.formation ??= createFormation(h,{cap:PARTY_HALF_SLOTS-2,leash:9.5});
+  if(G.retinue) G.retinue.root=s;
+  const slot=s.members.findIndex(f=>!f);
+  if(slot<0) return false;
+  const def=record.def;
+  const at=position || retinueSpot(h,def.rad ?? .24,Math.sin(slot*2.4)*1.4,Math.cos(slot*2.4)*1.4);
+  if(!at) return false;
+  if(def.hero) ensureHeroKit(def);
+  const f=makeFollower(s,slot,def,at);
+  f.isHero=!!def.hero; f.holdX=f.x; f.holdZ=f.z;
+  f.partyRecord=record; record.actor=f; record.down=false;
+  if(record.summonReadyAt>G.t) f.ownedRetinue={readyAt:record.summonReadyAt,retryAt:0,count:0,pool:[]};
+  installAllyStats(f,equippedStats(record));
+  s.members[slot]=f; s.count++; G.men.push(f);
+  return true;
+}
+function recruitNearby(npc) {
+  const p=G.party,h=G.hero;
+  if(G.phase!=='play' || !p?.posts.includes(npc) || npc.service || !h || h.dead || !nearTownPost(npc) ||
+     p.roster.some(r=>r.id===npc.id) || partySlotsUsed()+(npc.def.hero?2:1)>PARTY_HALF_SLOTS) return false;
+  const r=newPartyRecord(npc.id,npc.def);
+  fieldPartyMember(r,{x:npc.x,y:npc.y,z:npc.z});
+  p.posts.splice(p.posts.indexOf(npc),1);
+  return true;
+}
+function nearTownPost(npc) {
+  const h=G.hero;
+  return h && !h.dead && dist2(h.x,h.z,npc.x,npc.z)<=TALK_RANGE**2 &&
+    groundLineClear(G.B,h.x,h.z,npc.x,npc.z,0,h.y);
+}
+function setupPartyBoard() {
+  const h=G.hero, config=G.stage?.recruitment;
+  if(!h || (!config && G.party?.run!==G.run)) {G.party=null;return;}
+  if(G.party?.run!==G.run) {
+    G.party={run:G.run,items:FIELD_PACK.map(kind=>({kind,wearer:null})),roster:[]};
+    newPartyRecord(h.def.id,h.def);
+  }
+  const p=G.party;
+  p.formation=null; p.posts=[]; p.pending=null; p.infirmary=null;
+  bindPartyCaptain(h);
+  for(const member of p.roster.slice(1)) {
+    member.actor=null; member.summonReadyAt=0;
+    if(!member.down && !fieldPartyMember(member)) member.down=true;
+  }
+  if(!config) return;
+  const place=G.B.custom.district;
+  const add=(id,def,[lx,lz],service=false)=>{
+    if(!service && p.roster.some(r=>r.id===id)) return;
+    const x=place.x+place.scale*lx, z=place.z+place.scale*lz, rad=def.rad ?? .24;
+    // Resolve once on deployment so incidental dressing cannot put a recruit inside a prop.
+    for(let ring=0;ring<=5;ring++) for(let i=0;i<(ring?8:1);i++) {
+      const px=x+.35*ring*Math.cos(i*HPI/2),pz=z+.35*ring*Math.sin(i*HPI/2);
+      const y=groundFloor(G.B,px,pz,rad);
+      if(!Number.isFinite(y) || p.posts.some(n=>dist2(n.x,n.z,px,pz)<.75**2)) continue;
+      const npc={id,def,x:px,y,z:pz,yaw:.4,scale:def.scale ?? def.scaleAtLevel?.(0) ?? 1,
+        rad,ph:i,mv:0,atk:-1,flash:0,flinch:0,draw:0,pitch:0,service};
+      p.posts.push(npc);
+      if(service) p.infirmary=npc;
+      return;
+    }
+    throw Error('No accessible town post for '+id);
+  };
+  const heroes=Object.values(SOLDIER).filter(d=>d.hero).sort((a,b)=>a.heroOrder-b.heroOrder);
+  heroes.forEach((d,i)=>{if(config.heroPosts[i]) add(d.id,d,config.heroPosts[i]);});
+  for(const [id,type,x,z] of config.contracts) add(id,SOLDIER[type],[x,z]);
+  add('infirmary',SOLDIER.footman,config.infirmary,true);
+}
+function releasePartyBoard() {
+  if(!G.party) return;
+  G.party.formation=null; G.party.infirmary=null; G.party.pending=null; G.party.posts.length=0;
+  for(const entry of G.party.roster) entry.actor=null;
+}
+function recoverParty() {
+  const p=G.party;
+  if(G.phase!=='play' || !p?.infirmary || !nearTownPost(p.infirmary)) return false;
+  for(const member of p.roster.slice(1)) if(member.down) fieldPartyMember(member);
+  return true;
+}
+function drawTownPosts() {
+  for(const npc of G.party.posts) if(inView(npc.x,npc.y+1,npc.z,2.3)) {
+    if(npc.def.hero) ensureHeroKit(npc.def);
+    npc.def.model(npc);
+  }
+}
+function drawFormingRetinue(s) {
+  if(s?.rising && s.cfg.drawForming) for(const f of s.members)
+    if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) s.cfg.drawForming(f,1-f.riseLeft/s.cfg.riseTime);
+}
+
+const PARTY_PANEL=(()=>{
+  const by=id=>document.getElementById(id), panel=by('party-panel'), body=by('party-body'), trigger=by('party-button');
+  const tr=(zh,en)=>I18N.lang==='en'?en:zh;
+  const names={
+    heavy:['重甲','Heavy'],light:['轻甲','Light'],cloth:['布甲','Cloth'],armor:['护甲','Armor'],charm:['饰物','Charm'],
+    maxHp:['生命','Health'],attackPower:['攻击','Attack'],physicalResist:['物抗','Physical resist'],magicResist:['法抗','Magic resist'],
+    moveSpeed:['移速','Move speed'],castSpeed:['施法速度','Cast speed'],slowResist:['减速抗性','Slow resist'],
+  };
+  let member, enabled=false, wasPaused=false;
+  function label(key){return tr(...names[key]);}
+  function unitName(n) {
+    if(n.service) return tr('军需医官','Field medic');
+    if(n.def.hero) return tr(n.def.name,n.def.enName);
+    const title=n.def.attack==='bow' ? tr('佣兵弓手','Hired archer') : tr('佣兵盾卫','Hired shield');
+    return title+' '+n.id.split('-').at(-1);
+  }
+  function node(parent,tag,content,cls) {
+    const el=document.createElement(tag);
+    if(content!==undefined) el.textContent=content;
+    if(cls) el.className=cls;
+    parent.append(el);return el;
+  }
+  function button(parent,caption,action,id) {
+    const el=node(parent,'button',caption,'hud-plate hud-button');
+    el.type='button'; el.onclick=action; if(id) el.id=id;
+    return el;
+  }
+  function sync(){trigger.hidden=!enabled || !G.party || !G.hero;trigger.textContent=tr('背包 [I]','Pack [I]');}
+  function close() {
+    if(!panel.open) return;
+    panel.close(); G.paused=wasPaused; trigger.blur();
+    UI.dropTouches(); UI.keys.clear(); UI.gp.waitNeutral=true;
+  }
+  function open(title) {
+    if(!G.party || G.phase!=='play' || BATTLE_SETTINGS.active) return false;
+    if(!panel.open){wasPaused=G.paused;G.paused=true;UI.suspendInput();panel.showModal();}
+    by('party-title').textContent=title;by('party-close').ariaLabel=tr('关闭','Close');
+    body.replaceChildren();return true;
+  }
+  function amount(key,n) {
+    if(key.endsWith('Resist') || key==='castSpeed') return Math.round(n*100)+'%';
+    return String(Math.round(n*100)/100);
+  }
+  function itemRow(parent,item,worn) {
+    const def=FIELD_EQUIPMENT[item.kind], row=node(parent,'div',undefined,'pack-item'), info=node(row,'div');
+    const meta=def.armor?label(def.armor):label(def.slot);
+    node(info,'strong',tr(...def.name));
+    const bonuses=Object.entries(def.stats).map(([k,v])=>label(k)+' +'+amount(k,v));
+    node(info,'small',[meta,...bonuses].join(' · '));
+    const ok=canWear(member,item);
+    const action=button(row,worn?tr('卸下','Remove'):ok?tr('穿戴','Equip'):tr('未精通','Untrained'),()=>{
+      if(changePartyGear(item,worn?null:member)) {pack(member);by('party-member').focus();}
+    });
+    action.disabled=!worn && !ok; action.dataset.item=item.kind;action.dataset.worn=String(worn);
+  }
+  function pack(current) {
+    if(!open(tr('小队行囊','Company pack'))) return;
+    const p=G.party;
+    member=p.roster.includes(current)?current:p.roster.includes(member)?member:p.roster[0];
+    const top=node(body,'div',undefined,'pack-row'), select=node(top,'select'); select.id='party-member';
+    select.ariaLabel=tr('装备穿戴者','Wearer');
+    for(const r of p.roster) select.add(new Option(unitName(r)+(r===p.roster[0]?tr(' · 队长',' · Captain'):'')+(r.down?tr(' · 倒地',' · Down'):''),r.id));
+    select.value=member.id;select.onchange=()=>{pack(p.roster.find(r=>r.id===select.value));by('party-member').focus();};
+    node(top,'span',tr('编制 ','Slots ')+partySlotsUsed()/2+' / '+PARTY_HALF_SLOTS/2,'pack-hint');
+    if(p.infirmary) button(top,tr('查看招募处','Find recruits'),()=>{
+      close();camGrab();CAM.za=null;CAM.mzoom=1.65;clampCamPos(p.infirmary.x,p.infirmary.z+2,CAM.mzoom);
+      UI.heroSelected=G.hero;UI.banner(tr('点击金色交谈标记，队长会走过去。','Click a gold speech marker to approach.'),3);
+    },'party-locate');
+    const stats=member.down?equippedStats(member):member.actor?.stats || equippedStats(member);
+    node(body,'p',[tr('精通 ','Training ')+(member.def.armorTraining || []).map(label).join(' / '),
+      ...['maxHp','attackPower','physicalResist','magicResist','moveSpeed','castSpeed','slowResist'].map(k=>label(k)+' '+amount(k,stats[k]))].join('　'),'pack-stats');
+    node(body,'h3',tr('身上装备','Equipped'));
+    for(const slot of ['armor','charm']) {
+      if(member.equipment[slot]) itemRow(body,member.equipment[slot],true);
+      else node(body,'div',label(slot)+' · '+tr('空','Empty'),'pack-item pack-hint');
+    }
+    node(body,'h3',tr('共享背包','Shared pack'));
+    const loose=p.items.filter(item=>!item.wearer);
+    for(const item of loose) itemRow(body,item,false);
+    if(!loose.length) node(body,'p',tr('背包已空。','The pack is empty.'),'pack-hint');
+  }
+  function dialogue(n) {
+    if(!nearTownPost(n) || !open(unitName(n))) return;
+    const profile=n.def.profile?.[I18N.lang];
+    const cost=n.def.hero?1:.5, p=G.party;
+    if(n.service) {
+      const down=p.roster.filter(r=>r.down).length;
+      node(body,'p',down?tr('伤员已经安顿好了。要我帮他们重新归队吗？','Your wounded are resting. Shall I get them back on their feet?'):
+        tr('守军的绷带和床位都备好了。有人倒下，就带名册来找我。','Bandages and beds are ready. Return here if a companion falls.'));
+      const foot=node(body,'footer');
+      button(foot,tr('返回','Leave'),close);
+      button(foot,tr('救治队员','Rally the wounded')+' ('+down+')',()=>{recoverParty();close();},'party-revive').disabled=!down;
+      return;
+    }
+    node(body,'p',n.def.hero?tr('西门还需要人手。我愿意与你并肩作战。','The west gate needs us. I will fight at your side.'):
+      n.def.attack==='bow'?tr('我会跟住队形。只要有人掩护，弓弦就不会停。','Keep a shield ahead of me and I will keep the arrows flying.'):
+      tr('我的盾还能挡一阵。队长，算我一个？','My shield will hold. Got room for me, captain?'));
+    if(profile) node(body,'p',profile.role+' · '+profile.traits,'pack-hint');
+    node(body,'p',tr('占用编制 ','Slot cost ')+cost+'　'+tr('已用 ','Used ')+partySlotsUsed()/2+' / '+PARTY_HALF_SLOTS/2,'pack-hint');
+    const foot=node(body,'footer');button(foot,tr('改日再谈','Maybe later'),close,'party-decline');
+    const full=partySlotsUsed()+2*cost>PARTY_HALF_SLOTS;
+    button(foot,full?tr('编制已满','Company full'):tr('邀请入队','Recruit'),()=>{
+      if(recruitNearby(n)){close(); UI.banner(unitName(n)+tr(' 已加入小队',' joined the company'),2);}
+    },'party-recruit').disabled=full;
+  }
+  function nextLeg(pending) {
+    const p=G.party,h=G.hero, goal=pending.legs.shift();
+    if(goal && heroMoveTo(goal[0],goal[1])) {pending.order=h.order;p.pending=pending;return;}
+    p.pending=null; UI.heroBlocked();
+  }
+  function approach(n) {
+    const h=G.hero,p=G.party;
+    if(!h || h.dead || G.phase!=='play') return;
+    UI.heroSelected=h;UI.closeMenu();p.pending=null;
+    if(nearTownPost(n)) {dialogue(n);return;}
+    const legs=[];
+    const gate=G.B.gates.find(g=>g.id===G.stage.recruitment.gate);
+    if(gate && h.x<gate.x+4 && h.z>gate.z-1) legs.push([gate.x,gate.z+1],[gate.x,gate.z-4.8]);
+    legs.push([n.x,n.z]);
+    nextLeg({npc:n,legs,hero:h});
+  }
+  function checkArrival() {
+    const p=G.party,q=p.pending,h=G.hero;
+    if(h!==q.hero || h.dead || G.phase!=='play' || (h.order && h.order!==q.order)){p.pending=null;return;}
+    if(nearTownPost(q.npc)) {
+      p.pending=null; h.order=null;h.holdX=h.x;h.holdZ=h.z;
+      dialogue(q.npc);
+    } else if(!h.order) nextLeg(q);
+  }
+  function talkNearest() {
+    if(!G.hero || G.hero.dead) return;
+    let nearest, best=Infinity;
+    for(const n of G.party.posts) {
+      const d=dist2(n.x,n.z,G.hero.x,G.hero.z);
+      if(d<best && nearTownPost(n)){nearest=n;best=d;}
+    }
+    if(nearest) approach(nearest);
+    else UI.banner(tr('到东门后的钟市，靠近居民交谈。','Visit the market behind the east gate to speak with recruits.'),3);
+  }
+  function drawPosts(c) {
+    const d=R.dpr || 1;
+    c.save();c.font='bold '+Math.round(13*d)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
+    for(const n of G.party.posts) {
+      n.visible=inView(n.x,n.y+1,n.z,2);
+      if(!n.visible) continue;
+      const at=UI.proj(n.x,n.y+1.95*n.scale,n.z);
+      n.sx=at.x;n.sy=at.y;
+      c.fillStyle='#171a1e';c.strokeStyle=n.service?'#a0cfb7':'#e2bf7a';c.lineWidth=d;
+      c.beginPath();c.arc(at.x,at.y,7*d,0,TAU);c.fill();c.stroke();
+      c.fillStyle=c.strokeStyle;c.fillText(n.service?'+':'···',at.x,at.y);
+    }
+    c.restore();
+  }
+  function pickPost(x,y) {
+    if(G.phase!=='play') return false;
+    const d=R.dpr || 1; let found,best=Infinity;
+    for(const n of G.party.posts) if(n.visible) {
+      const foot=UI.proj(n.x,n.y,n.z);
+      const dx=(n.sx-x)/d,dy=(y-clamp(y,n.sy,Math.max(foot.y,n.sy)))/d,score=dx*dx+dy*dy;
+      if(score<(UI.touch?15:10)**2 && score<best){best=score;found=n;}
+    }
+    if(found) approach(found); return !!found;
+  }
+  trigger.onclick=()=>pack();by('party-close').onclick=close;
+  panel.addEventListener('cancel',e=>{e.preventDefault();close();});
+  panel.addEventListener('keydown',e=>{if(e.code==='KeyI' && !e.repeat){e.preventDefault();close();}});
+  return {get active(){return panel.open;},enable(){enabled=true;sync();},sync,pack,talkNearest,drawPosts,pickPost,checkArrival};
+})();
 
 // Private, bounded cast. Road distance and lane are sufficient for this shot;
 // no wave director, general pathfinding, economy, input, or battle-state entities.
@@ -10568,7 +11023,7 @@ const HERO_TRAIT = {
         !(Number.isInteger(cfg.cap) && cfg.cap>0 && Number.isInteger(cfg.batch) && cfg.batch>0 && cfg.leash>0 && cfg.cooldown>=0 &&
           (cfg.castTime ?? 0)>=0 && (cfg.riseTime ?? 0)>=0 && (cfg.hpMul ?? 1)>0) || (cfg.attack && !['melee','bow'].includes(cfg.attack))) throw Error('Invalid retinue configuration');
     return {hpMul:1, riseTime:0, castTime:0, ...cfg, kind:'retinue',
-      nextSpell(){const s=G.retinue; return !s || (s.readyAt<=G.t && s.count<this.cap && s.retryAt<=G.t && s.pool.length) ? this : null;},
+      nextSpell(h){const s=ownedRetinue(h); return !s || (s.readyAt<=G.t && s.count<this.cap && s.retryAt<=G.t && (s.cfg!==this || s.pool.length)) ? this : null;},
       fire(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}};
   },
   allyAura(cfg) {
@@ -10886,6 +11341,13 @@ function* buildPads(B) {
 }
 
 function buildKeep(B) {
+  if (B.custom?.gateBuilding === false) {
+    B.gateWalk = [];
+    B.gates = B.rawGates.map(g=>({...g}));
+    B.gate = B.gates[0];
+    B.beacon = {x:B.gate.x,y:B.gate.y+1,z:B.gate.z,unlit:true};
+    return;
+  }
   const rng = B.rng, kx = B.kx, ky = B.keepY, oz = B.keepOZ !== undefined ? B.keepOZ : -BH + 5.65;
   const TG = new Soup(), TT = new Soup();
   const st = COL.stone, sdk = COL.stoneD, sl = COL.stoneL;
@@ -12083,6 +12545,7 @@ registerBiome({
 });
 
 registerSoldier({
+  armorTraining:['light'],
   stats: { maxHp:31, attackPower:4.8, moveSpeed:2.2, regen:.08 },
   attack: 'bow',
   id: 'bowman', motion: HUMANOID.bowman, name: '驻塔弓手', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
@@ -12093,6 +12556,7 @@ registerSoldier({
 });
 
 registerSoldier({
+  armorTraining:['heavy','light'],
   stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regen:.08 },
   attack: 'melee',
   id: 'footman', attackPose: 'melee', motion: HUMANOID.guard,
@@ -12245,6 +12709,7 @@ function buildBeaconWardenKit() {
 }
 
 registerSoldier({
+  armorTraining:['heavy','light'],
   id: 'hero-beacon-warden', motion: HUMANOID.hero, name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, heroOrder:1, attackPose: 'melee',
   profile: {
     'zh': { role: '近战先锋',
@@ -12365,6 +12830,7 @@ function graveKeeperRise(f) {
   fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
 }
 registerSoldier({
+  armorTraining:['cloth','light'],
   id:'hero-grave-keeper', hero:true, heroOrder:3, name:'维尔 · 死者', enName:'Vael · The Dead One',
   motion:HUMANOID.staffHero, attackPose:'spell',
   profile: {
@@ -12449,20 +12915,21 @@ function buildRangerKit() {
   return k;
 }
 registerSoldier({
+  armorTraining:['light','cloth'],
   id:'hero-ranger', hero:true, heroOrder:5, name:'林恩 · 游侠', enName:'Linn · Ranger', motion:HUMANOID.ranger, attackPose:'bow',
   profile:{
     zh:{role:'远程弓手 · 烬羽连射',story:'林恩曾是灰林里的巡路人。镇上看不见烽火台的那些雨夜，守门人就靠她射过树梢的一支火箭辨认归路。',
-      traits:'用弓对付地面和空中敌人，平时随机射出普通箭或火焰箭。每 5 秒触发「烬羽连射」：接下来 3 秒射速变为 3 倍，每一箭都是火焰箭。'},
+      traits:'用弓对付地面和空中敌人，平时随机射出普通箭或火焰箭。担任队长时，每 5 秒触发「烬羽连射」：接下来 3 秒射速变为 3 倍，每一箭都是火焰箭。'},
     'zh-TW':{role:'遠程弓手 · 燼羽連射',story:'林恩曾是灰林裡的巡路人。鎮上看不見烽火臺的那些雨夜，守門人就靠她射過樹梢的一支火箭辨認歸路。',
-      traits:'用弓對付地面和空中敵人，平時隨機射出普通箭或火焰箭。每 5 秒觸發「燼羽連射」：接下來 3 秒射速變為 3 倍，每一箭都是火焰箭。'},
+      traits:'用弓對付地面和空中敵人，平時隨機射出普通箭或火焰箭。擔任隊長時，每 5 秒觸發「燼羽連射」：接下來 3 秒射速變為 3 倍，每一箭都是火焰箭。'},
     en:{role:'Archer · Ember Volley',story:'Linn used to patrol the ash woods. On wet nights when the watch could no longer see the beacon, one burning arrow above the treetops showed them the way home.',
-      traits:'Linn draws a plain or flaming arrow at random against ground and flying foes. Every 5 seconds, Ember Volley triples her fire rate for 3 seconds and sets every arrow alight.'},
+      traits:'Linn draws a plain or flaming arrow at random against ground and flying foes. As captain, every 5 seconds Ember Volley triples her fire rate for 3 seconds and sets every arrow alight.'},
   },
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
   stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regen:.16 },
   atkT:1,rad:.29,mass:6,hitH:.98,scale:1.09,
-  passive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
+  captainPassive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
     h.volleyActive=active; h.shotRate=active ? this.rate : 1;
     if (!h.volleyActive) h.fieldAmmo ??= h.def.basicAttack.pickFieldAmmo();
   }}),
@@ -12591,6 +13058,7 @@ function buildStormCallerKit() {
 }
 
 registerSoldier({
+  armorTraining:['cloth'],
   id:'hero-storm-caller', hero:true, heroOrder:2, name:'伊瑟 · 引雷使', enName:'Ise · Stormcaller',
   motion:HUMANOID.staffHero, attackPose:'spell',
   profile: {
@@ -12670,6 +13138,7 @@ function buildVeteranKit() {
   return k;
 }
 registerSoldier({
+  armorTraining:['heavy','light'],
   id:'hero-veteran',hero:true,heroOrder:4,name:'老兵',enName:'The Veteran',motion:HUMANOID.veteran,attackPose:'melee',
   profile:{
     zh:{role:'剑与弓 · 真名不详',story:'没人知道老兵的真名。他只是个没有过人天赋的普通人，唯一的优势是在一场场战斗中积攒下来的经验。',
@@ -13539,6 +14008,17 @@ registerMonster({
   },
 });
 
+// Additive bonuses in the same units as combatStats. Each copy has one owner.
+const FIELD_EQUIPMENT = {
+  token: {name:['守夜徽章','Watch badge'], slot:'charm', stats:{slowResist:.03}},
+  mail: {name:['铆钉重甲','Riveted mail'], slot:'armor', armor:'heavy', stats:{physicalResist:.22,maxHp:25}},
+  coat: {name:['斥候皮甲','Scout leathers'], slot:'armor', armor:'light', stats:{physicalResist:.12,moveSpeed:.25}},
+  mantle: {name:['织符法袍','Runewoven mantle'], slot:'armor', armor:'cloth', stats:{magicResist:.2,castSpeed:.18}},
+  clasp: {name:['赤铜战扣','Copper war clasp'], slot:'charm', stats:{attackPower:6}},
+  seal: {name:['守备印戒','Garrison seal'], slot:'charm', stats:{maxHp:32,physicalResist:.06}},
+};
+const FIELD_PACK = ['mail','coat','mantle','clasp','seal'];
+
 // ============================================================================
 // content/maps/01-stonebound-forest.js — 第一关：《界碑镇·镜月湖畔》
 // 特性示范：
@@ -13551,18 +14031,19 @@ registerMap({
   id: 'stonebound_forest',
   name: { zh: '界碑镇·镜月湖畔', en: 'Stonebound: Mirrorlake Wilds' },
   biome: 'forest',
-  bh: 36,
-  chunk: 9,
+  bh: 50,
+  chunk: 10,
+  district: {mapId:'stonebound_town', x:31.4, z:-34, scale:.78, entryStreet:'muster', approach:'east_postern'},
   foliageSeed: 2026,
   autoFoliage: true,
-  foliageMul: 3.0,
+  foliageMul: 1.9,
 
   // 不规则可游玩核心区（西依险峻山崖、北接界碑镇双门、东顺镜月大湖蜿蜒海岸线收束）
   playablePolygon: [
     [-34.5, -31.5],
     [-11.0, -34.5],
-    [ 12.5, -33.5],
-    [ 21.5, -24.0],
+    [  4.0, -36.5], [11,-40], [16,-47], [22,-52], [36,-53], [46,-50],
+    [ 51,-43], [51,-27], [47,-19], [39,-15], [26,-15], [21,-18],
     [ 19.5,  -8.5],
     [ 15.5,   6.5],
     [ 14.5,  17.5],
@@ -13575,7 +14056,7 @@ registerMap({
 
   // 不可游玩外围区（低模地形 + 四向山势 + 边界生态浓雾 + 雾中叙事远景地标）
   outskirts: {
-    width: 22,
+    width: 8,
     fogStart: -1.2,
     fogEnd: 16.5,
     density: 1.0,
@@ -13584,9 +14065,6 @@ registerMap({
       // 北门外薄雾中隐约可见的《界碑镇》内城屋顶群
       { kind: 'house',     x: -16.5, z: -39.5, ry:  0.15, tall: true },
       { kind: 'house',     x:  -5.5, z: -41.0, ry: -0.12, tall: true },
-      { kind: 'house',     x:   4.5, z: -39.2, ry:  0.22, tall: false },
-      // 东北岬角外雾中残破的远古望海石塔剪影
-      { kind: 'towerRuin', x:  24.5, z: -33.5, ry: -0.4 },
     ],
   },
 
@@ -13599,8 +14077,8 @@ registerMap({
       shoreWidth: 4.4,
       coastNoise: 3.0,
       polygon: [
-        [ 18.5, -58.0],
-        [ 58.0, -58.0],
+        [ 45.0, -15.0],
+        [ 58.0, -22.0],
         [ 58.0,  58.0],
         [  4.5,  58.0],
         [  5.5,  36.0],
@@ -13608,7 +14086,7 @@ registerMap({
         [ 11.5,  12.0],
         [ 13.5,   2.0],
         [ 16.5, -10.5],
-        [ 17.5, -24.0],
+        [ 19.0, -15.5], [25.0,-12.6], [34.5,-12.4],
       ],
     },
   ],
@@ -13684,9 +14162,12 @@ registerMap({
         [  9.5, -1.5],
       ],
     },
+    {id:'east_postern',fromRoad:'west_east',pts:[[9.5,-28.4],[9.5,-30.7],[9.5,-33.22]]},
+    {id:'wall_patrol',fromRoad:'south_north',toRoad:'west_east',
+      pts:[[-11,-26.5],[-7.7,-26.5],[-3,-26.1],[2,-26.1],[6.3,-25.5],[9.5,-25.4]]},
   ],
 
-  // 4 条完整怪物行进路线
+  // 城门是进攻终点。门后的街道只供玩家与小队通行。
   routes: [
     { cave: 'west',  gate: 'east', via: ['west_east'] },
     { cave: 'south', gate: 'main', via: ['south_north'] },
@@ -13701,7 +14182,7 @@ registerMap({
     [ -5.5, 11.5],
     [  4.0, 11.5],
     [ 10.5, 11.8],
-    [ 15.5, 12.2],
+    [ 15.5, 12.2], [24,11], [32,5], [35,-3],
   ],
 
   // 内陆森林水潭
@@ -13752,7 +14233,7 @@ registerMap({
     { kind: 'house',      x: -25.0, z: -26.5, ry:  0.42, tall: false },
     { kind: 'house',      x:  -3.2, z: -29.8, ry: -0.15, tall: true },
     { kind: 'house',      x:   2.2, z: -30.0, ry:  0.08, tall: false },
-    { kind: 'house',      x:  16.2, z: -27.5, ry: -0.38, tall: true },
+    { kind: 'valeWall', x:16.1,z:-30.3 }, { kind:'valeCornerTower',x:18.5,z:-30.3,s:.8 },
     { kind: 'house',      x:   3.8, z: -21.8, ry:  0.32, tall: false },
     // 水井、路牌、城门军旗与围栏
     { kind: 'well',       x:  -1.2, z: -21.2, ry:  0.5 },
@@ -13940,7 +14421,7 @@ registerMap({
   });
 }
 
-// 界碑镇独立布景，尚不注册战役。北为 -Z，西门预留接原战场。
+// 同一份钟市、军需院和井巷供独立预览与首关东门内城使用。
 {
   const p = (kind,x,z,ry=0,s=1) => ({kind,x,z,ry,s});
   const home = (x,z,ry=0,tall=false) => ({kind:'house',x,z,ry,tall});
@@ -13956,6 +14437,7 @@ registerMap({
     outskirts:{width:12,fogStart:0,fogEnd:11,ridge:{north:5,east:3,south:1,west:2}},
     stream:[[1,-31],[2,-23],[3.3,-17],[3,-12],[.9,-6],[.6,1],[1.2,6],[-.2,12],[-.1,16],[2.5,23],[5,30]],
     entrances:[{id:'west_road',kind:'fog',x:-28,z:1}],
+    gateBuilding:false,
     gates:[{id:'fort',x:-9,z:-13,keep:true}],
     roads:[
       // 只把西驿道至北堡列为防守路线，桥市和住区的道路不承载怪潮。
@@ -13969,8 +14451,9 @@ registerMap({
     routes:[{cave:'west_road',gate:'fort',via:['muster']}], pads:[],
     props:[
       // 西门、北堡与军需院：沿墙的硬直线，旗下的校场留空，营房与军需棚面向它。
-      p('valeGate',-21.8,1,turn), p('valeWall',-21.8,-4,turn), p('valeWall',-21.8,-8,turn),
-      p('valeCornerTower',-21.8,-10.7), p('valeWall',-21.8,6,turn), p('valeCornerTower',-21.8,8.7),
+      ...[p('valeGate',-21.8,1,turn), p('valeWall',-21.8,-4,turn), p('valeWall',-21.8,-8,turn),
+        p('valeCornerTower',-21.8,-10.7), p('valeWall',-21.8,6,turn), p('valeCornerTower',-21.8,8.7)].map(p=>({...p,outerGate:true})),
+      home(-9,-16.1,.08,true), p('valeFishMarket',-4.8,-14.4,-.35,.85), p('well',-12.2,-13.2,0,.72),
       p('valeGarrison',-16.5,-9.6,0,.92), p('valeTrailPost',-4.1,-8.4,-.14,.86),
       p('cart',-14.4,-2.1,1.38), flag(-11.4,-9.4,.15,true), flag(-6.6,-9.4,-.12),
       p('statue',-5.4,-4.7,.3), p('watchtower',-18.2,-16.3,-.25), p('signpost',-18,-1.1,.9),
@@ -14014,6 +14497,18 @@ const BATTLE_DEFAULTS = { heroId: 'hero-beacon-warden' };
 registerStage({
   mapId: 'stonebound_forest',
   startGold: 460,
+  // Floor positions in the attached district's local coordinates.
+  recruitment:{
+    gate:'east',
+    infirmary:[-9,-11.5],
+    heroPosts:[[-14,1],[-10,-2],[-9,-6],[-5,1],[5,1]],
+    contracts:[
+      ['shield-1','footman',-15,3],['bow-1','bowman',-15,6],
+      ['shield-2','footman',-13,-5],['bow-2','bowman',-8.5,-4.3],
+      ['shield-3','footman',-12,12],['bow-3','bowman',-8,12],
+      ['shield-4','footman',8,1],['bow-4','bowman',9,12.3],
+    ],
+  },
   battle: {
     test: true, lives: 9999, waves: 9999, monsterCountMul: 2, randomBoss: true, heroRespawn: true,
     gateSupport: { interval: 15, min: 3, max: 6, cap: 50, roster: ['footman', 'bowman'] },
@@ -14280,6 +14775,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i);
     rebuildMonGrid();
     updateProjectiles(dt);
+    if(G.party?.pending && !revealing) PARTY_PANEL.checkArrival();
   }
   // The old battlefield is still visible as the fog closes, but combat is frozen.
   const closing = G.phase === 'fogOut' && R.fogCover < FULL_FOG;
@@ -14290,11 +14786,10 @@ function step(rdt, hudDt = rdt, revealing = false) {
       if (inView(m.x, m.y + 1, m.z, 2.8 + m.rad)) { drawMonster(m, G.t, live); drawnMons++; }
       else if (m.torch && m.flame) { m.flame.x = m.x; m.flame.y = m.y + .9 * m.scale; m.flame.z = m.z; m.lx = m.x; m.ly = m.y + 1.1; m.lz = m.z; }
     }
-    const squad=G.retinue;
-    if (squad?.rising && squad.cfg.drawForming) for(const f of squad.members) {
-      if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) squad.cfg.drawForming(f,1-f.riseLeft/squad.cfg.riseTime);
-    }
+    drawFormingRetinue(G.retinue);
+    if (G.party) drawTownPosts();
     for (const f of G.men) if (!f.dead) {
+      if(f.ownedRetinue) drawFormingRetinue(f.ownedRetinue);
       if (G.phase==='play') regenerateUnit(f,dt,G.t);
       if (inView(f.x, f.y + .8, f.z, 2.2)) {
         drawFootman(f, live);
@@ -14306,6 +14801,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     if (G.phase==='play' && hero) regenerateUnit(hero,dt,G.t);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
       hero.def.model(hero);
+      if(hero.aura) drawAllyAura(hero);
       if (live) {
         pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true, hero.casting ? hero.castProgress : -1);
       }
@@ -14359,10 +14855,10 @@ function runFrame(now) {
   framePart = 'simulation';
   if (!document.hidden) { const ms = Math.round(raw * 1000); if (ms > maxFrameMs) maxFrameMs = ms; if (ms > 100) slowFrames++; }
   if (G.paused) {
-    if (!BATTLE_SETTINGS.active) { updateCamera(rdt); UI.update(rdt); }
+    if (!BATTLE_SETTINGS.active && !PARTY_PANEL.active) { updateCamera(rdt); UI.update(rdt); }
   } else {
     const nSteps = (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn') ? 1 : G.speed;
-    for (let i = 0; i < nSteps; i++) step(rdt, rdt / nSteps);
+    for (let i = 0; i < nSteps && !G.paused; i++) step(rdt, rdt / nSteps);
   }
   R.fade = Math.min(1, R.fade + rdt * 1.6);
   framePart = 'render';
@@ -14450,6 +14946,7 @@ async function prepareBattle(heroId) {
 function enableBattle() {
   R.canvas.inert = false;
   BATTLE_SETTINGS.showBattleButton();
+  PARTY_PANEL.enable();
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);

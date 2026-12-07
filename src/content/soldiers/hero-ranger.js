@@ -58,20 +58,21 @@ function buildRangerKit() {
   return k;
 }
 registerSoldier({
+  armorTraining:['light','cloth'],
   id:'hero-ranger', hero:true, heroOrder:5, name:'林恩 · 游侠', enName:'Linn · Ranger', motion:HUMANOID.ranger, attackPose:'bow',
   profile:{
     zh:{role:'远程弓手 · 烬羽连射',story:'林恩曾是灰林里的巡路人。镇上看不见烽火台的那些雨夜，守门人就靠她射过树梢的一支火箭辨认归路。',
-      traits:'用弓对付地面和空中敌人，平时随机射出普通箭或火焰箭。每 5 秒触发「烬羽连射」：接下来 3 秒射速变为 3 倍，每一箭都是火焰箭。'},
+      traits:'用弓对付地面和空中敌人，平时随机射出普通箭或火焰箭。担任队长时，每 5 秒触发「烬羽连射」：接下来 3 秒射速变为 3 倍，每一箭都是火焰箭。'},
     'zh-TW':{role:'遠程弓手 · 燼羽連射',story:'林恩曾是灰林裡的巡路人。鎮上看不見烽火臺的那些雨夜，守門人就靠她射過樹梢的一支火箭辨認歸路。',
-      traits:'用弓對付地面和空中敵人，平時隨機射出普通箭或火焰箭。每 5 秒觸發「燼羽連射」：接下來 3 秒射速變為 3 倍，每一箭都是火焰箭。'},
+      traits:'用弓對付地面和空中敵人，平時隨機射出普通箭或火焰箭。擔任隊長時，每 5 秒觸發「燼羽連射」：接下來 3 秒射速變為 3 倍，每一箭都是火焰箭。'},
     en:{role:'Archer · Ember Volley',story:'Linn used to patrol the ash woods. On wet nights when the watch could no longer see the beacon, one burning arrow above the treetops showed them the way home.',
-      traits:'Linn draws a plain or flaming arrow at random against ground and flying foes. Every 5 seconds, Ember Volley triples her fire rate for 3 seconds and sets every arrow alight.'},
+      traits:'Linn draws a plain or flaming arrow at random against ground and flying foes. As captain, every 5 seconds Ember Volley triples her fire rate for 3 seconds and sets every arrow alight.'},
   },
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
   stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regen:.16 },
   atkT:1,rad:.29,mass:6,hitH:.98,scale:1.09,
-  passive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
+  captainPassive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
     h.volleyActive=active; h.shotRate=active ? this.rate : 1;
     if (!h.volleyActive) h.fieldAmmo ??= h.def.basicAttack.pickFieldAmmo();
   }}),

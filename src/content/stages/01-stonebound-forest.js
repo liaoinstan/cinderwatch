@@ -1,6 +1,18 @@
 registerStage({
   mapId: 'stonebound_forest',
   startGold: 460,
+  // Floor positions in the attached district's local coordinates.
+  recruitment:{
+    gate:'east',
+    infirmary:[-9,-11.5],
+    heroPosts:[[-14,1],[-10,-2],[-9,-6],[-5,1],[5,1]],
+    contracts:[
+      ['shield-1','footman',-15,3],['bow-1','bowman',-15,6],
+      ['shield-2','footman',-13,-5],['bow-2','bowman',-8.5,-4.3],
+      ['shield-3','footman',-12,12],['bow-3','bowman',-8,12],
+      ['shield-4','footman',8,1],['bow-4','bowman',9,12.3],
+    ],
+  },
   battle: {
     test: true, lives: 9999, waves: 9999, monsterCountMul: 2, randomBoss: true, heroRespawn: true,
     gateSupport: { interval: 15, min: 3, max: 6, cap: 50, roster: ['footman', 'bowman'] },

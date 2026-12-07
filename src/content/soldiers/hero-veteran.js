@@ -51,6 +51,7 @@ function buildVeteranKit() {
   return k;
 }
 registerSoldier({
+  armorTraining:['heavy','light'],
   id:'hero-veteran',hero:true,heroOrder:4,name:'老兵',enName:'The Veteran',motion:HUMANOID.veteran,attackPose:'melee',
   profile:{
     zh:{role:'剑与弓 · 真名不详',story:'没人知道老兵的真名。他只是个没有过人天赋的普通人，唯一的优势是在一场场战斗中积攒下来的经验。',

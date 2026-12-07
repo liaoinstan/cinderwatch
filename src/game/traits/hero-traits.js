@@ -6,7 +6,7 @@ const HERO_TRAIT = {
         !(Number.isInteger(cfg.cap) && cfg.cap>0 && Number.isInteger(cfg.batch) && cfg.batch>0 && cfg.leash>0 && cfg.cooldown>=0 &&
           (cfg.castTime ?? 0)>=0 && (cfg.riseTime ?? 0)>=0 && (cfg.hpMul ?? 1)>0) || (cfg.attack && !['melee','bow'].includes(cfg.attack))) throw Error('Invalid retinue configuration');
     return {hpMul:1, riseTime:0, castTime:0, ...cfg, kind:'retinue',
-      nextSpell(){const s=G.retinue; return !s || (s.readyAt<=G.t && s.count<this.cap && s.retryAt<=G.t && s.pool.length) ? this : null;},
+      nextSpell(h){const s=ownedRetinue(h); return !s || (s.readyAt<=G.t && s.count<this.cap && s.retryAt<=G.t && (s.cfg!==this || s.pool.length)) ? this : null;},
       fire(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}};
   },
   allyAura(cfg) {

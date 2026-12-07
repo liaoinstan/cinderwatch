@@ -246,6 +246,34 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   .hero-portrait { min-width: 54px; min-height: 54px; width: 54px; }
   .hero-stats div { padding-block: 2px; }
 }
+#party-button{position:fixed;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 64px);z-index:2;padding:7px 11px;font-size:14px}
+#party-panel{box-sizing:border-box;width:min(650px,94vw);max-height:86dvh;overflow:auto;padding:clamp(14px,3vw,28px);color:var(--hud-tx);background:#14181e}
+#party-panel::backdrop{background:#06080cb8}
+#party-panel header,#party-panel footer,.pack-row,.pack-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#party-panel h2{margin:0;font-size:clamp(21px,4vw,29px);color:#f2d399}
+#party-panel h3{margin:18px 0 8px;font-size:16px;color:#debd85}
+#party-panel button,#party-panel select{min-height:34px;font:inherit}
+#party-panel select{max-width:100%;color:#efe4cd;background:#232a32;padding:4px 7px;border:1px solid #725e42}
+#party-panel p{line-height:1.5}
+#party-panel footer{margin-top:16px;justify-content:flex-end}
+.pack-row{flex-wrap:wrap;margin-top:12px}.pack-stats,.pack-hint,.pack-item small{color:#bcb5a7;font-size:14px}
+.pack-item{padding:9px 0;border-bottom:1px solid #38352f}.pack-item small{display:block;margin-top:3px}
+#party-panel .hud-button{padding:4px 11px;flex-shrink:0}
+@media(max-height:480px){#party-panel{max-height:94dvh}}
+#party-button{position:fixed;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 64px);z-index:2;padding:7px 11px;font-size:14px}
+#party-panel{box-sizing:border-box;width:min(650px,94vw);max-height:86dvh;overflow:auto;padding:clamp(14px,3vw,28px);color:var(--hud-tx);background:#14181e}
+#party-panel::backdrop{background:#06080cb8}
+#party-panel header,#party-panel footer,.pack-row,.pack-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#party-panel h2{margin:0;font-size:clamp(21px,4vw,29px);color:#f2d399}
+#party-panel h3{margin:18px 0 8px;font-size:16px;color:#debd85}
+#party-panel button,#party-panel select{min-height:34px;font:inherit}
+#party-panel select{max-width:100%;color:#efe4cd;background:#232a32;padding:4px 7px;border:1px solid #725e42}
+#party-panel p{line-height:1.5}
+#party-panel footer{margin-top:16px;justify-content:flex-end}
+.pack-row{flex-wrap:wrap;margin-top:12px}.pack-stats,.pack-hint,.pack-item small{color:#bcb5a7;font-size:14px}
+.pack-item{padding:9px 0;border-bottom:1px solid #38352f}.pack-item small{display:block;margin-top:3px}
+#party-panel .hud-button{padding:4px 11px;flex-shrink:0}
+@media(max-height:480px){#party-panel{max-height:94dvh}}
 </style>
 </head>
 <body>
@@ -315,6 +343,16 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   </div>
 </div>
 <button class="hud-plate hud-button" id="battle-settings-button" type="button" aria-haspopup="dialog" aria-controls="battle-settings" hidden><span class="settings-gear" aria-hidden="true"></span></button>
+<button id="party-button" class="hud-plate hud-button" type="button" aria-haspopup="dialog" aria-controls="party-panel" hidden></button>
+<dialog id="party-panel" class="hud-plate" aria-labelledby="party-title">
+  <header><h2 id="party-title"></h2><button type="button" class="hud-plate hud-button" id="party-close" aria-label="关闭">×</button></header>
+  <div id="party-body"></div>
+</dialog>
+<button id="party-button" class="hud-plate hud-button" type="button" aria-haspopup="dialog" aria-controls="party-panel" hidden></button>
+<dialog id="party-panel" class="hud-plate" aria-labelledby="party-title">
+  <header><h2 id="party-title"></h2><button type="button" class="hud-plate hud-button" id="party-close" aria-label="关闭">×</button></header>
+  <div id="party-body"></div>
+</dialog>
 <dialog class="hud-plate" id="battle-settings" aria-labelledby="settings-title">
   <header class="settings-heading"><h2 id="settings-title" data-ui-text="settingsTitle"></h2><span id="settings-paused" data-ui-text="paused"></span></header>
   <div class="settings-tabs" role="tablist">

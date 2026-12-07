@@ -29,6 +29,27 @@ function registerMap(def) {
   return def;
 }
 
+// Bake a neighbouring settlement into the same terrain. Only its scenery and streets
+// travel with it. The host map owns the approaches, shore, boundary and siege routes.
+function attachDistrict(def) {
+  const placement = def?.district;
+  if (!placement) return def;
+  const district = CUSTOM_MAP_BY_ID[placement.mapId], scale = placement.scale;
+  const point = ([x,z]) => [placement.x + scale*x, placement.z + scale*z];
+  const prefix = id => id && placement.mapId + '/' + id;
+  const streets = district.roads.map(r => ({
+    id:prefix(r.id), pts:r.pts.map(point),
+    fromRoad:prefix(r.fromRoad) || (r.id===placement.entryStreet ? placement.approach : undefined),
+    toRoad:prefix(r.toRoad),
+  }));
+  const houses = district.props.filter(p=>!p.outerGate).map(p => {
+    const [x,z] = point([p.x,p.z]);
+    return {...p,x,z,s:(p.s ?? 1)*scale};
+  });
+  return {...def, roads:def.roads.concat(streets), props:def.props.concat(houses),
+    stream:def.stream.concat(district.stream.slice().reverse().map(point))};
+}
+
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
   let t = l2 > 0 ? ((px - ax) * dx + (pz - az) * dz) / l2 : 0; t = sat(t);

@@ -110,6 +110,7 @@ function buildStormCallerKit() {
 }
 
 registerSoldier({
+  armorTraining:['cloth'],
   id:'hero-storm-caller', hero:true, heroOrder:2, name:'伊瑟 · 引雷使', enName:'Ise · Stormcaller',
   motion:HUMANOID.staffHero, attackPose:'spell',
   profile: {

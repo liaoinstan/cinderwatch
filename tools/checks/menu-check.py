@@ -214,7 +214,8 @@ def check_storm_pursuit(client):
       let found;
       for(let i=Math.floor((r.L-12)/.3);i>25 && !found;i-=5) for(const side of [-1,1]){
         const x=r.px[i]-side*4.5*r.tz[i],z=r.pz[i]+side*4.5*r.tx[i],y=heroFloor(B,x,z,h.rad);
-        const source={x:r.px[i],y:r.py[i]+.02,z:r.pz[i],rad:.27};
+        // Leave room for both offset melee approaches around the caster.
+        const source={x:r.px[i],y:r.py[i]+.02,z:r.pz[i],rad:.64};
         if(Number.isFinite(y) && B.dRoadAt(x,z)>3 && planHeroPath(B,source,x,z)?.length===1){found={i,x,y,z};break;}
       }
       must(found,'no cross-country test corridor');const {i,x,y,z}=found;
@@ -226,7 +227,7 @@ def check_storm_pursuit(client):
         step(1/60);leftRoad||=B.dRoadAt(m.x,m.z)>1.6;
         if(m.pursuit){road??=m.s;must(m.s===road && m.route===r,'pursuit changed road progress');}
       }
-      must(leftRoad && m.hp<m.maxHp && h.hp<hp && m.foe===h,'off-road spell attack never drew a melee counterattack');
+      must(leftRoad && m.hp<m.maxHp && h.hp<hp && m.foe===h,'off-road spell attack never drew a melee counterattack '+JSON.stringify({x,z,leftRoad,hp:h.hp,startingHP:hp,monsterHP:m.hp,max:m.maxHp,foe:m.foe===h,road,at:[m.x,m.y,m.z],heroY:h.y,rad:m.rad,casting:h.casting?.kind}));
       const g=B.gate;place(g.x,g.y,g.z);h.holdX=h.x;h.holdZ=h.z;
       let prevX=m.x,prevZ=m.z;
       for(let k=0;k<520 && (m.pursuit || m.s<=road+.2);k++){

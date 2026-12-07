@@ -212,6 +212,7 @@ function* decorateBattleBoard(B) {
 }
 
 function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
+  customDef = attachDistrict(customDef);
   const paged = !customDef || customDef.buildVariant !== 'legacy';
   let lay = null, ls = seed;
   if (customDef) {

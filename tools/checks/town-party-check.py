@@ -1,0 +1,177 @@
+"""Drive the packaged game's town and roster through their actual HUD and combat."""
+import base64
+import json
+import sys
+from pathlib import Path
+
+import time
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools' / 'benchmark'))
+from run import browser_profile, chromium_page
+
+
+def check(c, screenshots=None):
+    js = c.evaluate
+    c.call('Emulation.setDeviceMetricsOverride', width=1280, height=720, deviceScaleFactor=1, mobile=False)
+    c.call('Page.enable')
+    c.call('Page.addScriptToEvaluateOnNewDocument', source="""
+      window.entryErrors=[]; window.entryWarnings=[];
+      addEventListener('error',e=>entryErrors.push(e.message));
+      addEventListener('unhandledrejection',e=>entryErrors.push(String(e.reason)));
+    """)
+    c.call('Page.navigate', url=(ROOT / 'index.html').as_uri()+'#manual=1&lang=en')
+    for _ in range(600):
+        if js('Boolean(window.__cw)'): break
+        issue=js('window.CWDiag?.lastSaved?.fatalError')
+        if issue: raise AssertionError(issue)
+        time.sleep(.1)
+    else: raise AssertionError(js("[entryErrors,document.querySelector('#load').innerText]"))
+    initial = js("""(() => {
+      const {G,AI}=__cw,p=G.party,b=G.B;
+      G.gateSupport=null;G.nextIn=AI.think=1e6;G.mons.length=0;
+      window.game=G;window.captain=G.hero;
+      window.ticks=(n,dt=1/30)=>{for(let i=0;i<n;i++)__cw.tick(dt,false)};
+      window.view=(x,z,zoom=1.5)=>{__cw.lock=[x,z,zoom];__cw.tick(0,true)};
+      window.point=(x,y,z)=>{const p=__cw.UI.proj(x,y,z);return [p.x/__cw.R.dpr,p.y/__cw.R.dpr]};
+      const post=(id)=>p.posts.find(n=>n.id===id);window.post=post;
+      return {hero:captain.def.id,npcs:p.posts.length,routes:b.routes.map(r=>r.gate.id),
+        paths:p.posts.map(n=>[n.id,Boolean(__cw.planHeroPath(b,{x:9.5,z:-33.2,rad:captain.rad,
+          y:__cw.heroFloor(b,9.5,-33.2,captain.rad)},n.x,n.z))]), bridges:b.bridges.length};
+    })()""")
+    print('Town routes and accessible posts', initial, flush=True)
+    assert initial['routes'].count('east')==initial['routes'].count('main')==2
+    assert initial['npcs']==13 and all(path for _, path in initial['paths']), initial
+
+    def click(xy, button='left'):
+        for event in ('mousePressed','mouseReleased'):
+            c.call('Input.dispatchMouseEvent', type=event, x=xy[0], y=xy[1], button=button, clickCount=1)
+
+    def key(value, code):
+        for event in ('keyDown','keyUp'):
+            c.call('Input.dispatchKeyEvent', type=event, key=value, code=code)
+
+    def photo(name):
+        if screenshots:
+            image = c.call('Page.captureScreenshot', format='png')['data']
+            (screenshots / (name+'.png')).write_bytes(base64.b64decode(image))
+
+    def click_post(id):
+        xy=js("""(id=>{const n=post(id);view(n.x,n.z,1.8);return [n.sx/__cw.R.dpr,n.sy/__cw.R.dpr]})("""+json.dumps(id)+')')
+        click(xy)
+        start=js("""(()=>({pending:game.party.pending?.npc.id, order:captain.order?.path,deny:__cw.UI.heroDeny,
+          selected:__cw.UI.heroSelected?.def.id, toGate:!!__cw.planHeroPath(game.B,captain,9.5,-27.4)}))()""")
+        status=js("""(()=>{for(let i=0;i<1250&&!document.querySelector('#party-panel').open;i++) {
+            ticks(1); if(!game.party.pending) break;
+          } return {dialog:document.querySelector('#party-panel').open,at:[captain.x,captain.z], errors:entryErrors}})()""")
+        assert status['dialog'] and not status['errors'], (id,xy,start,status)
+
+    def order(x,z):
+        xy=js(f"""(()=>{{view({x},{z});__cw.UI.heroSelected=captain;
+          return point({x},__cw.heroFloor(game.B,{x},{z},captain.rad),{z})}})()""")
+        click(xy,'right')
+        status=js(f"""(()=>{{for(let i=0;i<1050&&captain.order;i++)ticks(1);
+          return {{error:Math.hypot(captain.x-({x}),captain.z-({z})),at:[captain.x,captain.z], errors:entryErrors}}}})()""")
+        assert status['error']<.15 and not status['errors'], ((x,z),status)
+
+    def control(selector):
+        xy=js("""(sel=>{const e=document.querySelector(sel);if(!e || e.disabled)throw Error(sel);
+          const r=e.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]})("""+json.dumps(selector)+')')
+        click(xy)
+
+    # Approach from the battlefield through the east gate, and recruit a caster and two shields.
+    click_post('hero-grave-keeper')
+    assert js("captain.z < -30 && game.party.roster.length===1")
+    control('#party-recruit')
+    assert js("game.party.roster[1].def.id==='hero-grave-keeper' && !post('hero-grave-keeper')")
+    click_post('shield-1')
+    control('#party-recruit')
+    click_post('shield-2')
+    control('#party-recruit')
+    click_post('hero-storm-caller')
+    control('#party-decline')
+    assert js("!!post('hero-storm-caller') && game.party.roster.length===4 && game.hero===captain")
+    js('view(28,-34,1.46)')
+    photo('town')
+
+    key('i','KeyI')
+    assert js("""document.querySelector('#party-panel').open && game.paused &&
+      document.querySelectorAll('button[data-worn=false]').length===5""")
+    photo('pack')
+    assert js("""(()=>{const h=captain,opts={def:{}};h.hitAt=game.t;
+      let hp=h.hp; __cw.hitAlly(h,10,0,0,opts);window.before=hp-h.hp; return before>0})()""")
+    control('[data-item=mail][data-worn=false]')
+    assert js("""(()=>{const r=game.party.roster,h=captain;let hp=h.hp;__cw.hitAlly(h,10,0,0,{def:{}});
+      window.armored=hp-h.hp;return armored<before && r[0].equipment.armor.wearer===r[0] &&
+        !r[1].equipment.armor && !r[2].equipment.armor && !r[3].equipment.armor})()""")
+    print('Same 10-point physical hit', js('[before,armored]'),flush=True)
+    control('[data-item=mail][data-worn=true]')
+    js("""(()=>{const s=document.querySelector('#party-member');s.value=game.party.roster[1].id;s.dispatchEvent(new Event('change'))})()""")
+    assert js("document.querySelector('[data-item=mail]').disabled")
+    control('[data-item=mantle][data-worn=false]')
+    js("""(()=>{const s=document.querySelector('#party-member');s.value='shield-1';s.dispatchEvent(new Event('change'))})()""")
+    control('[data-item=mail][data-worn=false]')
+    key('i','KeyI')
+    assert js("""!document.querySelector('#party-panel').open && !game.paused &&
+      game.party.roster[2].equipment.armor?.kind==='mail' && !game.party.roster[3].equipment.armor &&
+      game.party.items.filter(i=>i.kind==='mail').length===1""")
+
+    order(12.8,-33.22)
+    order(9.5,-33.22)
+    order(9.5,-25.2)
+    walk=js("""(()=>{ticks(110);return game.party.roster.slice(1).map(r=>[r.id,r.actor.x,r.actor.z,
+      Math.hypot(r.actor.x-captain.x,r.actor.z-captain.z)])})()""")
+    print('Outside the east gate',walk,flush=True)
+    assert all(row[-1]<5 for row in walk),walk
+    assert js("""(()=>{view(captain.x,captain.z);ticks(1);const f=game.party.roster[1].actor;
+      f.hp=f.maxHp;captain.hp=captain.maxHp;ticks(1);
+      const bars=()=>game.hbars.filter(b=>b.man&&b.x===f.x&&b.z===f.z&&!b.hero).length;
+      if(!game.hbars.some(b=>b.hero&&b.x===captain.x&&b.z===captain.z)||bars())return false;
+      __cw.hitAlly(f,10,0,0,{def:{}});ticks(1);return bars()===1})()""")
+    combat=js("""(()=>{const G=game, f=G.party.roster[1].actor,b=G.B, r=b.routes.find(t=>t.gate.id==='east');
+      const m=__cw.spawnMonster('knight',{route:r.id,s:r.L-4,hpMul:45});
+      m.vis=true;m.spdMul=0; const hp=m.hp; let cast=false, summons=false, membersRespond=false;
+      for(let i=0;i<330;i++){ticks(1);cast ||= G.spellBolts.some(a=>a.m===m) || !!f.castReleasedAt;
+        summons ||= f.ownedRetinue?.members.some(v=>v?.alive);
+        membersRespond ||= G.party.formation.members.filter(v=>v?.target===m).length>1;}
+      return {cast,summons,membersRespond,damage:hp-m.hp};})()""")
+    print('Outside combat',combat,flush=True)
+    assert combat['cast'] and combat['summons'] and combat['membersRespond'] and combat['damage']>0,combat
+    order(9.5,-33.22)
+    order(15,-33.22)
+    assert js("""game.party.formation.members.filter(Boolean).every(f=>
+      !f.target && Math.hypot(f.x-captain.x,f.z-captain.z)<5.5)""")
+
+    js("""(()=>{const f=game.party.roster[2].actor;f.respawnUntil=0;__cw.hitAlly(f,1e5,0,0,{def:{}});
+      game.mons.length=game.spellBolts.length=0;})()""")
+    assert js("game.party.roster[2].down && game.party.roster[2].equipment.armor.kind==='mail'")
+    click_post('infirmary')
+    control('#party-revive')
+    assert js("""!game.party.roster[2].down && game.party.roster[2].actor.alive &&
+      game.party.roster[2].actor.stats.physicalResist>=.32 && entryErrors.length===0""")
+
+    click_post('hero-ranger')
+    control('#party-recruit')
+    click_post('bow-1')
+    control('#party-recruit')
+    click_post('bow-2')
+    control('#party-recruit')
+    click_post('hero-storm-caller')
+    assert js("document.querySelector('#party-recruit').disabled")
+    control('#party-decline')
+    assert js("""ticks(240); !game.party.roster.find(r=>r.def.id==='hero-ranger').actor.volleyClock &&
+      game.party.roster.filter(r=>r.def.attack==='bow').length===2 && game.hero===captain && !entryErrors.length""")
+    assert js("""(()=>{const p=game.party,gear=p.roster[2].equipment.armor,count=p.items.length;
+      __cw.hitAlly(captain,1e5,0,0,{def:{}});
+      if(game.hero===captain || p.roster[0].actor!==game.hero || p.formation.owner!==game.hero) return false;
+      __cw.setPhase('clear');
+      for(let i=0;i<1800 && game.phase!=='play';i++)__cw.step(1/30);
+      return game.B.custom.id==='crescent_oasis' && game.party===p && p.roster.length===7 &&
+        p.items.length===count && gear.wearer===p.roster[2] && p.roster[2].equipment.armor===gear &&
+        p.roster.every(r=>r.actor?.alive) && !p.posts.length && !entryErrors.length})()""")
+    print('Recruitment, slot limit, melee and spell combat, withdrawal, gear ownership, health bars and revival passed')
+
+
+if __name__=='__main__':
+    with browser_profile() as profile,chromium_page(profile) as client:
+        check(client,Path(sys.argv[1]) if len(sys.argv)>1 else None)

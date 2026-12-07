@@ -1082,6 +1082,7 @@ function registerSoldier(def) {
   const a=def.basicAttack;
   if (a?.kind==='spell' && (!Number.isFinite(a.castTime) || !Number.isFinite(a.cooldown) || a.castTime<0 || a.cooldown<0 || a.castTime+a.cooldown<=0 || typeof a.fire!=='function')) throw Error('Invalid spell attack: '+def.id);
   SOLDIER[def.id] = def;
+  if(def.captainPassive && def.passive) def.captainTraits=HERO_TRAIT.compose(def.passive,def.captainPassive);
   if (def.portraitGrid && typeof PX !== 'undefined') PX.registerIcon(def.id, def.portraitGrid);
   if (!def.hero && def.initKit) registerKit(def.initKit);
 }
@@ -1228,6 +1229,27 @@ function registerMap(def) {
   CUSTOM_MAPS.push(def);
   CUSTOM_MAP_BY_ID[def.id] = def;
   return def;
+}
+
+// Bake a neighbouring settlement into the same terrain. Only its scenery and streets
+// travel with it. The host map owns the approaches, shore, boundary and siege routes.
+function attachDistrict(def) {
+  const placement = def?.district;
+  if (!placement) return def;
+  const district = CUSTOM_MAP_BY_ID[placement.mapId], scale = placement.scale;
+  const point = ([x,z]) => [placement.x + scale*x, placement.z + scale*z];
+  const prefix = id => id && placement.mapId + '/' + id;
+  const streets = district.roads.map(r => ({
+    id:prefix(r.id), pts:r.pts.map(point),
+    fromRoad:prefix(r.fromRoad) || (r.id===placement.entryStreet ? placement.approach : undefined),
+    toRoad:prefix(r.toRoad),
+  }));
+  const houses = district.props.filter(p=>!p.outerGate).map(p => {
+    const [x,z] = point([p.x,p.z]);
+    return {...p,x,z,s:(p.s ?? 1)*scale};
+  });
+  return {...def, roads:def.roads.concat(streets), props:def.props.concat(houses),
+    stream:def.stream.concat(district.stream.slice().reverse().map(point))};
 }
 
 function segDist(px, pz, ax, az, bx, bz) {
@@ -1817,6 +1839,7 @@ function* decorateBattleBoard(B) {
 }
 
 function* boardSteps(seed, index, customDef, decorate = decorateBattleBoard) {
+  customDef = attachDistrict(customDef);
   const paged = !customDef || customDef.buildVariant !== 'legacy';
   let lay = null, ls = seed;
   if (customDef) {
@@ -2739,7 +2762,7 @@ function updateLights(dt, t, focusX, focusZ) {
   LT.beaconGutter = Math.max(0, LT.beaconGutter - dt * 1.6);
   const flick = .86 + .1 * n1(t * 6.3, 1) + .06 * n1(t * 17, 2);
   const lvl = LT.beaconLevel * LT.beaconOn * (1 - .55 * LT.beaconGutter * (0.6 + .4 * Math.sin(t * 40)));
-  LT.beacon.intensity = LT.beaconBase * LT.beaconMul * (.35 + .65 * lvl) * (lvl > 0.001 ? 1 : 0) * flick * LT.beaconOn;
+  LT.beacon.intensity = LT.beaconPos?.unlit ? 0 : LT.beaconBase * LT.beaconMul * (.35 + .65 * lvl) * (lvl > 0.001 ? 1 : 0) * flick * LT.beaconOn;
   if (LT.beaconPos) LT.bp.set(LT.beaconPos.x + n1(t * 5, 3) * .1, LT.beaconPos.y + .5 + n1(t * 4, 4) * .08, LT.beaconPos.z + n1(t * 5, 5) * .1);
   for (const f of LT.flashes) { if (f.t < 1) { f.t += dt / f.dur; const k = Math.max(0, 1 - f.t); f.l.intensity = f.i0 * k * k; } else f.l.intensity = 0; }
   LT.spotTimer -= dt;
@@ -3252,7 +3275,10 @@ function initBoardRenderer() {
 function lightBoard(B, lit) {
   B.flames = [];
   const b = B.beacon;
-  B.beaconFlame = addFlame({ x: b.x, y: b.y - .12, z: b.z, size: 2.3, layers: 3, embers: 2.6, glow: 1.1, smoke: 5, on: lit ? 1 : 0 }); B.flames.push(B.beaconFlame);
+  if (!b.unlit) {
+    B.beaconFlame = addFlame({ x: b.x, y: b.y - .12, z: b.z, size: 2.3, layers: 3, embers: 2.6, glow: 1.1, smoke: 5, on: lit ? 1 : 0 });
+    B.flames.push(B.beaconFlame);
+  }
   for (const f of B.fires) B.flames.push(addFlame(Object.assign({ x: f.x, y: f.y, z: f.z, size: f.size, embers: .5, glow: .8, on: lit ? 1 : 0 }, f.fx)));
   LT.beaconPos = b; LT.beaconOn = lit ? 1 : 0; LT.beaconLevel = 1; LT.envSrc = B.env.slice(0, LT.env.length); LT.envK = lit ? 1 : 0; setBiomeLook(B, lit);
   FX.groundAt = B.heightAt;
@@ -4235,7 +4261,7 @@ const HERO_TRAIT = {
         !(Number.isInteger(cfg.cap) && cfg.cap>0 && Number.isInteger(cfg.batch) && cfg.batch>0 && cfg.leash>0 && cfg.cooldown>=0 &&
           (cfg.castTime ?? 0)>=0 && (cfg.riseTime ?? 0)>=0 && (cfg.hpMul ?? 1)>0) || (cfg.attack && !['melee','bow'].includes(cfg.attack))) throw Error('Invalid retinue configuration');
     return {hpMul:1, riseTime:0, castTime:0, ...cfg, kind:'retinue',
-      nextSpell(){const s=G.retinue; return !s || (s.readyAt<=G.t && s.count<this.cap && s.retryAt<=G.t && s.pool.length) ? this : null;},
+      nextSpell(h){const s=ownedRetinue(h); return !s || (s.readyAt<=G.t && s.count<this.cap && s.retryAt<=G.t && (s.cfg!==this || s.pool.length)) ? this : null;},
       fire(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}};
   },
   allyAura(cfg) {
@@ -4560,6 +4586,13 @@ function* buildPads(B) {
 }
 
 function buildKeep(B) {
+  if (B.custom?.gateBuilding === false) {
+    B.gateWalk = [];
+    B.gates = B.rawGates.map(g=>({...g}));
+    B.gate = B.gates[0];
+    B.beacon = {x:B.gate.x,y:B.gate.y+1,z:B.gate.z,unlit:true};
+    return;
+  }
   const rng = B.rng, kx = B.kx, ky = B.keepY, oz = B.keepOZ !== undefined ? B.keepOZ : -BH + 5.65;
   const TG = new Soup(), TT = new Soup();
   const st = COL.stone, sdk = COL.stoneD, sl = COL.stoneL;
@@ -5768,6 +5801,7 @@ registerBiome({
 
 
 registerSoldier({
+  armorTraining:['light'],
   stats: { maxHp:31, attackPower:4.8, moveSpeed:2.2, regen:.08 },
   attack: 'bow',
   id: 'bowman', motion: HUMANOID.bowman, name: '驻塔弓手', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
@@ -5779,6 +5813,7 @@ registerSoldier({
 
 recordModelOrigins(SOLDIER, "src/content/soldiers/bowman.js");
 registerSoldier({
+  armorTraining:['heavy','light'],
   stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regen:.08 },
   attack: 'melee',
   id: 'footman', attackPose: 'melee', motion: HUMANOID.guard,
@@ -5932,6 +5967,7 @@ function buildBeaconWardenKit() {
 }
 
 registerSoldier({
+  armorTraining:['heavy','light'],
   id: 'hero-beacon-warden', motion: HUMANOID.hero, name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, heroOrder:1, attackPose: 'melee',
   profile: {
     'zh': { role: '近战先锋',
@@ -6053,6 +6089,7 @@ function graveKeeperRise(f) {
   fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
 }
 registerSoldier({
+  armorTraining:['cloth','light'],
   id:'hero-grave-keeper', hero:true, heroOrder:3, name:'维尔 · 死者', enName:'Vael · The Dead One',
   motion:HUMANOID.staffHero, attackPose:'spell',
   profile: {
@@ -6138,20 +6175,21 @@ function buildRangerKit() {
   return k;
 }
 registerSoldier({
+  armorTraining:['light','cloth'],
   id:'hero-ranger', hero:true, heroOrder:5, name:'林恩 · 游侠', enName:'Linn · Ranger', motion:HUMANOID.ranger, attackPose:'bow',
   profile:{
     zh:{role:'远程弓手 · 烬羽连射',story:'林恩曾是灰林里的巡路人。镇上看不见烽火台的那些雨夜，守门人就靠她射过树梢的一支火箭辨认归路。',
-      traits:'用弓对付地面和空中敌人，平时随机射出普通箭或火焰箭。每 5 秒触发「烬羽连射」：接下来 3 秒射速变为 3 倍，每一箭都是火焰箭。'},
+      traits:'用弓对付地面和空中敌人，平时随机射出普通箭或火焰箭。担任队长时，每 5 秒触发「烬羽连射」：接下来 3 秒射速变为 3 倍，每一箭都是火焰箭。'},
     'zh-TW':{role:'遠程弓手 · 燼羽連射',story:'林恩曾是灰林裡的巡路人。鎮上看不見烽火臺的那些雨夜，守門人就靠她射過樹梢的一支火箭辨認歸路。',
-      traits:'用弓對付地面和空中敵人，平時隨機射出普通箭或火焰箭。每 5 秒觸發「燼羽連射」：接下來 3 秒射速變為 3 倍，每一箭都是火焰箭。'},
+      traits:'用弓對付地面和空中敵人，平時隨機射出普通箭或火焰箭。擔任隊長時，每 5 秒觸發「燼羽連射」：接下來 3 秒射速變為 3 倍，每一箭都是火焰箭。'},
     en:{role:'Archer · Ember Volley',story:'Linn used to patrol the ash woods. On wet nights when the watch could no longer see the beacon, one burning arrow above the treetops showed them the way home.',
-      traits:'Linn draws a plain or flaming arrow at random against ground and flying foes. Every 5 seconds, Ember Volley triples her fire rate for 3 seconds and sets every arrow alight.'},
+      traits:'Linn draws a plain or flaming arrow at random against ground and flying foes. As captain, every 5 seconds Ember Volley triples her fire rate for 3 seconds and sets every arrow alight.'},
   },
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
   stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regen:.16 },
   atkT:1,rad:.29,mass:6,hitH:.98,scale:1.09,
-  passive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
+  captainPassive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
     h.volleyActive=active; h.shotRate=active ? this.rate : 1;
     if (!h.volleyActive) h.fieldAmmo ??= h.def.basicAttack.pickFieldAmmo();
   }}),
@@ -6281,6 +6319,7 @@ function buildStormCallerKit() {
 }
 
 registerSoldier({
+  armorTraining:['cloth'],
   id:'hero-storm-caller', hero:true, heroOrder:2, name:'伊瑟 · 引雷使', enName:'Ise · Stormcaller',
   motion:HUMANOID.staffHero, attackPose:'spell',
   profile: {
@@ -6361,6 +6400,7 @@ function buildVeteranKit() {
   return k;
 }
 registerSoldier({
+  armorTraining:['heavy','light'],
   id:'hero-veteran',hero:true,heroOrder:4,name:'老兵',enName:'The Veteran',motion:HUMANOID.veteran,attackPose:'melee',
   profile:{
     zh:{role:'剑与弓 · 真名不详',story:'没人知道老兵的真名。他只是个没有过人天赋的普通人，唯一的优势是在一场场战斗中积攒下来的经验。',
@@ -7274,18 +7314,19 @@ registerMap({
   id: 'stonebound_forest',
   name: { zh: '界碑镇·镜月湖畔', en: 'Stonebound: Mirrorlake Wilds' },
   biome: 'forest',
-  bh: 36,
-  chunk: 9,
+  bh: 50,
+  chunk: 10,
+  district: {mapId:'stonebound_town', x:31.4, z:-34, scale:.78, entryStreet:'muster', approach:'east_postern'},
   foliageSeed: 2026,
   autoFoliage: true,
-  foliageMul: 3.0,
+  foliageMul: 1.9,
 
   // 不规则可游玩核心区（西依险峻山崖、北接界碑镇双门、东顺镜月大湖蜿蜒海岸线收束）
   playablePolygon: [
     [-34.5, -31.5],
     [-11.0, -34.5],
-    [ 12.5, -33.5],
-    [ 21.5, -24.0],
+    [  4.0, -36.5], [11,-40], [16,-47], [22,-52], [36,-53], [46,-50],
+    [ 51,-43], [51,-27], [47,-19], [39,-15], [26,-15], [21,-18],
     [ 19.5,  -8.5],
     [ 15.5,   6.5],
     [ 14.5,  17.5],
@@ -7298,7 +7339,7 @@ registerMap({
 
   // 不可游玩外围区（低模地形 + 四向山势 + 边界生态浓雾 + 雾中叙事远景地标）
   outskirts: {
-    width: 22,
+    width: 8,
     fogStart: -1.2,
     fogEnd: 16.5,
     density: 1.0,
@@ -7307,9 +7348,6 @@ registerMap({
       // 北门外薄雾中隐约可见的《界碑镇》内城屋顶群
       { kind: 'house',     x: -16.5, z: -39.5, ry:  0.15, tall: true },
       { kind: 'house',     x:  -5.5, z: -41.0, ry: -0.12, tall: true },
-      { kind: 'house',     x:   4.5, z: -39.2, ry:  0.22, tall: false },
-      // 东北岬角外雾中残破的远古望海石塔剪影
-      { kind: 'towerRuin', x:  24.5, z: -33.5, ry: -0.4 },
     ],
   },
 
@@ -7322,8 +7360,8 @@ registerMap({
       shoreWidth: 4.4,
       coastNoise: 3.0,
       polygon: [
-        [ 18.5, -58.0],
-        [ 58.0, -58.0],
+        [ 45.0, -15.0],
+        [ 58.0, -22.0],
         [ 58.0,  58.0],
         [  4.5,  58.0],
         [  5.5,  36.0],
@@ -7331,7 +7369,7 @@ registerMap({
         [ 11.5,  12.0],
         [ 13.5,   2.0],
         [ 16.5, -10.5],
-        [ 17.5, -24.0],
+        [ 19.0, -15.5], [25.0,-12.6], [34.5,-12.4],
       ],
     },
   ],
@@ -7407,9 +7445,12 @@ registerMap({
         [  9.5, -1.5],
       ],
     },
+    {id:'east_postern',fromRoad:'west_east',pts:[[9.5,-28.4],[9.5,-30.7],[9.5,-33.22]]},
+    {id:'wall_patrol',fromRoad:'south_north',toRoad:'west_east',
+      pts:[[-11,-26.5],[-7.7,-26.5],[-3,-26.1],[2,-26.1],[6.3,-25.5],[9.5,-25.4]]},
   ],
 
-  // 4 条完整怪物行进路线
+  // 城门是进攻终点。门后的街道只供玩家与小队通行。
   routes: [
     { cave: 'west',  gate: 'east', via: ['west_east'] },
     { cave: 'south', gate: 'main', via: ['south_north'] },
@@ -7424,7 +7465,7 @@ registerMap({
     [ -5.5, 11.5],
     [  4.0, 11.5],
     [ 10.5, 11.8],
-    [ 15.5, 12.2],
+    [ 15.5, 12.2], [24,11], [32,5], [35,-3],
   ],
 
   // 内陆森林水潭
@@ -7475,7 +7516,7 @@ registerMap({
     { kind: 'house',      x: -25.0, z: -26.5, ry:  0.42, tall: false },
     { kind: 'house',      x:  -3.2, z: -29.8, ry: -0.15, tall: true },
     { kind: 'house',      x:   2.2, z: -30.0, ry:  0.08, tall: false },
-    { kind: 'house',      x:  16.2, z: -27.5, ry: -0.38, tall: true },
+    { kind: 'valeWall', x:16.1,z:-30.3 }, { kind:'valeCornerTower',x:18.5,z:-30.3,s:.8 },
     { kind: 'house',      x:   3.8, z: -21.8, ry:  0.32, tall: false },
     // 水井、路牌、城门军旗与围栏
     { kind: 'well',       x:  -1.2, z: -21.2, ry:  0.5 },
@@ -7666,7 +7707,7 @@ registerMap({
 }
 
 
-// 界碑镇独立布景，尚不注册战役。北为 -Z，西门预留接原战场。
+// 同一份钟市、军需院和井巷供独立预览与首关东门内城使用。
 {
   const p = (kind,x,z,ry=0,s=1) => ({kind,x,z,ry,s});
   const home = (x,z,ry=0,tall=false) => ({kind:'house',x,z,ry,tall});
@@ -7682,6 +7723,7 @@ registerMap({
     outskirts:{width:12,fogStart:0,fogEnd:11,ridge:{north:5,east:3,south:1,west:2}},
     stream:[[1,-31],[2,-23],[3.3,-17],[3,-12],[.9,-6],[.6,1],[1.2,6],[-.2,12],[-.1,16],[2.5,23],[5,30]],
     entrances:[{id:'west_road',kind:'fog',x:-28,z:1}],
+    gateBuilding:false,
     gates:[{id:'fort',x:-9,z:-13,keep:true}],
     roads:[
       // 只把西驿道至北堡列为防守路线，桥市和住区的道路不承载怪潮。
@@ -7695,8 +7737,9 @@ registerMap({
     routes:[{cave:'west_road',gate:'fort',via:['muster']}], pads:[],
     props:[
       // 西门、北堡与军需院：沿墙的硬直线，旗下的校场留空，营房与军需棚面向它。
-      p('valeGate',-21.8,1,turn), p('valeWall',-21.8,-4,turn), p('valeWall',-21.8,-8,turn),
-      p('valeCornerTower',-21.8,-10.7), p('valeWall',-21.8,6,turn), p('valeCornerTower',-21.8,8.7),
+      ...[p('valeGate',-21.8,1,turn), p('valeWall',-21.8,-4,turn), p('valeWall',-21.8,-8,turn),
+        p('valeCornerTower',-21.8,-10.7), p('valeWall',-21.8,6,turn), p('valeCornerTower',-21.8,8.7)].map(p=>({...p,outerGate:true})),
+      home(-9,-16.1,.08,true), p('valeFishMarket',-4.8,-14.4,-.35,.85), p('well',-12.2,-13.2,0,.72),
       p('valeGarrison',-16.5,-9.6,0,.92), p('valeTrailPost',-4.1,-8.4,-.14,.86),
       p('cart',-14.4,-2.1,1.38), flag(-11.4,-9.4,.15,true), flag(-6.6,-9.4,-.12),
       p('statue',-5.4,-4.7,.3), p('watchtower',-18.2,-16.3,-.25), p('signpost',-18,-1.1,.9),
@@ -8070,7 +8113,7 @@ function createModelStudio(redraw) {
     const e = actor, d = entry.data, walk = action === 'walk', shoot = action === 'shoot', volley = action === 'volley', strike = action === 'attack' || shoot || volley;
     if(d.basicAttack?.continuousBow) e.volleyActive=volley;
     if (d.basicAttack?.sidearm) e.weaponMode = shoot ? 'bow' : 'melee';
-    const period=attackPoseTime(d,shoot), p = volley ? (age*d.passive.rate/period)%1 : period ? sat(age/period) : 1, push = strike ? Math.sin(PI*p)**4 : 0;
+    const period=attackPoseTime(d,shoot), p = volley ? (age*(d.captainPassive ?? d.passive).rate/period)%1 : period ? sat(age/period) : 1, push = strike ? Math.sin(PI*p)**4 : 0;
     e.mv = walk ? 1 : strike && hasLunge() ? push : 0; e.ph = age * (walk ? (d.flap || 6.5) : d.fly ? 3 : .9);
     e.y = d.fly ? (walk ? .12 : .03) * (d.top || 1) * Math.sin(e.ph*.6) : 0;
     e.z = push * (d.rad || .2) * .6; e.hop = walk ? (age*1.55)%1 : strike ? p : 0;
@@ -8142,7 +8185,7 @@ function createModelStudio(redraw) {
     if (actor) {
       out.walk=entry.data.fly?'飞行':entry.data.death==='goo'||entry.id==='toad'?'跳跃':'行走';
       if (entry.data.stats?.attackPower > 0 || entry.data.attackPose) out.attack = entry.data.attackPose==='bow'?'拉弓攻击':entry.data.attackPose==='spell'?'施法攻击':hasLunge()?'扑击示意':'攻击';
-      if (entry.data.basicAttack?.continuousBow && entry.data.passive?.rate) out.volley='火焰连射';
+      if (entry.data.basicAttack?.continuousBow && (entry.data.captainPassive ?? entry.data.passive)?.rate) out.volley='火焰连射';
       if (entry.data.basicAttack?.sidearm) { out.attack='挥剑攻击'; out.shoot='拉弓射击'; }
       if (entry.id==='drummer') out.beat='击鼓'; if (entry.id==='necro') out.cast='施法';
       out.hit='受击'; out.death='死亡';
@@ -8216,7 +8259,7 @@ function createModelStudio(redraw) {
       if (paused) dt=0; if(audit.enabled)audit.tick(dt); clock+=dt; age+=dt;
       SH.uTime.value=clock; SH.uCover.value.x=0; SH.uWind.value=1; SH.uSky.value=sky;
       if (!failure) {
-        if ((action==='death' && age>(actor?.fallClip?.seconds ?? (entry.data.death==='wisp' ? .8 : 2.4))) || ((action==='attack' || action==='shoot') && age>attackPoseTime(entry.data,action==='shoot')+(entry.data.motion?.castMotion?.followTime ?? 0)) || (action==='hit' && age>.6) || (action==='volley' && age>=entry.data.passive.duration) || (action==='cast' && age>1.1)) setAction('idle');
+        if ((action==='death' && age>(actor?.fallClip?.seconds ?? (entry.data.death==='wisp' ? .8 : 2.4))) || ((action==='attack' || action==='shoot') && age>attackPoseTime(entry.data,action==='shoot')+(entry.data.motion?.castMotion?.followTime ?? 0)) || (action==='hit' && age>.6) || (action==='volley' && age>=(entry.data.captainPassive ?? entry.data.passive).duration) || (action==='cast' && age>1.1)) setAction('idle');
         pose(dt);
         const span=radius*(audit.enabled?1.50:1.22)/Math.min(1,aspect)/zoom, dist=radius*6;
         camera.top=span; camera.bottom=-span; camera.right=span*aspect; camera.left=-camera.right; camera.near=radius*.005; camera.far=radius*22;

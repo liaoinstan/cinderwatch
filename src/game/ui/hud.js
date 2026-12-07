@@ -146,11 +146,15 @@ const UI = (() => {
     window.addEventListener('blur', () => U.keys.clear());
     surface.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
     window.addEventListener('keydown', e => {
-      if (surface.inert || BATTLE_SETTINGS.active || e.defaultPrevented) return;
+      if (surface.inert || BATTLE_SETTINGS.active || PARTY_PANEL.active || e.defaultPrevented) return;
       if (e.target instanceof HTMLElement && e.target.closest('button, input, select, textarea, a[href], [contenteditable=true]')) return;
       if ((PAN[e.code] || ROT[e.code]) && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.code==='KeyI' || e.code==='KeyT') && G.party) {
+        if(e.code==='KeyI') PARTY_PANEL.pack(); else PARTY_PANEL.talkNearest();
+        e.preventDefault(); return;
+      }
       if (k >= '1' && k <= '9' && +k <= TOWER_KINDS.length) { pickKind(TOWER_KINDS[+k - 1]); e.preventDefault(); }
       else if (k === ' ' || k === 'Enter') { callWave(); e.preventDefault(); }
       else if (k === 'Escape') {
@@ -339,9 +343,11 @@ const UI = (() => {
     const now = performance.now();
     const b = held && inRect(held, x, y, U.touch ? 44 : 8) ? held : btnAt(x, y); if (b) { if (!b.hud) touchInput(); b.fn(); return; }
     if (hudAt(x, y)) return;
+    if (G.party && PARTY_PANEL.pickPost(x,y)) return;
     if (inRect(heroBounds(), x, y, 0)) { selectHero(liveHero()); return; }
-    U.heroSelected = null;
     const h = pickPad(x, y);
+    if (U.touch && selectedHero() && !h && !U.menu && !U.armed) { orderHeroAt(x,y); return; }
+    U.heroSelected = null;
     if (h) {
       touchInput(); U.lastTap.t = -9;
       if (!h.tower && U.armed) { doBuild(h.pad, U.armed); return; }
@@ -387,7 +393,7 @@ const UI = (() => {
   }
 
   function update(dt, hudDt = dt) {
-    if (BATTLE_SETTINGS.active) return;
+    if (BATTLE_SETTINGS.active || PARTY_PANEL.active) return;
     U.hurt = Math.max(0, U.hurt - dt * 1.6); U.goldBump = Math.max(0, U.goldBump - dt * 5);
     U.deny = Math.max(0, U.deny - dt * 3); U.titleT += dt;
     const dpr = R.dpr || 1;
@@ -462,6 +468,7 @@ const UI = (() => {
     const c = U.ctx, s = U.s, W = R.dw, H = R.dh, pad = 5 * s, LH = PX.LINE * s;
     c.clearRect(0, 0, W, H); U.btns.length = 0; U.heroRect = null; let hot = null;
     drawHeroMark(c);
+    if(G.phase==='play' && G.party) PARTY_PANEL.drawPosts(c);
     const g = U.gest;
     if (g?.mode === 'box' && G.phase === 'play') {
       const x = Math.min(g.x0, g.x), y = Math.min(g.y0, g.y), w = Math.abs(g.x - g.x0), h = Math.abs(g.y - g.y0);

@@ -1,5 +1,6 @@
 // Player orders, autonomous contact and lifecycle of the stage hero.
 const HERO_CHASE = 3.25, HERO_SCAN = 3.0;
+function activeHeroTraits(h) { return (h===G.hero ? h.def.captainTraits ?? h.def.captainPassive : null) ?? h.def.passive; }
 
 // Simulation-space release point: no dependence on the last rendered pose or camera.
 const _heroEmitter = {};
@@ -38,6 +39,7 @@ function respawnStageHero(fallen) {
   const hero = G.hero = spawnStageHero(G.B);
   if (!hero) return;
   hero.respawnUntil = G.t + 2;
+  if (G.party) bindPartyCaptain(hero,fallen);
   if (selected) UI.heroSelected = hero;
 }
 function cancelHeroAttack(h) {
@@ -214,13 +216,21 @@ function updateSidearmHero(h, weapon, dt) {
   updateHeroBowPose(h,h.target,bow && h.atk >= 0);
   return bow ? 0 : returnHeroToPost(h,dt);
 }
-function updateHero(dt, allowPassive=true) {
-  const h = G.hero;
+function updateHero(dt, allowPassive=true, h=G.hero, following=false) {
   if (!h || h.dead || G.paused || dt<=0 || G.phase !== 'play') return;
-  tickUnitSlow(h,dt);
+  if (!h.squad) tickUnitSlow(h,dt);
   h.flash = Math.max(0, h.flash - dt * 7); h.flinch = Math.max(0, h.flinch - dt * 4.5); h.cd -= dt;
-  const passive = allowPassive ? h.def.passive : null;
+  const passive = allowPassive ? activeHeroTraits(h) : null;
   passive?.beforeAttack?.(h,dt);
+  if (following) {
+    cancelHeroAttack(h); h.meleeGoal=null; h.draw=h.release=0;
+    passive?.tick?.(h,dt);
+    return;
+  }
+  const alert=h===G.hero && G.party?.formation?.alert;
+  if (alert && !h.target && !h.order && !G.party.formation.retreat && retinueEnemy(alert)) {
+    if (h.def.basicAttack?.range ? rangedTargetDistance(h,alert,h.def.basicAttack)<=h.def.basicAttack.range**2 : heroApproach(h,alert)) h.target=alert;
+  }
   // The current cast owns the slot. A ready passive may take the next slot before an auto attack.
   const utility=!h.order && passive && (h.casting && h.casting!==h.def.basicAttack ? h.casting :
     !h.casting && h.atk<0 ? passive.nextSpell?.(h) : null);

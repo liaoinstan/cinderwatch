@@ -139,6 +139,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i);
     rebuildMonGrid();
     updateProjectiles(dt);
+    if(G.party?.pending && !revealing) PARTY_PANEL.checkArrival();
   }
   // The old battlefield is still visible as the fog closes, but combat is frozen.
   const closing = G.phase === 'fogOut' && R.fogCover < FULL_FOG;
@@ -149,11 +150,10 @@ function step(rdt, hudDt = rdt, revealing = false) {
       if (inView(m.x, m.y + 1, m.z, 2.8 + m.rad)) { drawMonster(m, G.t, live); drawnMons++; }
       else if (m.torch && m.flame) { m.flame.x = m.x; m.flame.y = m.y + .9 * m.scale; m.flame.z = m.z; m.lx = m.x; m.ly = m.y + 1.1; m.lz = m.z; }
     }
-    const squad=G.retinue;
-    if (squad?.rising && squad.cfg.drawForming) for(const f of squad.members) {
-      if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) squad.cfg.drawForming(f,1-f.riseLeft/squad.cfg.riseTime);
-    }
+    drawFormingRetinue(G.retinue);
+    if (G.party) drawTownPosts();
     for (const f of G.men) if (!f.dead) {
+      if(f.ownedRetinue) drawFormingRetinue(f.ownedRetinue);
       if (G.phase==='play') regenerateUnit(f,dt,G.t);
       if (inView(f.x, f.y + .8, f.z, 2.2)) {
         drawFootman(f, live);
@@ -165,6 +165,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     if (G.phase==='play' && hero) regenerateUnit(hero,dt,G.t);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
       hero.def.model(hero);
+      if(hero.aura) drawAllyAura(hero);
       if (live) {
         pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true, hero.casting ? hero.castProgress : -1);
       }
@@ -218,10 +219,10 @@ function runFrame(now) {
   framePart = 'simulation';
   if (!document.hidden) { const ms = Math.round(raw * 1000); if (ms > maxFrameMs) maxFrameMs = ms; if (ms > 100) slowFrames++; }
   if (G.paused) {
-    if (!BATTLE_SETTINGS.active) { updateCamera(rdt); UI.update(rdt); }
+    if (!BATTLE_SETTINGS.active && !PARTY_PANEL.active) { updateCamera(rdt); UI.update(rdt); }
   } else {
     const nSteps = (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn') ? 1 : G.speed;
-    for (let i = 0; i < nSteps; i++) step(rdt, rdt / nSteps);
+    for (let i = 0; i < nSteps && !G.paused; i++) step(rdt, rdt / nSteps);
   }
   R.fade = Math.min(1, R.fade + rdt * 1.6);
   framePart = 'render';
@@ -309,6 +310,7 @@ async function prepareBattle(heroId) {
 function enableBattle() {
   R.canvas.inert = false;
   BATTLE_SETTINGS.showBattleButton();
+  PARTY_PANEL.enable();
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);

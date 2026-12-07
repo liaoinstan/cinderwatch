@@ -70,6 +70,7 @@ function registerSoldier(def) {
   const a=def.basicAttack;
   if (a?.kind==='spell' && (!Number.isFinite(a.castTime) || !Number.isFinite(a.cooldown) || a.castTime<0 || a.cooldown<0 || a.castTime+a.cooldown<=0 || typeof a.fire!=='function')) throw Error('Invalid spell attack: '+def.id);
   SOLDIER[def.id] = def;
+  if(def.captainPassive && def.passive) def.captainTraits=HERO_TRAIT.compose(def.passive,def.captainPassive);
   if (def.portraitGrid && typeof PX !== 'undefined') PX.registerIcon(def.id, def.portraitGrid);
   if (!def.hero && def.initKit) registerKit(def.initKit);
 }

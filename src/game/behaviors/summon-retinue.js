@@ -37,6 +37,7 @@ function updateMarchRows(s,h){
 }
 function retinueEnemy(m){return m && m.vis && !m.dead && m.hp>0 && !m.dying;}
 function signalRetinue(s,m,source){
+  if (s.root && s.root!==s && m!==s.root.alert) signalRetinue(s.root,m,source);
   if (!s.count || s.retreat || source.dead || source.rejoining || source.riseLeft > 0 ||
       !retinueEnemy(m) || m === s.alert) return;
   // A new target from the owner takes priority over a stale shared engagement.
@@ -64,6 +65,12 @@ function updateRetinueAnchor(s,dt) {
   }
   const m=s.alert, leash2=s.cfg.leash**2;
   if(s.retreat && !h.order && !marching) s.retreat=false;
+  if(s.root?.retreat || h.rejoining) {
+    s.retreat=true; s.alert=s.assist=null;
+    for(const f of s.members) if(f && !f.rejoining){dropRetinueTarget(f);f.rejoining=true;f.scan=0;}
+  } else if(s.root?.alert && !s.retreat && s.root.alert!==s.alert) {
+    signalRetinue(s,s.root.alert,h);
+  }
   if(m){
     const far=dist2(h.x,h.z,m.x,m.z)>leash2;
     // Release a remote fight when the owner actually moves away from it; a stray
@@ -140,15 +147,16 @@ function planRetinueFollow(f,h) {
   if(retinueDetour(f,h,aim,'followRoute'))return true;
   f.gx=f.x; f.gz=f.z; return false;
 }
-function retinueSees(f,m) { return f.ranged ? alliedWeaponTarget(m) : heroSees(m); }
+function retinueSees(f,m) { return f.ranged ? alliedWeaponTarget(m) && (!m.fly || !f.def.basicAttack || f.def.basicAttack.air) : heroSees(m); }
 function retinueCanFight(f,m,h) {
   return retinueSees(f,m) && (dist2(h.x,h.z,m.x,m.z)<=f.squad.cfg.leash**2 ||
     (f.squad.alert && dist2(f.squad.alert.x,f.squad.alert.z,m.x,m.z)<3.5**2));
 }
 function bowRetinueGoal(f,m) {
   const dx=f.x-m.x,dz=f.z-m.z,d=Math.hypot(dx,dz);
-  if(d<=ALLY_BOW_RANGE){f.gx=f.x; f.gz=f.z; return true;}
-  const k=(ALLY_BOW_RANGE-.25)/d;
+  const range=f.def.basicAttack?.range ?? ALLY_BOW_RANGE;
+  if(d<=range){f.gx=f.x; f.gz=f.z; return true;}
+  const k=(range-.25)/d;
   return retinueGoal(f,m.x+dx*k,m.z+dz*k);
 }
 function meleeRetinueGoal(f,m) {
@@ -213,8 +221,9 @@ function summonThink(f,dt) {
       for(const ally of s.members) if(ally?.alive && ally!==f && dist2(f.x,f.z,ally.x,ally.z)<aura.radius**2){ally.haste=aura.bonus; ally.hasteUntil=G.t+.4;}
     }
     if(!f.target && !f.rejoining){
-      let best=4.2**2, target=null;
-      forNearMons(f.x,f.z,4.2,m=>{ if(!retinueCanFight(f,m,h)) return;
+      const sight=f.def.basicAttack?.range ?? 4.2;
+      let best=sight**2, target=null;
+      forNearMons(f.x,f.z,sight,m=>{ if(!retinueCanFight(f,m,h)) return;
         const d=dist2(f.x,f.z,m.x,m.z); if(d<best){best=d;target=m;}});
       if(target) signalRetinue(s,target,f);
       // Local opponents first, otherwise answer the shared call even when the
@@ -242,7 +251,7 @@ function summonThink(f,dt) {
   }
   const m=f.target,reach=m ? f.rad+m.rad+.28 : 0;
   const bowDistance=m && f.ranged ? Math.hypot(m.x-f.x,m.z-f.z) : Infinity;
-  const contact=m && (f.ranged ? bowDistance<=ALLY_BOW_RANGE : alliedGroundContact(f,m,reach) && (f.atk>=0 || heroContact(f,m,reach)));
+  const contact=m && (f.ranged ? bowDistance<=(f.def.basicAttack?.range ?? ALLY_BOW_RANGE) : alliedGroundContact(f,m,reach) && (f.atk>=0 || heroContact(f,m,reach)));
   if(f.liveSlot && s.moving && !m){
     const row=s.rows[f.slot>>1],side=f.liveSlot===1?(f.slot%2?1:-1)*.43:0;
     f.gx=f.liveSlot===3?h.x:row.x+side*row.tz;f.gz=f.liveSlot===3?h.z:row.z-side*row.tx;
@@ -262,6 +271,17 @@ function summonThink(f,dt) {
   f.mv=damp(f.mv,step?1:0,12,dt);
   if(contact || step) f.yaw=angDamp(f.yaw,contact?Math.atan2(m.x-f.x,m.z-f.z):Math.atan2(dx,dz),13,dt);
   if(contact && !f.ranged && !m.foe && !m.def.slip) m.foe=f;
+  if(f.def.hero) {
+    // Formation owns travel and its scan clock. At the post use the hero's actual weapon,
+    // utility spell and passive clocks, just as for the captain.
+    const formationScan=f.scan, gait=f.mv;
+    f.holdX=f.x; f.holdZ=f.z; f.scan=f.weaponScan ?? 0;
+    updateHero(dt,true,f,!!(f.rejoining || (!contact && (m || step || s.moving))));
+    f.weaponScan=f.scan; f.scan=formationScan;
+    f.mv=Math.max(gait,f.mv); f.onRoad=!f.rejoining && G.B.dRoadAt(f.x,f.z)<ROAD_HALF+.25;
+    if(f.target) signalRetinue(s,f.target,f);
+    return;
+  }
   const attackDt=dt*(f.ranged ? f.stats.rangedSpeed : f.stats.meleeSpeed);
   f.cd-=attackDt;
   if(f.ranged) advanceAllyBow(f,m,contact,bowDistance,dt,attackDt);

@@ -136,6 +136,7 @@ function buildBeaconWardenKit() {
 }
 
 registerSoldier({
+  armorTraining:['heavy','light'],
   id: 'hero-beacon-warden', motion: HUMANOID.hero, name: '罗恩 · 烽火领卫', enName: 'Rowan · Beacon Warden', hero: true, heroOrder:1, attackPose: 'melee',
   profile: {
     'zh': { role: '近战先锋',

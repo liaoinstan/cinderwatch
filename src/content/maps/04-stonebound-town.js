@@ -1,4 +1,4 @@
-// 界碑镇独立布景，尚不注册战役。北为 -Z，西门预留接原战场。
+// 同一份钟市、军需院和井巷供独立预览与首关东门内城使用。
 {
   const p = (kind,x,z,ry=0,s=1) => ({kind,x,z,ry,s});
   const home = (x,z,ry=0,tall=false) => ({kind:'house',x,z,ry,tall});
@@ -14,6 +14,7 @@
     outskirts:{width:12,fogStart:0,fogEnd:11,ridge:{north:5,east:3,south:1,west:2}},
     stream:[[1,-31],[2,-23],[3.3,-17],[3,-12],[.9,-6],[.6,1],[1.2,6],[-.2,12],[-.1,16],[2.5,23],[5,30]],
     entrances:[{id:'west_road',kind:'fog',x:-28,z:1}],
+    gateBuilding:false,
     gates:[{id:'fort',x:-9,z:-13,keep:true}],
     roads:[
       // 只把西驿道至北堡列为防守路线，桥市和住区的道路不承载怪潮。
@@ -27,8 +28,9 @@
     routes:[{cave:'west_road',gate:'fort',via:['muster']}], pads:[],
     props:[
       // 西门、北堡与军需院：沿墙的硬直线，旗下的校场留空，营房与军需棚面向它。
-      p('valeGate',-21.8,1,turn), p('valeWall',-21.8,-4,turn), p('valeWall',-21.8,-8,turn),
-      p('valeCornerTower',-21.8,-10.7), p('valeWall',-21.8,6,turn), p('valeCornerTower',-21.8,8.7),
+      ...[p('valeGate',-21.8,1,turn), p('valeWall',-21.8,-4,turn), p('valeWall',-21.8,-8,turn),
+        p('valeCornerTower',-21.8,-10.7), p('valeWall',-21.8,6,turn), p('valeCornerTower',-21.8,8.7)].map(p=>({...p,outerGate:true})),
+      home(-9,-16.1,.08,true), p('valeFishMarket',-4.8,-14.4,-.35,.85), p('well',-12.2,-13.2,0,.72),
       p('valeGarrison',-16.5,-9.6,0,.92), p('valeTrailPost',-4.1,-8.4,-.14,.86),
       p('cart',-14.4,-2.1,1.38), flag(-11.4,-9.4,.15,true), flag(-6.6,-9.4,-.12),
       p('statue',-5.4,-4.7,.3), p('watchtower',-18.2,-16.3,-.25), p('signpost',-18,-1.1,.9),

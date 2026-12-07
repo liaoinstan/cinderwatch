@@ -226,6 +226,8 @@ function _clearBattleEntities() {
   for (const m of G.mons) if (!m.dead) removeMonster(m);
   for (const f of G.men) if (!f.dead) { f.dead = f.gone = true; f.alive = false; if (f.flame) removeFlame(f.flame); }
   G.hero = null; G.gateSupport = null; G.retinue = null; G.spellBolts.length = 0; UI.heroSelected = null;
+  releasePartyBoard();
+  PARTY_PANEL.sync();
   G.fallen.length = 0; G.mons.length = 0; G.men.length = 0; G.arrows.length = 0; G.shells.length = 0; G.stuck.length = 0;
   for (const t of G.towers) {
     t.em.alive = false; LT.emitters[t.idx] = null; removeFlame(t.flame); removeFlame(t.flame2); t.flame = t.flame2 = null; t.archers.length = 0; t.alive = false; t.state = 'gone';
@@ -293,6 +295,8 @@ function beginBattle(first) {
     }
   }
   G.hero = spawnStageHero(B); UI.heroSelected = G.hero;
+  setupPartyBoard();
+  PARTY_PANEL.sync();
   resetGateSupport(stageBattle()?.gateSupport);
   G.phase = 'play'; G.phaseT = 0; CWDiag.mark('phase', 'play');
   DIRECTOR.emit('onStart', first);
@@ -306,7 +310,7 @@ function updatePhase(dt) {
   LT.beaconOn = damp(LT.beaconOn, want, want ? 3.5 : 2.2, dt);
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt);
   if (B.beaconFlame) { const f = B.beaconFlame, lv = LT.beaconLevel; f.on = LT.beaconOn; f.size = 2.35 * (.42 + .58 * lv) * (1 - .32 * LT.beaconGutter); f.embers = 1 + 2 * lv + 6 * LT.beaconGutter; }
-  for (let i = 1; i < B.flames.length; i++) B.flames[i].on = LT.beaconOn;
+  for (const f of B.flames) f.on = LT.beaconOn;
   if (G.phase === 'clear') { if (t > 2.4) setPhase('fogOut'); }
   else if (G.phase === 'defeat') {
     for (const tw of G.towers) { tw.em.on = damp(tw.em.on, 0, 1.5 + tw.idx * .15, dt); if (tw.flame) tw.flame.on = tw.em.on; if (tw.flame2) tw.flame2.on = tw.em.on; }

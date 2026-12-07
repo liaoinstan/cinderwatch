@@ -1,4 +1,5 @@
 registerSoldier({
+  armorTraining:['heavy','light'],
   stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regen:.08 },
   attack: 'melee',
   id: 'footman', attackPose: 'melee', motion: HUMANOID.guard,

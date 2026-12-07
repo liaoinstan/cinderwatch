@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const ctx=vm.createContext({assert,console,THREE:{Color:class{},Vector3:class{},Quaternion:class{},Matrix4:class{}}});
 const run=s=>vm.runInContext(s,ctx),load=f=>run(fs.readFileSync(path.resolve(__dirname,'../../src',f+'.js'),'utf8'));
-for(const f of ['engine/core/math','engine/combat/stats','engine/combat/casting','engine/world/navigation','engine/combat/towers','engine/combat/spatial-index','game/rules/state','game/behaviors/hero','game/behaviors/ally-combat','game/behaviors/gate-support','game/behaviors/road-pursuit','game/behaviors/unit-step'])load(f);
+for(const f of ['engine/core/math','engine/combat/stats','engine/combat/casting','engine/world/navigation','engine/combat/towers','engine/combat/spatial-index','game/rules/state','game/rules/allies','game/behaviors/hero','game/behaviors/ally-combat','game/behaviors/gate-support','game/behaviors/road-pursuit','game/behaviors/unit-step'])load(f);
 run(`const R={},CTX={},ROAD_HALF=1.25,rt={L:60,cave:{s:0}},base={stats:combatStats({moveSpeed:1.5,attackPower:6}),atkT:.95,_hooks:{onTick:[]}};
 function pathAt(r,s,p){Object.assign(p,{x:s,y:0,z:0,tx:1,tz:0});return p;}
 function strike(m,f,d){f.hp-=d}function footmanThink(){} // Isolate a stationary attacker, without a barracks owner.

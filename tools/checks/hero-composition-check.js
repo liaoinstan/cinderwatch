@@ -40,4 +40,23 @@ for(const id of ['footman','bowman']) {
  hitAlly(h,101,0,0);assert(h.dead && !s.count && !s.owner && a.dead && b.dead);assert(!guard.aura && guard.dmg===8);
  drawAllyAura({aura:{damage:2}});assert.equal(glows.length,1,'no glow unless declared');
 }
-console.log('Definition-only hero: soldier summons + blue aura, instant spawn, shared ally/owner assist, melee/bow, retreat and death cleanup OK.');`);
+// Two independent casters. Removing the stronger source restores the other aura,
+// preserves the captain's summons, and never gives either soldier a hero's visuals.
+{
+ const spell=HERO_TRAIT.retinue({source:'soldier',roster:['bowman'],cap:1,batch:1,cooldown:20,leash:6});
+ const amber=HERO_TRAIT.allyAura({radius:5,damage:1.3}), blue=HERO_TRAIT.allyAura({radius:5,damage:1.7,priority:1});
+ const actor=(aura)=>installAllyStats({x:0,y:0,z:0,yaw:0,isHero:true,alive:true,rad:.3,def:{
+   model(){},passive:HERO_TRAIT.compose(spell,aura)}},combatStats({maxHp:100,attackPower:10}));
+ const h=actor(amber),guest=actor(blue);Object.assign(G,{hero:h,retinue:null,men:[guest],towers:[],t:0});
+ const team=createFormation(h,{cap:2,leash:8});G.party={formation:team};
+ Object.assign(guest,{partyRecord:{},squad:team,slot:0});team.members[0]=guest;team.count=1;
+ assert.equal(raiseRetinue(h,spell),1);assert.equal(raiseRetinue(guest,spell),1);
+ const a=G.retinue.members[0],b=guest.ownedRetinue.members[0],m=enemy(1,1);
+ assert(a.squad!==b.squad && b.squad.owner===guest && !a.shieldTint && !b.eyeGlow);
+ signalRetinue(b.squad,m,b);assert.equal(team.alert,m);
+ pulseAllyAura(h,amber);pulseAllyAura(guest,blue);assert.equal(a.aura,blue);assert.equal(h.aura,blue);
+ hitAlly(guest,1000,0,0);
+ assert(b.dead && !a.dead && G.retinue.count===1 && guest.partyRecord.down && h===G.hero);
+ assert.equal(a.aura,amber);assert(!h.aura);assert.equal(a.dmg,a.def.stats.attackPower*1.3);
+}
+console.log('Definition-only heroes: independent summons, aura priority and cleanup, root alarm, bow/melee and withdrawal OK.');`);

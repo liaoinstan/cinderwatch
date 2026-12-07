@@ -74,6 +74,7 @@ function graveKeeperRise(f) {
   fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
 }
 registerSoldier({
+  armorTraining:['cloth','light'],
   id:'hero-grave-keeper', hero:true, heroOrder:3, name:'维尔 · 死者', enName:'Vael · The Dead One',
   motion:HUMANOID.staffHero, attackPose:'spell',
   profile: {

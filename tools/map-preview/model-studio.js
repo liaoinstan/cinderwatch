@@ -60,7 +60,7 @@ function createModelStudio(redraw) {
     const e = actor, d = entry.data, walk = action === 'walk', shoot = action === 'shoot', volley = action === 'volley', strike = action === 'attack' || shoot || volley;
     if(d.basicAttack?.continuousBow) e.volleyActive=volley;
     if (d.basicAttack?.sidearm) e.weaponMode = shoot ? 'bow' : 'melee';
-    const period=attackPoseTime(d,shoot), p = volley ? (age*d.passive.rate/period)%1 : period ? sat(age/period) : 1, push = strike ? Math.sin(PI*p)**4 : 0;
+    const period=attackPoseTime(d,shoot), p = volley ? (age*(d.captainPassive ?? d.passive).rate/period)%1 : period ? sat(age/period) : 1, push = strike ? Math.sin(PI*p)**4 : 0;
     e.mv = walk ? 1 : strike && hasLunge() ? push : 0; e.ph = age * (walk ? (d.flap || 6.5) : d.fly ? 3 : .9);
     e.y = d.fly ? (walk ? .12 : .03) * (d.top || 1) * Math.sin(e.ph*.6) : 0;
     e.z = push * (d.rad || .2) * .6; e.hop = walk ? (age*1.55)%1 : strike ? p : 0;
@@ -132,7 +132,7 @@ function createModelStudio(redraw) {
     if (actor) {
       out.walk=entry.data.fly?'飞行':entry.data.death==='goo'||entry.id==='toad'?'跳跃':'行走';
       if (entry.data.stats?.attackPower > 0 || entry.data.attackPose) out.attack = entry.data.attackPose==='bow'?'拉弓攻击':entry.data.attackPose==='spell'?'施法攻击':hasLunge()?'扑击示意':'攻击';
-      if (entry.data.basicAttack?.continuousBow && entry.data.passive?.rate) out.volley='火焰连射';
+      if (entry.data.basicAttack?.continuousBow && (entry.data.captainPassive ?? entry.data.passive)?.rate) out.volley='火焰连射';
       if (entry.data.basicAttack?.sidearm) { out.attack='挥剑攻击'; out.shoot='拉弓射击'; }
       if (entry.id==='drummer') out.beat='击鼓'; if (entry.id==='necro') out.cast='施法';
       out.hit='受击'; out.death='死亡';
@@ -206,7 +206,7 @@ function createModelStudio(redraw) {
       if (paused) dt=0; if(audit.enabled)audit.tick(dt); clock+=dt; age+=dt;
       SH.uTime.value=clock; SH.uCover.value.x=0; SH.uWind.value=1; SH.uSky.value=sky;
       if (!failure) {
-        if ((action==='death' && age>(actor?.fallClip?.seconds ?? (entry.data.death==='wisp' ? .8 : 2.4))) || ((action==='attack' || action==='shoot') && age>attackPoseTime(entry.data,action==='shoot')+(entry.data.motion?.castMotion?.followTime ?? 0)) || (action==='hit' && age>.6) || (action==='volley' && age>=entry.data.passive.duration) || (action==='cast' && age>1.1)) setAction('idle');
+        if ((action==='death' && age>(actor?.fallClip?.seconds ?? (entry.data.death==='wisp' ? .8 : 2.4))) || ((action==='attack' || action==='shoot') && age>attackPoseTime(entry.data,action==='shoot')+(entry.data.motion?.castMotion?.followTime ?? 0)) || (action==='hit' && age>.6) || (action==='volley' && age>=(entry.data.captainPassive ?? entry.data.passive).duration) || (action==='cast' && age>1.1)) setAction('idle');
         pose(dt);
         const span=radius*(audit.enabled?1.50:1.22)/Math.min(1,aspect)/zoom, dist=radius*6;
         camera.top=span; camera.bottom=-span; camera.right=span*aspect; camera.left=-camera.right; camera.near=radius*.005; camera.far=radius*22;
