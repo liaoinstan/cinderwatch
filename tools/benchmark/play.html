@@ -377,7 +377,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <script>// Independent of THREE and the game IIFE: also runs if either script cannot be evaluated.
 (() => {
   'use strict';
-  const edition = 'benchmark', build = '2a14166bc4152044', spans = [[549,620,"src/engine/core/math.js"],[621,1051,"src/engine/presentation/graphics.js"],[1052,1476,"src/engine/presentation/post.js"],[1477,1513,"src/engine/combat/stats.js"],[1514,1656,"src/engine/core/registry.js"],[1657,1700,"src/engine/world/biomes.js"],[1701,2103,"src/engine/world/layout.js"],[2104,3160,"src/engine/world/terrain.js"],[3161,3637,"src/engine/presentation/effects.js"],[3638,3686,"src/engine/presentation/weather.js"],[3687,3774,"src/engine/presentation/board-view.js"],[3775,3795,"src/engine/presentation/tower-blueprint.js"],[3796,3806,"src/engine/presentation/context-recovery.js"],[3807,4628,"src/game/ui/i18n.js"],[4629,4634,"src/game/rules/state.js"],[4635,4847,"src/engine/world/navigation.js"],[4848,4866,"src/engine/combat/casting.js"],[4867,4935,"src/engine/combat/spatial-index.js"],[4936,5057,"src/engine/combat/towers.js"],[5058,5155,"src/engine/combat/projectiles.js"],[5156,5316,"src/engine/combat/units.js"],[5317,5348,"src/game/rules/campaign.js"],[5349,5729,"src/game/rules/battle.js"],[5730,5751,"src/game/rules/battle-diagnostics.js"],[5752,5796,"src/game/rules/allies.js"],[5797,5821,"src/game/behaviors/ally-aura.js"],[5822,5889,"src/game/behaviors/garrison.js"],[5890,6028,"src/game/behaviors/road-pursuit.js"],[6029,6231,"src/game/behaviors/unit-step.js"],[6232,6264,"src/game/behaviors/chain-lightning.js"],[6265,6534,"src/game/behaviors/hero.js"],[6535,6811,"src/game/behaviors/summon-retinue.js"],[6812,6875,"src/game/behaviors/retinue-spawn.js"],[6876,6895,"src/game/behaviors/ally-combat.js"],[6896,7051,"src/game/behaviors/gate-support.js"],[7052,7201,"src/game/rules/director.js"],[7202,7508,"src/engine/presentation/pixel-font.js"],[7509,7674,"src/game/ui/settings.js"],[7675,7716,"src/game/ui/graphics-recovery.js"],[7717,7765,"src/game/ui/hero-portrait.js"],[7766,8513,"src/game/ui/hud.js"],[8514,9163,"src/engine/presentation/audio.js"],[9164,9260,"src/engine/presentation/entry-fog.js"],[9261,9375,"src/game/ui/main-menu.js"],[9376,9577,"src/game/showcase/road-cast.js"],[9578,9708,"src/game/showcase/menu-scene.js"],[9709,10036,"src/engine/presentation/rigs.js"],[10037,10227,"src/engine/presentation/rigid-motion.js"],[10228,10272,"src/engine/presentation/humanoid-procedural.js"],[10273,10383,"src/engine/presentation/item-models.js"],[10384,10573,"src/game/traits/monster-traits.js"],[10574,10612,"src/game/traits/hero-traits.js"],[10613,10632,"src/content/animations/clips-battle.js"],[10633,10640,"src/content/animations/clips-shield.js"],[10641,10653,"src/content/animations/clips-storm.js"],[10654,10663,"src/content/animations/clips-undead.js"],[10664,10692,"src/content/animations/procedural.js"],[10693,10707,"src/content/animations/profiles.js"],[10708,11070,"src/content/props/10-town.js"],[11071,11196,"src/content/props/20-ruins.js"],[11197,11601,"src/content/props/30-flora.js"],[11602,11788,"src/content/props/40-lakevale.js"],[11789,11941,"src/content/props/41-lakevale-landmarks.js"],[11942,11972,"src/content/biomes/01-forest.js"],[11973,11987,"src/content/biomes/02-ashen.js"],[11988,12010,"src/content/biomes/03-frost.js"],[12011,12041,"src/content/biomes/04-fen.js"],[12042,12065,"src/content/biomes/05-ember.js"],[12066,12095,"src/content/biomes/06-dunes.js"],[12096,12105,"src/content/soldiers/bowman.js"],[12106,12120,"src/content/soldiers/footman.js"],[12121,12302,"src/content/soldiers/hero-beacon-warden.js"],[12303,12402,"src/content/soldiers/hero-grave-keeper.js"],[12403,12492,"src/content/soldiers/hero-ranger.js"],[12493,12630,"src/content/soldiers/hero-storm-caller.js"],[12631,12706,"src/content/soldiers/hero-veteran.js"],[12707,12840,"src/content/towers/01-archer.js"],[12841,12950,"src/content/towers/02-bombard.js"],[12951,13040,"src/content/towers/03-spire.js"],[13041,13124,"src/content/towers/04-guard.js"],[13125,13135,"src/content/monsters/bat.js"],[13136,13146,"src/content/monsters/bomber.js"],[13147,13159,"src/content/monsters/boss-colossus.js"],[13160,13168,"src/content/monsters/boss-giant.js"],[13169,13190,"src/content/monsters/boss-jotun.js"],[13191,13200,"src/content/monsters/boss-king.js"],[13201,13209,"src/content/monsters/boss-ogre.js"],[13210,13220,"src/content/monsters/boss-queen.js"],[13221,13232,"src/content/monsters/brood.js"],[13233,13242,"src/content/monsters/brute.js"],[13243,13254,"src/content/monsters/drummer.js"],[13255,13283,"src/content/monsters/gargoyle.js"],[13284,13294,"src/content/monsters/ghoul.js"],[13295,13304,"src/content/monsters/golem.js"],[13305,13314,"src/content/monsters/knight.js"],[13315,13325,"src/content/monsters/mummy.js"],[13326,13336,"src/content/monsters/necro.js"],[13337,13369,"src/content/monsters/rat.js"],[13370,13380,"src/content/monsters/scarab.js"],[13381,13395,"src/content/monsters/skel.js"],[13396,13407,"src/content/monsters/slime.js"],[13408,13418,"src/content/monsters/slimelet.js"],[13419,13429,"src/content/monsters/spider.js"],[13430,13465,"src/content/monsters/toad.js"],[13466,13489,"src/content/monsters/wisp.js"],[13490,13521,"src/content/monsters/wolf.js"],[13522,13552,"src/content/monsters/wraith.js"],[13553,13794,"src/content/maps/01-stonebound-forest.js"],[13795,13825,"src/content/maps/02-crescent-oasis.js"],[13826,13953,"src/content/maps/03-lakevale-pass.js"],[13954,13956,"src/content/stages/00-defaults.js"],[13957,13979,"src/content/stages/01-stonebound-forest.js"],[13980,13986,"src/content/stages/02-crescent-oasis.js"],[13987,13994,"src/content/stages/03-lakevale-pass.js"],[13995,14059,"src/content/showcases/west-bridge.js"],[14060,14084,"src/content/music/01-beacon-vigil.js"],[14085,14099,"tools/benchmark/map.js"],[14100,14338,"tools/benchmark/fixture.js"],[14339,14389,"tools/benchmark/guard-check.js"],[14390,14465,"tools/benchmark/panel.js"],[14466,14916,"src/main.js"]];
+  const edition = 'benchmark', build = '9b75b7ecaad3f286', spans = [[549,620,"src/engine/core/math.js"],[621,1051,"src/engine/presentation/graphics.js"],[1052,1476,"src/engine/presentation/post.js"],[1477,1513,"src/engine/combat/stats.js"],[1514,1656,"src/engine/core/registry.js"],[1657,1700,"src/engine/world/biomes.js"],[1701,2103,"src/engine/world/layout.js"],[2104,3160,"src/engine/world/terrain.js"],[3161,3637,"src/engine/presentation/effects.js"],[3638,3686,"src/engine/presentation/weather.js"],[3687,3774,"src/engine/presentation/board-view.js"],[3775,3795,"src/engine/presentation/tower-blueprint.js"],[3796,3806,"src/engine/presentation/context-recovery.js"],[3807,4628,"src/game/ui/i18n.js"],[4629,4634,"src/game/rules/state.js"],[4635,4847,"src/engine/world/navigation.js"],[4848,4866,"src/engine/combat/casting.js"],[4867,4935,"src/engine/combat/spatial-index.js"],[4936,5057,"src/engine/combat/towers.js"],[5058,5155,"src/engine/combat/projectiles.js"],[5156,5316,"src/engine/combat/units.js"],[5317,5348,"src/game/rules/campaign.js"],[5349,5729,"src/game/rules/battle.js"],[5730,5751,"src/game/rules/battle-diagnostics.js"],[5752,5796,"src/game/rules/allies.js"],[5797,5821,"src/game/behaviors/ally-aura.js"],[5822,5889,"src/game/behaviors/garrison.js"],[5890,6028,"src/game/behaviors/road-pursuit.js"],[6029,6231,"src/game/behaviors/unit-step.js"],[6232,6264,"src/game/behaviors/chain-lightning.js"],[6265,6534,"src/game/behaviors/hero.js"],[6535,6811,"src/game/behaviors/summon-retinue.js"],[6812,6875,"src/game/behaviors/retinue-spawn.js"],[6876,6895,"src/game/behaviors/ally-combat.js"],[6896,7051,"src/game/behaviors/gate-support.js"],[7052,7201,"src/game/rules/director.js"],[7202,7508,"src/engine/presentation/pixel-font.js"],[7509,7674,"src/game/ui/settings.js"],[7675,7716,"src/game/ui/graphics-recovery.js"],[7717,7765,"src/game/ui/hero-portrait.js"],[7766,8513,"src/game/ui/hud.js"],[8514,9163,"src/engine/presentation/audio.js"],[9164,9260,"src/engine/presentation/entry-fog.js"],[9261,9381,"src/game/ui/main-menu.js"],[9382,9583,"src/game/showcase/road-cast.js"],[9584,9714,"src/game/showcase/menu-scene.js"],[9715,10042,"src/engine/presentation/rigs.js"],[10043,10233,"src/engine/presentation/rigid-motion.js"],[10234,10278,"src/engine/presentation/humanoid-procedural.js"],[10279,10389,"src/engine/presentation/item-models.js"],[10390,10579,"src/game/traits/monster-traits.js"],[10580,10618,"src/game/traits/hero-traits.js"],[10619,10638,"src/content/animations/clips-battle.js"],[10639,10646,"src/content/animations/clips-shield.js"],[10647,10659,"src/content/animations/clips-storm.js"],[10660,10669,"src/content/animations/clips-undead.js"],[10670,10698,"src/content/animations/procedural.js"],[10699,10713,"src/content/animations/profiles.js"],[10714,11076,"src/content/props/10-town.js"],[11077,11202,"src/content/props/20-ruins.js"],[11203,11607,"src/content/props/30-flora.js"],[11608,11794,"src/content/props/40-lakevale.js"],[11795,11947,"src/content/props/41-lakevale-landmarks.js"],[11948,11978,"src/content/biomes/01-forest.js"],[11979,11993,"src/content/biomes/02-ashen.js"],[11994,12016,"src/content/biomes/03-frost.js"],[12017,12047,"src/content/biomes/04-fen.js"],[12048,12071,"src/content/biomes/05-ember.js"],[12072,12101,"src/content/biomes/06-dunes.js"],[12102,12111,"src/content/soldiers/bowman.js"],[12112,12126,"src/content/soldiers/footman.js"],[12127,12308,"src/content/soldiers/hero-beacon-warden.js"],[12309,12408,"src/content/soldiers/hero-grave-keeper.js"],[12409,12498,"src/content/soldiers/hero-ranger.js"],[12499,12636,"src/content/soldiers/hero-storm-caller.js"],[12637,12712,"src/content/soldiers/hero-veteran.js"],[12713,12846,"src/content/towers/01-archer.js"],[12847,12956,"src/content/towers/02-bombard.js"],[12957,13046,"src/content/towers/03-spire.js"],[13047,13130,"src/content/towers/04-guard.js"],[13131,13141,"src/content/monsters/bat.js"],[13142,13152,"src/content/monsters/bomber.js"],[13153,13165,"src/content/monsters/boss-colossus.js"],[13166,13174,"src/content/monsters/boss-giant.js"],[13175,13196,"src/content/monsters/boss-jotun.js"],[13197,13206,"src/content/monsters/boss-king.js"],[13207,13215,"src/content/monsters/boss-ogre.js"],[13216,13226,"src/content/monsters/boss-queen.js"],[13227,13238,"src/content/monsters/brood.js"],[13239,13248,"src/content/monsters/brute.js"],[13249,13260,"src/content/monsters/drummer.js"],[13261,13289,"src/content/monsters/gargoyle.js"],[13290,13300,"src/content/monsters/ghoul.js"],[13301,13310,"src/content/monsters/golem.js"],[13311,13320,"src/content/monsters/knight.js"],[13321,13331,"src/content/monsters/mummy.js"],[13332,13342,"src/content/monsters/necro.js"],[13343,13375,"src/content/monsters/rat.js"],[13376,13386,"src/content/monsters/scarab.js"],[13387,13401,"src/content/monsters/skel.js"],[13402,13413,"src/content/monsters/slime.js"],[13414,13424,"src/content/monsters/slimelet.js"],[13425,13435,"src/content/monsters/spider.js"],[13436,13471,"src/content/monsters/toad.js"],[13472,13495,"src/content/monsters/wisp.js"],[13496,13527,"src/content/monsters/wolf.js"],[13528,13558,"src/content/monsters/wraith.js"],[13559,13800,"src/content/maps/01-stonebound-forest.js"],[13801,13831,"src/content/maps/02-crescent-oasis.js"],[13832,13959,"src/content/maps/03-lakevale-pass.js"],[13960,13962,"src/content/stages/00-defaults.js"],[13963,13985,"src/content/stages/01-stonebound-forest.js"],[13986,13992,"src/content/stages/02-crescent-oasis.js"],[13993,14000,"src/content/stages/03-lakevale-pass.js"],[14001,14065,"src/content/showcases/west-bridge.js"],[14066,14090,"src/content/music/01-beacon-vigil.js"],[14091,14105,"tools/benchmark/map.js"],[14106,14344,"tools/benchmark/fixture.js"],[14345,14395,"tools/benchmark/guard-check.js"],[14396,14471,"tools/benchmark/panel.js"],[14472,14922,"src/main.js"]];
   const prefix = 'cinderwatch.diag.v1.' + edition + '.', started = Date.now();
   const nonce = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(performance.now() * 1000);
   const session = started + '-' + nonce.toString(36);
@@ -8374,7 +8374,7 @@ const UI = (() => {
           portraitX = left; portraitY = top; portraitSize = size;
         }
       }
-      if (portrait.select(settingsOpen ? null : hero.def.id)) {
+      if (portrait.select(hero.def.id)) {
         c.clearRect(x+pad,y+pad,side,side); // Image is behind HUD text, tooltips and hit targets.
       } else PX.icon(c, hero.def.id, x+pad+Math.floor((portraitW-pw*k)/2), y+pad+Math.floor((portraitH-ph*k)/2), k);
       const tx = x + pad * 2 + portraitW, bw = Math.max(0, x + w - pad - tx);
@@ -9270,7 +9270,7 @@ function initMainMenu(onDeploy) {
   let chosen = heroes.find(def => def.id === BATTLE_DEFAULTS.heroId) ?? heroes[0];
   let locked = false, inView = true;
   function syncPortrait() {
-    portrait.select(!locked && inView && !screens[1].hidden ? chosen?.id : null);
+    portrait.select(!menu.hidden && inView && !screens[1].hidden ? chosen?.id : null);
   }
   const observer = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting; syncPortrait();
@@ -9352,11 +9352,17 @@ function initMainMenu(onDeploy) {
     if (!screens[1].hidden) show(0, start);
     else if (!screens[2].hidden) show(0, quit);
   });
+  function hideMenu() {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    observer.disconnect();
+    portrait.dispose();
+  }
   deploy.onclick = () => {
     if (locked || !chosen) return;
-    locked = true; observer.disconnect(); portrait.dispose();
+    locked = true;
     menu.inert = true;
-    onDeploy(menu, chosen.id);
+    onDeploy(chosen.id, hideMenu);
   };
   compact.hidden = get('hero-profile').hidden = !chosen;
   get('hero-empty').hidden = !!chosen;
@@ -14826,7 +14832,7 @@ async function startDirect() {
   catch (error) { showStartError(error, false); }
 }
 
-async function deployFromMenu(menu, heroId) {
+async function deployFromMenu(heroId, hideMenu) {
   let fog;
   try {
     CWDiag.checkpoint('deploy', heroId);
@@ -14834,7 +14840,7 @@ async function deployFromMenu(menu, heroId) {
     fog = createEntryFog(document.getElementById('entry-fog'));
     await fog.animate(1, 950);
     menuShowcase?.stop(); menuShowcase = null;
-    menu.hidden = true;
+    hideMenu();
     showLoading(0, 'loadRenderer');
     await paintLoadingScreen();
     await prepareBattle(heroId);
@@ -14872,7 +14878,7 @@ async function deployFromMenu(menu, heroId) {
   } catch (error) {
     menuShowcase?.stop(); menuShowcase = null;
     fog?.finish();
-    menu.hidden = true;
+    hideMenu();
     showStartError(error, true);
   }
 }

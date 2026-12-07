@@ -119,6 +119,16 @@ def check_battle_portrait(client, reduced=False):
           return !changes.takeRecords().length && !img.hidden && getComputedStyle(img).pointerEvents==='none' &&
             x>r.x && y>r.y && x<r.x+r.w && y<r.y+r.h && !UI.ctx.getImageData(x,y,1,1).data[3];
         })()""")
+        assert client.evaluate("""(() => {
+          const {UI}=__cw, img=by('battle-portrait'), dialog=by('battle-settings');
+          const {width,height}=img.getBoundingClientRect(), src=img.currentSrc;
+          const unchanged=()=>{const r=img.getBoundingClientRect();
+            return UI.heroRect && !img.hidden && img.currentSrc===src && r.width===width && r.height===height;};
+          by('battle-settings-button').click(); UI.draw();
+          const opened=dialog.open && unchanged();
+          by('settings-return').click(); UI.draw();
+          return opened && !dialog.open && unchanged();
+        })()"""), 'Settings must not replace or resize the selected portrait'
         client.call('Emulation.setEmulatedMedia', features=[{'name':'prefers-reduced-motion','value':'reduce'}])
         wait(client, "!by('battle-portrait').hasAttribute('src')")
         client.call('Emulation.setEmulatedMedia', features=[])
@@ -385,8 +395,11 @@ def run(client, screenshot=None):
       by('hero-options').querySelector('button').getAttribute('aria-pressed') === 'true'""")
     check_menu_layout(client, 'menu-heroes')
     check_picker_portraits(client)
+    wait(client, "by('hero-portrait').complete && by('hero-portrait').naturalWidth === 48")
     client.evaluate("""window.entryStates = [];
+      const img=by('hero-portrait'), deploySrc=img.currentSrc;
       new MutationObserver(() => entryStates.push({menu:!by('main-menu').hidden,
+        portrait:!img.hidden && img.currentSrc===deploySrc,
         loading:!by('load').hidden, progress:by('load-progress').value,
         fog:!by('entry-fog').hidden, renderer:webglCalls.includes('gl')}))
         .observe(document.body, {subtree:true, attributes:true, attributeFilter:['hidden', 'value']});""")
@@ -398,6 +411,7 @@ def run(client, screenshot=None):
     wait(client, "window.__cw && by('entry-fog').hidden")
     assert client.evaluate("startedAudio.length === 1 && startedAudio[0].state === 'running' && startedAudio[0].currentTime > titleAudioTime")
     assert client.evaluate("""entryStates.some(s => s.menu && s.fog && s.renderer) &&
+      entryStates.every(s => !s.menu || !s.fog || s.portrait) &&
       entryStates.some(s => !s.menu && s.loading && s.progress === 4 && s.fog && s.renderer) &&
       webglCalls.filter(id => id === 'gl').length === 1 && !by('entry-fog').querySelector('canvas')""")
     assert client.evaluate("!by('hero-portrait').hasAttribute('src')")

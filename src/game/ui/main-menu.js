@@ -10,7 +10,7 @@ function initMainMenu(onDeploy) {
   let chosen = heroes.find(def => def.id === BATTLE_DEFAULTS.heroId) ?? heroes[0];
   let locked = false, inView = true;
   function syncPortrait() {
-    portrait.select(!locked && inView && !screens[1].hidden ? chosen?.id : null);
+    portrait.select(!menu.hidden && inView && !screens[1].hidden ? chosen?.id : null);
   }
   const observer = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting; syncPortrait();
@@ -92,11 +92,17 @@ function initMainMenu(onDeploy) {
     if (!screens[1].hidden) show(0, start);
     else if (!screens[2].hidden) show(0, quit);
   });
+  function hideMenu() {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    observer.disconnect();
+    portrait.dispose();
+  }
   deploy.onclick = () => {
     if (locked || !chosen) return;
-    locked = true; observer.disconnect(); portrait.dispose();
+    locked = true;
     menu.inert = true;
-    onDeploy(menu, chosen.id);
+    onDeploy(chosen.id, hideMenu);
   };
   compact.hidden = get('hero-profile').hidden = !chosen;
   get('hero-empty').hidden = !!chosen;

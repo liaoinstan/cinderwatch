@@ -361,7 +361,7 @@ async function startDirect() {
   catch (error) { showStartError(error, false); }
 }
 
-async function deployFromMenu(menu, heroId) {
+async function deployFromMenu(heroId, hideMenu) {
   let fog;
   try {
     CWDiag.checkpoint('deploy', heroId);
@@ -369,7 +369,7 @@ async function deployFromMenu(menu, heroId) {
     fog = createEntryFog(document.getElementById('entry-fog'));
     await fog.animate(1, 950);
     menuShowcase?.stop(); menuShowcase = null;
-    menu.hidden = true;
+    hideMenu();
     showLoading(0, 'loadRenderer');
     await paintLoadingScreen();
     await prepareBattle(heroId);
@@ -407,7 +407,7 @@ async function deployFromMenu(menu, heroId) {
   } catch (error) {
     menuShowcase?.stop(); menuShowcase = null;
     fog?.finish();
-    menu.hidden = true;
+    hideMenu();
     showStartError(error, true);
   }
 }

@@ -609,7 +609,7 @@ const UI = (() => {
           portraitX = left; portraitY = top; portraitSize = size;
         }
       }
-      if (portrait.select(settingsOpen ? null : hero.def.id)) {
+      if (portrait.select(hero.def.id)) {
         c.clearRect(x+pad,y+pad,side,side); // Image is behind HUD text, tooltips and hit targets.
       } else PX.icon(c, hero.def.id, x+pad+Math.floor((portraitW-pw*k)/2), y+pad+Math.floor((portraitH-ph*k)/2), k);
       const tx = x + pad * 2 + portraitW, bw = Math.max(0, x + w - pad - tx);
