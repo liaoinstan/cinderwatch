@@ -12,11 +12,12 @@ header{position:absolute;top:12px;left:12px;max-width:calc(100% - 24px);backgrou
 <canvas id="gl" aria-label="三维预览"></canvas>
 <header><h1>界碑镇 · 地图与模型预览</h1><nav class="bar modes" aria-label="预览模式"><button id="show-map" aria-pressed="true" aria-controls="map-panel">地图预览</button><button id="show-model" aria-pressed="false" aria-controls="model-panel">模型预览</button></nav>
 <section id="map-panel"><div class="bar">
-<div id="catalog"><button id="maps" aria-expanded="false" aria-controls="menu">选择地图 ▾</button>
+<label>内置地图 <select id="maps"><option value="" disabled selected>请选择地图…</option></select></label>
+<div id="catalog"><button id="local-maps" aria-expanded="false" aria-controls="menu">本地目录…</button>
 <div id="menu" hidden><small id="dir-info" role="status"></small><div id="entries"></div><button id="change-dir" hidden>更换目录…</button></div></div>
 <button id="open">打开单个 JS…</button><input type="file" id="file" accept=".js" hidden><button id="reload" disabled>重新加载</button><button id="motion" disabled aria-pressed="false">暂停动画</button><button id="fit" disabled>全图</button></div>
 <p><small>仅打开可信的关卡 JS。左键平移，右键或 Shift + 拖动旋转，滚轮缩放。</small></p>
-<output id="status" role="status" data-state="empty">点「选择地图」浏览 src/content/maps，或从文件管理器拖入一个 JS 到页面。</output></section>
+<output id="status" role="status" data-state="empty">从下拉列表选择内置地图即可预览，无需目录权限。</output></section>
 <section id="model-panel" hidden><div class="bar"><label>分类 <select id="model-category"></select></label><label>模型 <select id="model-id"></select></label>
 <label id="audit-mode-label" hidden>模式 <select id="audit-mode"><option value="unit">单位默认表现</option><option value="free">自由试动作</option></select></label>
 <label id="gait-label" hidden>动作源 <select id="model-gait" aria-describedby="gait-note"><option value="refined">单位动作组（当前）</option><option value="ual">Quaternius · 初版步态（对照）</option><option value="legacy">原程序动作</option></select></label>

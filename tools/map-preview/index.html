@@ -12,11 +12,12 @@ header{position:absolute;top:12px;left:12px;max-width:calc(100% - 24px);backgrou
 <canvas id="gl" aria-label="三维预览"></canvas>
 <header><h1>界碑镇 · 地图与模型预览</h1><nav class="bar modes" aria-label="预览模式"><button id="show-map" aria-pressed="true" aria-controls="map-panel">地图预览</button><button id="show-model" aria-pressed="false" aria-controls="model-panel">模型预览</button></nav>
 <section id="map-panel"><div class="bar">
-<div id="catalog"><button id="maps" aria-expanded="false" aria-controls="menu">选择地图 ▾</button>
+<label>内置地图 <select id="maps"><option value="" disabled selected>请选择地图…</option></select></label>
+<div id="catalog"><button id="local-maps" aria-expanded="false" aria-controls="menu">本地目录…</button>
 <div id="menu" hidden><small id="dir-info" role="status"></small><div id="entries"></div><button id="change-dir" hidden>更换目录…</button></div></div>
 <button id="open">打开单个 JS…</button><input type="file" id="file" accept=".js" hidden><button id="reload" disabled>重新加载</button><button id="motion" disabled aria-pressed="false">暂停动画</button><button id="fit" disabled>全图</button></div>
 <p><small>仅打开可信的关卡 JS。左键平移，右键或 Shift + 拖动旋转，滚轮缩放。</small></p>
-<output id="status" role="status" data-state="empty">点「选择地图」浏览 src/content/maps，或从文件管理器拖入一个 JS 到页面。</output></section>
+<output id="status" role="status" data-state="empty">从下拉列表选择内置地图即可预览，无需目录权限。</output></section>
 <section id="model-panel" hidden><div class="bar"><label>分类 <select id="model-category"></select></label><label>模型 <select id="model-id"></select></label>
 <label id="audit-mode-label" hidden>模式 <select id="audit-mode"><option value="unit">单位默认表现</option><option value="free">自由试动作</option></select></label>
 <label id="gait-label" hidden>动作源 <select id="model-gait" aria-describedby="gait-note"><option value="refined">单位动作组（当前）</option><option value="ual">Quaternius · 初版步态（对照）</option><option value="legacy">原程序动作</option></select></label>
@@ -7261,6 +7262,479 @@ registerMonster({
 });
 
 recordModelOrigins(MON, "src/content/monsters/wraith.js");
+// ============================================================================
+// content/maps/01-stonebound-forest.js — 第一关：《界碑镇·镜月湖畔》
+// 特性示范：
+//   1) 不规则可游玩区域（playablePolygon 半岛山谷轮廓）+ 外围低模迷雾区（outskirts）
+//   2) 东侧约占总面积 1/3 的辽阔水域（seas 镜月大湖/海湾），海岸线拍岸泡沫并直通边缘迷雾
+//   3) 双形态入口：西崖实体魔窟（kind: 'cave'）+ 南境迷雾古道（kind: 'fog'，魔物从浓雾深处现身）
+// ============================================================================
+
+registerMap({
+  id: 'stonebound_forest',
+  name: { zh: '界碑镇·镜月湖畔', en: 'Stonebound: Mirrorlake Wilds' },
+  biome: 'forest',
+  bh: 36,
+  chunk: 9,
+  foliageSeed: 2026,
+  autoFoliage: true,
+  foliageMul: 3.0,
+
+  // 不规则可游玩核心区（西依险峻山崖、北接界碑镇双门、东顺镜月大湖蜿蜒海岸线收束）
+  playablePolygon: [
+    [-34.5, -31.5],
+    [-11.0, -34.5],
+    [ 12.5, -33.5],
+    [ 21.5, -24.0],
+    [ 19.5,  -8.5],
+    [ 15.5,   6.5],
+    [ 14.5,  17.5],
+    [ 10.0,  29.5],
+    [ -3.0,  35.5],
+    [-17.5,  34.5],
+    [-32.5,  22.5],
+    [-35.5,  -6.5],
+  ],
+
+  // 不可游玩外围区（低模地形 + 四向山势 + 边界生态浓雾 + 雾中叙事远景地标）
+  outskirts: {
+    width: 22,
+    fogStart: -1.2,
+    fogEnd: 16.5,
+    density: 1.0,
+    ridge: { north: 0.35, south: 2.2, west: 3.1, east: 0.4 },
+    landmarks: [
+      // 北门外薄雾中隐约可见的《界碑镇》内城屋顶群
+      { kind: 'house',     x: -16.5, z: -39.5, ry:  0.15, tall: true },
+      { kind: 'house',     x:  -5.5, z: -41.0, ry: -0.12, tall: true },
+      { kind: 'house',     x:   4.5, z: -39.2, ry:  0.22, tall: false },
+      // 东北岬角外雾中残破的远古望海石塔剪影
+      { kind: 'towerRuin', x:  24.5, z: -33.5, ry: -0.4 },
+    ],
+  },
+
+  // 东侧巨型水域：镜月大湖 / 迷雾海湾（占据地图东侧约 1/3 面积，并向东、南北无限延伸进浓雾）
+  seas: [
+    {
+      id: 'mirror_sea',
+      level: -0.58,
+      depth: 1.75,
+      shoreWidth: 4.4,
+      coastNoise: 3.0,
+      polygon: [
+        [ 18.5, -58.0],
+        [ 58.0, -58.0],
+        [ 58.0,  58.0],
+        [  4.5,  58.0],
+        [  5.5,  36.0],
+        [  8.5,  24.0],
+        [ 11.5,  12.0],
+        [ 13.5,   2.0],
+        [ 16.5, -10.5],
+        [ 17.5, -24.0],
+      ],
+    },
+  ],
+
+  // 2 个魔物入口：1 座西崖实体山洞（cave）+ 1 条直通南境浓雾深处的古道（fog）
+  entrances: [
+    { id: 'west',  kind: 'cave', x: -32.0, z: -8.5, ry: 0 },
+    { id: 'south', kind: 'fog',  x:  -8.5, z: 50.0, ry: Math.PI / 2 },
+  ],
+
+  // 2 个防守出口：北侧界碑镇主城要塞 + 东北临湖石砌城门
+  gates: [
+    { id: 'main', x: -11.0, z: -29.4, keep: true },
+    { id: 'east', x:   9.5, z: -28.4, ry: 0 },
+  ],
+
+  // 物理路网（中央十字交叉 + 西北林间分叉 + 东南临湖跨桥支路；南路起点深入 z=50 浓雾中）
+  roads: [
+    {
+      id: 'west_east',
+      fromCave: 'west',
+      toGate: 'east',
+      pts: [
+        [-35.2, -8.5],
+        [-28.5, -8.5],
+        [-21.0, -7.5],
+        [-12.0, -3.0],
+        [ -3.0,  1.0],
+        [  4.2,  2.2],
+        [  9.5, -1.5],
+        [ 11.8,-10.5],
+        [  9.5,-19.5],
+        [  9.5,-28.4],
+      ],
+    },
+    {
+      id: 'south_north',
+      fromCave: 'south',
+      toGate: 'main',
+      pts: [
+        [ -8.5, 50.0],
+        [ -8.2, 42.0],
+        [ -8.0, 34.5],
+        [ -7.5, 22.0],
+        [ -5.5, 11.5],
+        [ -3.0,  1.0],
+        [ -2.0, -9.0],
+        [-10.5,-18.5],
+        [-11.0,-24.0],
+        [-11.0,-29.4],
+      ],
+    },
+    {
+      id: 'nw_fork',
+      fromRoad: 'west_east',
+      toRoad: 'south_north',
+      pts: [
+        [-21.0, -7.5],
+        [-23.5,-17.0],
+        [-17.5,-21.5],
+        [-10.5,-18.5],
+      ],
+    },
+    {
+      id: 'se_coast',
+      fromRoad: 'south_north',
+      toRoad: 'west_east',
+      pts: [
+        [ -7.5, 22.0],
+        [ -0.5, 18.5],
+        [  4.0, 11.5],
+        [  7.8,  5.0],
+        [  9.5, -1.5],
+      ],
+    },
+  ],
+
+  // 4 条完整怪物行进路线
+  routes: [
+    { cave: 'west',  gate: 'east', via: ['west_east'] },
+    { cave: 'south', gate: 'main', via: ['south_north'] },
+    { cave: 'west',  gate: 'main', via: ['west_east', 'nw_fork', 'south_north'] },
+    { cave: 'south', gate: 'east', via: ['south_north', 'se_coast', 'west_east'] },
+  ],
+
+  // 自西林山泉向东蜿蜒，穿过两座石拱桥后自然汇入镜月大湖河口（无悬崖断口）
+  stream: [
+    [-28.0, 13.0],
+    [-16.5, 11.8],
+    [ -5.5, 11.5],
+    [  4.0, 11.5],
+    [ 10.5, 11.8],
+    [ 15.5, 12.2],
+  ],
+
+  // 内陆森林水潭
+  ponds: [
+    { x: -16.5, z: -13.5, r: 2.1 },
+    { x: -22.5, z:  22.5, r: 2.4 },
+  ],
+
+  // 22 个陆地精选战术塔位（覆盖十字路口、迷雾古道渡口、双石桥与临湖防线）
+  pads: [
+    // 中央十字路口黄金塔位
+    [ -6.2,  -4.4],
+    [ -6.8,   4.2],
+    [  1.4,   5.6],
+    // 西崖洞口与西林分叉口防线
+    [-26.5,  -5.2],
+    [-20.8,  -3.8],
+    [-25.8, -12.4],
+    [-14.2,   0.8],
+    [-20.8, -24.0],
+    // 南境迷雾古道入口与南分叉口防线
+    [-11.8,  30.2],
+    [ -4.0,  28.5],
+    [-11.2,  18.5],
+    [ -2.8,  24.4],
+    [  3.2,  21.0],
+    // 河口双桥与东岸望海汇合口防线
+    [ -0.8,   7.5],
+    [  7.8,  15.2],
+    [  5.8,  -2.6],
+    [ 14.8,  -5.8],
+    // 北主城门与北汇合口防线
+    [  1.8,  -9.5],
+    [ -5.5, -17.5],
+    [ -7.4, -24.2],
+    // 东北临湖石城门防线
+    [ 14.5, -15.5],
+    [ 13.4, -23.2],
+  ],
+
+  // 《界碑镇》海岸聚落与林间地标
+  props: [
+    // 镇守中央十字路口与迷雾古道前哨的发光古界碑
+    { kind: 'obelisk',    x:   1.6, z:  -3.2, ry:  0.4 },
+    { kind: 'obelisk',    x:  -3.2, z:  32.2, ry: -0.3 },
+    // 连接北主城要塞与东北临湖城门的《界碑镇》聚落
+    { kind: 'house',      x: -20.2, z: -29.0, ry:  0.18, tall: true },
+    { kind: 'house',      x: -25.0, z: -26.5, ry:  0.42, tall: false },
+    { kind: 'house',      x:  -3.2, z: -29.8, ry: -0.15, tall: true },
+    { kind: 'house',      x:   2.2, z: -30.0, ry:  0.08, tall: false },
+    { kind: 'house',      x:  16.2, z: -27.5, ry: -0.38, tall: true },
+    { kind: 'house',      x:   3.8, z: -21.8, ry:  0.32, tall: false },
+    // 水井、路牌、城门军旗与围栏
+    { kind: 'well',       x:  -1.2, z: -21.2, ry:  0.5 },
+    { kind: 'well',       x: -26.5, z: -21.8, ry: -0.4 },
+    { kind: 'signpost',   x:  -7.2, z:   1.8, ry:  0.6 },
+    { kind: 'signpost',   x: -11.2, z:  24.5, ry:  0.2 },
+    { kind: 'banner',     x: -13.8, z: -28.2, ry:  0.0 },
+    { kind: 'banner',     x:  -8.2, z: -28.2, ry:  0.0, blue: true },
+    { kind: 'banner',     x:   6.8, z: -27.4, ry:  0.0, blue: true },
+    { kind: 'banner',     x:  12.2, z: -27.4, ry:  0.0 },
+    { kind: 'fence',      x: -22.5, z: -31.5, ry:  0.08, len: 5.0 },
+    { kind: 'fence',      x:  -0.5, z: -32.2, ry:  0.0,  len: 5.5 },
+    // 临湖灯塔式瞭望哨所、林间废墟、墓园与雕像
+    { kind: 'watchtower', x:  15.1, z: -10.2, ry: -1.2 },
+    { kind: 'watchtower', x: -16.5, z:   5.8, ry:  0.7 },
+    { kind: 'watchtower', x:   5.2, z:  26.2, ry:  1.9 },
+    { kind: 'towerRuin',  x: -28.5, z:   2.5, ry:  0.9 },
+    { kind: 'graveyard',  x: -26.5, z:  16.8, ry:  0.35 },
+    { kind: 'statue',     x:  -9.8, z:  -8.8, ry:  0.8 },
+    { kind: 'statue',     x:  12.2, z:   3.8, ry: -1.4 },
+    // 迷雾古道与西崖外侧木拒马及残破商队马车
+    { kind: 'palisade',   x: -29.2, z: -13.8, ry:  0.25, len: 4.2 },
+    { kind: 'palisade',   x: -13.5, z:  33.2, ry:  1.35, len: 4.2 },
+    { kind: 'cart',       x: -15.5, z:  23.5, ry:  0.4,  broken: true },
+    { kind: 'cart',       x:  15.2, z: -20.5, ry: -1.1,  broken: false },
+  ],
+});
+
+
+// 第二关：月牙泉。大湖在沙盆中央完整闭合；西岸走盐道，东岸走驼队古道。
+registerMap({
+  id: 'crescent_oasis',
+  name: { zh: '月牙泉 · 双岸驿站', en: 'Crescent Oasis' },
+  biome: 'dunes', bh: 30, chunk: 6, foliageSeed: 3419, foliageMul: 1.6,
+  playablePolygon: [[-27,-20],[-17,-28],[10,-28],[24,-22],[28,-9],[27,12],
+    [17,25],[2,28],[-18,25],[-28,13],[-29,-4]],
+  outskirts: { width: 16, ridge: { north: .7, east: 1.1, south: .5, west: 1.5 } },
+  // 北岸的两翼夹着一段伸进湖心的沙岬。较小的岸线噪声保留这道轮廓。
+  seas: [{ id: 'crescent_lake', level: -.68, depth: 2.1, shoreWidth: 3.2, coastNoise: 1.3,
+    polygon: [[-14,-1],[-13,-6],[-10,-9.5],[-7,-11],[-5,-10],[-4.5,-7],[-2.5,-4.8],
+      [0,-4.3],[3,-6.2],[5.7,-9.8],[9,-10.6],[12.5,-8.5],[14.7,-4.7],[15.3,0],
+      [14.4,4],[12,7],[8.5,8.6],[5,9],[1,11],[-4,12.3],[-8.8,11.3],[-12,8],[-13.7,4.5]] }],
+  ponds: [],
+  entrances: [{ id: 'salt_mine', kind: 'cave', x: -25, z: 12, crag: true },
+    { id: 'caravan', kind: 'fog', x: 3, z: 38 }],
+  gates: [{ id: 'fort', x: -9, z: -21.5, keep: true }, { id: 'post', x: 17, z: -18 }],
+  roads: [
+    { id: 'salt_road', fromCave: 'salt_mine', toGate: 'fort',
+      pts: [[-28,12],[-22,12],[-18.5,8],[-18.8,2],[-19,-4],[-16,-10.5],[-11.4,-14],[-9,-17],[-9,-21.5]] },
+    { id: 'caravan_road', fromCave: 'caravan', toGate: 'post',
+      pts: [[3,38],[3,26],[4.5,20],[11,15],[17,11.5],[20,6],[20.5,-2],[19,-9],[17,-13],[17,-18]] },
+  ],
+  // 山泉先横穿西岸盐道（石桥），再流入湖盆；不人为架一座跨湖的桥。
+  stream: [[-26,-6],[-23,-4.7],[-19,-4],[-16,-3.5],[-12,-2.6],[-9,-2]],
+  pads: [[-21,15],[-16,12],[-22,6],[-15,8.5],[-22,-.3],[-21.8,-9],[-16.2,-15.4],[-5.5,-16.8],
+    [6.8,23],[1,18.4],[7,14],[14,17],[16.5,6.8],[23,8],[23.5,.8],[16.4,-7.2],[22,-11],[13.7,-14.5]],
+  props: [{ kind: 'obelisk', x: -.8, z: -7.2 }, { kind: 'cart', x: 8.8, z: 19.8, ry: .6 },
+    { kind: 'well', x: 11.5, z: -16.2 }, { kind: 'watchtower', x: -23.8, z: -12 }],
+});
+
+
+// 第三关 · 白礁湖。北为 -Z。开放的三条外路，收束为西南山嘴与湖湾间的一条镇街。
+{
+  const p = (kind, x, z, ry = 0, s = 1) => ({ kind, x, z, ry, s });
+  const house = (x, z, ry, tall = false) => ({ kind: 'house', x, z, ry, tall });
+  // 用折线画出林带/岸带；width 是中心线两侧的半宽。独立种子可单独重画一带，不打乱全图。
+  const grove = (seed, points, width, count, height, habitat = 'land') =>
+    ({ seed, points, width, count, height, habitat, kind: 'pine', scale: [.70,1.18], radius: height*.32 });
+  const bank = (seed, points, width, count, kind = 'reeds') =>
+    ({ seed, points, width, count, kind, habitat: 'bank', scale: [.65,1.4], radius: kind === 'reeds' ? .46 : .90 });
+  const northCove = [[-39,55],[-26,57],[-14,58],[-6,56],[9,49],[24,40],[36,37]];
+  const eastCove = [[45,41],[49,42],[60,38],[66,26],[74,17]];
+  registerMap({
+    id: 'lakevale_pass',
+    name: { zh: '白礁湖 · 锁谷镇', en: 'Whitecap Lake: The Narrows' },
+    // 量化后与二十倍压测图同为 324 × 324；不含外围迷雾，可玩轮廓面积同为 66300。
+    biome: 'ashen', bh: 162, chunk: 9, batchInitialBuild: true,
+    foliageSeed: 6143, foliageMul: 12,
+    roadPuddles: 0, ponds: [],
+    playablePolygon: [[-133,-103],[-88,-135],[-29,-144],[40,-136],[94,-123],[128,-92],
+      [138,-45],[135,12],[125,71],[105,114],[61,135],[3,145],[-51,142],[-102,129],
+      [-112,106],[-108,88],[-95,77],[-80,70],[-77,63],[-90,51],[-116,41],[-133,21],[-139,-14]],
+    outskirts: { width: 22, fogStart: 1.5, fogEnd: 19, ridge: { north: 5, east: 2, south: 8, west: 15 } },
+    // 只雕刻看得见的岸线；东、南两侧的闭合边在迷雾裙边之外。西岸凹出镇港，东北留两个长岬。
+    seas: [{ id: 'whitecap_lake', level: -.64, depth: 2.4, shoreWidth: 3.6, coastNoise: 1.2,
+      polygon: [[202,-38],[202,204],[-36,204],[-34,153],[-36,137],[-48,123],[-53,113],
+        [-46,99],[-44,86],[-48,78],[-55,70],[-52,61],[-40,55],[-21,58],[-7,57],
+        [9,49],[27,39],[37,37],[48,43],[60,38],[66,26],[74,17],[88,18],[99,23],
+        [108,16],[113,5],[123,0],[143,-2],[157,-11],[168,-29]] }],
+
+    entrances: [{ id: 'quarry', kind: 'cave', x: -133, z: -35, crag: true },
+      { id: 'pilgrims', kind: 'fog', x: -24, z: -158 }, { id: 'salt', kind: 'fog', x: 150, z: -56 }],
+    gates: [{ id: 'citadel', x: -81, z: 101, keep: true }],
+    roads: [
+      { id: 'quarry_way', fromCave: 'quarry', toGate: 'citadel',
+        pts: [[-136,-35],[-121,-35],[-110,-35],[-97,-30],[-85,-15],[-82,0],[-75,11],
+          [-61,18],[-57,29],[-61,42],[-65,55],[-65,63],[-65,71],[-67,79],[-67,86],
+          [-65,92],[-61,98],[-62,103],[-67,108],[-74,110],[-80,108],[-81,105],[-81,101]] },
+      { id: 'priory_way', fromCave: 'pilgrims', toRoad: 'quarry_way',
+        pts: [[-24,-158],[-26,-134],[-25,-112],[-17,-91],[0,-74],[6,-56],[2,-43],
+          [-10,-31],[-20,-14],[-34,3],[-44,17],[-57,29]] },
+      { id: 'salt_way', fromCave: 'salt', toRoad: 'quarry_way',
+        pts: [[150,-56],[129,-55],[108,-45],[92,-29],[87,-10],[76,3],[60,9],[41,14],
+          [26,10],[9,14],[-2,25],[-21,31],[-42,32],[-53,35],[-61,42]] },
+      // 桥后的主街一支折返内堡，一支经镇西南的驿亭进入山谷深处。是实体道路，不加入刷怪 routes。
+      { id: 'valley_exit', fromRoad: 'quarry_way',
+        pts: [[-76,110],[-79.5,111],[-82.5,114],[-84.2,120],[-83.5,126],[-85,133],
+          [-89,141],[-87,151],[-90,166]] },
+    ],
+    routes: [{ cave: 'quarry', gate: 'citadel', via: ['quarry_way'] },
+      { cave: 'pilgrims', gate: 'citadel', via: ['priory_way','quarry_way'] },
+      { cave: 'salt', gate: 'citadel', via: ['salt_way','quarry_way'] }],
+    // 从山里出泉，经磨坊水轮横穿镇街（唯一的桥），最后几段已经在湖面之下。
+    openStreamMouth: true,
+    stream: [[-110,84],[-104,85],[-98,84],[-91,86],[-82,90],[-76,89],[-70,86],
+      [-65,84.5],[-59,84],[-53,86],[-47,88],[-41,89]],
+    // 不沿几百单位的道路等距撒塔位：重点是营堡、驿站、两次并道、关门和镇内最后一道弯。
+    pads: [[-115,-31.5],[-99,-34.5],[-81,-15],[-78.5,-2],[-78,13],[-62,14],
+      [-29,-116],[-14,-94],[-2,-71],[9,-57],[2,-52],[-11,-35],[-24,-15],[-36,0],[-46,14],
+      [121,-56],[94,-26],[83,-10],[72,1],[64,12],[39,10],[25,14],[10,10],[-5,22],[-23,35],[-43,28],
+      [-51,28.5],[-61,32],[-64,40],[-57,44],[-68,53],[-61.5,58],[-68.5,73],[-63.5,78],
+      [-70,92],[-60,93.5],[-58,101.5],[-68,104],[-74,113.5],[-84.5,106]],
+    landscapeBands: [
+      // 西侧层叠的松脊；靠城墙、炮位的一侧保留空坡。北段延伸到矿场，南段框住出谷路。
+      grove(11,[[-122,-80],[-117,-60],[-120,-38],[-111,-20],[-120,4]],9,92,6.5),
+      grove(12,[[-131,16],[-115,37],[-94,46],[-81,55],[-80,65]],6,82,6.8,'ridge'),
+      grove(13,[[-105,83],[-106,97],[-107,108],[-102,120],[-96,130]],6,52,5.3,'ridge'),
+      grove(14,[[-72,120],[-67,128],[-70,137]],4,22,4),
+      // 北线：修院背坡留一片金色树冠，向古道两侧逐渐变为疏林，不围死修院前院。
+      { seed: 21, kind: 'valeAmberGinkgo', points: [[-31,-78],[-22,-72],[-17,-60],[-17,-48]],
+        width: 6, count: 16, scale: [.53,.88], radius: 3.6 },
+      grove(22,[[-45,-101],[-38,-88],[-33,-74],[-38,-57]],9,45,5.2),
+      grove(23,[[13,-86],[22,-74],[23,-57],[16,-39]],8,46,4.6),
+      grove(24,[[-66,-36],[-56,-20],[-51,-2],[-58,10]],8,46,5.1),
+      // 远端盐道也有林缘，以较低的树丛衬托岬角；港口—灯塔之间不画林带。
+      grove(31,[[112,-62],[106,-51],[95,-44],[84,-35]],6,51,5.5),
+      grove(32,[[64,-22],[55,-16],[51,-4],[39,2]],7,37,4.2),
+      bank(41,northCove,2.3,57), bank(42,eastCove,2.5,36,'shoreRock'),
+      bank(43,[[48,42],[60,38],[66,26]],2.0,27),
+      // 在河岸两侧落笔，留出磨轮、桥孔和码头；河口中央仍是通航的开水面。
+      bank(44,[[-96,84],[-88,87],[-80,90],[-73,88]],3,22),
+      bank(45,[[-61,84],[-56,85],[-50,87],[-45,89]],2.8,15),
+      bank(46,[[-53,114],[-50,119],[-45,127],[-39,134]],2.6,27,'shoreRock'),
+    ],
+    props: [
+      // 镇北：山嘴—角楼—双塔关—临水角楼。门下才有路，墙的两翼没有第二条入谷通道。
+      p('valeGate',-65,67), p('valeWall',-70,67), p('valeWall',-74,67), p('valeWall',-78,67),
+      p('valeCornerTower',-80,67), p('valeWall',-60,67), p('valeWall',-56,67), p('valeCornerTower',-54,67),
+      p('valeWindPine',-85,65,-.5), p('valeWindPine',-92,71,.6,.85), p('signpost',-68,59,.7),
+
+      // 上街靠山，下街临水。故意留出钟楼前庭、桥头与渡口的视线，不用住宅铺满岸边。
+      house(-72,76,.22,true), house(-77,79,-.48), p('valeWatermill',-78,86.8,-1.45),
+      p('valeHerbGarden',-85,81,.28), house(-88,92,.4), p('valeBellHall',-56,77,-.42),
+      p('valeFerryman',-60,80,.3), house(-51,81,-.5), p('valeFishMarket',-51,92,-.55),
+      p('cart',-55,91,.65), p('valeFerry',-45.2,94,1.42), p('valeCraneLoft',-50,99,-.4),
+      p('valeIsleBeacon',-32,91,.40,1.12),
+      house(-54,105,-.66,true), house(-55,110,.55), p('valeAmberGinkgo',-70,98,-.8),
+      p('well',-64,101,.3), house(-65,114,.2), house(-71,118,-.13,true), p('valeHerbGarden',-78,116,.42),
+      house(-89,104,-.24), house(-90,110,.31,true), p('valeWindPine',-98,98,-.32),
+      p('valeStarCourt',-89,119,-.6), p('valeAmberGinkgo',-96,115,.2,.85),
+      p('signpost',-85.5,113,.65), p('valeTrailPost',-78.8,130,.34,.85), p('cairn',-88.7,133),
+
+      // 西线 · 采石军堡（最大）。营堡、成排的石屋和箭楼抱着一个院落，车队从院前上路。
+      p('valeGarrison',-92,-14,-.55), p('watchtower',-100,-25,.3), house(-99,-17,.88,true),
+      house(-103,-21,.9), house(-99,-11,.78), p('well',-103,-15), p('cart',-91,-20,.8),
+      p('valeCornerTower',-92,-5), p('valeWall',-96,-5), p('valeWall',-100,-5), p('banner',-87,-10),
+      p('valeAqueduct',-112,-47,.36), p('towerRuin',-120,-44,.3),
+
+      // 北线 · 月窗驿（中等）。修院遗址仍占高处，旅人和药圃围绕旧井形成较安静的一组。
+      p('valeRoseRuin',-4,-62,-.66,1.25), p('valeAmberGinkgo',-11,-65,.4),
+      p('valeHerbGarden',-4,-55,.25), house(-9,-55,-.2,true), house(-13,-57,.45),
+      p('well',-9,-60), p('valeTrailPost',12,-51,.25), p('signpost',9,-46,.25),
+      p('valeAqueduct',-34,-104,-.62), p('valeWindPine',-39,-109,.4),
+
+      // 东线 · 盐岬哨（最小）。离开驿道只剩岗棚、望楼和临水的吊货栈。
+      p('valeTrailPost',66,3,-.43), p('watchtower',71,9), p('cart',62,3,.76),
+      p('valeCraneLoft',77,13,-.35), p('valeFerry',81,17.5,-.12),
+      p('valeWindPine',111,-37,.82), p('cairn',101,-43),
+
+      // 路途上的轮廓标记：零散的崖松和废墟把长路分成几段，让远处的镇钟和灯塔仍然醒目。
+      p('valeWindPine',-116,1,.4,1.13), p('valeWindPine',-122,5,-.8,.78),
+      p('valeRoseRuin',30,-88,.8), p('towerRuin',37,-91), p('valeWindPine',43,-86,-.6),
+      p('valeWindPine',-31,-41,.3), p('valeWindPine',-37,-37,-.8,.72),
+      p('valeAqueduct',10,28,-.14), p('cairn',3,27,.4), p('valeWindPine',46,34,.6),
+      p('valeTrailPost',-48,39,-.65,.85), p('signpost',-54,39,.45),
+    ],
+  });
+}
+
+
+// 界碑镇独立布景，尚不注册战役。北为 -Z，西门预留接原战场。
+{
+  const p = (kind,x,z,ry=0,s=1) => ({kind,x,z,ry,s});
+  const home = (x,z,ry=0,tall=false) => ({kind:'house',x,z,ry,tall});
+  const fence = (x,z,ry,len) => ({kind:'fence',x,z,ry,len});
+  const flag = (x,z,ry,blue=false) => ({kind:'banner',x,z,ry,blue});
+  const turn = Math.PI/2;
+  registerMap({
+    id:'stonebound_town', name:{zh:'界碑镇 · 双桥钟市',en:'Stonebound: The Two Bridges'},
+    biome:'forest', bh:28, chunk:7, foliageSeed:7214, autoFoliage:false, ponds:[], roadPuddles:0,
+    // 可玩轮廓面积 2005，约为镜月湖畔 3315 的 60.5%；外围山雾不计入面积。
+    playablePolygon:[[-25,-9],[-22,-19],[-14,-23],[5,-23],[16,-20],[23,-13],[24,4],
+      [22,15],[15,21],[-2,23],[-16,22],[-23,16],[-26,6]],
+    outskirts:{width:12,fogStart:0,fogEnd:11,ridge:{north:5,east:3,south:1,west:2}},
+    stream:[[1,-31],[2,-23],[3.3,-17],[3,-12],[.9,-6],[.6,1],[1.2,6],[-.2,12],[-.1,16],[2.5,23],[5,30]],
+    entrances:[{id:'west_road',kind:'fog',x:-28,z:1}],
+    gates:[{id:'fort',x:-9,z:-13,keep:true}],
+    roads:[
+      // 只把西驿道至北堡列为防守路线，桥市和住区的道路不承载怪潮。
+      {id:'muster',fromCave:'west_road',toGate:'fort',pts:[[-28,1],[-22,1],[-15,1],[-11,1],[-9,-1],[-9,-6],[-9,-13]]},
+      {id:'high_street',fromRoad:'muster',pts:[[-12,1],[-8,1],[-3,1],[3,1],[9,1],[14,.8],[18,1.8],[23,4]]},
+      {id:'mill_lane',fromRoad:'muster',pts:[[-15,1],[-15,5],[-14,9],[-12,12],[-7,12],[-2,12],[4,12],[10,12.5],[16,12],[20,10]]},
+      {id:'weavers_lane',fromRoad:'high_street',toRoad:'mill_lane',pts:[[15,1],[14.5,4.5],[14,8],[15,12]]},
+      {id:'wharf_lane',fromRoad:'high_street',pts:[[8.5,1],[8.3,-3],[8,-7],[8.7,-11],[10,-15],[13,-17]]},
+      {id:'drill_lane',fromRoad:'muster',pts:[[-9,-5],[-13,-5],[-17,-5.5],[-20,-7.5]]},
+    ],
+    routes:[{cave:'west_road',gate:'fort',via:['muster']}], pads:[],
+    props:[
+      // 西门、北堡与军需院：沿墙的硬直线，旗下的校场留空，营房与军需棚面向它。
+      p('valeGate',-21.8,1,turn), p('valeWall',-21.8,-4,turn), p('valeWall',-21.8,-8,turn),
+      p('valeCornerTower',-21.8,-10.7), p('valeWall',-21.8,6,turn), p('valeCornerTower',-21.8,8.7),
+      p('valeGarrison',-16.5,-9.6,0,.92), p('valeTrailPost',-4.1,-8.4,-.14,.86),
+      p('cart',-14.4,-2.1,1.38), flag(-11.4,-9.4,.15,true), flag(-6.6,-9.4,-.12),
+      p('statue',-5.4,-4.7,.3), p('watchtower',-18.2,-16.3,-.25), p('signpost',-18,-1.1,.9),
+
+      // 钟市：桥头进镇先见界碑，钟楼门前为聚集空地；北边的货从河栈、手车送到布篷下。
+      p('valeBellHall',14,-4.6,-.10,1.15), p('obelisk',11.4,-1.5,.20,.78),
+      p('valeCraneLoft',6.3,-16.4,-turn,.84), p('valeFerry',4.4,-11.3,-turn,.76),
+      p('valeFishMarket',11.2,-8.4,-turn,.92), p('valeFishMarket',12.4,-12.1,-2.78,.93),
+      p('cart',6,-6.8,-.25), p('cart',16,-10.5,1.24), p('valeFerryman',4.4,-2.25,.25,.78),
+      home(17.2,-14.5,-.35,true), home(19.2,-10.6,-1.3), home(19.8,-6.6,-1.4,true),
+      home(19.5,-2.3,-1.25), p('signpost',6.1,2.7,.2), p('well',17.6,-5.2,.35,.8),
+      p('valeWatermill',-2.6,-5.2,-.18,.98), home(-2.2,-10.6,-1.78),
+
+      // 井巷民居：东岸短排屋围合两处院子；窗和门朝巷道，不沿边界摆同一排模型。
+      home(6.1,4.3,.14,true), home(9.7,4.2,-.12), home(11.25,8,-2.88,true), home(6,8.6,2.96),
+      home(18.5,5.9,-1.30,true), home(20.9,8.0,-1.54), p('well',8.4,6.6,.6,.82),
+      home(4.3,15.7,.35), home(8.1,15.5,.11,true), home(11.8,15.8,-.12), home(16,15.4,-.45,true),
+      p('valeHerbGarden',8.8,19,.14,.82), fence(4.8,18.3,.2,2.9), p('valeAmberGinkgo',14,18.5,-.5,.63),
+
+      // 南桥通往磨坊家属的后巷：一道篱笆、一车柴、一眼共用井。近桥两端留出转身的位置。
+      home(-17.7,4.6,turn), home(-18.2,8.2,1.38,true), home(-18.4,12,1.18),
+      home(-11.4,4.25,.18), home(-7.6,4.6,-.25,true), p('cart',-10.4,7.65,.35),
+      p('valeHerbGarden',-5.2,8.1,-.15,.85), fence(-8.1,8.8,-.2,2.8),
+      home(-16.5,16.3,.54,true), home(-12.7,17.4,.08), home(-8.5,16.1,-.20,true), home(-4.8,15.4,-.50),
+      p('well',-13.8,14.4,.5,.75), p('valeHerbGarden',-9.5,19.5,.12,.79),
+      p('valeAmberGinkgo',-19.8,14.8,.4,.61), p('signpost',-3.8,13.8,.60),
+    ],
+    // 只在岸边与镇缘种植，保留城门、钟市与两座桥之间的视线，不在院里随机撒树。
+    landscapeBands:[
+      {kind:'pine',habitat:'land',seed:22,points:[[-19,-17],[-14,-20],[-5,-21],[.5,-20]],width:1.6,count:9,height:3.3,radius:1,scale:[.75,1.12]},
+      {kind:'pine',habitat:'land',seed:44,points:[[15,-17.8],[19.4,-14],[21.5,-8.3],[22.4,-2]],width:1.1,count:6,height:2.9,radius:.9,scale:[.78,1.1]},
+      {kind:'reeds',habitat:'bank',seed:50,points:[[2.7,-19],[3,-10],[.8,-4],[.6,2],[1,6],[-.3,11],[-.1,16],[1.8,21]],width:2.1,count:23,radius:.33,scale:[.7,1.24]},
+      {kind:'shoreRock',habitat:'bank',seed:51,points:[[1,5],[-.4,12],[-.3,16],[2.4,22]],width:1.9,count:6,radius:.6,scale:[.65,.94]},
+    ],
+  });
+}
+
+
 // Project JS, not JSON or a sandbox. Capture the registration in this call only.
 function readStageScript(text) {
   let count = 0, map;
@@ -7297,7 +7771,7 @@ async function directoryMemory(handle) {
 
 function initPreviewFiles(openSource, report) {
   const $ = id => document.getElementById(id);
-  const maps = $('maps'), menu = $('menu'), entries = $('entries'), info = $('dir-info'), change = $('change-dir');
+  const maps = $('local-maps'), menu = $('menu'), entries = $('entries'), info = $('dir-info'), change = $('change-dir');
   const input = $('file');
   let directory = null, lastFile = null, generation = 0;
   function pickerLocation() {
@@ -7390,7 +7864,7 @@ function initPreviewFiles(openSource, report) {
     const item = items[0], file = files[0] || item?.getAsFile?.();
     let entry = null, live = null;
     try { entry = item?.webkitGetAsEntry?.(); } catch (_) { /* Fall back to File. */ }
-    if (entry?.isDirectory) { report('拖入的是文件夹。请用「选择地图」浏览目录，或拖入其中的 .js 文件。'); return; }
+    if (entry?.isDirectory) { report('拖入的是文件夹。请用「本地目录」浏览目录，或拖入其中的 .js 文件。'); return; }
     // A handle must be requested in the drop event, before yielding to another task.
     try { live = item?.getAsFileSystemHandle?.().catch(() => null); } catch (_) { /* Optional. */ }
     if (!file && !entry?.isFile && !live) {
@@ -7830,7 +8304,15 @@ function releaseMap() {
   if (!modelMode) canvas.style.visibility = 'hidden'; else invalidate();
   fitButton.disabled = motion.disabled = true;
 }
+const mapSelect = document.querySelector('#maps');
+const mapName = map => (typeof map.name === 'string' ? map.name : map.name?.zh || map.name?.en) || map.id;
+for (const map of CUSTOM_MAPS) mapSelect.add(new Option(mapName(map), map.id));
+mapSelect.onchange = () => {
+  const map = CUSTOM_MAP_BY_ID[mapSelect.value];
+  if (map) openSource({map, name:mapName(map)});
+};
 function openSource(source, keepView = false) {
+  mapSelect.value = source.map?.id || '';
   setMode(false);
   const id = ++revision;
   let name = source.name || '拖入文件';
@@ -7840,14 +8322,17 @@ function openSource(source, keepView = false) {
     if (id !== revision) return;
     try {
       if (lost) throw new Error('WebGL 已断开，请刷新预览页。');
-      const file = await source.getFile();
-      name = source.name = file.name;
-      if (!/\.js$/i.test(name)) throw new Error('请选择 .js 关卡文件。');
-      const text = await file.text();
-      if (id !== revision) return;
-      const map = readStageScript(text);
+      let map = source.map;
+      if (!map) {
+        const file = await source.getFile();
+        name = source.name = file.name;
+        if (!/\.js$/i.test(name)) throw new Error('请选择 .js 关卡文件。');
+        const text = await file.text();
+        if (id !== revision) return;
+        map = readStageScript(text);
+      }
       ensureRenderer();
-      releaseMap(); current = source; reload.disabled = false;
+      releaseMap(); current = source; reload.disabled = !!source.map;
       status('loading', `${name} · 正在生成地图…`);
       const next = await buildBoardBatched(Number(HASH.seed) || 1, 0, map, stage => {
         if (id !== revision) throw new Error('已改选地图');
@@ -7859,8 +8344,7 @@ function openSource(source, keepView = false) {
       CAM.dist = Math.max(90, board.wbh * 2 + 20); measureOverview();
       if (!keepView || overview) home();
       if (!modelMode) { drawMap(0); canvas.style.visibility = ''; } fitButton.disabled = motion.disabled = false; invalidate();
-      const title = typeof map.name === 'string' ? map.name : map.name?.zh || map.name?.en;
-      status('ready', `${title || map.id || name} · ${board.bio.key} · 种子 ${board.seed} · ${board.routes.length} 条路线 · ${board.pads.length} 个塔位 · ${board.bridges.length} 座桥`);
+      status('ready', `${source.map ? '内置' : '本地'} · ${mapName(map) || name} · ${board.bio.key} · 种子 ${board.seed} · ${board.routes.length} 条路线 · ${board.pads.length} 个塔位 · ${board.bridges.length} 座桥`);
     } catch (error) {
       if (id === revision) status('error', `${name}：${error.message || error}`);
     }

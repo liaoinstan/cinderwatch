@@ -23,7 +23,8 @@
   | 改了什么 | 重建什么 |
   | --- | --- |
   | 地图或模型预览共用的输入（地形、生态、怪物/士兵/塔/道具模型、角色骨架、内嵌字体、Three.js 等） | 所有使用它的页面，通常是下面三条命令 |
-  | 手工地图 `src/content/maps/`、关卡规则 `src/content/stages/`、菜单布景 `src/content/showcases/`，或只接入正式游戏的代码 | 正式页和压测页（前两条）；预览器运行时读取地图，无需重打 |
+  | 手工地图 `src/content/maps/` | 正式页、压测页和含内置地图的预览页（三条命令）；开发中直接打开本地地图 JS 预览无需重打 |
+  | 关卡规则 `src/content/stages/`、菜单布景 `src/content/showcases/`，或只接入正式游戏的代码 | 正式页和压测页（前两条） |
   | 只换英雄 UI 头像 `src/content/portraits/<士兵ID>.webp`（[离线制作方法](tools/animation/README.md#动态英雄头像)） | 正式页和压测页（前两条）；两个界面复用成品，构建不运行生成工具 |
   | 只改候选人形动作 `src/content/animations/audition/` | 只重建模型预览（第三条）；不分配正式兵种，不增加正式包或压测负担 |
   | 只改压测夹具/面板，或只改预览工具 | 只重建对应工具（第二条或第三条） |
@@ -62,7 +63,7 @@
 - **同屏战斗**：调整实例批次、裁剪、灯光或单位索引时，用同硬件、同视口、同人数和倍速对照帧时间 P95/P99 和慢帧数。若目标是只提速、不改模拟，同时核对伤亡、漏怪等结果。场景、依赖与指标口径见[压测说明](tools/benchmark/README.md)。
 - **启动与交互**：改共享入口后确认正式页能开战，压测页能进入“已就绪”。手工复现可用 `#map=<id>` 或 `#map=random&seed=4` 固定场景；`#manual=1` 便于用 `window.__cw.tick(dt, render)` 手动步进。
 
-- **离线地图与模型预览**：双击[预览页](tools/map-preview/index.html)，选择或拖入一份可信的关卡 JS，或直接切到「模型预览」，按分类查看模型与动作。改共享渲染后，可运行 `python -B tools/map-preview/check.py` 对照自带手工关卡的静态几何、路线、桥和塔位，并检查模型目录、动作及同页切换，见[工具说明](tools/map-preview/README.md)。
+- **离线地图与模型预览**：双击[预览页](tools/map-preview/index.html)，从下拉列表选择内置地图（无需授权），也可拖入可信的本地地图 JS，或直接切到「模型预览」，按分类查看模型与动作。改共享渲染后，可运行 `python -B tools/map-preview/check.py` 对照自带手工关卡的静态几何、路线、桥和塔位，并检查模型目录、动作及同页切换，见[工具说明](tools/map-preview/README.md)。
 
 ## 已知问题与临时规避
 

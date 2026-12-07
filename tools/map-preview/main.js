@@ -70,7 +70,15 @@ function releaseMap() {
   if (!modelMode) canvas.style.visibility = 'hidden'; else invalidate();
   fitButton.disabled = motion.disabled = true;
 }
+const mapSelect = document.querySelector('#maps');
+const mapName = map => (typeof map.name === 'string' ? map.name : map.name?.zh || map.name?.en) || map.id;
+for (const map of CUSTOM_MAPS) mapSelect.add(new Option(mapName(map), map.id));
+mapSelect.onchange = () => {
+  const map = CUSTOM_MAP_BY_ID[mapSelect.value];
+  if (map) openSource({map, name:mapName(map)});
+};
 function openSource(source, keepView = false) {
+  mapSelect.value = source.map?.id || '';
   setMode(false);
   const id = ++revision;
   let name = source.name || '拖入文件';
@@ -80,14 +88,17 @@ function openSource(source, keepView = false) {
     if (id !== revision) return;
     try {
       if (lost) throw new Error('WebGL 已断开，请刷新预览页。');
-      const file = await source.getFile();
-      name = source.name = file.name;
-      if (!/\.js$/i.test(name)) throw new Error('请选择 .js 关卡文件。');
-      const text = await file.text();
-      if (id !== revision) return;
-      const map = readStageScript(text);
+      let map = source.map;
+      if (!map) {
+        const file = await source.getFile();
+        name = source.name = file.name;
+        if (!/\.js$/i.test(name)) throw new Error('请选择 .js 关卡文件。');
+        const text = await file.text();
+        if (id !== revision) return;
+        map = readStageScript(text);
+      }
       ensureRenderer();
-      releaseMap(); current = source; reload.disabled = false;
+      releaseMap(); current = source; reload.disabled = !!source.map;
       status('loading', `${name} · 正在生成地图…`);
       const next = await buildBoardBatched(Number(HASH.seed) || 1, 0, map, stage => {
         if (id !== revision) throw new Error('已改选地图');
@@ -99,8 +110,7 @@ function openSource(source, keepView = false) {
       CAM.dist = Math.max(90, board.wbh * 2 + 20); measureOverview();
       if (!keepView || overview) home();
       if (!modelMode) { drawMap(0); canvas.style.visibility = ''; } fitButton.disabled = motion.disabled = false; invalidate();
-      const title = typeof map.name === 'string' ? map.name : map.name?.zh || map.name?.en;
-      status('ready', `${title || map.id || name} · ${board.bio.key} · 种子 ${board.seed} · ${board.routes.length} 条路线 · ${board.pads.length} 个塔位 · ${board.bridges.length} 座桥`);
+      status('ready', `${source.map ? '内置' : '本地'} · ${mapName(map) || name} · ${board.bio.key} · 种子 ${board.seed} · ${board.routes.length} 条路线 · ${board.pads.length} 个塔位 · ${board.bridges.length} 座桥`);
     } catch (error) {
       if (id === revision) status('error', `${name}：${error.message || error}`);
     }

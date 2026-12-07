@@ -61,7 +61,7 @@ def directory_check(c, folder, stage):
     disk_drop(c, folder)
     assert c.evaluate("""(async()=>{window.testDir=await Promise.race([dirPromise,
       new Promise(r=>setTimeout(()=>r(null),5000))]);return testDir?.kind})()""") == 'directory'
-    c.evaluate("window.showDirectoryPicker=async opts=>{window.dirOpts=opts;window.picks=(window.picks||0)+1;return testDir}; document.querySelector('#maps').click()")
+    c.evaluate("window.showDirectoryPicker=async opts=>{window.dirOpts=opts;window.picks=(window.picks||0)+1;return testDir}; document.querySelector('#local-maps').click()")
     listing = "Array.from(document.querySelectorAll('#entries button'),b=>b.textContent).join(',')"
     wait(c, listing+"==='01-sample.js'", check_status=False)
     c.evaluate("document.querySelector('#entries button').click()")
@@ -73,13 +73,13 @@ def directory_check(c, folder, stage):
     wait(c, "__mapPreview.board?.custom.id==='reloaded'")
     path.rename(folder / '02-renamed.js'); added = folder / '03-added.js'
     added.write_text(source.replace("id: 'crescent_oasis'", "id: 'added'"), encoding='utf8')
-    c.evaluate("document.querySelector('#maps').click()")
+    c.evaluate("document.querySelector('#local-maps').click()")
     wait(c, listing+"==='02-renamed.js,03-added.js'")
     assert c.evaluate('window.picks===1')
     c.evaluate("document.querySelector('#entries button:last-child').click()")
     wait(c, "__mapPreview.board?.custom.id==='added'")
     # Check the start location passed to both native dialogs, not the OS dialog UI.
-    c.evaluate("document.querySelector('#maps').click()")
+    c.evaluate("document.querySelector('#local-maps').click()")
     wait(c, listing+"==='02-renamed.js,03-added.js'")
     c.evaluate("document.querySelector('#change-dir').click()")
     wait(c, 'window.picks===2 && dirOpts.startIn===testDir')
@@ -219,7 +219,7 @@ def model_check(c):
 def check(c):
     c.call('Emulation.setDeviceMetricsOverride', width=1280, height=720, deviceScaleFactor=1, mobile=False)
     stages = [('stonebound_forest', '01-stonebound-forest.js'), ('crescent_oasis', '02-crescent-oasis.js'),
-              ('lakevale_pass', '03-lakevale-pass.js')]
+              ('lakevale_pass', '03-lakevale-pass.js'), ('stonebound_town', '04-stonebound-town.js')]
     refs = {}
     for key, _ in stages:
         c.call('Page.navigate', url='about:blank')
@@ -231,6 +231,16 @@ def check(c):
     wait(c, 'Boolean(window.__mapPreview)')
     assert c.evaluate('!window.__cw && __mapPreview.board === null')
     model_check(c)
+    # The shipped file:// page must work without directory access or a native file picker.
+    c.evaluate("window.pickerCalls=0;window.showDirectoryPicker=window.showOpenFilePicker="
+               "()=>{pickerCalls++;throw Error('Built-in map requested a file picker')}")
+    options = c.evaluate("Array.from(document.querySelector('#maps').options,o=>o.value).filter(Boolean)")
+    assert {key for key, _ in stages} <= set(options)
+    for key in ('stonebound_town', 'stonebound_forest', 'stonebound_town'):
+        c.evaluate("(()=>{const s=document.querySelector('#maps');s.value=%s;s.dispatchEvent(new Event('change'))})()" % json.dumps(key))
+        wait(c, "document.querySelector('#status').dataset.state==='ready' && __mapPreview.board?.custom.id===" + json.dumps(key))
+        assert c.evaluate('(%s)(__mapPreview.board)' % SIGNATURE) == refs[key]
+        assert c.evaluate("!pickerCalls && document.querySelector('#reload').disabled")
     doc = c.call('DOM.getDocument')['root']['nodeId']
     node = c.call('DOM.querySelector', nodeId=doc, selector='#file')['nodeId']
     for i, (key, name) in enumerate([*stages, stages[0]]):
@@ -241,6 +251,7 @@ def check(c):
         wait(c, "__mapPreview.board?.custom.id === %s && document.querySelector('#status').dataset.state==='ready'" % json.dumps(key))
         assert c.evaluate('!window.__cw && !window.oldGroup?.parent && __mapPreview.board.group.parent.isScene')
         sig = c.evaluate('(%s)(__mapPreview.board)' % SIGNATURE)
+        assert c.evaluate("document.querySelector('#maps').value==='' && !document.querySelector('#reload').disabled")
         assert sig == refs[key], (key, [k for k in sig if sig[k] != refs[key][k]])
         print(key, sig['vertices'], 'vertices; mesh, routes, pads and bridges match', flush=True)
     clock = c.evaluate('__mapPreview.time'); wait(c, '__mapPreview.time > ' + str(clock))

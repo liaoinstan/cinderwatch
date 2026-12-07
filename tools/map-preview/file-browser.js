@@ -17,7 +17,7 @@ async function directoryMemory(handle) {
 
 function initPreviewFiles(openSource, report) {
   const $ = id => document.getElementById(id);
-  const maps = $('maps'), menu = $('menu'), entries = $('entries'), info = $('dir-info'), change = $('change-dir');
+  const maps = $('local-maps'), menu = $('menu'), entries = $('entries'), info = $('dir-info'), change = $('change-dir');
   const input = $('file');
   let directory = null, lastFile = null, generation = 0;
   function pickerLocation() {
@@ -110,7 +110,7 @@ function initPreviewFiles(openSource, report) {
     const item = items[0], file = files[0] || item?.getAsFile?.();
     let entry = null, live = null;
     try { entry = item?.webkitGetAsEntry?.(); } catch (_) { /* Fall back to File. */ }
-    if (entry?.isDirectory) { report('拖入的是文件夹。请用「选择地图」浏览目录，或拖入其中的 .js 文件。'); return; }
+    if (entry?.isDirectory) { report('拖入的是文件夹。请用「本地目录」浏览目录，或拖入其中的 .js 文件。'); return; }
     // A handle must be requested in the drop event, before yielding to another task.
     try { live = item?.getAsFileSystemHandle?.().catch(() => null); } catch (_) { /* Optional. */ }
     if (!file && !entry?.isFile && !live) {
