@@ -19,6 +19,12 @@ function makeFollower(s,slot,def,p) {
     ph,mv:0,yaw:s.owner.yaw,atk:-1,cd:.22,foes:0,flash:0,flinch:0,hitAt:-Infinity,target:null,onRoad:false,
     walkClip:walks?.[Math.floor(ph/TAU*walks.length)],scan:slot*.035,rejoining:false,gx:p.x,gz:p.z,trailAt:-1,formation:{}};
 }
+function installRetinueLevel(f,cfg,level) {
+  const def=f.def, maxHp=def.stats.maxHp*cfg.hpMul;
+  const modifiers=typeof cfg.memberStats==='function' ? cfg.memberStats(def,maxHp) : cfg.memberStats;
+  f.level=level;
+  installAllyStats(f,statsAtLevel(def,level,combatStats({...modifiers,maxHp},def.stats)));
+}
 function raiseRetinue(h,cfg) {
   if(!h || (h!==G.hero && !h.partyRecord) || h.dead || G.paused || G.phase!=='play') return 0;
   let s=ownedRetinue(h);
@@ -41,7 +47,7 @@ function raiseRetinue(h,cfg) {
     const p=s.moving && s.owner===h && dist2(h.x,h.z,row.x,row.z)<6**2 ? retinueSpot(h,rad,row.x+row.tz*side-h.x,row.z-row.tx*side-h.z) : retinueSpot(h,rad,ox,oz); if(!p) continue;
     const f=Object.assign(makeFollower(s,slot,def,p),{ox,oz,isSummon:true,riseLeft:cfg.riseTime,alive:!cfg.riseTime,
       tint:cfg.tint ?? def.tint,shieldTint:cfg.tint,eyeGlow:cfg.eyeGlow,ranged:(cfg.attack ?? def.attack)==='bow'});
-    installAllyStats(f,combatStats({...cfg.memberStats,maxHp:def.stats.maxHp*cfg.hpMul},def.stats));
+    installRetinueLevel(f,cfg,h.level ?? 1);
     s.members[slot]=f; s.count++; raised++;
     if(f.riseLeft>0) s.rising++; else G.men.push(f);
     cfg.onAppear?.(f);

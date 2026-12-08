@@ -70,7 +70,8 @@ registerSoldier({
   },
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
-  stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regen:.16 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regenFlat:40.8 },
   atkT:1,rad:.29,mass:6,hitH:.98,scale:1.09,
   captainPassive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
     h.volleyActive=active; h.shotRate=active ? this.rate : 1;

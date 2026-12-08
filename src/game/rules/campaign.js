@@ -10,7 +10,7 @@ function registerStage(def, { campaign = true } = {}) {
     const rules = support && !support.roster ? { ...battle, gateSupport: { ...support,
       roster: Object.values(SOLDIER).filter(s => !s.hero && (s.attack === 'melee' || s.attack === 'bow')).map(s => s.id),
     } } : battle;
-    def = { mapId: map.id, startGold, battle: rules, story: def.story };
+    def = { mapId: map.id, startGold, battle: rules, story: def.story, progression:def.progression };
   }
   if (!CUSTOM_MAP_BY_ID[def.mapId]) throw new Error('Stage refers to unknown map: ' + def.mapId);
   if (campaign) CAMPAIGN_STAGES.push(def);

@@ -50,7 +50,8 @@ function addSupportSquad(state, size) {
       rad: .24, mass: 5, scale: def.scale ?? def.scaleAtLevel(0), tint: def.tint,
       target: null, cd: rr(.25, .8), struck: false, dead: false, gone: false, alive: true, onRoad: true,
       torch: false, flash: 0, flinch: 0, foes: 0, hitAt: -Infinity };
-    installAllyStats(f,def.stats);
+    f.level=state.config.level ?? 1;
+    installAllyStats(f,statsAtLevel(def,f.level));
     squad.members.push(f); G.men.push(f);
   }
 }

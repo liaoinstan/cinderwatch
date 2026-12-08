@@ -598,14 +598,18 @@ const UI = (() => {
       if (hot) U.hudHot = true;
       if (!fits) yUp = y - g3;
     }
-    const hero = selectedHero();
+    const hero = liveHero();
     if (hero) {
       const name = I18N.lang === 'zh' || I18N.lang === 'zh-TW' ? hero.def.name : hero.def.enName;
-      const hp = `${Math.max(0, Math.ceil(hero.hp))} / ${hero.maxHp}`;
-      const [pw, ph] = PX.iconSize(hero.def.id), k = Math.max(2, s), bodyW = Math.max(tw(name), tw(hp), 48 * s);
+      const p=G.party, level='Lv.'+(p?.level ?? 1);
+      const hp=`HP ${Math.max(0,Math.ceil(hero.hp-1e-8))}/${Math.ceil(hero.maxHp-1e-8)}`;
+      const xp=`XP ${p?.xp ?? 0}/${p?.nextXp ?? partyLevelCost(1)}`;
+      const [pw, ph] = PX.iconSize(hero.def.id), k = Math.max(2, s), bodyW = Math.max(tw(name),tw(level));
       const side = HERO_PORTRAITS[hero.def.id] ? Math.round(Math.min(28*s,68*dpr)) : 0;
       const portraitW = side || pw*k, portraitH = side || ph*k;
-      const w = Math.min(W - iL - 8 * s, portraitW + bodyW + pad * 3), h = Math.max(portraitH, LH * 2 + 5 * s) + pad * 2;
+      const headerH=Math.max(portraitH,LH*2+s), barH=LH+2*s;
+      const w=Math.min(Wr-iL-8*s,Math.max(portraitW+bodyW+pad*3,Math.max(tw(hp),tw(xp))+pad*4));
+      const h=headerH+2*barH+3*pad+s;
       const x = Math.round((iL + Wr - w) / 2), y = yUp - h;
       plate(x, y, w, h, { bd: COLR.bdHi, bg: COLR.bg2 });
       if (side) {
@@ -620,12 +624,20 @@ const UI = (() => {
         c.clearRect(x+pad,y+pad,side,side); // Image is behind HUD text, tooltips and hit targets.
       } else PX.icon(c, hero.def.id, x+pad+Math.floor((portraitW-pw*k)/2), y+pad+Math.floor((portraitH-ph*k)/2), k);
       const tx = x + pad * 2 + portraitW, bw = Math.max(0, x + w - pad - tx);
-      c.save(); c.beginPath(); c.rect(tx, y, bw, h); c.clip();
-      text(name, tx, y + pad, COLR.amber); text(hp, tx, y + pad + LH + s, COLR.tx);
-      c.fillStyle = COLR.dark; c.fillRect(tx, y + h - pad - 3 * s, bw, 3 * s);
-      c.fillStyle = COLR.ok; c.fillRect(tx, y + h - pad - 3 * s, bw * sat(hero.hp / hero.maxHp), 3 * s);
-      c.restore(); U.heroRect = { x, y, w, h }; yUp = y - g3;
-      const ability=hero.def.ability;
+      c.save(); c.beginPath(); c.rect(tx,y,bw,headerH+pad); c.clip();
+      text(name,tx,y+pad,COLR.amber); text(level,tx,y+pad+LH+s,COLR.tx);
+      c.restore();
+      const bar=(by,fraction,label,color)=>{
+        const bx=x+pad,width=w-2*pad;
+        c.fillStyle=COLR.dark; c.fillRect(bx,by,width,barH);
+        c.fillStyle=color; c.fillRect(bx,by,Math.round(width*sat(fraction)),barH);
+        text(label,x+w/2,by+s,'#fff',{align:'c'});
+      };
+      const barsY=y+headerH+pad*2;
+      bar(barsY,hero.hp/hero.maxHp,hp,'#963f42');
+      bar(barsY+barH+s,p ? p.xp/p.nextXp : 0,xp,'#37668c');
+      U.heroRect = { x, y, w, h }; yUp = y - g3;
+      const ability=hero===selectedHero() && hero.def.ability;
       if(ability){
         const {cd,count,cap}=ability.status(), ready=!cd && (cap==null || count<cap) && !G.paused;
         const title=`${tch?'':'[R] '}${T(ability.label)}${cap==null?'':`  ${count}/${cap}`}${cd?'  '+cd+'s':''}`;

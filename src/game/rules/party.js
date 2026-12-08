@@ -9,7 +9,7 @@ function newPartyRecord(id,def) {
   return record;
 }
 function equippedStats(record) {
-  const stats={...record.def.stats};
+  const stats={...statsAtLevel(record.def,G.party.level)};
   for(const item of Object.values(record.equipment)) for(const [key,bonus] of Object.entries(FIELD_EQUIPMENT[item.kind].stats)) {
     stats[key]+=bonus;
     if(key.endsWith('Resist')) stats[key]=Math.min(1,stats[key]);
@@ -44,7 +44,7 @@ function partySlotsUsed() {
 }
 function bindPartyCaptain(h,fallen) {
   const p=G.party, entry=p.roster[0];
-  entry.actor=h; entry.down=false; h.partyRecord=entry;
+  entry.actor=h; entry.down=false; h.partyRecord=entry; h.level=p.level;
   installAllyStats(h,equippedStats(entry));
   if(fallen && p.formation) {
     const old=p.formation, fresh=p.formation=createFormation(h,old.cfg);
@@ -67,7 +67,7 @@ function fieldPartyMember(record,position) {
   if(def.hero) ensureHeroKit(def);
   const f=makeFollower(s,slot,def,at);
   f.isHero=!!def.hero; f.holdX=f.x; f.holdZ=f.z;
-  f.partyRecord=record; record.actor=f; record.down=false;
+  f.level=p.level; f.partyRecord=record; record.actor=f; record.down=false;
   if(record.summonReadyAt>G.t) f.ownedRetinue={readyAt:record.summonReadyAt,retryAt:0,count:0,pool:[]};
   installAllyStats(f,equippedStats(record));
   s.members[slot]=f; s.count++; G.men.push(f);
@@ -89,9 +89,9 @@ function nearTownPost(npc) {
 }
 function setupPartyBoard() {
   const h=G.hero, config=G.stage?.recruitment;
-  if(!h || (!config && G.party?.run!==G.run)) {G.party=null;return;}
+  if(!h) {if(G.party?.run!==G.run) G.party=null; return;}
   if(G.party?.run!==G.run) {
-    G.party={run:G.run,items:FIELD_PACK.map(kind=>({kind,wearer:null})),roster:[]};
+    G.party={run:G.run,level:1,xp:0,nextXp:partyLevelCost(1),talentPoints:0,claimed:new Set(),items:FIELD_PACK.map(kind=>({kind,wearer:null})),roster:[]};
     newPartyRecord(h.def.id,h.def);
   }
   const p=G.party;

@@ -43,7 +43,8 @@ function initMainMenu(onDeploy) {
       label.textContent=T('menuHero'+key); row.dataset.stat=stat;
       row.append(label,s[stat]+'×'); rates.append(row);
     }
-    for (const [id,k] of [['PhysRes','physicalResist'],['MagicRes','magicResist'],['SlowRes','slowResist'],['Regen','regen']]) get('hero-'+id).textContent=Math.round(s[k]*100)+'%';
+    for (const [id,k] of [['PhysRes','physicalResist'],['MagicRes','magicResist'],['SlowRes','slowResist']]) get('hero-'+id).textContent=Math.round(s[k]*100)+'%';
+    get('hero-Regen').textContent=s.regenFlat+(s.regen ? ' + '+Number((s.regen*100).toFixed(2))+'%' : '');
     get('hero-timing').textContent=weapon?.kind==='spell' ? T('menuHeroTiming',{cast:+(weapon.castTime/s.castSpeed).toFixed(2),cd:weapon.cooldown}) : '';
     get('hero-reading').scrollTop = 0;
     syncPortrait();

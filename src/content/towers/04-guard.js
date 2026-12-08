@@ -15,7 +15,7 @@ registerTower({
   range: [3.4, 3.7, 4.0],
   n: [2, 3, 3],
   levelStats: [{},{},{}], // The barracks deploys soldiers; it has no attack of its own.
-  garrisonStats: [{maxHp:62,attackPower:7}, {maxHp:90,attackPower:10}, {maxHp:135,attackPower:15}],
+  garrisonStats: [{maxHp:62,attackPower:7,regenFlat:4.96}, {maxHp:90,attackPower:10,regenFlat:7.2}, {maxHp:135,attackPower:15,regenFlat:10.8}],
   respawnTime: [7, 6, 5],
   air: false,
   ground: true,

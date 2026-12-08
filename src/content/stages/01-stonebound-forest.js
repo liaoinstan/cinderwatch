@@ -1,6 +1,7 @@
 registerStage({
   mapId: 'stonebound_forest',
   startGold: 460,
+  progression: {monsterLevel:1, safeDistrict:true, firstClear:{id:'west-defense-test',xp:200}},
   // Floor positions in the attached district's local coordinates.
   recruitment:{
     gate:'east', approachVia:[2,-20],

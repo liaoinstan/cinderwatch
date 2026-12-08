@@ -89,7 +89,7 @@ def controls_and_battle(c):
     advance(c, 1)
     key(c, 'Escape')
     advance(c, 1)
-    assert c.evaluate('!__cw.UI.heroRect && !__cw.UI.heroSelected && __cw.G.hbars.some(b=>b.hero && b.f===1)')
+    assert c.evaluate('!!__cw.UI.heroRect && !__cw.UI.heroSelected && __cw.G.hbars.some(b=>b.hero && b.f===1)')
     assert hud_overlay(c)['bar'], 'unselected full-health hero crest was not drawn'
     pos = screen(c, hero_point(c))
     click(c, pos)
@@ -177,8 +177,9 @@ def ally_focus_and_recovery(c):
     advance(c, 230)
     assert c.evaluate('Math.abs(__cw.G.hero.hp/__cw.G.hero.maxHp-.4)<1e-6 && Math.abs(testGuard.hp/testGuard.maxHp-.4)<1e-6')
     advance(c, 70)
-    ratios = c.evaluate('[__cw.G.hero.hp/__cw.G.hero.maxHp,testGuard.hp/testGuard.maxHp]')
-    assert math.isclose(ratios[0], .56, abs_tol=.005) and math.isclose(ratios[1], .48, abs_tol=.005), ratios
+    # The captain's HP aura must not multiply the guard's fixed 4.96 HP/s.
+    gains = c.evaluate('[__cw.G.hero,testGuard].map(u=>u.hp-.4*u.maxHp)')
+    assert math.isclose(gains[0], 67.2, abs_tol=.01) and math.isclose(gains[1], 4.96, abs_tol=.01), gains
     # Re-engage without taking further damage: merely holding an enemy must not stop healing.
     c.evaluate('''(() => {const {G,spawnMonster}=__cw,h=G.hero,f=testGuard,p=f.tower.pad;
       const m=spawnMonster('skel',{route:p.route.id,s:p.s,lat:0,hpMul:100});

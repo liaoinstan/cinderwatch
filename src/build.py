@@ -63,7 +63,7 @@ BATTLE_SOURCES = (
     'game/rules/allies.js', 'game/behaviors/ally-aura.js', 'game/behaviors/garrison.js', 'game/behaviors/road-pursuit.js', 'game/behaviors/unit-step.js',
     'game/behaviors/chain-lightning.js', 'game/behaviors/hero.js', 'game/behaviors/summon-retinue.js', 'game/behaviors/retinue-spawn.js', 'game/behaviors/ally-combat.js', 'game/behaviors/gate-support.js', 'game/rules/director.js',
     'engine/presentation/pixel-font.js', 'game/ui/settings.js', 'game/ui/graphics-recovery.js', 'game/ui/hero-portrait.js', 'game/ui/hud.js', 'engine/presentation/audio.js',
-    'engine/presentation/entry-fog.js', 'game/ui/main-menu.js', 'game/rules/party.js', 'game/ui/party-panel.js',
+    'engine/presentation/entry-fog.js', 'game/ui/main-menu.js', 'game/rules/party.js', 'game/rules/progression.js', 'game/ui/party-panel.js',
     'game/showcase/road-cast.js', 'game/showcase/menu-scene.js',
 )
 CONTENT_GROUPS = ('animations', 'props', 'biomes', 'soldiers', 'towers', 'monsters')

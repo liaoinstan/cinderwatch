@@ -92,6 +92,8 @@ def check(c, screenshots=None):
     assert js("captain.z < -30 && game.party.roster.length===1")
     control('#party-recruit')
     assert js("game.party.roster[1].def.id==='hero-grave-keeper' && !post('hero-grave-keeper')")
+    assert js("""(()=>{const p=game.party, old=p.xp, m=__cw.spawnMonster('skel',{level:2});
+      __cw.hitMonster(m,9999,'sword',0,0,null);return m.dead && p.xp===old})()""")
     click_post('shield-1')
     control('#party-recruit')
     click_post('shield-2')
@@ -136,6 +138,19 @@ def check(c, screenshots=None):
       const bars=()=>game.hbars.filter(b=>b.man&&b.x===f.x&&b.z===f.z&&!b.hero).length;
       if(!game.hbars.some(b=>b.hero&&b.x===captain.x&&b.z===captain.z)||bars())return false;
       __cw.hitAlly(f,10,0,0,{def:{}});ticks(1);return bars()===1})()""")
+    # Use real casualties, first-clear award, actor sheets and level-up sprite submission.
+    assert js("""(()=>{const p=game.party, {DIRECTOR,FX,spawnMonster,hitMonster}=__cw;
+      if(p.level!==1) return false;
+      const xp=p.xp, points=p.talentPoints, members=p.roster.map(r=>r.actor);
+      for(const f of members)f.hp=1;
+      const m=spawnMonster('skel',{level:2});hitMonster(m,9999,'sword',0,0,null);
+      if(p.xp!==xp+20 || !m.dead) return false;
+      const before=FX.timed.length;
+      if(!DIRECTOR.awardObjectiveXp('test:mission',p.nextXp-p.xp+7) || DIRECTOR.awardObjectiveXp('test:mission',50))return false;
+      return p.level===2 && p.xp===7 && p.talentPoints===points+1 && FX.timed.length>before &&
+        members.every(f=>f.level===2 && f.hp===f.maxHp) && game.stage.progression.monsterLevel===1 &&
+        spawnMonster('skel',{rewardXp:false}).killXp===0;
+    })()""")
     combat=js("""(()=>{const G=game, f=G.party.roster[1].actor,b=G.B, r=b.routes.find(t=>t.gate.id==='east');
       const m=__cw.spawnMonster('knight',{route:r.id,s:r.L-4,hpMul:45});
       m.vis=true;m.spdMul=0; const hp=m.hp; let cast=false, summons=false, membersRespond=false;

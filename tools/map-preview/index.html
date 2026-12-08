@@ -975,7 +975,7 @@ function renderFrame(refreshFocus = true) {
 // Data shared by every combat actor. Compile once per definition/level, not per tick.
 // Instantaneous HP, cast progress, cooldowns and targeting do not belong here.
 const STAT_DEFAULTS = Object.freeze({maxHp:0, attackPower:0, moveSpeed:0, meleeSpeed:1, rangedSpeed:1,
-  castSpeed:1, physicalResist:0, magicResist:0, slowResist:0, regen:0, regenDelay:4});
+  castSpeed:1, physicalResist:0, magicResist:0, slowResist:0, regenFlat:0, regen:0, regenDelay:4});
 function combatStats(values, base=STAT_DEFAULTS) {
   const s={...base,...values};
   for (const k in s) {
@@ -986,6 +986,16 @@ function combatStats(values, base=STAT_DEFAULTS) {
   }
   return Object.freeze(s);
 }
+// Bare values only. Cache the most recent ordinary level; spawn/gear overrides never enter the cache.
+function statsAtLevel(def, level, base=def.stats) {
+  if (level===1 || !def.growth) return base;
+  if (base===def.stats && def._statLevel===level) return def._levelStats;
+  const values={};
+  for (const key in def.growth) values[key]=base[key]*(1+def.growth[key])**(level-1);
+  const result=combatStats(values,base);
+  if (base===def.stats) {def._statLevel=level; def._levelStats=result;}
+  return result;
+}
 function takeUnitDamage(u, amount, school, now) {
   const stats=u.stats, net=amount*(1-(school==='magic' ? stats.magicResist : stats.physicalResist));
   if (!(net>0)) return 0;
@@ -993,9 +1003,9 @@ function takeUnitDamage(u, amount, school, now) {
   return net;
 }
 function regenerateUnit(u, dt, now) {
-  if (u.hp<=0 || u.hp>=u.maxHp || !u.stats.regen) return;
+  if (u.hp<=0 || u.hp>=u.maxHp || !(u.stats.regenFlat || u.stats.regen)) return;
   const elapsed=now-u.hitAt-u.stats.regenDelay;
-  if (elapsed>0) u.hp=Math.min(u.maxHp,u.hp+u.maxHp*u.stats.regen*Math.min(dt,elapsed));
+  if (elapsed>0) u.hp=Math.min(u.maxHp,u.hp+(u.stats.regenFlat+u.maxHp*u.stats.regen)*Math.min(dt,elapsed));
 }
 
 // Duration is independent of resistance. Only active slows need a timer update.
@@ -1017,7 +1027,7 @@ function unitMoveSpeed(u) { return u.stats.moveSpeed*(1-(u.slowF || 0)); }
 // 【注册契约速查】
 // 1. registerMonster(def)  -> 见 src/content/monsters/*.js
 //    - id, i18n: { zh: { name, tip }, en: ... }
-//    - stats (combat/stats.js), rad, mass, bounty, lives, hitH, top, atkT, scale, death
+//    - stats + growth (combat/stats.js), baseKillXp, rad, mass, bounty, lives, hitH, top, atkT, scale, death
 //    - eye: [r, g, b]（发光眼颜色） | eyePos: [x, y, z, size]（头部局部偏移，如 SKEL_EYE）
 //    - roster: [cost, min, max, gap, unlockWave, weight]（省略则不进常规波次刷怪池）
 //    - initKit()：用于延迟创建专属 PartBatch；注册时渲染资源还没就绪
@@ -1076,9 +1086,17 @@ function registerTower(def) {
   if (def.i18n && typeof I18N !== 'undefined' && I18N.extend) I18N.extend('towers', def.id, def.i18n);
 }
 
+function registerUnitStats(def) {
+  def.stats=combatStats(def.stats);
+  for (const k in def.growth) {
+    const rate=def.growth[k];
+    if (!['maxHp','attackPower','regenFlat'].includes(k) || !Number.isFinite(rate) || rate<0)
+      throw Error('Invalid growth '+def.id+': '+k);
+  }
+}
 function registerSoldier(def) {
   if (!def || !def.id || typeof def.model !== 'function') return;
-  def.stats = combatStats(def.stats);
+  registerUnitStats(def);
   const a=def.basicAttack;
   if (a?.kind==='spell' && (!Number.isFinite(a.castTime) || !Number.isFinite(a.cooldown) || a.castTime<0 || a.cooldown<0 || a.castTime+a.cooldown<=0 || typeof a.fire!=='function')) throw Error('Invalid spell attack: '+def.id);
   SOLDIER[def.id] = def;
@@ -1099,7 +1117,8 @@ function _compileHooks(def) {
 
 function registerMonster(def) {
   if (!def || !def.id) return;
-  def.stats = combatStats(def.stats);
+  registerUnitStats(def);
+  if (def.baseKillXp!==undefined && (!Number.isSafeInteger(def.baseKillXp) || def.baseKillXp<0)) throw Error('Invalid kill XP: '+def.id);
   def._hooks = _compileHooks(def);
   MON[def.id] = def;
   if (def.roster) {
@@ -4144,10 +4163,10 @@ const TRAIT = {
         for (let i = 0; i < count; i++) {
           const u = count > 1 ? i / (count - 1) * 2 - 1 : 0;
           const q = ctx.spawn(childType, {
-            route: m.rid,
+            route: m.rid, level: m.level, rewardXp: false,
             s: Math.max(.5, m.s - .15 - .1 * Math.abs(u)),
             lat: clamp(m.lat + u * .34, -.95, .95),
-            hpMul: m.maxHp / m.def.stats.maxHp,
+            hpMul: m.hpMul,
             pop: 1,
           });
           if (q) q.kl = u * 2.2;
@@ -4260,10 +4279,10 @@ const TRAIT = {
           ctx.sfx('ignite', m.x, m.z, .7, .3);
           for (let i = 0; i < count; i++) {
             const q = ctx.spawn(childType, {
-              route: m.rid,
+              route: m.rid, level: m.level, rewardXp: false,
               s: Math.max(.5, m.s - .6 - .3 * i - (m.def.boss ? 1.2 : 0)),
               lat: clamp(m.lat + (i - (count - 1) / 2) * .8 + rr(-.1, .1), -.9, .9),
-              hpMul: (m.maxHp / m.def.stats.maxHp) * hpRatio,
+              hpMul: m.hpMul * hpRatio,
               pop: 1,
             });
             if (q) {
@@ -5840,7 +5859,8 @@ registerBiome({
 
 registerSoldier({
   armorTraining:['light'],
-  stats: { maxHp:31, attackPower:4.8, moveSpeed:2.2, regen:.08 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:31, attackPower:4.8, moveSpeed:2.2, regenFlat:2.48 },
   attack: 'bow',
   id: 'bowman', motion: HUMANOID.bowman, name: '驻塔弓手', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
   model(e, rig = rigHumanoid) {
@@ -5852,7 +5872,8 @@ registerSoldier({
 recordModelOrigins(SOLDIER, "src/content/soldiers/bowman.js");
 registerSoldier({
   armorTraining:['heavy','light'],
-  stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regen:.08 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regenFlat:3.52 },
   attack: 'melee',
   id: 'footman', attackPose: 'melee', motion: HUMANOID.guard,
   variants: [
@@ -6032,7 +6053,8 @@ registerSoldier({
     '.oskGSSoseeo.',
     '..oksskooeeo.',
   ],
-  stats: { maxHp:420, attackPower:24, moveSpeed:3.25, physicalResist:.20, magicResist:.12, slowResist:.20, regen:.16 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:420, attackPower:24, moveSpeed:3.25, physicalResist:.20, magicResist:.12, slowResist:.20, regenFlat:67.2 },
   atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
   basicAttack:{kind:'melee'},
   passive: HERO_TRAIT.allyAura({ radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2, glow:[1.5,.08,.055,.26] }),
@@ -6142,10 +6164,11 @@ registerSoldier({
       traits: 'Soul bolts strike one foe. Every 30 seconds Vael automatically raises up to four skeletons with double health, to a maximum of eight. They follow him into battle or retreat, and fall when he does.' },
   },
   portraitGrid:['....okko.....','...okssko....','..okssskko.C.','..okBbbkkoBCB','..oBoBbkko.B.','..okBwbko..W.','...oBbkoo..W.','..osgGgkso.W.','.osksCskksoW.','.okskkkskkoW.'],
-  stats: { maxHp:240, attackPower:16, moveSpeed:3.05, magicResist:.15, regen:.16 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:240, attackPower:16, moveSpeed:3.05, magicResist:.15, regenFlat:38.4 },
   scale:1.08,rad:.30,mass:6,hitH:.98,
   basicAttack:{kind:'spell',castTime:.35,cooldown:.85,range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
-  passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',castTime:.7,memberStats:{moveSpeed:2.6,regen:.08},riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
+  passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',castTime:.7,memberStats:(def,hp)=>({moveSpeed:2.6,regenFlat:hp*.08}),riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
     tint:[.57,1.16,.91],eyeGlow:[.65,3.1,1.9],onAppear:graveKeeperRise,
     drawForming(f,phase){drawAssembly(f,phase);},onSummon(h){sfx('boneRattle',h.x,h.z,.8);}}),
   initKit(){graveKeeperKit=buildGraveKeeperKit();},
@@ -6225,7 +6248,8 @@ registerSoldier({
   },
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
-  stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regen:.16 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regenFlat:40.8 },
   atkT:1,rad:.29,mass:6,hitH:.98,scale:1.09,
   captainPassive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
     h.volleyActive=active; h.shotRate=active ? this.rate : 1;
@@ -6376,7 +6400,8 @@ registerSoldier({
     '.oBBBBBBBbbo.','...SBobSo....','...SBBbSo..C.','...SobbSo.cCc',
     '..oBBCBBbo.G.','.oBBbBbBSboW.','.oBbbSbBSboW.',
   ],
-  stats: { maxHp:265, attackPower:36, moveSpeed:3.05, magicResist:.20, slowResist:.10, regen:.16 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:265, attackPower:36, moveSpeed:3.05, magicResist:.20, slowResist:.10, regenFlat:42.4 },
   rad:.30, mass:7, hitH:.98, scale:1.08,
   basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, jumpRange:3, falloff:.75,
     fire(hero,target,spell){fireHeroChain(hero,target,spell);}},
@@ -6449,7 +6474,8 @@ registerSoldier({
       traits:'No special abilities, but exceptional overall fundamentals: he is tough and hits hard. His bow shots are deliberate and slow. He uses a sword against nearby ground enemies and a bow against distant or flying foes.'},
   },
   portraitGrid:['....obbbbo...','...obSSSSbo..','...obBbBbo.W.','...oBoBobo..W','...oBBbbbo..W','...obSbbbo..W','....owwwo...W','..ossbwkkbo.W','.ossswssksoW.','.osswsssksoW.'],
-  stats: { maxHp:520, attackPower:46, moveSpeed:3.2, rangedSpeed:.5, physicalResist:.25, magicResist:.22, slowResist:.25, regen:.18 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:520, attackPower:46, moveSpeed:3.2, rangedSpeed:.5, physicalResist:.25, magicResist:.22, slowResist:.25, regenFlat:93.6 },
   atkT:.52,reach:.42,rad:.33,mass:11,hitH:.98,scale:1.1,
   basicAttack:{kind:'bow',range:7.6,air:true,interval:.8,sidearm:{range:2},fire(h,m){
     shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,PLAIN_ARROW);
@@ -6817,7 +6843,7 @@ registerTower({
   range: [3.4, 3.7, 4.0],
   n: [2, 3, 3],
   levelStats: [{},{},{}], // The barracks deploys soldiers; it has no attack of its own.
-  garrisonStats: [{maxHp:62,attackPower:7}, {maxHp:90,attackPower:10}, {maxHp:135,attackPower:15}],
+  garrisonStats: [{maxHp:62,attackPower:7,regenFlat:4.96}, {maxHp:90,attackPower:10,regenFlat:7.2}, {maxHp:135,attackPower:15,regenFlat:10.8}],
   respawnTime: [7, 6, 5],
   air: false,
   ground: true,
@@ -6889,6 +6915,8 @@ registerMonster({
   id: 'bat', name: 'Bat',
   i18n: { zh: { name: '夜蝠', tip: '从空中掠过道路，可用箭矢或闪电将它击落。' }, en: { name: 'Bat', tip: 'Flies over the road. Bring it down with arrows or lightning.' } },
   roster: [4.2, 3, 5, .35, 2, 1.3],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 8,
   stats: { maxHp:20, attackPower:0, moveSpeed:2.3 },
   rad: .22, mass: .3, bounty: 6, lives: 1, hitH: 0, top: .35, atkT: 1,
   eye: [3.2, .5, .3], eyePos: [.04, .03, .16, .05], scale: 1.25, fly: true, death: 'bat', cat: 'air', alt: [2.9, 3.8], flap: 21,
@@ -6901,6 +6929,8 @@ registerMonster({
   id: 'bomber', motion: HUMANOID.classic, name: 'Sapper',
   i18n: { zh: { name: '爆破工兵', tip: '背负火药桶，死时引爆并波及周围敌我。' }, en: { name: 'Sapper', tip: 'Its powder keg blows up friend and foe.' } },
   roster: [6, 1, 2, .8, 4, 1.2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 16,
   stats: { maxHp:38, attackPower:0, moveSpeed:1.55 },
   rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, atkT: 1,
   eye: [3.6, 1.4, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', tint: [.95, .85, .75],
@@ -6912,6 +6942,8 @@ recordModelOrigins(MON, "src/content/monsters/bomber.js");
 registerMonster({
   id: 'colossus', motion: HUMANOID.heavy, name: 'Magma Colossus', boss: true,
   i18n: { zh: { name: '熔岩巨像', tip: '生命垂危时会狂暴加速。' }, en: { name: 'Magma Colossus', tip: 'Speeds up when it is nearly dead.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 240,
   stats: { maxHp:1250, attackPower:60, moveSpeed:.7, physicalResist:.15, magicResist:.20, slowResist:.72 },
   rad: 1.05, mass: 60, bounty: 200, lives: 5, hitH: 2.2, top: 4.3, atkT: 2.0,
   eye: [4, 1.6, .3], eyePos: [.04, .1, .17, .05], scale: 3.0, metalBody: true, death: 'rock', cat: 'armor', tint: [1.5, .5, .26],
@@ -6926,6 +6958,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-colossus.js");
 registerMonster({
   id: 'giant', motion: HUMANOID.great, name: 'Bone Giant', boss: true,
   i18n: { zh: { name: '骸骨巨人', tip: '缓慢而庞大的首领，倾泻全部火力拦下它！' }, en: { name: 'Bone Giant', tip: 'Slow and enormous. Hit it with everything.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 200,
   stats: { maxHp:1250, attackPower:46, moveSpeed:.88, physicalResist:.15, slowResist:.60 },
   rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.0, atkT: 1.7,
   eye: [5, .9, .2], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor',
@@ -6936,6 +6970,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-giant.js");
 registerMonster({
   id: 'jotun', motion: HUMANOID.heavy, name: 'Frost Jotun', boss: true,
   i18n: { zh: { name: '霜寒巨人', tip: '重踏地面会冰封并瘫痪附近的防御塔。' }, en: { name: 'Frost Jotun', tip: 'Its stomp freezes nearby towers.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 220,
   stats: { maxHp:1150, attackPower:52, moveSpeed:.8, magicResist:.20, slowResist:.60 },
   rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.6, atkT: 1.8,
   eye: [.8, 2.4, 4], eyePos: OGRE_EYE, scale: 2.75, death: 'flesh', blade: true, cat: 'armor', tint: [1.0, 1.25, 3.4],
@@ -6959,6 +6995,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-jotun.js");
 registerMonster({
   id: 'king', motion: HUMANOID.king, name: 'The Buried King', boss: true,
   i18n: { zh: { name: '尘封之王', tip: '召唤木乃伊随驾护卫。' }, en: { name: 'The Buried King', tip: 'Summons mummies to walk with him.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 250,
   stats: { maxHp:1250, attackPower:46, moveSpeed:.86, magicResist:.15, slowResist:.60 },
   rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.2, atkT: 1.7,
   eye: [.6, 3.0, 2.6], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor', tint: [1.2, 1.0, .55],
@@ -6970,6 +7008,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-king.js");
 registerMonster({
   id: 'ogre', motion: HUMANOID.heavy, name: 'Ogre', boss: true,
   i18n: { zh: { name: '食人魔首领', tip: '挥舞巨棒，能将卫兵直接震飞。' }, en: { name: 'Ogre', tip: 'Smashes footmen aside.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 210,
   stats: { maxHp:1400, attackPower:52, moveSpeed:.8, physicalResist:.12, slowResist:.60, meleeSpeed:.95 },
   rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.4, atkT: 1.8,
   eye: [4.5, 2.2, .3], eyePos: OGRE_EYE, scale: 2.6, death: 'flesh', blade: true, cat: 'armor',
@@ -6980,6 +7020,8 @@ recordModelOrigins(MON, "src/content/monsters/boss-ogre.js");
 registerMonster({
   id: 'queen', name: 'Brood Queen', boss: true,
   i18n: { zh: { name: '蛛巢女皇', tip: '行进途中会源源不断地孵化小蜘蛛。' }, en: { name: 'Brood Queen', tip: 'Keeps hatching spiders.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 230,
   stats: { maxHp:1150, attackPower:40, moveSpeed:.85, physicalResist:.08, slowResist:.60 },
   rad: 1.1, mass: 40, bounty: 200, lives: 5, hitH: 1.0, top: 2.0, atkT: 1.5,
   eye: [3.8, .3, .9], eyePos: [.05, .055, .19, .016], scale: 4.2, death: 'bug', cat: 'armor', tint: [.85, .55, 1.0],
@@ -6993,6 +7035,8 @@ registerMonster({
   id: 'brood', name: 'Brood mother',
   i18n: { zh: { name: '育母蜘蛛', tip: '倒下时会涌出大量洞穴蜘蛛。' }, en: { name: 'Brood mother', tip: 'Bursts into spiders when it falls.' } },
   roster: [30, 1, 1, 2, 9, .6],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 48,
   stats: { maxHp:230, attackPower:14, moveSpeed:.92 },
   rad: .55, mass: 5, bounty: 24, lives: 2, hitH: .45, top: 1.05, atkT: 1.0,
   eye: [3.4, .3, .2], eyePos: [.05, .055, .19, .022], scale: 2.3, death: 'bug', tint: [.7, .5, .6],
@@ -7006,7 +7050,9 @@ registerMonster({
   id: 'brute', motion: HUMANOID.heavy, name: 'Troll',
   i18n: { zh: { name: '巨魔', tip: '一旦脱离受击，便会迅速恢复生命。' }, en: { name: 'Troll', tip: 'Heals unless you keep hitting it.' } },
   roster: [32, 1, 1, 2, 8, .7],
-  stats: { maxHp:360, attackPower:24, moveSpeed:.82, regen:.035, regenDelay:2.2 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 55,
+  stats: { maxHp:360, attackPower:24, moveSpeed:.82, regenFlat:12.6, regenDelay:2.2 },
   rad: .5, mass: 8, bounty: 30, lives: 2, hitH: 1.0, top: 1.95, atkT: 1.4,
   eye: [3.4, 2.4, .4], eyePos: OGRE_EYE, scale: 1.5, death: 'flesh', cat: 'armor', tint: [.83, .8, 2.0],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.club; m.wScale = 1.1; return rig(KIT.ogre, SPEC.ogre, m); },
@@ -7017,6 +7063,8 @@ registerMonster({
   id: 'drummer', motion: HUMANOID.classic, name: 'War drummer',
   i18n: { zh: { name: '战鼓骷髅', tip: '敲击战鼓，为周围所有怪物提供加速。' }, en: { name: 'War drummer', tip: 'Speeds up everything near it.' } },
   roster: [13, 1, 1, 1, 6, .9],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 28,
   stats: { maxHp:92, attackPower:6, moveSpeed:1.15 },
   rad: .3, mass: 1.6, bounty: 14, lives: 1, hitH: .8, top: 2.35, atkT: 1,
   eye: [3.6, .6, .2], eyePos: SKEL_EYE, scale: 1.05, death: 'bones',
@@ -7030,6 +7078,8 @@ registerMonster({
   id: 'gargoyle', name: 'Gargoyle',
   i18n: { zh: { name: '石像鬼', tip: '岩石身躯的飞行单位，能抵御大量物理伤害。' }, en: { name: 'Gargoyle', tip: 'A flyer that resists physical damage.' } },
   roster: [11, 1, 3, .6, 6, .9],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 23,
   stats: { maxHp:90, attackPower:0, moveSpeed:1.6, physicalResist:.50 },
   rad: .32, mass: 1.2, bounty: 13, lives: 1, hitH: 0, top: .6, atkT: 1,
   eye: [3.6, 1.2, .2], eyePos: [.045, .15, .28, .045], scale: 1.15, fly: true, metalBody: true, death: 'rock', cat: 'air', alt: [2.4, 3.1], flap: 9,
@@ -7060,6 +7110,8 @@ registerMonster({
   id: 'ghoul', motion: HUMANOID.claw, name: 'Ghoul',
   i18n: { zh: { name: '食尸鬼', tip: '受伤越重，奔跑速度越快。' }, en: { name: 'Ghoul', tip: 'Runs faster the more it is hurt.' } },
   roster: [5.5, 2, 4, .4, 2, 2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 13,
   stats: { maxHp:40, attackPower:9, moveSpeed:1.85, meleeSpeed:1.08 },
   rad: .27, mass: .9, bounty: 7, lives: 1, hitH: .5, top: .95, atkT: .7,
   eye: [3.2, 2.8, .6], eyePos: OGRE_EYE, scale: .62, death: 'flesh', tint: [1.24, 1.03, 1.9],
@@ -7072,6 +7124,8 @@ registerMonster({
   id: 'golem', motion: HUMANOID.heavy, name: 'Golem',
   i18n: { zh: { name: '岩石魔像', tip: '抵挡大部分物理伤害，且极难被减速。' }, en: { name: 'Golem', tip: 'Resists physical damage and is hard to slow.' } },
   roster: [40, 1, 1, 2, 8, .7],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 70,
   stats: { maxHp:470, attackPower:26, moveSpeed:.62, physicalResist:.65, slowResist:.50 },
   rad: .5, mass: 9, bounty: 34, lives: 2, hitH: 1.1, top: 2.1, atkT: 1.5,
   eye: [3.2, 2.6, 1.6], eyePos: [.04, .1, .17, .05], scale: 1.5, metalBody: true, death: 'rock', cat: 'armor',
@@ -7083,6 +7137,8 @@ registerMonster({
   id: 'knight', motion: HUMANOID.knight, name: 'Skeleton knight',
   i18n: { zh: { name: '骷髅骑士', tip: '身披重甲，能抵挡大部分物理伤害。' }, en: { name: 'Skeleton knight', tip: 'Its armor absorbs most physical damage.' } },
   roster: [12.5, 1, 3, .5, 4, 2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 25,
   stats: { maxHp:118, attackPower:11, moveSpeed:1.0, physicalResist:.65, slowResist:.15, meleeSpeed:.95 },
   rad: .3, mass: 2.2, bounty: 15, lives: 1, hitH: .8, top: 1.6, atkT: 1.05,
   eye: [.5, 1.7, 3.4], eyePos: SKEL_EYE, scale: 1.08, metalBody: true, death: 'bones', blade: true, cat: 'armor', tint: [.74, .78, .9],
@@ -7094,6 +7150,8 @@ registerMonster({
   id: 'mummy', motion: HUMANOID.mummy, name: 'Mummy',
   i18n: { zh: { name: '木乃伊', tip: '倒下时会爆出一群圣甲虫。' }, en: { name: 'Mummy', tip: 'Bursts into scarabs when it falls.' } },
   roster: [15, 1, 2, .9, 7, .9],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 30,
   stats: { maxHp:135, attackPower:12, moveSpeed:.9, magicResist:.12 },
   rad: .3, mass: 2, bounty: 14, lives: 1, hitH: .8, top: 1.55, atkT: 1.1,
   eye: [.6, 3.0, 2.6], eyePos: SKEL_EYE, scale: 1.1, death: 'bones', tint: [1.08, .95, .72],
@@ -7106,6 +7164,8 @@ registerMonster({
   id: 'necro', motion: HUMANOID.caster, name: 'Necromancer',
   i18n: { zh: { name: '死灵法师', tip: '行进途中会不断召唤骷髅兵助战。' }, en: { name: 'Necromancer', tip: 'Raises skeletons as it walks.' } },
   roster: [18, 1, 1, 1.2, 7, .9],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 36,
   stats: { maxHp:105, attackPower:5, moveSpeed:.85, magicResist:.20 },
   rad: .3, mass: 1.6, bounty: 18, lives: 1, hitH: .8, top: 1.8, atkT: 1.2,
   eye: [.6, 3.4, 1.0], eyePos: SKEL_EYE, scale: 1.08, death: 'bones', tint: [.7, .74, .7],
@@ -7118,6 +7178,8 @@ registerMonster({
   id: 'rat', name: 'Giant rat',
   i18n: { zh: { name: '巨鼠', tip: '行动迅捷但脆弱，常成群结队袭来。' }, en: { name: 'Giant rat', tip: 'Fast and frail. Comes in packs.' } },
   roster: [1.7, 5, 9, .2, 2, 3],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 4,
   stats: { maxHp:13, attackPower:3, moveSpeed:2.65 },
   rad: .2, mass: .45, bounty: 3, lives: 1, hitH: .2, top: .5, atkT: .6,
   eye: [3.2, .4, .3], eyePos: [.05, .03, .42, .05], scale: 1, death: 'fur', cat: 'swarm',
@@ -7152,6 +7214,8 @@ registerMonster({
   id: 'scarab', name: 'Scarab',
   i18n: { zh: { name: '圣甲虫', tip: '' }, en: { name: 'Scarab', tip: '' } },
   roster: [1.9, 5, 8, .18, 2, 0],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 3,
   stats: { maxHp:9, attackPower:2, moveSpeed:2.5 },
   rad: .15, mass: .2, bounty: 1, lives: 1, hitH: .1, top: .28, atkT: .6,
   eye: [1.2, 3.0, 2.6], eyePos: BUG_EYE, scale: .5, slip: true, death: 'bug', cat: 'swarm', tint: [1.5, 1.15, .45],
@@ -7164,6 +7228,8 @@ registerMonster({
   id: 'skel', motion: HUMANOID.bone, name: 'Skeleton',
   i18n: { zh: { name: '骷髅兵', tip: '' }, en: { name: 'Skeleton', tip: '' } },
   roster: [4, 3, 6, .5, 1, 5],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 10,
   stats: { maxHp:34, attackPower:6, moveSpeed:1.35 },
   rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, atkT: .95,
   eye: [3.4, .9, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', blade: true,
@@ -7180,6 +7246,8 @@ registerMonster({
   id: 'slime', name: 'Slime',
   i18n: { zh: { name: '史莱姆', tip: '死亡时会分裂成两只小史莱姆。' }, en: { name: 'Slime', tip: 'Splits in two when it dies.' } },
   roster: [9.5, 1, 3, .9, 3, 2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 19,
   stats: { maxHp:95, attackPower:8, moveSpeed:.82 },
   rad: .42, mass: 2.2, bounty: 9, lives: 1, hitH: .3, top: .75, atkT: 1.2,
   eye: [1.8, 2.8, .4], eyePos: [.13, .2, .44, .08], scale: 1, death: 'goo',
@@ -7192,6 +7260,8 @@ recordModelOrigins(MON, "src/content/monsters/slime.js");
 registerMonster({
   id: 'slimelet', name: 'Slimelet',
   i18n: { zh: { name: '小史莱姆', tip: '' }, en: { name: 'Slimelet', tip: '' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 5,
   stats: { maxHp:30, attackPower:4, moveSpeed:1.2 },
   rad: .26, mass: .9, bounty: 3, lives: 1, hitH: .2, top: .48, atkT: 1.0,
   eye: [1.8, 2.8, .4], eyePos: [.13, .2, .44, .08], scale: .58, death: 'goo', cat: 'swarm',
@@ -7205,6 +7275,8 @@ registerMonster({
   id: 'spider', name: 'Cave spider',
   i18n: { zh: { name: '洞穴蜘蛛', tip: '身形灵巧，会直接钻过卫兵的防线。' }, en: { name: 'Cave spider', tip: 'Slips past your footmen.' } },
   roster: [3, 3, 6, .25, 3, 2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 6,
   stats: { maxHp:20, attackPower:4, moveSpeed:2.25 },
   rad: .24, mass: .4, bounty: 3, lives: 1, hitH: .18, top: .45, atkT: .6,
   eye: [3.4, .3, .2], eyePos: BUG_EYE, scale: 1, slip: true, death: 'bug', cat: 'swarm', tint: [.6, .55, .6],
@@ -7217,6 +7289,8 @@ registerMonster({
   id: 'toad', name: 'Bog toad',
   i18n: { zh: { name: '沼泽巨蟾', tip: '以远距离跳跃快速推进。' }, en: { name: 'Bog toad', tip: 'Covers ground in long hops.' } },
   roster: [8, 1, 3, .7, 5, .7],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 17,
   stats: { maxHp:78, attackPower:9, moveSpeed:1.0 },
   rad: .38, mass: 1.8, bounty: 9, lives: 1, hitH: .3, top: .75, atkT: 1.0,
   eye: [3.0, 2.4, .3], eyePos: [.125, .345, .285, .035], scale: 1, death: 'flesh',
@@ -7254,6 +7328,8 @@ registerMonster({
   id: 'wisp', name: 'Wisp',
   i18n: { zh: { name: '鬼火', tip: '高速飞行单位，容易击杀但极难捕捉。' }, en: { name: 'Wisp', tip: 'A fast flyer. Easy to kill, hard to catch.' } },
   roster: [2.6, 4, 7, .22, 5, .8],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 7,
   stats: { maxHp:10, attackPower:0, moveSpeed:3.0, magicResist:.15 },
   rad: .14, mass: .1, bounty: 2, lives: 1, hitH: 0, top: .3, atkT: 1,
   eye: [1, 1, 1], eyePos: null, scale: 1, fly: true, death: 'wisp', cat: 'air', alt: [1.3, 2.3], flap: 6, glow: 8,
@@ -7279,6 +7355,8 @@ registerMonster({
   id: 'wolf', name: 'Dire wolf',
   i18n: { zh: { name: '恐狼', tip: '极速突袭，撕咬伤害极高。' }, en: { name: 'Dire wolf', tip: 'Fast, and it bites hard.' } },
   roster: [5.5, 2, 4, .35, 4, 1.6],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 14,
   stats: { maxHp:38, attackPower:12, moveSpeed:2.7 },
   rad: .3, mass: .9, bounty: 7, lives: 1, hitH: .4, top: .85, atkT: .7,
   eye: [3.4, 2.6, .3], eyePos: [.05, .27, .63, .04], scale: 1, death: 'fur', cat: 'swarm', tint: [.8, .8, .9],
@@ -7312,6 +7390,8 @@ registerMonster({
   id: 'wraith', name: 'Wraith',
   i18n: { zh: { name: '幽灵', tip: '进入虚化状态时，免疫物理伤害，法术伤害减半。' }, en: { name: 'Wraith', tip: 'Immune to physical damage and takes half magic damage while faded.' } },
   roster: [9, 1, 3, .7, 5, 1.4],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 21,
   stats: { maxHp:58, attackPower:0, moveSpeed:1.3 },
   rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, atkT: 1,
   eye: [.8, 2.4, 3.6], eyePos: [.045, 1.04, .17, .055], scale: 1, noBlock: true, death: 'ghost',

@@ -2,6 +2,8 @@ registerMonster({
   id: 'wolf', name: 'Dire wolf',
   i18n: { zh: { name: '恐狼', tip: '极速突袭，撕咬伤害极高。' }, en: { name: 'Dire wolf', tip: 'Fast, and it bites hard.' } },
   roster: [5.5, 2, 4, .35, 4, 1.6],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 14,
   stats: { maxHp:38, attackPower:12, moveSpeed:2.7 },
   rad: .3, mass: .9, bounty: 7, lives: 1, hitH: .4, top: .85, atkT: .7,
   eye: [3.4, 2.6, .3], eyePos: [.05, .27, .63, .04], scale: 1, death: 'fur', cat: 'swarm', tint: [.8, .8, .9],

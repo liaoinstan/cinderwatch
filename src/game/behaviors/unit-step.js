@@ -43,7 +43,7 @@ function updateUnits(dt) {
   let maxGuardRadius = null; // Build lazily, after guards move and only if a monster needs it.
   for (const m of mons) {
     if (m.dead) continue;
-    if (m.stats.regen && G.phase==='play') regenerateUnit(m,dt,G.t);
+    if ((m.stats.regenFlat || m.stats.regen) && G.phase==='play') regenerateUnit(m,dt,G.t);
     m.flash = Math.max(0, m.flash - dt * 7); m.flinch = Math.max(0, m.flinch - dt * 4.2);
     tickUnitSlow(m,dt);
     if (m.fly) { for (const fn of m.def._hooks.onTick) fn(m, dt, CTX); if (!m.dead) updateBat(m, dt); continue; }

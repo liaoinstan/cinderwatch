@@ -8,8 +8,11 @@ function spawnMonster(type, o = {}) {
   const hpMul = o.hpMul || 1, bt = B.bio.tints;
   const rt = (o.route !== undefined && B.routes && B.routes[o.route]) ? B.routes[o.route] : (B.routes ? B.routes[0] : B);
   const cv = rt.cave || B.cave;
-  const stats = hpMul===1 ? def.stats : combatStats({maxHp:def.stats.maxHp*hpMul},def.stats);
-  const m = { stats,
+  const level=o.level ?? G.stage?.progression?.monsterLevel ?? (G.level+1);
+  if (!Number.isSafeInteger(level) || level<1) throw Error('Invalid monster level: '+level);
+  const base=statsAtLevel(def,level);
+  const stats=hpMul===1 ? base : combatStats({maxHp:base.maxHp*hpMul,regenFlat:base.regenFlat*hpMul},base);
+  const m = { stats, level, hpMul, killXp:o.rewardXp===false ? 0 : (def.baseKillXp ?? 0)*level,
     type, def, route: rt, rid: rt.id || 0,
     hp: stats.maxHp, maxHp: stats.maxHp, s: o.s === undefined ? cv.s + .1 + rnd() * .5 : o.s, lat: o.lat === undefined ? rr(-.85, .85) : o.lat,
     x: 0, y: 0, z: 0, yaw: 0, ph: rnd() * 6, mv: 1, vf: stats.moveSpeed, spdNow: stats.moveSpeed, spdMul: rr(.93, 1.07) * (o.spdMul || 1), spdK: 1, hopMul: 1, slowT: 0, slowF: 0,
@@ -60,6 +63,8 @@ function dropCoins(x, y, z, bounty, n) {
 }
 
 function killMonster(m, kind, dx, dz, tower) {
+  if (m.dead || m.dying) return;
+  awardMonsterXp(m);
   const B = G.B, def = m.def, dth = def.death; if (tower) tower.kills++;
   if (def.boss) { m.dying = 1.9; m.hp = 0; m.foe = null; G.slowmo = 1.4; sfx('roar', m.x, m.z, 1, 1); if (typeof DIRECTOR !== 'undefined') DIRECTOR.emit('onBossDying', m); return; }
   G.slain++; G.waveKills++;

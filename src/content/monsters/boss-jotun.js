@@ -1,6 +1,8 @@
 registerMonster({
   id: 'jotun', motion: HUMANOID.heavy, name: 'Frost Jotun', boss: true,
   i18n: { zh: { name: '霜寒巨人', tip: '重踏地面会冰封并瘫痪附近的防御塔。' }, en: { name: 'Frost Jotun', tip: 'Its stomp freezes nearby towers.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 220,
   stats: { maxHp:1150, attackPower:52, moveSpeed:.8, magicResist:.20, slowResist:.60 },
   rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.6, atkT: 1.8,
   eye: [.8, 2.4, 4], eyePos: OGRE_EYE, scale: 2.75, death: 'flesh', blade: true, cat: 'armor', tint: [1.0, 1.25, 3.4],

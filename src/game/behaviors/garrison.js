@@ -7,7 +7,7 @@ function spawnFootman(tower) {
   const d = tower.def, def = SOLDIER[d.soldierId], lvl = tower.lvl, door = tower.w(tower.mounts.door, {});
   const used = tower.men.map(f => f.slot); let slot = 0; while (used.includes(slot)) slot++;
   const f = {
-    isMan: true, def, tower, slot, x: door.x, y: door.y, z: door.z, yaw: tower.yaw, ph: 0, mv: 0, atk: -1, flinch: 0, flash: 0,
+    isMan: true, def, tower, level:lvl+1, slot, x: door.x, y: door.y, z: door.z, yaw: tower.yaw, ph: 0, mv: 0, atk: -1, flinch: 0, flash: 0,
     rad: .26, mass: 7, s: tower.pad.s, lat: 0, onRoad: false, state: 'march', target: null, cd: rr(.2, .6), torch: slot === 0, gone: false, dead: false, vf: 0, scale: def.scaleAtLevel(lvl),
     struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0, hitAt: -Infinity,
   };
@@ -23,7 +23,7 @@ function slotPos(f, out) {
 const _fp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 function footmanThink(f, dt) {
   const B = G.B, tw = f.tower, pad = tw.pad; f.age += dt;
-  if (f.lvlUp) { f.lvlUp = false; const r = f.hp / f.maxHp; installAllyStats(f,barracksStats(tw),Math.max(r,.6)); f.scale = f.def.scaleAtLevel(tw.lvl); }
+  if (f.lvlUp) { f.lvlUp = false; f.level=tw.lvl+1; const r = f.hp / f.maxHp; installAllyStats(f,barracksStats(tw),Math.max(r,.6)); f.scale = f.def.scaleAtLevel(tw.lvl); }
   if (!tw.alive) f.leave = true;
   let gx, gz, face = null, speed = unitMoveSpeed(f), fighting = false;
   const rally = slotPos(f, _fp), rx = pad.rx !== undefined ? pad.rx : rally.x, rz = pad.rz !== undefined ? pad.rz : rally.z;

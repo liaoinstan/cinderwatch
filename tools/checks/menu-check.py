@@ -141,7 +141,12 @@ def check_battle_portrait(client, reduced=False):
             return UI.heroRect && !by('battle-portrait').hasAttribute('src');
           } finally { h.def=def; }
         })()""")
-    assert client.evaluate("__cw.UI.heroSelected=null; __cw.UI.draw(); !__cw.UI.heroRect && !by('battle-portrait').hasAttribute('src')")
+    # Status stays visible when a tower, the ground, or nothing is selected. Capture actual canvas labels.
+    assert client.evaluate("""(() => {const {UI,G,PX}=__cw,h=G.hero,p=G.party,seen=[],old=PX.text;
+      UI.heroSelected=null;PX.text=(c,t,...a)=>{seen.push(t);return old(c,t,...a)};
+      try {UI.draw();return !!UI.heroRect && seen.includes('Lv.'+p.level) && seen.includes('XP '+p.xp+'/'+p.nextXp) &&
+        seen.includes('HP '+Math.ceil(h.hp-1e-8)+'/'+Math.ceil(h.maxHp-1e-8));}finally{PX.text=old;}
+    })()""")
 
 
 def check_storm_cast(client):
@@ -208,17 +213,16 @@ def check_storm_pursuit(client):
     assert client.evaluate("""(() => {
       const {G,AI,step,spawnMonster,heroFloor,planHeroPath}=__cw,B=G.B,h=G.hero;
       G.mons.forEach(m=>m.dead=true);G.mons.length=0;G.nextIn=AI.think=1e6;G.gateSupport=null;
-      const r=B.routes.find(r=>r.gate===B.gate);
       const must=(ok,msg)=>{if(!ok)throw Error(msg);};
       const place=(x,y,z)=>Object.assign(h,{x,y,z,holdX:x,holdZ:z,scan:0,cd:0,atk:-1,target:null});
       let found;
-      for(let i=Math.floor((r.L-12)/.3);i>25 && !found;i-=5) for(const side of [-1,1]){
+      for(const r of B.routes) for(let i=Math.floor((r.L-12)/.3);i>25 && !found;i-=2) for(const side of [-1,1]){
         const x=r.px[i]-side*4.5*r.tz[i],z=r.pz[i]+side*4.5*r.tx[i],y=heroFloor(B,x,z,h.rad);
         // Leave room for both offset melee approaches around the caster.
         const source={x:r.px[i],y:r.py[i]+.02,z:r.pz[i],rad:.64};
-        if(Number.isFinite(y) && B.dRoadAt(x,z)>3 && planHeroPath(B,source,x,z)?.length===1){found={i,x,y,z};break;}
+        if(Number.isFinite(y) && B.dRoadAt(x,z)>3 && planHeroPath(B,source,x,z)?.length===1){found={r,i,x,y,z};break;}
       }
-      must(found,'no cross-country test corridor');const {i,x,y,z}=found;
+      must(found,'no cross-country test corridor');const {r,i,x,y,z}=found;
       place(x,y,z); h.respawnUntil=0;
       const m=spawnMonster('skel',{route:r.id,s:i*.3,lat:0,hpMul:200});m.vis=true;
       const life=G.lives,hp=h.hp;

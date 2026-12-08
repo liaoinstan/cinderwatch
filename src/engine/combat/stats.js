@@ -1,7 +1,7 @@
 // Data shared by every combat actor. Compile once per definition/level, not per tick.
 // Instantaneous HP, cast progress, cooldowns and targeting do not belong here.
 const STAT_DEFAULTS = Object.freeze({maxHp:0, attackPower:0, moveSpeed:0, meleeSpeed:1, rangedSpeed:1,
-  castSpeed:1, physicalResist:0, magicResist:0, slowResist:0, regen:0, regenDelay:4});
+  castSpeed:1, physicalResist:0, magicResist:0, slowResist:0, regenFlat:0, regen:0, regenDelay:4});
 function combatStats(values, base=STAT_DEFAULTS) {
   const s={...base,...values};
   for (const k in s) {
@@ -12,6 +12,16 @@ function combatStats(values, base=STAT_DEFAULTS) {
   }
   return Object.freeze(s);
 }
+// Bare values only. Cache the most recent ordinary level; spawn/gear overrides never enter the cache.
+function statsAtLevel(def, level, base=def.stats) {
+  if (level===1 || !def.growth) return base;
+  if (base===def.stats && def._statLevel===level) return def._levelStats;
+  const values={};
+  for (const key in def.growth) values[key]=base[key]*(1+def.growth[key])**(level-1);
+  const result=combatStats(values,base);
+  if (base===def.stats) {def._statLevel=level; def._levelStats=result;}
+  return result;
+}
 function takeUnitDamage(u, amount, school, now) {
   const stats=u.stats, net=amount*(1-(school==='magic' ? stats.magicResist : stats.physicalResist));
   if (!(net>0)) return 0;
@@ -19,9 +29,9 @@ function takeUnitDamage(u, amount, school, now) {
   return net;
 }
 function regenerateUnit(u, dt, now) {
-  if (u.hp<=0 || u.hp>=u.maxHp || !u.stats.regen) return;
+  if (u.hp<=0 || u.hp>=u.maxHp || !(u.stats.regenFlat || u.stats.regen)) return;
   const elapsed=now-u.hitAt-u.stats.regenDelay;
-  if (elapsed>0) u.hp=Math.min(u.maxHp,u.hp+u.maxHp*u.stats.regen*Math.min(dt,elapsed));
+  if (elapsed>0) u.hp=Math.min(u.maxHp,u.hp+(u.stats.regenFlat+u.maxHp*u.stats.regen)*Math.min(dt,elapsed));
 }
 
 // Duration is independent of resistance. Only active slows need a timer update.

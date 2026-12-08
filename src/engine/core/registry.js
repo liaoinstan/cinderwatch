@@ -5,7 +5,7 @@
 // 【注册契约速查】
 // 1. registerMonster(def)  -> 见 src/content/monsters/*.js
 //    - id, i18n: { zh: { name, tip }, en: ... }
-//    - stats (combat/stats.js), rad, mass, bounty, lives, hitH, top, atkT, scale, death
+//    - stats + growth (combat/stats.js), baseKillXp, rad, mass, bounty, lives, hitH, top, atkT, scale, death
 //    - eye: [r, g, b]（发光眼颜色） | eyePos: [x, y, z, size]（头部局部偏移，如 SKEL_EYE）
 //    - roster: [cost, min, max, gap, unlockWave, weight]（省略则不进常规波次刷怪池）
 //    - initKit()：用于延迟创建专属 PartBatch；注册时渲染资源还没就绪
@@ -64,9 +64,17 @@ function registerTower(def) {
   if (def.i18n && typeof I18N !== 'undefined' && I18N.extend) I18N.extend('towers', def.id, def.i18n);
 }
 
+function registerUnitStats(def) {
+  def.stats=combatStats(def.stats);
+  for (const k in def.growth) {
+    const rate=def.growth[k];
+    if (!['maxHp','attackPower','regenFlat'].includes(k) || !Number.isFinite(rate) || rate<0)
+      throw Error('Invalid growth '+def.id+': '+k);
+  }
+}
 function registerSoldier(def) {
   if (!def || !def.id || typeof def.model !== 'function') return;
-  def.stats = combatStats(def.stats);
+  registerUnitStats(def);
   const a=def.basicAttack;
   if (a?.kind==='spell' && (!Number.isFinite(a.castTime) || !Number.isFinite(a.cooldown) || a.castTime<0 || a.cooldown<0 || a.castTime+a.cooldown<=0 || typeof a.fire!=='function')) throw Error('Invalid spell attack: '+def.id);
   SOLDIER[def.id] = def;
@@ -87,7 +95,8 @@ function _compileHooks(def) {
 
 function registerMonster(def) {
   if (!def || !def.id) return;
-  def.stats = combatStats(def.stats);
+  registerUnitStats(def);
+  if (def.baseKillXp!==undefined && (!Number.isSafeInteger(def.baseKillXp) || def.baseKillXp<0)) throw Error('Invalid kill XP: '+def.id);
   def._hooks = _compileHooks(def);
   MON[def.id] = def;
   if (def.roster) {

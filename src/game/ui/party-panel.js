@@ -3,6 +3,7 @@ const PARTY_PANEL=(()=>{
   const tr=(zh,en)=>I18N.lang==='en'?en:zh;
   const names={
     heavy:['重甲','Heavy'],light:['轻甲','Light'],cloth:['布甲','Cloth'],armor:['护甲','Armor'],charm:['饰物','Charm'],
+    regenFlat:['固定回血/秒','Regen/sec'],regen:['生命回复率/秒','HP regen %/sec'],
     maxHp:['生命','Health'],attackPower:['攻击','Attack'],physicalResist:['物抗','Physical resist'],magicResist:['法抗','Magic resist'],
     moveSpeed:['移速','Move speed'],castSpeed:['施法速度','Cast speed'],slowResist:['减速抗性','Slow resist'],
   };
@@ -38,7 +39,7 @@ const PARTY_PANEL=(()=>{
     body.replaceChildren();return true;
   }
   function amount(key,n) {
-    if(key.endsWith('Resist') || key==='castSpeed') return Math.round(n*100)+'%';
+    if(key==='regen' || key.endsWith('Resist') || key==='castSpeed') return Math.round(n*100)+'%';
     return String(Math.round(n*100)/100);
   }
   function itemRow(parent,item,worn) {
@@ -68,7 +69,7 @@ const PARTY_PANEL=(()=>{
     },'party-locate');
     const stats=member.down?equippedStats(member):member.actor?.stats || equippedStats(member);
     node(body,'p',[tr('精通 ','Training ')+(member.def.armorTraining || []).map(label).join(' / '),
-      ...['maxHp','attackPower','physicalResist','magicResist','moveSpeed','castSpeed','slowResist'].map(k=>label(k)+' '+amount(k,stats[k]))].join('　'),'pack-stats');
+      ...['maxHp','attackPower','regenFlat','regen','physicalResist','magicResist','moveSpeed','castSpeed','slowResist'].map(k=>label(k)+' '+amount(k,stats[k]))].join('　'),'pack-stats');
     node(body,'h3',tr('身上装备','Equipped'));
     for(const slot of ['armor','charm']) {
       if(member.equipment[slot]) itemRow(body,member.equipment[slot],true);

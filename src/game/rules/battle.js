@@ -94,7 +94,7 @@ function updateWaves(dt) {
     while (G.queue.length && G.queue[0].t <= G.waveT) {
       if (G.mons.length > 180) break;
       const e = G.queue.shift();
-      const m = spawnMonster(e.type, { hpMul: e.hpMul, route: e.route });
+      const m = spawnMonster(e.type, { hpMul: e.hpMul, route: e.route, level:e.level });
       if (m && m.def.boss) DIRECTOR.emit('onBossSpawn', m);
     }
     if (!G.queue.length) {
@@ -208,7 +208,11 @@ function setPhase(p) {
   if (p === 'rise') p = 'fogBuild';
   G.phase = p; G.phaseT = 0;
   if (p === 'fogBuild') CWDiag.checkpoint('transition.dispose'); else CWDiag.mark('phase', p);
-  if (p === 'clear') { G.advance = true; UI.banner(T('passHolds'), 3.2, false); UI.closeMenu(); DIRECTOR.emit('onVictory'); }
+  if (p === 'clear') {
+    const reward=G.stage?.progression?.firstClear;
+    if (reward && partyAtBattle()) awardObjectiveXp(reward.id,reward.xp);
+    G.advance = true; UI.banner(T('passHolds'), 3.2, false); UI.closeMenu(); DIRECTOR.emit('onVictory');
+  }
   if (p === 'defeat') { UI.banner(T('beaconOut'), 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 }); DIRECTOR.emit('onDefeat'); }
   if (p === 'fogOut') startFogOut();
   if (p === 'fogBuild') startFogBuild();

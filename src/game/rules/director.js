@@ -88,7 +88,7 @@ const DIRECTOR = (() => {
     }
     const count = opts.count || 4, gap = opts.gap || 0.45, hpMul = opts.hpMul || (1 + 0.22 * G.level);
     for (let i = 0; i < count; i++) {
-      G.queue.push({ t: G.waveT + i * gap, type, hpMul, route: rIdx });
+      G.queue.push({ t: G.waveT + i * gap, type, hpMul, level:opts.level, route: rIdx });
     }
     G.queue.sort((a, b) => a.t - b.t);
     G.spawning = true;
@@ -142,6 +142,7 @@ const DIRECTOR = (() => {
     shake,
     slowmo,
     spawnSquad,
+    awardObjectiveXp,
     emit,
     update,
   };

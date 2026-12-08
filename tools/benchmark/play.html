@@ -415,7 +415,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <script>// Independent of THREE and the game IIFE: also runs if either script cannot be evaluated.
 (() => {
   'use strict';
-  const edition = 'benchmark', build = '527b49dae8c70148', spans = [[587,658,"src/engine/core/math.js"],[659,1089,"src/engine/presentation/graphics.js"],[1090,1514,"src/engine/presentation/post.js"],[1515,1551,"src/engine/combat/stats.js"],[1552,1695,"src/engine/core/registry.js"],[1696,1739,"src/engine/world/biomes.js"],[1740,2160,"src/engine/world/layout.js"],[2161,3252,"src/engine/world/terrain.js"],[3253,3729,"src/engine/presentation/effects.js"],[3730,3778,"src/engine/presentation/weather.js"],[3779,3869,"src/engine/presentation/board-view.js"],[3870,3890,"src/engine/presentation/tower-blueprint.js"],[3891,3901,"src/engine/presentation/context-recovery.js"],[3902,4723,"src/game/ui/i18n.js"],[4724,4729,"src/game/rules/state.js"],[4730,4942,"src/engine/world/navigation.js"],[4943,4961,"src/engine/combat/casting.js"],[4962,5030,"src/engine/combat/spatial-index.js"],[5031,5152,"src/engine/combat/towers.js"],[5153,5250,"src/engine/combat/projectiles.js"],[5251,5411,"src/engine/combat/units.js"],[5412,5443,"src/game/rules/campaign.js"],[5444,5828,"src/game/rules/battle.js"],[5829,5850,"src/game/rules/battle-diagnostics.js"],[5851,5900,"src/game/rules/allies.js"],[5901,5938,"src/game/behaviors/ally-aura.js"],[5939,6006,"src/game/behaviors/garrison.js"],[6007,6145,"src/game/behaviors/road-pursuit.js"],[6146,6353,"src/game/behaviors/unit-step.js"],[6354,6386,"src/game/behaviors/chain-lightning.js"],[6387,6666,"src/game/behaviors/hero.js"],[6667,6963,"src/game/behaviors/summon-retinue.js"],[6964,7037,"src/game/behaviors/retinue-spawn.js"],[7038,7057,"src/game/behaviors/ally-combat.js"],[7058,7213,"src/game/behaviors/gate-support.js"],[7214,7363,"src/game/rules/director.js"],[7364,7670,"src/engine/presentation/pixel-font.js"],[7671,7836,"src/game/ui/settings.js"],[7837,7878,"src/game/ui/graphics-recovery.js"],[7879,7927,"src/game/ui/hero-portrait.js"],[7928,8682,"src/game/ui/hud.js"],[8683,9332,"src/engine/presentation/audio.js"],[9333,9429,"src/engine/presentation/entry-fog.js"],[9430,9550,"src/game/ui/main-menu.js"],[9551,9698,"src/game/rules/party.js"],[9699,9871,"src/game/ui/party-panel.js"],[9872,10073,"src/game/showcase/road-cast.js"],[10074,10204,"src/game/showcase/menu-scene.js"],[10205,10532,"src/engine/presentation/rigs.js"],[10533,10723,"src/engine/presentation/rigid-motion.js"],[10724,10768,"src/engine/presentation/humanoid-procedural.js"],[10769,10879,"src/engine/presentation/item-models.js"],[10880,11069,"src/game/traits/monster-traits.js"],[11070,11108,"src/game/traits/hero-traits.js"],[11109,11128,"src/content/animations/clips-battle.js"],[11129,11136,"src/content/animations/clips-shield.js"],[11137,11149,"src/content/animations/clips-storm.js"],[11150,11159,"src/content/animations/clips-undead.js"],[11160,11188,"src/content/animations/procedural.js"],[11189,11203,"src/content/animations/profiles.js"],[11204,11573,"src/content/props/10-town.js"],[11574,11699,"src/content/props/20-ruins.js"],[11700,12111,"src/content/props/30-flora.js"],[12112,12298,"src/content/props/40-lakevale.js"],[12299,12451,"src/content/props/41-lakevale-landmarks.js"],[12452,12482,"src/content/biomes/01-forest.js"],[12483,12497,"src/content/biomes/02-ashen.js"],[12498,12520,"src/content/biomes/03-frost.js"],[12521,12551,"src/content/biomes/04-fen.js"],[12552,12575,"src/content/biomes/05-ember.js"],[12576,12605,"src/content/biomes/06-dunes.js"],[12606,12616,"src/content/soldiers/bowman.js"],[12617,12632,"src/content/soldiers/footman.js"],[12633,12815,"src/content/soldiers/hero-beacon-warden.js"],[12816,12916,"src/content/soldiers/hero-grave-keeper.js"],[12917,13007,"src/content/soldiers/hero-ranger.js"],[13008,13146,"src/content/soldiers/hero-storm-caller.js"],[13147,13223,"src/content/soldiers/hero-veteran.js"],[13224,13357,"src/content/towers/01-archer.js"],[13358,13467,"src/content/towers/02-bombard.js"],[13468,13557,"src/content/towers/03-spire.js"],[13558,13641,"src/content/towers/04-guard.js"],[13642,13652,"src/content/monsters/bat.js"],[13653,13663,"src/content/monsters/bomber.js"],[13664,13676,"src/content/monsters/boss-colossus.js"],[13677,13685,"src/content/monsters/boss-giant.js"],[13686,13707,"src/content/monsters/boss-jotun.js"],[13708,13717,"src/content/monsters/boss-king.js"],[13718,13726,"src/content/monsters/boss-ogre.js"],[13727,13737,"src/content/monsters/boss-queen.js"],[13738,13749,"src/content/monsters/brood.js"],[13750,13759,"src/content/monsters/brute.js"],[13760,13771,"src/content/monsters/drummer.js"],[13772,13800,"src/content/monsters/gargoyle.js"],[13801,13811,"src/content/monsters/ghoul.js"],[13812,13821,"src/content/monsters/golem.js"],[13822,13831,"src/content/monsters/knight.js"],[13832,13842,"src/content/monsters/mummy.js"],[13843,13853,"src/content/monsters/necro.js"],[13854,13886,"src/content/monsters/rat.js"],[13887,13897,"src/content/monsters/scarab.js"],[13898,13912,"src/content/monsters/skel.js"],[13913,13924,"src/content/monsters/slime.js"],[13925,13935,"src/content/monsters/slimelet.js"],[13936,13946,"src/content/monsters/spider.js"],[13947,13982,"src/content/monsters/toad.js"],[13983,14006,"src/content/monsters/wisp.js"],[14007,14038,"src/content/monsters/wolf.js"],[14039,14069,"src/content/monsters/wraith.js"],[14070,14080,"src/content/equipment/field-kit.js"],[14081,14324,"src/content/maps/01-stonebound-forest.js"],[14325,14355,"src/content/maps/02-crescent-oasis.js"],[14356,14483,"src/content/maps/03-lakevale-pass.js"],[14484,14524,"src/content/maps/04-stonebound-town.js"],[14525,14527,"src/content/stages/00-defaults.js"],[14528,14562,"src/content/stages/01-stonebound-forest.js"],[14563,14569,"src/content/stages/02-crescent-oasis.js"],[14570,14577,"src/content/stages/03-lakevale-pass.js"],[14578,14642,"src/content/showcases/west-bridge.js"],[14643,14667,"src/content/music/01-beacon-vigil.js"],[14668,14682,"tools/benchmark/map.js"],[14683,14921,"tools/benchmark/fixture.js"],[14922,14972,"tools/benchmark/guard-check.js"],[14973,15048,"tools/benchmark/panel.js"],[15049,15501,"src/main.js"]];
+  const edition = 'benchmark', build = 'aa756a04f03e3550', spans = [[587,658,"src/engine/core/math.js"],[659,1089,"src/engine/presentation/graphics.js"],[1090,1514,"src/engine/presentation/post.js"],[1515,1561,"src/engine/combat/stats.js"],[1562,1714,"src/engine/core/registry.js"],[1715,1758,"src/engine/world/biomes.js"],[1759,2179,"src/engine/world/layout.js"],[2180,3271,"src/engine/world/terrain.js"],[3272,3748,"src/engine/presentation/effects.js"],[3749,3797,"src/engine/presentation/weather.js"],[3798,3888,"src/engine/presentation/board-view.js"],[3889,3909,"src/engine/presentation/tower-blueprint.js"],[3910,3920,"src/engine/presentation/context-recovery.js"],[3921,4742,"src/game/ui/i18n.js"],[4743,4748,"src/game/rules/state.js"],[4749,4961,"src/engine/world/navigation.js"],[4962,4980,"src/engine/combat/casting.js"],[4981,5049,"src/engine/combat/spatial-index.js"],[5050,5171,"src/engine/combat/towers.js"],[5172,5269,"src/engine/combat/projectiles.js"],[5270,5435,"src/engine/combat/units.js"],[5436,5467,"src/game/rules/campaign.js"],[5468,5856,"src/game/rules/battle.js"],[5857,5878,"src/game/rules/battle-diagnostics.js"],[5879,5928,"src/game/rules/allies.js"],[5929,5966,"src/game/behaviors/ally-aura.js"],[5967,6034,"src/game/behaviors/garrison.js"],[6035,6173,"src/game/behaviors/road-pursuit.js"],[6174,6381,"src/game/behaviors/unit-step.js"],[6382,6414,"src/game/behaviors/chain-lightning.js"],[6415,6694,"src/game/behaviors/hero.js"],[6695,6991,"src/game/behaviors/summon-retinue.js"],[6992,7071,"src/game/behaviors/retinue-spawn.js"],[7072,7091,"src/game/behaviors/ally-combat.js"],[7092,7248,"src/game/behaviors/gate-support.js"],[7249,7399,"src/game/rules/director.js"],[7400,7706,"src/engine/presentation/pixel-font.js"],[7707,7872,"src/game/ui/settings.js"],[7873,7914,"src/game/ui/graphics-recovery.js"],[7915,7963,"src/game/ui/hero-portrait.js"],[7964,8730,"src/game/ui/hud.js"],[8731,9380,"src/engine/presentation/audio.js"],[9381,9477,"src/engine/presentation/entry-fog.js"],[9478,9599,"src/game/ui/main-menu.js"],[9600,9747,"src/game/rules/party.js"],[9748,9799,"src/game/rules/progression.js"],[9800,9973,"src/game/ui/party-panel.js"],[9974,10175,"src/game/showcase/road-cast.js"],[10176,10306,"src/game/showcase/menu-scene.js"],[10307,10634,"src/engine/presentation/rigs.js"],[10635,10825,"src/engine/presentation/rigid-motion.js"],[10826,10870,"src/engine/presentation/humanoid-procedural.js"],[10871,10981,"src/engine/presentation/item-models.js"],[10982,11171,"src/game/traits/monster-traits.js"],[11172,11210,"src/game/traits/hero-traits.js"],[11211,11230,"src/content/animations/clips-battle.js"],[11231,11238,"src/content/animations/clips-shield.js"],[11239,11251,"src/content/animations/clips-storm.js"],[11252,11261,"src/content/animations/clips-undead.js"],[11262,11290,"src/content/animations/procedural.js"],[11291,11305,"src/content/animations/profiles.js"],[11306,11675,"src/content/props/10-town.js"],[11676,11801,"src/content/props/20-ruins.js"],[11802,12213,"src/content/props/30-flora.js"],[12214,12400,"src/content/props/40-lakevale.js"],[12401,12553,"src/content/props/41-lakevale-landmarks.js"],[12554,12584,"src/content/biomes/01-forest.js"],[12585,12599,"src/content/biomes/02-ashen.js"],[12600,12622,"src/content/biomes/03-frost.js"],[12623,12653,"src/content/biomes/04-fen.js"],[12654,12677,"src/content/biomes/05-ember.js"],[12678,12707,"src/content/biomes/06-dunes.js"],[12708,12719,"src/content/soldiers/bowman.js"],[12720,12736,"src/content/soldiers/footman.js"],[12737,12920,"src/content/soldiers/hero-beacon-warden.js"],[12921,13022,"src/content/soldiers/hero-grave-keeper.js"],[13023,13114,"src/content/soldiers/hero-ranger.js"],[13115,13254,"src/content/soldiers/hero-storm-caller.js"],[13255,13332,"src/content/soldiers/hero-veteran.js"],[13333,13466,"src/content/towers/01-archer.js"],[13467,13576,"src/content/towers/02-bombard.js"],[13577,13666,"src/content/towers/03-spire.js"],[13667,13750,"src/content/towers/04-guard.js"],[13751,13763,"src/content/monsters/bat.js"],[13764,13776,"src/content/monsters/bomber.js"],[13777,13791,"src/content/monsters/boss-colossus.js"],[13792,13802,"src/content/monsters/boss-giant.js"],[13803,13826,"src/content/monsters/boss-jotun.js"],[13827,13838,"src/content/monsters/boss-king.js"],[13839,13849,"src/content/monsters/boss-ogre.js"],[13850,13862,"src/content/monsters/boss-queen.js"],[13863,13876,"src/content/monsters/brood.js"],[13877,13888,"src/content/monsters/brute.js"],[13889,13902,"src/content/monsters/drummer.js"],[13903,13933,"src/content/monsters/gargoyle.js"],[13934,13946,"src/content/monsters/ghoul.js"],[13947,13958,"src/content/monsters/golem.js"],[13959,13970,"src/content/monsters/knight.js"],[13971,13983,"src/content/monsters/mummy.js"],[13984,13996,"src/content/monsters/necro.js"],[13997,14031,"src/content/monsters/rat.js"],[14032,14044,"src/content/monsters/scarab.js"],[14045,14061,"src/content/monsters/skel.js"],[14062,14075,"src/content/monsters/slime.js"],[14076,14088,"src/content/monsters/slimelet.js"],[14089,14101,"src/content/monsters/spider.js"],[14102,14139,"src/content/monsters/toad.js"],[14140,14165,"src/content/monsters/wisp.js"],[14166,14199,"src/content/monsters/wolf.js"],[14200,14232,"src/content/monsters/wraith.js"],[14233,14243,"src/content/equipment/field-kit.js"],[14244,14487,"src/content/maps/01-stonebound-forest.js"],[14488,14518,"src/content/maps/02-crescent-oasis.js"],[14519,14646,"src/content/maps/03-lakevale-pass.js"],[14647,14687,"src/content/maps/04-stonebound-town.js"],[14688,14690,"src/content/stages/00-defaults.js"],[14691,14726,"src/content/stages/01-stonebound-forest.js"],[14727,14733,"src/content/stages/02-crescent-oasis.js"],[14734,14741,"src/content/stages/03-lakevale-pass.js"],[14742,14806,"src/content/showcases/west-bridge.js"],[14807,14831,"src/content/music/01-beacon-vigil.js"],[14832,14846,"tools/benchmark/map.js"],[14847,15085,"tools/benchmark/fixture.js"],[15086,15136,"tools/benchmark/guard-check.js"],[15137,15212,"tools/benchmark/panel.js"],[15213,15665,"src/main.js"]];
   const prefix = 'cinderwatch.diag.v1.' + edition + '.', started = Date.now();
   const nonce = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(performance.now() * 1000);
   const session = started + '-' + nonce.toString(36);
@@ -1515,7 +1515,7 @@ function renderFrame(refreshFocus = true) {
 // Data shared by every combat actor. Compile once per definition/level, not per tick.
 // Instantaneous HP, cast progress, cooldowns and targeting do not belong here.
 const STAT_DEFAULTS = Object.freeze({maxHp:0, attackPower:0, moveSpeed:0, meleeSpeed:1, rangedSpeed:1,
-  castSpeed:1, physicalResist:0, magicResist:0, slowResist:0, regen:0, regenDelay:4});
+  castSpeed:1, physicalResist:0, magicResist:0, slowResist:0, regenFlat:0, regen:0, regenDelay:4});
 function combatStats(values, base=STAT_DEFAULTS) {
   const s={...base,...values};
   for (const k in s) {
@@ -1526,6 +1526,16 @@ function combatStats(values, base=STAT_DEFAULTS) {
   }
   return Object.freeze(s);
 }
+// Bare values only. Cache the most recent ordinary level; spawn/gear overrides never enter the cache.
+function statsAtLevel(def, level, base=def.stats) {
+  if (level===1 || !def.growth) return base;
+  if (base===def.stats && def._statLevel===level) return def._levelStats;
+  const values={};
+  for (const key in def.growth) values[key]=base[key]*(1+def.growth[key])**(level-1);
+  const result=combatStats(values,base);
+  if (base===def.stats) {def._statLevel=level; def._levelStats=result;}
+  return result;
+}
 function takeUnitDamage(u, amount, school, now) {
   const stats=u.stats, net=amount*(1-(school==='magic' ? stats.magicResist : stats.physicalResist));
   if (!(net>0)) return 0;
@@ -1533,9 +1543,9 @@ function takeUnitDamage(u, amount, school, now) {
   return net;
 }
 function regenerateUnit(u, dt, now) {
-  if (u.hp<=0 || u.hp>=u.maxHp || !u.stats.regen) return;
+  if (u.hp<=0 || u.hp>=u.maxHp || !(u.stats.regenFlat || u.stats.regen)) return;
   const elapsed=now-u.hitAt-u.stats.regenDelay;
-  if (elapsed>0) u.hp=Math.min(u.maxHp,u.hp+u.maxHp*u.stats.regen*Math.min(dt,elapsed));
+  if (elapsed>0) u.hp=Math.min(u.maxHp,u.hp+(u.stats.regenFlat+u.maxHp*u.stats.regen)*Math.min(dt,elapsed));
 }
 
 // Duration is independent of resistance. Only active slows need a timer update.
@@ -1556,7 +1566,7 @@ function unitMoveSpeed(u) { return u.stats.moveSpeed*(1-(u.slowF || 0)); }
 // 【注册契约速查】
 // 1. registerMonster(def)  -> 见 src/content/monsters/*.js
 //    - id, i18n: { zh: { name, tip }, en: ... }
-//    - stats (combat/stats.js), rad, mass, bounty, lives, hitH, top, atkT, scale, death
+//    - stats + growth (combat/stats.js), baseKillXp, rad, mass, bounty, lives, hitH, top, atkT, scale, death
 //    - eye: [r, g, b]（发光眼颜色） | eyePos: [x, y, z, size]（头部局部偏移，如 SKEL_EYE）
 //    - roster: [cost, min, max, gap, unlockWave, weight]（省略则不进常规波次刷怪池）
 //    - initKit()：用于延迟创建专属 PartBatch；注册时渲染资源还没就绪
@@ -1615,9 +1625,17 @@ function registerTower(def) {
   if (def.i18n && typeof I18N !== 'undefined' && I18N.extend) I18N.extend('towers', def.id, def.i18n);
 }
 
+function registerUnitStats(def) {
+  def.stats=combatStats(def.stats);
+  for (const k in def.growth) {
+    const rate=def.growth[k];
+    if (!['maxHp','attackPower','regenFlat'].includes(k) || !Number.isFinite(rate) || rate<0)
+      throw Error('Invalid growth '+def.id+': '+k);
+  }
+}
 function registerSoldier(def) {
   if (!def || !def.id || typeof def.model !== 'function') return;
-  def.stats = combatStats(def.stats);
+  registerUnitStats(def);
   const a=def.basicAttack;
   if (a?.kind==='spell' && (!Number.isFinite(a.castTime) || !Number.isFinite(a.cooldown) || a.castTime<0 || a.cooldown<0 || a.castTime+a.cooldown<=0 || typeof a.fire!=='function')) throw Error('Invalid spell attack: '+def.id);
   SOLDIER[def.id] = def;
@@ -1638,7 +1656,8 @@ function _compileHooks(def) {
 
 function registerMonster(def) {
   if (!def || !def.id) return;
-  def.stats = combatStats(def.stats);
+  registerUnitStats(def);
+  if (def.baseKillXp!==undefined && (!Number.isSafeInteger(def.baseKillXp) || def.baseKillXp<0)) throw Error('Invalid kill XP: '+def.id);
   def._hooks = _compileHooks(def);
   MON[def.id] = def;
   if (def.roster) {
@@ -5258,8 +5277,11 @@ function spawnMonster(type, o = {}) {
   const hpMul = o.hpMul || 1, bt = B.bio.tints;
   const rt = (o.route !== undefined && B.routes && B.routes[o.route]) ? B.routes[o.route] : (B.routes ? B.routes[0] : B);
   const cv = rt.cave || B.cave;
-  const stats = hpMul===1 ? def.stats : combatStats({maxHp:def.stats.maxHp*hpMul},def.stats);
-  const m = { stats,
+  const level=o.level ?? G.stage?.progression?.monsterLevel ?? (G.level+1);
+  if (!Number.isSafeInteger(level) || level<1) throw Error('Invalid monster level: '+level);
+  const base=statsAtLevel(def,level);
+  const stats=hpMul===1 ? base : combatStats({maxHp:base.maxHp*hpMul,regenFlat:base.regenFlat*hpMul},base);
+  const m = { stats, level, hpMul, killXp:o.rewardXp===false ? 0 : (def.baseKillXp ?? 0)*level,
     type, def, route: rt, rid: rt.id || 0,
     hp: stats.maxHp, maxHp: stats.maxHp, s: o.s === undefined ? cv.s + .1 + rnd() * .5 : o.s, lat: o.lat === undefined ? rr(-.85, .85) : o.lat,
     x: 0, y: 0, z: 0, yaw: 0, ph: rnd() * 6, mv: 1, vf: stats.moveSpeed, spdNow: stats.moveSpeed, spdMul: rr(.93, 1.07) * (o.spdMul || 1), spdK: 1, hopMul: 1, slowT: 0, slowF: 0,
@@ -5310,6 +5332,8 @@ function dropCoins(x, y, z, bounty, n) {
 }
 
 function killMonster(m, kind, dx, dz, tower) {
+  if (m.dead || m.dying) return;
+  awardMonsterXp(m);
   const B = G.B, def = m.def, dth = def.death; if (tower) tower.kills++;
   if (def.boss) { m.dying = 1.9; m.hp = 0; m.foe = null; G.slowmo = 1.4; sfx('roar', m.x, m.z, 1, 1); if (typeof DIRECTOR !== 'undefined') DIRECTOR.emit('onBossDying', m); return; }
   G.slain++; G.waveKills++;
@@ -5421,7 +5445,7 @@ function registerStage(def, { campaign = true } = {}) {
     const rules = support && !support.roster ? { ...battle, gateSupport: { ...support,
       roster: Object.values(SOLDIER).filter(s => !s.hero && (s.attack === 'melee' || s.attack === 'bow')).map(s => s.id),
     } } : battle;
-    def = { mapId: map.id, startGold, battle: rules, story: def.story };
+    def = { mapId: map.id, startGold, battle: rules, story: def.story, progression:def.progression };
   }
   if (!CUSTOM_MAP_BY_ID[def.mapId]) throw new Error('Stage refers to unknown map: ' + def.mapId);
   if (campaign) CAMPAIGN_STAGES.push(def);
@@ -5537,7 +5561,7 @@ function updateWaves(dt) {
     while (G.queue.length && G.queue[0].t <= G.waveT) {
       if (G.mons.length > 180) break;
       const e = G.queue.shift();
-      const m = spawnMonster(e.type, { hpMul: e.hpMul, route: e.route });
+      const m = spawnMonster(e.type, { hpMul: e.hpMul, route: e.route, level:e.level });
       if (m && m.def.boss) DIRECTOR.emit('onBossSpawn', m);
     }
     if (!G.queue.length) {
@@ -5651,7 +5675,11 @@ function setPhase(p) {
   if (p === 'rise') p = 'fogBuild';
   G.phase = p; G.phaseT = 0;
   if (p === 'fogBuild') CWDiag.checkpoint('transition.dispose'); else CWDiag.mark('phase', p);
-  if (p === 'clear') { G.advance = true; UI.banner(T('passHolds'), 3.2, false); UI.closeMenu(); DIRECTOR.emit('onVictory'); }
+  if (p === 'clear') {
+    const reward=G.stage?.progression?.firstClear;
+    if (reward && partyAtBattle()) awardObjectiveXp(reward.id,reward.xp);
+    G.advance = true; UI.banner(T('passHolds'), 3.2, false); UI.closeMenu(); DIRECTOR.emit('onVictory');
+  }
   if (p === 'defeat') { UI.banner(T('beaconOut'), 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 }); DIRECTOR.emit('onDefeat'); }
   if (p === 'fogOut') startFogOut();
   if (p === 'fogBuild') startFogBuild();
@@ -5945,7 +5973,7 @@ function spawnFootman(tower) {
   const d = tower.def, def = SOLDIER[d.soldierId], lvl = tower.lvl, door = tower.w(tower.mounts.door, {});
   const used = tower.men.map(f => f.slot); let slot = 0; while (used.includes(slot)) slot++;
   const f = {
-    isMan: true, def, tower, slot, x: door.x, y: door.y, z: door.z, yaw: tower.yaw, ph: 0, mv: 0, atk: -1, flinch: 0, flash: 0,
+    isMan: true, def, tower, level:lvl+1, slot, x: door.x, y: door.y, z: door.z, yaw: tower.yaw, ph: 0, mv: 0, atk: -1, flinch: 0, flash: 0,
     rad: .26, mass: 7, s: tower.pad.s, lat: 0, onRoad: false, state: 'march', target: null, cd: rr(.2, .6), torch: slot === 0, gone: false, dead: false, vf: 0, scale: def.scaleAtLevel(lvl),
     struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0, hitAt: -Infinity,
   };
@@ -5961,7 +5989,7 @@ function slotPos(f, out) {
 const _fp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 function footmanThink(f, dt) {
   const B = G.B, tw = f.tower, pad = tw.pad; f.age += dt;
-  if (f.lvlUp) { f.lvlUp = false; const r = f.hp / f.maxHp; installAllyStats(f,barracksStats(tw),Math.max(r,.6)); f.scale = f.def.scaleAtLevel(tw.lvl); }
+  if (f.lvlUp) { f.lvlUp = false; f.level=tw.lvl+1; const r = f.hp / f.maxHp; installAllyStats(f,barracksStats(tw),Math.max(r,.6)); f.scale = f.def.scaleAtLevel(tw.lvl); }
   if (!tw.alive) f.leave = true;
   let gx, gz, face = null, speed = unitMoveSpeed(f), fighting = false;
   const rally = slotPos(f, _fp), rx = pad.rx !== undefined ? pad.rx : rally.x, rz = pad.rz !== undefined ? pad.rz : rally.z;
@@ -6188,7 +6216,7 @@ function updateUnits(dt) {
   let maxGuardRadius = null; // Build lazily, after guards move and only if a monster needs it.
   for (const m of mons) {
     if (m.dead) continue;
-    if (m.stats.regen && G.phase==='play') regenerateUnit(m,dt,G.t);
+    if ((m.stats.regenFlat || m.stats.regen) && G.phase==='play') regenerateUnit(m,dt,G.t);
     m.flash = Math.max(0, m.flash - dt * 7); m.flinch = Math.max(0, m.flinch - dt * 4.2);
     tickUnitSlow(m,dt);
     if (m.fly) { for (const fn of m.def._hooks.onTick) fn(m, dt, CTX); if (!m.dead) updateBat(m, dt); continue; }
@@ -6982,6 +7010,12 @@ function makeFollower(s,slot,def,p) {
     ph,mv:0,yaw:s.owner.yaw,atk:-1,cd:.22,foes:0,flash:0,flinch:0,hitAt:-Infinity,target:null,onRoad:false,
     walkClip:walks?.[Math.floor(ph/TAU*walks.length)],scan:slot*.035,rejoining:false,gx:p.x,gz:p.z,trailAt:-1,formation:{}};
 }
+function installRetinueLevel(f,cfg,level) {
+  const def=f.def, maxHp=def.stats.maxHp*cfg.hpMul;
+  const modifiers=typeof cfg.memberStats==='function' ? cfg.memberStats(def,maxHp) : cfg.memberStats;
+  f.level=level;
+  installAllyStats(f,statsAtLevel(def,level,combatStats({...modifiers,maxHp},def.stats)));
+}
 function raiseRetinue(h,cfg) {
   if(!h || (h!==G.hero && !h.partyRecord) || h.dead || G.paused || G.phase!=='play') return 0;
   let s=ownedRetinue(h);
@@ -7004,7 +7038,7 @@ function raiseRetinue(h,cfg) {
     const p=s.moving && s.owner===h && dist2(h.x,h.z,row.x,row.z)<6**2 ? retinueSpot(h,rad,row.x+row.tz*side-h.x,row.z-row.tx*side-h.z) : retinueSpot(h,rad,ox,oz); if(!p) continue;
     const f=Object.assign(makeFollower(s,slot,def,p),{ox,oz,isSummon:true,riseLeft:cfg.riseTime,alive:!cfg.riseTime,
       tint:cfg.tint ?? def.tint,shieldTint:cfg.tint,eyeGlow:cfg.eyeGlow,ranged:(cfg.attack ?? def.attack)==='bow'});
-    installAllyStats(f,combatStats({...cfg.memberStats,maxHp:def.stats.maxHp*cfg.hpMul},def.stats));
+    installRetinueLevel(f,cfg,h.level ?? 1);
     s.members[slot]=f; s.count++; raised++;
     if(f.riseLeft>0) s.rising++; else G.men.push(f);
     cfg.onAppear?.(f);
@@ -7107,7 +7141,8 @@ function addSupportSquad(state, size) {
       rad: .24, mass: 5, scale: def.scale ?? def.scaleAtLevel(0), tint: def.tint,
       target: null, cd: rr(.25, .8), struck: false, dead: false, gone: false, alive: true, onRoad: true,
       torch: false, flash: 0, flinch: 0, foes: 0, hitAt: -Infinity };
-    installAllyStats(f,def.stats);
+    f.level=state.config.level ?? 1;
+    installAllyStats(f,statsAtLevel(def,f.level));
     squad.members.push(f); G.men.push(f);
   }
 }
@@ -7301,7 +7336,7 @@ const DIRECTOR = (() => {
     }
     const count = opts.count || 4, gap = opts.gap || 0.45, hpMul = opts.hpMul || (1 + 0.22 * G.level);
     for (let i = 0; i < count; i++) {
-      G.queue.push({ t: G.waveT + i * gap, type, hpMul, route: rIdx });
+      G.queue.push({ t: G.waveT + i * gap, type, hpMul, level:opts.level, route: rIdx });
     }
     G.queue.sort((a, b) => a.t - b.t);
     G.spawning = true;
@@ -7355,6 +7390,7 @@ const DIRECTOR = (() => {
     shake,
     slowmo,
     spawnSquad,
+    awardObjectiveXp,
     emit,
     update,
   };
@@ -8525,14 +8561,18 @@ const UI = (() => {
       if (hot) U.hudHot = true;
       if (!fits) yUp = y - g3;
     }
-    const hero = selectedHero();
+    const hero = liveHero();
     if (hero) {
       const name = I18N.lang === 'zh' || I18N.lang === 'zh-TW' ? hero.def.name : hero.def.enName;
-      const hp = `${Math.max(0, Math.ceil(hero.hp))} / ${hero.maxHp}`;
-      const [pw, ph] = PX.iconSize(hero.def.id), k = Math.max(2, s), bodyW = Math.max(tw(name), tw(hp), 48 * s);
+      const p=G.party, level='Lv.'+(p?.level ?? 1);
+      const hp=`HP ${Math.max(0,Math.ceil(hero.hp-1e-8))}/${Math.ceil(hero.maxHp-1e-8)}`;
+      const xp=`XP ${p?.xp ?? 0}/${p?.nextXp ?? partyLevelCost(1)}`;
+      const [pw, ph] = PX.iconSize(hero.def.id), k = Math.max(2, s), bodyW = Math.max(tw(name),tw(level));
       const side = HERO_PORTRAITS[hero.def.id] ? Math.round(Math.min(28*s,68*dpr)) : 0;
       const portraitW = side || pw*k, portraitH = side || ph*k;
-      const w = Math.min(W - iL - 8 * s, portraitW + bodyW + pad * 3), h = Math.max(portraitH, LH * 2 + 5 * s) + pad * 2;
+      const headerH=Math.max(portraitH,LH*2+s), barH=LH+2*s;
+      const w=Math.min(Wr-iL-8*s,Math.max(portraitW+bodyW+pad*3,Math.max(tw(hp),tw(xp))+pad*4));
+      const h=headerH+2*barH+3*pad+s;
       const x = Math.round((iL + Wr - w) / 2), y = yUp - h;
       plate(x, y, w, h, { bd: COLR.bdHi, bg: COLR.bg2 });
       if (side) {
@@ -8547,12 +8587,20 @@ const UI = (() => {
         c.clearRect(x+pad,y+pad,side,side); // Image is behind HUD text, tooltips and hit targets.
       } else PX.icon(c, hero.def.id, x+pad+Math.floor((portraitW-pw*k)/2), y+pad+Math.floor((portraitH-ph*k)/2), k);
       const tx = x + pad * 2 + portraitW, bw = Math.max(0, x + w - pad - tx);
-      c.save(); c.beginPath(); c.rect(tx, y, bw, h); c.clip();
-      text(name, tx, y + pad, COLR.amber); text(hp, tx, y + pad + LH + s, COLR.tx);
-      c.fillStyle = COLR.dark; c.fillRect(tx, y + h - pad - 3 * s, bw, 3 * s);
-      c.fillStyle = COLR.ok; c.fillRect(tx, y + h - pad - 3 * s, bw * sat(hero.hp / hero.maxHp), 3 * s);
-      c.restore(); U.heroRect = { x, y, w, h }; yUp = y - g3;
-      const ability=hero.def.ability;
+      c.save(); c.beginPath(); c.rect(tx,y,bw,headerH+pad); c.clip();
+      text(name,tx,y+pad,COLR.amber); text(level,tx,y+pad+LH+s,COLR.tx);
+      c.restore();
+      const bar=(by,fraction,label,color)=>{
+        const bx=x+pad,width=w-2*pad;
+        c.fillStyle=COLR.dark; c.fillRect(bx,by,width,barH);
+        c.fillStyle=color; c.fillRect(bx,by,Math.round(width*sat(fraction)),barH);
+        text(label,x+w/2,by+s,'#fff',{align:'c'});
+      };
+      const barsY=y+headerH+pad*2;
+      bar(barsY,hero.hp/hero.maxHp,hp,'#963f42');
+      bar(barsY+barH+s,p ? p.xp/p.nextXp : 0,xp,'#37668c');
+      U.heroRect = { x, y, w, h }; yUp = y - g3;
+      const ability=hero===selectedHero() && hero.def.ability;
       if(ability){
         const {cd,count,cap}=ability.status(), ready=!cd && (cap==null || count<cap) && !G.paused;
         const title=`${tch?'':'[R] '}${T(ability.label)}${cap==null?'':`  ${count}/${cap}`}${cd?'  '+cd+'s':''}`;
@@ -9472,7 +9520,8 @@ function initMainMenu(onDeploy) {
       label.textContent=T('menuHero'+key); row.dataset.stat=stat;
       row.append(label,s[stat]+'×'); rates.append(row);
     }
-    for (const [id,k] of [['PhysRes','physicalResist'],['MagicRes','magicResist'],['SlowRes','slowResist'],['Regen','regen']]) get('hero-'+id).textContent=Math.round(s[k]*100)+'%';
+    for (const [id,k] of [['PhysRes','physicalResist'],['MagicRes','magicResist'],['SlowRes','slowResist']]) get('hero-'+id).textContent=Math.round(s[k]*100)+'%';
+    get('hero-Regen').textContent=s.regenFlat+(s.regen ? ' + '+Number((s.regen*100).toFixed(2))+'%' : '');
     get('hero-timing').textContent=weapon?.kind==='spell' ? T('menuHeroTiming',{cast:+(weapon.castTime/s.castSpeed).toFixed(2),cd:weapon.cooldown}) : '';
     get('hero-reading').scrollTop = 0;
     syncPortrait();
@@ -9559,7 +9608,7 @@ function newPartyRecord(id,def) {
   return record;
 }
 function equippedStats(record) {
-  const stats={...record.def.stats};
+  const stats={...statsAtLevel(record.def,G.party.level)};
   for(const item of Object.values(record.equipment)) for(const [key,bonus] of Object.entries(FIELD_EQUIPMENT[item.kind].stats)) {
     stats[key]+=bonus;
     if(key.endsWith('Resist')) stats[key]=Math.min(1,stats[key]);
@@ -9594,7 +9643,7 @@ function partySlotsUsed() {
 }
 function bindPartyCaptain(h,fallen) {
   const p=G.party, entry=p.roster[0];
-  entry.actor=h; entry.down=false; h.partyRecord=entry;
+  entry.actor=h; entry.down=false; h.partyRecord=entry; h.level=p.level;
   installAllyStats(h,equippedStats(entry));
   if(fallen && p.formation) {
     const old=p.formation, fresh=p.formation=createFormation(h,old.cfg);
@@ -9617,7 +9666,7 @@ function fieldPartyMember(record,position) {
   if(def.hero) ensureHeroKit(def);
   const f=makeFollower(s,slot,def,at);
   f.isHero=!!def.hero; f.holdX=f.x; f.holdZ=f.z;
-  f.partyRecord=record; record.actor=f; record.down=false;
+  f.level=p.level; f.partyRecord=record; record.actor=f; record.down=false;
   if(record.summonReadyAt>G.t) f.ownedRetinue={readyAt:record.summonReadyAt,retryAt:0,count:0,pool:[]};
   installAllyStats(f,equippedStats(record));
   s.members[slot]=f; s.count++; G.men.push(f);
@@ -9639,9 +9688,9 @@ function nearTownPost(npc) {
 }
 function setupPartyBoard() {
   const h=G.hero, config=G.stage?.recruitment;
-  if(!h || (!config && G.party?.run!==G.run)) {G.party=null;return;}
+  if(!h) {if(G.party?.run!==G.run) G.party=null; return;}
   if(G.party?.run!==G.run) {
-    G.party={run:G.run,items:FIELD_PACK.map(kind=>({kind,wearer:null})),roster:[]};
+    G.party={run:G.run,level:1,xp:0,nextXp:partyLevelCost(1),talentPoints:0,claimed:new Set(),items:FIELD_PACK.map(kind=>({kind,wearer:null})),roster:[]};
     newPartyRecord(h.def.id,h.def);
   }
   const p=G.party;
@@ -9696,11 +9745,64 @@ function drawFormingRetinue(s) {
     if(f?.riseLeft>0 && inView(f.x,f.y+.7,f.z,2.6)) s.cfg.drawForming(f,1-f.riseLeft/s.cfg.riseTime);
 }
 
+// Run-scoped progression. Kills/claims award once, never during animation or per HUD frame.
+function partyLevelCost(level) {
+  return level<20 ? 50*level*(level+3) : Math.round(32000*1.5**(level-20));
+}
+function grantPartyXp(amount) {
+  const p=G.party;
+  if (!p || !Number.isSafeInteger(amount) || amount<=0) return false;
+  p.xp+=amount;
+  if (p.xp<p.nextXp) return true;
+  do {
+    p.xp-=p.nextXp; p.level++; p.talentPoints++; p.nextXp=partyLevelCost(p.level);
+  } while (p.xp>=p.nextXp);
+  // One recompute / effect even when a single reward spans several levels.
+  // Casualties still need the infirmary. No free cooldown resets or changes to garrisons.
+  for (const entry of p.roster) {
+    const f=entry.actor;
+    if (entry.down || !f || f.dead || f.gone) continue;
+    f.level=p.level;
+    installAllyStats(f,equippedStats(entry));
+    finishLevelRestore(f);
+    const squad=ownedRetinue(f);
+    if (squad?.owner===f) for (const follower of squad.members) if (follower && !follower.dead) {
+      installRetinueLevel(follower,squad.cfg,p.level);
+      finishLevelRestore(follower);
+    }
+  }
+  return true;
+}
+function finishLevelRestore(f) {
+  f.hitAt=-Infinity; f.slowF=f.slowT=0;
+  if (f.riseLeft>0) return;
+  // Existing, culled additive sprites; no dynamic light, emitter or per-unit update clock.
+  fxTimed(4,f.x,f.y+.08,f.z,2.2,2.2,2.4,1.7,.35,.85,.8,{ground:true,grow:1.2});
+  fxTimed(5,f.x,f.y+.85*f.scale,f.z,1.25,3.1,2.2,1.65,.55,.85,.85);
+}
+function partyAtBattle() {
+  const h=G.hero;
+  if (!G.party || !h || h.dead) return false;
+  const district=G.B.district;
+  return !(G.stage?.progression?.safeDistrict && district && polySdf(h.x,h.z,district.boundary)<=0);
+}
+function awardMonsterXp(m) {
+  if (m.killXp && G.phase==='play' && partyAtBattle()) grantPartyXp(m.killXp);
+  m.killXp=0;
+}
+// Content supplies a stable run-wide objective ID, independent of the current map/attempt.
+function awardObjectiveXp(id,amount) {
+  const p=G.party;
+  if (!p || typeof id!=='string' || !id || p.claimed.has(id) || !grantPartyXp(amount)) return false;
+  p.claimed.add(id); return true;
+}
+
 const PARTY_PANEL=(()=>{
   const by=id=>document.getElementById(id), panel=by('party-panel'), body=by('party-body'), trigger=by('party-button');
   const tr=(zh,en)=>I18N.lang==='en'?en:zh;
   const names={
     heavy:['重甲','Heavy'],light:['轻甲','Light'],cloth:['布甲','Cloth'],armor:['护甲','Armor'],charm:['饰物','Charm'],
+    regenFlat:['固定回血/秒','Regen/sec'],regen:['生命回复率/秒','HP regen %/sec'],
     maxHp:['生命','Health'],attackPower:['攻击','Attack'],physicalResist:['物抗','Physical resist'],magicResist:['法抗','Magic resist'],
     moveSpeed:['移速','Move speed'],castSpeed:['施法速度','Cast speed'],slowResist:['减速抗性','Slow resist'],
   };
@@ -9736,7 +9838,7 @@ const PARTY_PANEL=(()=>{
     body.replaceChildren();return true;
   }
   function amount(key,n) {
-    if(key.endsWith('Resist') || key==='castSpeed') return Math.round(n*100)+'%';
+    if(key==='regen' || key.endsWith('Resist') || key==='castSpeed') return Math.round(n*100)+'%';
     return String(Math.round(n*100)/100);
   }
   function itemRow(parent,item,worn) {
@@ -9766,7 +9868,7 @@ const PARTY_PANEL=(()=>{
     },'party-locate');
     const stats=member.down?equippedStats(member):member.actor?.stats || equippedStats(member);
     node(body,'p',[tr('精通 ','Training ')+(member.def.armorTraining || []).map(label).join(' / '),
-      ...['maxHp','attackPower','physicalResist','magicResist','moveSpeed','castSpeed','slowResist'].map(k=>label(k)+' '+amount(k,stats[k]))].join('　'),'pack-stats');
+      ...['maxHp','attackPower','regenFlat','regen','physicalResist','magicResist','moveSpeed','castSpeed','slowResist'].map(k=>label(k)+' '+amount(k,stats[k]))].join('　'),'pack-stats');
     node(body,'h3',tr('身上装备','Equipped'));
     for(const slot of ['armor','charm']) {
       if(member.equipment[slot]) itemRow(body,member.equipment[slot],true);
@@ -10928,10 +11030,10 @@ const TRAIT = {
         for (let i = 0; i < count; i++) {
           const u = count > 1 ? i / (count - 1) * 2 - 1 : 0;
           const q = ctx.spawn(childType, {
-            route: m.rid,
+            route: m.rid, level: m.level, rewardXp: false,
             s: Math.max(.5, m.s - .15 - .1 * Math.abs(u)),
             lat: clamp(m.lat + u * .34, -.95, .95),
-            hpMul: m.maxHp / m.def.stats.maxHp,
+            hpMul: m.hpMul,
             pop: 1,
           });
           if (q) q.kl = u * 2.2;
@@ -11044,10 +11146,10 @@ const TRAIT = {
           ctx.sfx('ignite', m.x, m.z, .7, .3);
           for (let i = 0; i < count; i++) {
             const q = ctx.spawn(childType, {
-              route: m.rid,
+              route: m.rid, level: m.level, rewardXp: false,
               s: Math.max(.5, m.s - .6 - .3 * i - (m.def.boss ? 1.2 : 0)),
               lat: clamp(m.lat + (i - (count - 1) / 2) * .8 + rr(-.1, .1), -.9, .9),
-              hpMul: (m.maxHp / m.def.stats.maxHp) * hpRatio,
+              hpMul: m.hpMul * hpRatio,
               pop: 1,
             });
             if (q) {
@@ -12605,7 +12707,8 @@ registerBiome({
 
 registerSoldier({
   armorTraining:['light'],
-  stats: { maxHp:31, attackPower:4.8, moveSpeed:2.2, regen:.08 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:31, attackPower:4.8, moveSpeed:2.2, regenFlat:2.48 },
   attack: 'bow',
   id: 'bowman', motion: HUMANOID.bowman, name: '驻塔弓手', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
   model(e, rig = rigHumanoid) {
@@ -12616,7 +12719,8 @@ registerSoldier({
 
 registerSoldier({
   armorTraining:['heavy','light'],
-  stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regen:.08 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regenFlat:3.52 },
   attack: 'melee',
   id: 'footman', attackPose: 'melee', motion: HUMANOID.guard,
   variants: [
@@ -12795,7 +12899,8 @@ registerSoldier({
     '.oskGSSoseeo.',
     '..oksskooeeo.',
   ],
-  stats: { maxHp:420, attackPower:24, moveSpeed:3.25, physicalResist:.20, magicResist:.12, slowResist:.20, regen:.16 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:420, attackPower:24, moveSpeed:3.25, physicalResist:.20, magicResist:.12, slowResist:.20, regenFlat:67.2 },
   atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
   basicAttack:{kind:'melee'},
   passive: HERO_TRAIT.allyAura({ radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2, glow:[1.5,.08,.055,.26] }),
@@ -12904,10 +13009,11 @@ registerSoldier({
       traits: 'Soul bolts strike one foe. Every 30 seconds Vael automatically raises up to four skeletons with double health, to a maximum of eight. They follow him into battle or retreat, and fall when he does.' },
   },
   portraitGrid:['....okko.....','...okssko....','..okssskko.C.','..okBbbkkoBCB','..oBoBbkko.B.','..okBwbko..W.','...oBbkoo..W.','..osgGgkso.W.','.osksCskksoW.','.okskkkskkoW.'],
-  stats: { maxHp:240, attackPower:16, moveSpeed:3.05, magicResist:.15, regen:.16 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:240, attackPower:16, moveSpeed:3.05, magicResist:.15, regenFlat:38.4 },
   scale:1.08,rad:.30,mass:6,hitH:.98,
   basicAttack:{kind:'spell',castTime:.35,cooldown:.85,range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
-  passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',castTime:.7,memberStats:{moveSpeed:2.6,regen:.08},riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
+  passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',castTime:.7,memberStats:(def,hp)=>({moveSpeed:2.6,regenFlat:hp*.08}),riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
     tint:[.57,1.16,.91],eyeGlow:[.65,3.1,1.9],onAppear:graveKeeperRise,
     drawForming(f,phase){drawAssembly(f,phase);},onSummon(h){sfx('boneRattle',h.x,h.z,.8);}}),
   initKit(){graveKeeperKit=buildGraveKeeperKit();},
@@ -12986,7 +13092,8 @@ registerSoldier({
   },
   portraitGrid:['.....offo....','....oFFFfo...','...oFffFFfo..','..oFfbbofFfo.','..ofBobBbfFo.',
     '...fBbbBffo.E','...offffFo.eW','..oFFGFFfowW.','.oFFfwFffoW..','.ofwwFFFfoW..'],
-  stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regen:.16 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:255, attackPower:20, moveSpeed:3.4, rangedSpeed:1.625, physicalResist:.05, magicResist:.05, slowResist:.15, regenFlat:40.8 },
   atkT:1,rad:.29,mass:6,hitH:.98,scale:1.09,
   captainPassive:HERO_TRAIT.periodicWindow({clock:'volleyClock',period:5,duration:3,rate:3,apply(h,active){
     h.volleyActive=active; h.shotRate=active ? this.rate : 1;
@@ -13136,7 +13243,8 @@ registerSoldier({
     '.oBBBBBBBbbo.','...SBobSo....','...SBBbSo..C.','...SobbSo.cCc',
     '..oBBCBBbo.G.','.oBBbBbBSboW.','.oBbbSbBSboW.',
   ],
-  stats: { maxHp:265, attackPower:36, moveSpeed:3.05, magicResist:.20, slowResist:.10, regen:.16 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:265, attackPower:36, moveSpeed:3.05, magicResist:.20, slowResist:.10, regenFlat:42.4 },
   rad:.30, mass:7, hitH:.98, scale:1.08,
   basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, jumpRange:3, falloff:.75,
     fire(hero,target,spell){fireHeroChain(hero,target,spell);}},
@@ -13208,7 +13316,8 @@ registerSoldier({
       traits:'No special abilities, but exceptional overall fundamentals: he is tough and hits hard. His bow shots are deliberate and slow. He uses a sword against nearby ground enemies and a bow against distant or flying foes.'},
   },
   portraitGrid:['....obbbbo...','...obSSSSbo..','...obBbBbo.W.','...oBoBobo..W','...oBBbbbo..W','...obSbbbo..W','....owwwo...W','..ossbwkkbo.W','.ossswssksoW.','.osswsssksoW.'],
-  stats: { maxHp:520, attackPower:46, moveSpeed:3.2, rangedSpeed:.5, physicalResist:.25, magicResist:.22, slowResist:.25, regen:.18 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  stats: { maxHp:520, attackPower:46, moveSpeed:3.2, rangedSpeed:.5, physicalResist:.25, magicResist:.22, slowResist:.25, regenFlat:93.6 },
   atkT:.52,reach:.42,rad:.33,mass:11,hitH:.98,scale:1.1,
   basicAttack:{kind:'bow',range:7.6,air:true,interval:.8,sidearm:{range:2},fire(h,m){
     shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,PLAIN_ARROW);
@@ -13572,7 +13681,7 @@ registerTower({
   range: [3.4, 3.7, 4.0],
   n: [2, 3, 3],
   levelStats: [{},{},{}], // The barracks deploys soldiers; it has no attack of its own.
-  garrisonStats: [{maxHp:62,attackPower:7}, {maxHp:90,attackPower:10}, {maxHp:135,attackPower:15}],
+  garrisonStats: [{maxHp:62,attackPower:7,regenFlat:4.96}, {maxHp:90,attackPower:10,regenFlat:7.2}, {maxHp:135,attackPower:15,regenFlat:10.8}],
   respawnTime: [7, 6, 5],
   air: false,
   ground: true,
@@ -13643,6 +13752,8 @@ registerMonster({
   id: 'bat', name: 'Bat',
   i18n: { zh: { name: '夜蝠', tip: '从空中掠过道路，可用箭矢或闪电将它击落。' }, en: { name: 'Bat', tip: 'Flies over the road. Bring it down with arrows or lightning.' } },
   roster: [4.2, 3, 5, .35, 2, 1.3],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 8,
   stats: { maxHp:20, attackPower:0, moveSpeed:2.3 },
   rad: .22, mass: .3, bounty: 6, lives: 1, hitH: 0, top: .35, atkT: 1,
   eye: [3.2, .5, .3], eyePos: [.04, .03, .16, .05], scale: 1.25, fly: true, death: 'bat', cat: 'air', alt: [2.9, 3.8], flap: 21,
@@ -13654,6 +13765,8 @@ registerMonster({
   id: 'bomber', motion: HUMANOID.classic, name: 'Sapper',
   i18n: { zh: { name: '爆破工兵', tip: '背负火药桶，死时引爆并波及周围敌我。' }, en: { name: 'Sapper', tip: 'Its powder keg blows up friend and foe.' } },
   roster: [6, 1, 2, .8, 4, 1.2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 16,
   stats: { maxHp:38, attackPower:0, moveSpeed:1.55 },
   rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, atkT: 1,
   eye: [3.6, 1.4, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', tint: [.95, .85, .75],
@@ -13664,6 +13777,8 @@ registerMonster({
 registerMonster({
   id: 'colossus', motion: HUMANOID.heavy, name: 'Magma Colossus', boss: true,
   i18n: { zh: { name: '熔岩巨像', tip: '生命垂危时会狂暴加速。' }, en: { name: 'Magma Colossus', tip: 'Speeds up when it is nearly dead.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 240,
   stats: { maxHp:1250, attackPower:60, moveSpeed:.7, physicalResist:.15, magicResist:.20, slowResist:.72 },
   rad: 1.05, mass: 60, bounty: 200, lives: 5, hitH: 2.2, top: 4.3, atkT: 2.0,
   eye: [4, 1.6, .3], eyePos: [.04, .1, .17, .05], scale: 3.0, metalBody: true, death: 'rock', cat: 'armor', tint: [1.5, .5, .26],
@@ -13677,6 +13792,8 @@ registerMonster({
 registerMonster({
   id: 'giant', motion: HUMANOID.great, name: 'Bone Giant', boss: true,
   i18n: { zh: { name: '骸骨巨人', tip: '缓慢而庞大的首领，倾泻全部火力拦下它！' }, en: { name: 'Bone Giant', tip: 'Slow and enormous. Hit it with everything.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 200,
   stats: { maxHp:1250, attackPower:46, moveSpeed:.88, physicalResist:.15, slowResist:.60 },
   rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.0, atkT: 1.7,
   eye: [5, .9, .2], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor',
@@ -13686,6 +13803,8 @@ registerMonster({
 registerMonster({
   id: 'jotun', motion: HUMANOID.heavy, name: 'Frost Jotun', boss: true,
   i18n: { zh: { name: '霜寒巨人', tip: '重踏地面会冰封并瘫痪附近的防御塔。' }, en: { name: 'Frost Jotun', tip: 'Its stomp freezes nearby towers.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 220,
   stats: { maxHp:1150, attackPower:52, moveSpeed:.8, magicResist:.20, slowResist:.60 },
   rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.6, atkT: 1.8,
   eye: [.8, 2.4, 4], eyePos: OGRE_EYE, scale: 2.75, death: 'flesh', blade: true, cat: 'armor', tint: [1.0, 1.25, 3.4],
@@ -13708,6 +13827,8 @@ registerMonster({
 registerMonster({
   id: 'king', motion: HUMANOID.king, name: 'The Buried King', boss: true,
   i18n: { zh: { name: '尘封之王', tip: '召唤木乃伊随驾护卫。' }, en: { name: 'The Buried King', tip: 'Summons mummies to walk with him.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 250,
   stats: { maxHp:1250, attackPower:46, moveSpeed:.86, magicResist:.15, slowResist:.60 },
   rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.2, atkT: 1.7,
   eye: [.6, 3.0, 2.6], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor', tint: [1.2, 1.0, .55],
@@ -13718,6 +13839,8 @@ registerMonster({
 registerMonster({
   id: 'ogre', motion: HUMANOID.heavy, name: 'Ogre', boss: true,
   i18n: { zh: { name: '食人魔首领', tip: '挥舞巨棒，能将卫兵直接震飞。' }, en: { name: 'Ogre', tip: 'Smashes footmen aside.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 210,
   stats: { maxHp:1400, attackPower:52, moveSpeed:.8, physicalResist:.12, slowResist:.60, meleeSpeed:.95 },
   rad: 1.0, mass: 46, bounty: 200, lives: 5, hitH: 1.9, top: 3.4, atkT: 1.8,
   eye: [4.5, 2.2, .3], eyePos: OGRE_EYE, scale: 2.6, death: 'flesh', blade: true, cat: 'armor',
@@ -13727,6 +13850,8 @@ registerMonster({
 registerMonster({
   id: 'queen', name: 'Brood Queen', boss: true,
   i18n: { zh: { name: '蛛巢女皇', tip: '行进途中会源源不断地孵化小蜘蛛。' }, en: { name: 'Brood Queen', tip: 'Keeps hatching spiders.' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 230,
   stats: { maxHp:1150, attackPower:40, moveSpeed:.85, physicalResist:.08, slowResist:.60 },
   rad: 1.1, mass: 40, bounty: 200, lives: 5, hitH: 1.0, top: 2.0, atkT: 1.5,
   eye: [3.8, .3, .9], eyePos: [.05, .055, .19, .016], scale: 4.2, death: 'bug', cat: 'armor', tint: [.85, .55, 1.0],
@@ -13739,6 +13864,8 @@ registerMonster({
   id: 'brood', name: 'Brood mother',
   i18n: { zh: { name: '育母蜘蛛', tip: '倒下时会涌出大量洞穴蜘蛛。' }, en: { name: 'Brood mother', tip: 'Bursts into spiders when it falls.' } },
   roster: [30, 1, 1, 2, 9, .6],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 48,
   stats: { maxHp:230, attackPower:14, moveSpeed:.92 },
   rad: .55, mass: 5, bounty: 24, lives: 2, hitH: .45, top: 1.05, atkT: 1.0,
   eye: [3.4, .3, .2], eyePos: [.05, .055, .19, .022], scale: 2.3, death: 'bug', tint: [.7, .5, .6],
@@ -13751,7 +13878,9 @@ registerMonster({
   id: 'brute', motion: HUMANOID.heavy, name: 'Troll',
   i18n: { zh: { name: '巨魔', tip: '一旦脱离受击，便会迅速恢复生命。' }, en: { name: 'Troll', tip: 'Heals unless you keep hitting it.' } },
   roster: [32, 1, 1, 2, 8, .7],
-  stats: { maxHp:360, attackPower:24, moveSpeed:.82, regen:.035, regenDelay:2.2 },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 55,
+  stats: { maxHp:360, attackPower:24, moveSpeed:.82, regenFlat:12.6, regenDelay:2.2 },
   rad: .5, mass: 8, bounty: 30, lives: 2, hitH: 1.0, top: 1.95, atkT: 1.4,
   eye: [3.4, 2.4, .4], eyePos: OGRE_EYE, scale: 1.5, death: 'flesh', cat: 'armor', tint: [.83, .8, 2.0],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.club; m.wScale = 1.1; return rig(KIT.ogre, SPEC.ogre, m); },
@@ -13761,6 +13890,8 @@ registerMonster({
   id: 'drummer', motion: HUMANOID.classic, name: 'War drummer',
   i18n: { zh: { name: '战鼓骷髅', tip: '敲击战鼓，为周围所有怪物提供加速。' }, en: { name: 'War drummer', tip: 'Speeds up everything near it.' } },
   roster: [13, 1, 1, 1, 6, .9],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 28,
   stats: { maxHp:92, attackPower:6, moveSpeed:1.15 },
   rad: .3, mass: 1.6, bounty: 14, lives: 1, hitH: .8, top: 2.35, atkT: 1,
   eye: [3.6, .6, .2], eyePos: SKEL_EYE, scale: 1.05, death: 'bones',
@@ -13773,6 +13904,8 @@ registerMonster({
   id: 'gargoyle', name: 'Gargoyle',
   i18n: { zh: { name: '石像鬼', tip: '岩石身躯的飞行单位，能抵御大量物理伤害。' }, en: { name: 'Gargoyle', tip: 'A flyer that resists physical damage.' } },
   roster: [11, 1, 3, .6, 6, .9],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 23,
   stats: { maxHp:90, attackPower:0, moveSpeed:1.6, physicalResist:.50 },
   rad: .32, mass: 1.2, bounty: 13, lives: 1, hitH: 0, top: .6, atkT: 1,
   eye: [3.6, 1.2, .2], eyePos: [.045, .15, .28, .045], scale: 1.15, fly: true, metalBody: true, death: 'rock', cat: 'air', alt: [2.4, 3.1], flap: 9,
@@ -13802,6 +13935,8 @@ registerMonster({
   id: 'ghoul', motion: HUMANOID.claw, name: 'Ghoul',
   i18n: { zh: { name: '食尸鬼', tip: '受伤越重，奔跑速度越快。' }, en: { name: 'Ghoul', tip: 'Runs faster the more it is hurt.' } },
   roster: [5.5, 2, 4, .4, 2, 2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 13,
   stats: { maxHp:40, attackPower:9, moveSpeed:1.85, meleeSpeed:1.08 },
   rad: .27, mass: .9, bounty: 7, lives: 1, hitH: .5, top: .95, atkT: .7,
   eye: [3.2, 2.8, .6], eyePos: OGRE_EYE, scale: .62, death: 'flesh', tint: [1.24, 1.03, 1.9],
@@ -13813,6 +13948,8 @@ registerMonster({
   id: 'golem', motion: HUMANOID.heavy, name: 'Golem',
   i18n: { zh: { name: '岩石魔像', tip: '抵挡大部分物理伤害，且极难被减速。' }, en: { name: 'Golem', tip: 'Resists physical damage and is hard to slow.' } },
   roster: [40, 1, 1, 2, 8, .7],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 70,
   stats: { maxHp:470, attackPower:26, moveSpeed:.62, physicalResist:.65, slowResist:.50 },
   rad: .5, mass: 9, bounty: 34, lives: 2, hitH: 1.1, top: 2.1, atkT: 1.5,
   eye: [3.2, 2.6, 1.6], eyePos: [.04, .1, .17, .05], scale: 1.5, metalBody: true, death: 'rock', cat: 'armor',
@@ -13823,6 +13960,8 @@ registerMonster({
   id: 'knight', motion: HUMANOID.knight, name: 'Skeleton knight',
   i18n: { zh: { name: '骷髅骑士', tip: '身披重甲，能抵挡大部分物理伤害。' }, en: { name: 'Skeleton knight', tip: 'Its armor absorbs most physical damage.' } },
   roster: [12.5, 1, 3, .5, 4, 2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 25,
   stats: { maxHp:118, attackPower:11, moveSpeed:1.0, physicalResist:.65, slowResist:.15, meleeSpeed:.95 },
   rad: .3, mass: 2.2, bounty: 15, lives: 1, hitH: .8, top: 1.6, atkT: 1.05,
   eye: [.5, 1.7, 3.4], eyePos: SKEL_EYE, scale: 1.08, metalBody: true, death: 'bones', blade: true, cat: 'armor', tint: [.74, .78, .9],
@@ -13833,6 +13972,8 @@ registerMonster({
   id: 'mummy', motion: HUMANOID.mummy, name: 'Mummy',
   i18n: { zh: { name: '木乃伊', tip: '倒下时会爆出一群圣甲虫。' }, en: { name: 'Mummy', tip: 'Bursts into scarabs when it falls.' } },
   roster: [15, 1, 2, .9, 7, .9],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 30,
   stats: { maxHp:135, attackPower:12, moveSpeed:.9, magicResist:.12 },
   rad: .3, mass: 2, bounty: 14, lives: 1, hitH: .8, top: 1.55, atkT: 1.1,
   eye: [.6, 3.0, 2.6], eyePos: SKEL_EYE, scale: 1.1, death: 'bones', tint: [1.08, .95, .72],
@@ -13844,6 +13985,8 @@ registerMonster({
   id: 'necro', motion: HUMANOID.caster, name: 'Necromancer',
   i18n: { zh: { name: '死灵法师', tip: '行进途中会不断召唤骷髅兵助战。' }, en: { name: 'Necromancer', tip: 'Raises skeletons as it walks.' } },
   roster: [18, 1, 1, 1.2, 7, .9],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 36,
   stats: { maxHp:105, attackPower:5, moveSpeed:.85, magicResist:.20 },
   rad: .3, mass: 1.6, bounty: 18, lives: 1, hitH: .8, top: 1.8, atkT: 1.2,
   eye: [.6, 3.4, 1.0], eyePos: SKEL_EYE, scale: 1.08, death: 'bones', tint: [.7, .74, .7],
@@ -13855,6 +13998,8 @@ registerMonster({
   id: 'rat', name: 'Giant rat',
   i18n: { zh: { name: '巨鼠', tip: '行动迅捷但脆弱，常成群结队袭来。' }, en: { name: 'Giant rat', tip: 'Fast and frail. Comes in packs.' } },
   roster: [1.7, 5, 9, .2, 2, 3],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 4,
   stats: { maxHp:13, attackPower:3, moveSpeed:2.65 },
   rad: .2, mass: .45, bounty: 3, lives: 1, hitH: .2, top: .5, atkT: .6,
   eye: [3.2, .4, .3], eyePos: [.05, .03, .42, .05], scale: 1, death: 'fur', cat: 'swarm',
@@ -13888,6 +14033,8 @@ registerMonster({
   id: 'scarab', name: 'Scarab',
   i18n: { zh: { name: '圣甲虫', tip: '' }, en: { name: 'Scarab', tip: '' } },
   roster: [1.9, 5, 8, .18, 2, 0],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 3,
   stats: { maxHp:9, attackPower:2, moveSpeed:2.5 },
   rad: .15, mass: .2, bounty: 1, lives: 1, hitH: .1, top: .28, atkT: .6,
   eye: [1.2, 3.0, 2.6], eyePos: BUG_EYE, scale: .5, slip: true, death: 'bug', cat: 'swarm', tint: [1.5, 1.15, .45],
@@ -13899,6 +14046,8 @@ registerMonster({
   id: 'skel', motion: HUMANOID.bone, name: 'Skeleton',
   i18n: { zh: { name: '骷髅兵', tip: '' }, en: { name: 'Skeleton', tip: '' } },
   roster: [4, 3, 6, .5, 1, 5],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 10,
   stats: { maxHp:34, attackPower:6, moveSpeed:1.35 },
   rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, atkT: .95,
   eye: [3.4, .9, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', blade: true,
@@ -13914,6 +14063,8 @@ registerMonster({
   id: 'slime', name: 'Slime',
   i18n: { zh: { name: '史莱姆', tip: '死亡时会分裂成两只小史莱姆。' }, en: { name: 'Slime', tip: 'Splits in two when it dies.' } },
   roster: [9.5, 1, 3, .9, 3, 2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 19,
   stats: { maxHp:95, attackPower:8, moveSpeed:.82 },
   rad: .42, mass: 2.2, bounty: 9, lives: 1, hitH: .3, top: .75, atkT: 1.2,
   eye: [1.8, 2.8, .4], eyePos: [.13, .2, .44, .08], scale: 1, death: 'goo',
@@ -13925,6 +14076,8 @@ registerMonster({
 registerMonster({
   id: 'slimelet', name: 'Slimelet',
   i18n: { zh: { name: '小史莱姆', tip: '' }, en: { name: 'Slimelet', tip: '' } },
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 5,
   stats: { maxHp:30, attackPower:4, moveSpeed:1.2 },
   rad: .26, mass: .9, bounty: 3, lives: 1, hitH: .2, top: .48, atkT: 1.0,
   eye: [1.8, 2.8, .4], eyePos: [.13, .2, .44, .08], scale: .58, death: 'goo', cat: 'swarm',
@@ -13937,6 +14090,8 @@ registerMonster({
   id: 'spider', name: 'Cave spider',
   i18n: { zh: { name: '洞穴蜘蛛', tip: '身形灵巧，会直接钻过卫兵的防线。' }, en: { name: 'Cave spider', tip: 'Slips past your footmen.' } },
   roster: [3, 3, 6, .25, 3, 2],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 6,
   stats: { maxHp:20, attackPower:4, moveSpeed:2.25 },
   rad: .24, mass: .4, bounty: 3, lives: 1, hitH: .18, top: .45, atkT: .6,
   eye: [3.4, .3, .2], eyePos: BUG_EYE, scale: 1, slip: true, death: 'bug', cat: 'swarm', tint: [.6, .55, .6],
@@ -13948,6 +14103,8 @@ registerMonster({
   id: 'toad', name: 'Bog toad',
   i18n: { zh: { name: '沼泽巨蟾', tip: '以远距离跳跃快速推进。' }, en: { name: 'Bog toad', tip: 'Covers ground in long hops.' } },
   roster: [8, 1, 3, .7, 5, .7],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 17,
   stats: { maxHp:78, attackPower:9, moveSpeed:1.0 },
   rad: .38, mass: 1.8, bounty: 9, lives: 1, hitH: .3, top: .75, atkT: 1.0,
   eye: [3.0, 2.4, .3], eyePos: [.125, .345, .285, .035], scale: 1, death: 'flesh',
@@ -13984,6 +14141,8 @@ registerMonster({
   id: 'wisp', name: 'Wisp',
   i18n: { zh: { name: '鬼火', tip: '高速飞行单位，容易击杀但极难捕捉。' }, en: { name: 'Wisp', tip: 'A fast flyer. Easy to kill, hard to catch.' } },
   roster: [2.6, 4, 7, .22, 5, .8],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 7,
   stats: { maxHp:10, attackPower:0, moveSpeed:3.0, magicResist:.15 },
   rad: .14, mass: .1, bounty: 2, lives: 1, hitH: 0, top: .3, atkT: 1,
   eye: [1, 1, 1], eyePos: null, scale: 1, fly: true, death: 'wisp', cat: 'air', alt: [1.3, 2.3], flap: 6, glow: 8,
@@ -14008,6 +14167,8 @@ registerMonster({
   id: 'wolf', name: 'Dire wolf',
   i18n: { zh: { name: '恐狼', tip: '极速突袭，撕咬伤害极高。' }, en: { name: 'Dire wolf', tip: 'Fast, and it bites hard.' } },
   roster: [5.5, 2, 4, .35, 4, 1.6],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 14,
   stats: { maxHp:38, attackPower:12, moveSpeed:2.7 },
   rad: .3, mass: .9, bounty: 7, lives: 1, hitH: .4, top: .85, atkT: .7,
   eye: [3.4, 2.6, .3], eyePos: [.05, .27, .63, .04], scale: 1, death: 'fur', cat: 'swarm', tint: [.8, .8, .9],
@@ -14040,6 +14201,8 @@ registerMonster({
   id: 'wraith', name: 'Wraith',
   i18n: { zh: { name: '幽灵', tip: '进入虚化状态时，免疫物理伤害，法术伤害减半。' }, en: { name: 'Wraith', tip: 'Immune to physical damage and takes half magic damage while faded.' } },
   roster: [9, 1, 3, .7, 5, 1.4],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 21,
   stats: { maxHp:58, attackPower:0, moveSpeed:1.3 },
   rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, atkT: 1,
   eye: [.8, 2.4, 3.6], eyePos: [.045, 1.04, .17, .055], scale: 1, noBlock: true, death: 'ghost',
@@ -14528,6 +14691,7 @@ const BATTLE_DEFAULTS = { heroId: 'hero-beacon-warden' };
 registerStage({
   mapId: 'stonebound_forest',
   startGold: 460,
+  progression: {monsterLevel:1, safeDistrict:true, firstClear:{id:'west-defense-test',xp:200}},
   // Floor positions in the attached district's local coordinates.
   recruitment:{
     gate:'east', approachVia:[2,-20],

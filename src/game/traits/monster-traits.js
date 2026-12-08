@@ -49,10 +49,10 @@ const TRAIT = {
         for (let i = 0; i < count; i++) {
           const u = count > 1 ? i / (count - 1) * 2 - 1 : 0;
           const q = ctx.spawn(childType, {
-            route: m.rid,
+            route: m.rid, level: m.level, rewardXp: false,
             s: Math.max(.5, m.s - .15 - .1 * Math.abs(u)),
             lat: clamp(m.lat + u * .34, -.95, .95),
-            hpMul: m.maxHp / m.def.stats.maxHp,
+            hpMul: m.hpMul,
             pop: 1,
           });
           if (q) q.kl = u * 2.2;
@@ -165,10 +165,10 @@ const TRAIT = {
           ctx.sfx('ignite', m.x, m.z, .7, .3);
           for (let i = 0; i < count; i++) {
             const q = ctx.spawn(childType, {
-              route: m.rid,
+              route: m.rid, level: m.level, rewardXp: false,
               s: Math.max(.5, m.s - .6 - .3 * i - (m.def.boss ? 1.2 : 0)),
               lat: clamp(m.lat + (i - (count - 1) / 2) * .8 + rr(-.1, .1), -.9, .9),
-              hpMul: (m.maxHp / m.def.stats.maxHp) * hpRatio,
+              hpMul: m.hpMul * hpRatio,
               pop: 1,
             });
             if (q) {

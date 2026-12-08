@@ -2,6 +2,8 @@ registerMonster({
   id: 'wisp', name: 'Wisp',
   i18n: { zh: { name: '鬼火', tip: '高速飞行单位，容易击杀但极难捕捉。' }, en: { name: 'Wisp', tip: 'A fast flyer. Easy to kill, hard to catch.' } },
   roster: [2.6, 4, 7, .22, 5, .8],
+  growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
+  baseKillXp: 7,
   stats: { maxHp:10, attackPower:0, moveSpeed:3.0, magicResist:.15 },
   rad: .14, mass: .1, bounty: 2, lives: 1, hitH: 0, top: .3, atkT: 1,
   eye: [1, 1, 1], eyePos: null, scale: 1, fly: true, death: 'wisp', cat: 'air', alt: [1.3, 2.3], flap: 6, glow: 8,
