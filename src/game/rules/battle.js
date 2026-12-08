@@ -313,7 +313,7 @@ function updatePhase(dt) {
   const want = G.phase === 'defeat' || G.phase === 'fogBuild' ? 0 : (G.phase === 'fogIn' ? (t > .85 ? 1 : 0) : 1);
   LT.beaconOn = damp(LT.beaconOn, want, want ? 3.5 : 2.2, dt);
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt);
-  if (B.beaconFlame) { const f = B.beaconFlame, lv = LT.beaconLevel; f.on = LT.beaconOn; f.size = 2.35 * (.42 + .58 * lv) * (1 - .32 * LT.beaconGutter); f.embers = 1 + 2 * lv + 6 * LT.beaconGutter; }
+  if (B.beaconFlame) EFFECTS[B.beacon.effect].setStrength?.(B.beaconFlame, LT.beaconLevel, LT.beaconGutter);
   for (const f of B.flames) f.on = LT.beaconOn;
   if (G.phase === 'clear') { if (t > 2.4) setPhase('fogOut'); }
   else if (G.phase === 'defeat') {

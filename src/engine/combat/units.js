@@ -127,7 +127,7 @@ function drawMonster(m, t, showHbar) {
   }
   for (const fn of m.def._hooks.onDraw) fn(m, t, tw, M, CTX);
   if (m.torch && m.flame) { const p = RIGOUT.torch; m.flame.x = p.x; m.flame.y = p.y; m.flame.z = p.z; m.lx = p.x; m.ly = p.y + .2; m.lz = p.z; }
-  if (m.slowT > 0 && rnd() < .2) { const a = rnd() * TAU; fxBolt([m.x, m.y + m.hitH, m.z], [m.x + Math.cos(a) * m.rad * 1.4, m.y + m.hitH + rr(-.3, .4), m.z + Math.sin(a) * m.rad * 1.4], .08, [.4, .65, 1.3], .028); }
+  if (m.slowT > 0) EFFECTS['slow-static'].play(m);
   if (showHbar && m.vis) pushHbar(m.x, m.y + m.def.top * sc / m.def.scale + .22, m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
 }
 

@@ -12,7 +12,7 @@ function spawnFootman(tower) {
     struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0, hitAt: -Infinity,
   };
   installAllyStats(f,barracksStats(tower));
-  if (f.torch) f.flame = addFlame({ x: door.x, y: -50, z: door.z, size: .34, embers: .45, glow: .8 });
+  if (f.torch) f.flame = EFFECTS['hand-torch'].play({x:door.x, y:-50, z:door.z}, 1, .34);
   tower.men.push(f); G.men.push(f); return f;
 }
 

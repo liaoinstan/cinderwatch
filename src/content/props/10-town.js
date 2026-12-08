@@ -251,7 +251,7 @@ function buildKeep(B) {
   for (let k = 0; k < 4; k++) TG.seg([-4.6, 2.5 - k * .12, -4.9 + k * .7], [-1.6 + rng() * .8, 1.2 + rng(), -4.6 + k * .7], .08, .07, COL.woodD, { l: L_WOOD, n: 4 });
   PROP.barrel(TG, -3.6, .05, -2.2, 1.1, rng); PROP.barrel(TG, -3.1, .05, -2.6, 1, rng); PROP.crate(TG, -3.9, .05, -3.2, .55, rng, .4);
   clothPanel(TG, { x0: 1.85, x1: 2.75, yTop: 3.2, len: 1.6, z: .25, col: COL.clothR, col2: mulC(COL.gold, .6), rng, sway: .5, rag: .7 });
-  for (const s of [-1, 1]) { TG.seg([s * 1.32, 1.9, -.08], [s * 1.32, 2.1, .32], .035, .03, COL.iron, { l: L_METAL, n: 4 }); TG.cyl(.09, .14, s * 1.32, 2.14, .34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 }); B.fires.push({ x: kx + s * 1.32, y: ky + 2.3, z: oz + .34, size: .42, type: 'sconce' }); }
+  for (const s of [-1, 1]) { TG.seg([s * 1.32, 1.9, -.08], [s * 1.32, 2.1, .32], .035, .03, COL.iron, { l: L_METAL, n: 4 }); TG.cyl(.09, .14, s * 1.32, 2.14, .34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 }); B.fires.push({ x: kx + s * 1.32, y: ky + 2.3, z: oz + .34, size: .42, type: 'sconce', effect: 'sconce-fire' }); }
   TG.cyl(1.5, 2.4, 2.4, 1.2, -4.2, sdk, { n: 8, l: L_MASON, rt: .92 });
   for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU, h = rng.range(.2, 1.3); if (rng() < .3) continue; mas(TG, .9, h, .4, 2.4 + Math.cos(a) * 1.2, 2.4 + h / 2, -4.2 + Math.sin(a) * 1.2, null, { r: [0, -a + HPI, 0] }); }
   const bx = -2.6, bz = -.95, bh = 7.3;
@@ -272,7 +272,7 @@ function buildKeep(B) {
   clothPanel(TT, { x0: bx - .45, x1: bx + .45, yTop: 5.2, len: 2.3, z: bz + 1.5, col: COL.clothR, col2: mulC(COL.gold, .6), rng, sway: .45 });
   B.structs.push({ soup: new Soup().merge(TG, { p: [kx, ky, oz], ao: [0, .9, .7] }), cx: kx, cy: ky, cz: oz - 2.5, kind: 'keep' });
   B.structs.push({ soup: new Soup().merge(TT, { p: [kx, ky, oz], ao: [0, 1.4, .65] }), cx: kx + bx, cy: ky, cz: oz + bz, kind: 'beaconTower' });
-  B.beacon = { x: kx + bx, y: ky + bh + 1.45, z: oz + bz };
+  B.beacon = { effect: 'beacon-fire', x: kx + bx, y: ky + bh + 1.45, z: oz + bz };
   const mainGate = { id: B.rawGates[0].id, x: kx, y: ky, z: oz + .95, keep: true };
   B.gates = [mainGate];
   B.gate = mainGate;
@@ -307,7 +307,7 @@ function buildKeep(B) {
       SG.seg([s * 1.28, 1.85, -.08], [s * 1.28, 2.05, .32], .035, .03, COL.iron, { l: L_METAL, n: 4 });
       SG.cyl(.11, .16, s * 1.28, 2.1, .34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 });
       const lx = s * 1.28, lz = .34;
-      B.fires.push({ x: gx + lx * cs + lz * sn, y: gy + 2.26, z: goz - lx * sn + lz * cs, size: .45, type: 'sconce' });
+      B.fires.push({ x: gx + lx * cs + lz * sn, y: gy + 2.26, z: goz - lx * sn + lz * cs, size: .45, type: 'sconce', effect: 'sconce-fire' });
     }
     B.structs.push({ soup: new Soup().merge(SG, { p: [gx, gy, goz], ry: gry, ao: [0, .9, .7] }), cx: gx, cy: gy, cz: goz - 1.5, kind: 'subGate' });
     B.gates.push({ id: g.id, x: gx, y: gy, z: gz, keep: false });

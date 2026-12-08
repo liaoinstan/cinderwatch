@@ -5,12 +5,12 @@
 
 const TRAIT = {
   // 手持火把照明（如骷髅兵、爆破兵）
-  torchCarrier(chance = 1, intensity = 30, size = .36, embers = .45, glow = .8) {
+  torchCarrier(chance = 1, intensity = 30, effect = 'hand-torch') {
     return {
       onSpawn(m) {
         if (rnd() < chance) {
           m.torch = true;
-          m.flame = addFlame({ x: 0, y: -50, z: 0, size, embers, glow });
+          m.flame = EFFECTS[effect].play({x:0,y:-50,z:0});
           m.lI = intensity;
         }
       },

@@ -5,10 +5,10 @@ const ctx=vm.createContext({assert,THREE:{Color:class{}},HUMANOID:{},ensureBatKi
 const run=s=>vm.runInContext(s,ctx),load=f=>run(fs.readFileSync(path.join(root,f+'.js'),'utf8'));
 for(const f of ['engine/core/math','engine/combat/stats','engine/core/registry','game/rules/state','game/rules/allies','game/behaviors/ally-aura',
   'game/traits/monster-traits','game/traits/hero-traits','game/behaviors/retinue-spawn','game/rules/party','game/rules/progression']) load(f);
-for(const folder of ['equipment','soldiers','monsters'])for(const f of fs.readdirSync(path.join(root,'content',folder)))if(f.endsWith('.js'))load('content/'+folder+'/'+f.slice(0,-3));
+for(const folder of ['effects','equipment','soldiers','monsters'])for(const f of fs.readdirSync(path.join(root,'content',folder)))if(f.endsWith('.js'))load('content/'+folder+'/'+f.slice(0,-3));
 run(`
 const close=(a,b)=>assert(Math.abs(a-b)<1e-8,a+' != '+b),flashes=[];
-function fxTimed(...args){flashes.push(args);} function sfx(){}
+function attachFX(owner){flashes.push(owner);} function sfx(){}
 for(const def of [...Object.values(MON),...Object.values(SOLDIER)]) {
   assert.deepEqual(def.growth,{maxHp:.10,attackPower:.07,regenFlat:.07}); assert.equal(def.stats.regen,0);
   if(MON[def.id])assert(Number.isInteger(def.baseKillXp) && def.baseKillXp>0);
@@ -25,7 +25,7 @@ h.hp=f.hp=summoned.hp=1;f.slowF=.5;f.slowT=2;f.hitAt=5;
 assert.equal(awardObjectiveXp('chapter:one',710),true); // 200 + 500 + 10
 assert.equal(p.level,3);assert.equal(p.xp,10);assert.equal(p.nextXp,900);assert.equal(p.talentPoints,2);
 assert.equal(awardObjectiveXp('chapter:one',710),false);assert.equal(p.xp,10);
-assert.equal(flashes.length,6);assert.equal(h.hp,h.maxHp);assert.equal(f.hp,f.maxHp);assert.equal(summoned.hp,summoned.maxHp);
+assert.deepEqual(flashes,[h,summoned,f]);assert.equal(h.hp,h.maxHp);assert.equal(f.hp,f.maxHp);assert.equal(summoned.hp,summoned.maxHp);
 assert(down.down&&!down.actor);assert.equal(f.cd,12);assert.equal(f.slowT,0);
 close(h.maxHp,240*1.1**2); close(f.maxHp,(100*1.25**2+32)*2);close(f.stats.regenFlat,4*1.02**2);
 close(summoned.stats.regenFlat,118*2*.08*1.07**2);assert.equal(summoned.level,3);

@@ -168,9 +168,7 @@ function createRoadCast(board, shot) {
     if (a.torch) {
       // The humanoid rig just wrote the animated hand socket. Two batched sprites,
       // no per-actor light, emitter, shadow or lifetime to manage.
-      const { x, y, z } = RIGOUT.torch;
-      FX.add.push(x, y, z, .34, .55, 0, 1, 3.3, 3.3, 3.3, 1, 1, a.file, 0, 0);
-      FX.add.push(x, y + .09, z, 1.1, 1.1, 0, 0, 1, .48, .15, .22, 2, 0, 0, 0);
+      EFFECTS['hand-torch'].drawLite(RIGOUT.torch, a.file);
     }
     if (!matrix || !eye || !color) return;
     const [x, y, z, radius] = eye, size = radius * a.scale * 1.8;

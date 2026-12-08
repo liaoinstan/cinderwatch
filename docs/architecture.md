@@ -33,6 +33,22 @@
 - **音乐**：[`content/music/`](../src/content/music) 定义速度、小节、和弦和旋律，摆脱对战斗帧数的依赖。启动入口选定曲目，[`engine/presentation/audio.js`](../src/engine/presentation/audio.js) 按 Web Audio 时钟提前调度、叠接和弦尾音。标题页自动尝试播放，受浏览器限制时等待首次交互；出征、切关和游戏倍速不重置音乐，页面隐藏时暂停音频。环境声和首领战打击乐仍由战斗状态驱动。
 - **构建**：继续输出无服务器、可双击打开的单文件，不引入运行时插件加载器。引擎和玩法脚本顺序由 [`src/build.py`](../src/build.py) 明确列出，内容按目录和文件名自动收集。可选预览器复用同一份共享清单；正式构建不读取 `tools/`。重建压测页不表示执行了帧率压测。
 
+## 成品特效与挂点
+
+[`content/effects/`](../src/content/effects/) 一份 JS 对应一个可单独播放的成品（文件名同 ID）。`registerEffect({id,name,kind,play})` 只登记，不创建 GPU 资源。火舌、粒子、折线和渐细光带的画法仍在 [`effects.js`](../src/engine/presentation/effects.js)。模型提供挂点；玩法只给事件、实际端点和目标，不由特效索敌、扣血或升级。
+
+| `kind` | 如何播放 |
+| --- | --- |
+| `emitter` | `play(位置, on=1, 尺寸?)` 返回火源句柄。拥有者更新位置/开关，拆除时 `removeFlame`；标题演出可使用同文件的轻量 `drawLite`。 |
+| `arc` | `play(起点数组, 终点数组, 跳数索引=0)`；连锁每次命中仅提交这一跳。有无表现不改变伤害与衰减。 |
+| `field` | 状态存在期间 `play(挂点, dt, 强度)` 写入现有批次；可选 `start(挂点)` 仅在施加时播放。 |
+| `release` | `play(起点对象, 目标对象)` 一次性释放；复用原灯池。 |
+| `attached` | `play(拥有者)` 挂一段限时表现。`attachFX` 只记录活跃实例，在移动结算后、提交批次前取 `x/y/z/scale`；离屏不画但继续计时，死亡、离场、到期或清场释放。升级使用一条下宽上尖的金色光带和一枚同挂点脚环，不建新灯、不投影。 |
+
+[特效预览](../tools/effect-preview/index.html)只提供参照人、挂点和假目标，可选文件直接预览，无需开战。它不参与正式游戏。改配方或共享渲染时按 [AGENTS.md](../AGENTS.md) 重建；`node tools/checks/effects-check.js` 验证挂点、清理、共存与批次。
+
+迁移前后用同一 Chrome、1280×720、首图 seed 4 的 `dense` 200 人夹具对照（基线 `ae4e6f8`；旧→新→新→旧，每轮预热 30 帧、采样 120 帧）。四轮绘制调用的中位数/P95 均为 189/303，帧间隔 P95 均 16.8 ms；CPU 更新 P95 旧版 3.3/3.5 ms，新版 3.3/4.1 ms，有轮间波动。这是迁移的同屏短测，不是全队同时升级或移动端的最坏帧预算。
+
 ## 统一战斗属性与施法
 
 - 内容只填 `stats`（塔按等级填 `levelStats`）。[属性内核](../src/engine/combat/stats.js) 在注册时补齐并冻结定义。`maxHp` 是最大生命，`attackPower` 是基础攻击力，`moveSpeed` 是地面距离/秒；武器和法术可以在此基础上有独立的伤害倍率、射程、目标类别、间隔或连锁衰减。

@@ -83,6 +83,8 @@ tools/
 ### 开发工具
 设计地图时，双击[地图预览器](tools/map-preview/index.html)，从「内置地图」下拉直接选图，无需授权。默认播放环境动画，右键拖动可旋转。改图时也可拖入 JS 或用「本地目录…」，保存后点「重新加载」，不用打包。要更新内置地图，重建预览页并刷新。同页的「模型预览」无需打开地图，可按分类查看怪物、士兵、防御塔、树木、装备等，360° 环视并点播人物动作。新增或改动模型后执行 `python -B tools/map-preview/build.py` 并刷新。[使用与对照验证](tools/map-preview/README.md)。
 
+设计特效时，双击[特效预览器](tools/effect-preview/index.html)，选择成品或拖入一份可信的 `src/content/effects/*.js`，可重播；升级金光可切换移动参照人。用 `python -B tools/effect-preview/build.py` 更新内置目录。
+
 正式页、预览页和压测页都是生成物；按 [AGENTS.md](AGENTS.md) 的构建表选择命令。`tools/` 只含可选开发工具；整个目录都可以移除，不影响正式游戏打包或游玩。
 
 ## 音乐

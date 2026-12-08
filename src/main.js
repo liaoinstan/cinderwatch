@@ -191,7 +191,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
   for (const a of G.arrows) if (a.lI && inView(a.lx, a.ly, a.lz, 9.0)) _torch.push(a);
   updateTorchLights(dt, _torch, CAM.x, CAM.z);
   collectMistLights();
-  endParts(); endFX();
+  endParts(); endFX(dt);
   if (revealing) return;
   DIRECTOR.update(rdt);
   UI.update(rdt, hudDt);

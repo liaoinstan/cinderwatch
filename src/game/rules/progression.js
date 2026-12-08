@@ -29,9 +29,7 @@ function grantPartyXp(amount) {
 function finishLevelRestore(f) {
   f.hitAt=-Infinity; f.slowF=f.slowT=0;
   if (f.riseLeft>0) return;
-  // Existing, culled additive sprites; no dynamic light, emitter or per-unit update clock.
-  fxTimed(4,f.x,f.y+.08,f.z,2.2,2.2,2.4,1.7,.35,.85,.8,{ground:true,grow:1.2});
-  fxTimed(5,f.x,f.y+.85*f.scale,f.z,1.25,3.1,2.2,1.65,.55,.85,.85);
+  EFFECTS['level-up'].play(f);
 }
 function partyAtBattle() {
   const h=G.hero;

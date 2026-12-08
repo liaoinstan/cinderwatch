@@ -18,25 +18,27 @@
 ## 当前契约：构建与启动
 
 - **`tools/` 是可选开发工具目录。** 删除其中任意文件，甚至整个目录，都不得影响正式游戏从源码打包、启动或游玩。正式游戏必需的代码（含打包入口 `src/build.py`）放在 `src/`；构建或运行必需的资源也不能放在 `tools/`。依赖只能从工具指向游戏，不能反过来。删除工具可以影响预览、压测及其自身的验证。
-- 不手改根目录 `index.html`、`tools/benchmark/play.html`、`tools/map-preview/index.html`。它们是独立交付的单文件页面；从仓库根目录按实际输入重建，不必先打包正式游戏才能构建工具。
+- 不手改根目录 `index.html`、`tools/benchmark/play.html`、`tools/map-preview/index.html`、`tools/effect-preview/index.html`。它们是独立交付的单文件页面；从仓库根目录按实际输入重建，不必先打包正式游戏才能构建工具。
 
   | 改了什么 | 重建什么 |
   | --- | --- |
-  | 地图或模型预览共用的输入（地形、生态、怪物/士兵/塔/道具模型、角色骨架、内嵌字体、Three.js 等） | 所有使用它的页面，通常是下面三条命令 |
+  | 地图或模型预览共用的输入（地形、生态、怪物/士兵/塔/道具模型、角色骨架、内嵌字体、Three.js 等） | 所有使用它的页面，通常是下面前三条命令；共享渲染器或 Three.js 也要重建特效预览 |
+  | `src/content/effects/` 或特效批次/注册契约 | 正式页、压测页、地图预览和特效预览（四条命令） |
   | 手工地图 `src/content/maps/` | 正式页、压测页和含内置地图的预览页（三条命令）；开发中直接打开本地地图 JS 预览无需重打 |
   | 关卡规则 `src/content/stages/`、菜单布景 `src/content/showcases/`，或只接入正式游戏的代码 | 正式页和压测页（前两条） |
   | 只换英雄 UI 头像 `src/content/portraits/<士兵ID>.webp`（[离线制作方法](tools/animation/README.md#动态英雄头像)） | 正式页和压测页（前两条）；两个界面复用成品，构建不运行生成工具 |
   | 只改候选人形动作 `src/content/animations/audition/` | 只重建模型预览（第三条）；不分配正式兵种，不增加正式包或压测负担 |
-  | 只改压测夹具/面板，或只改预览工具 | 只重建对应工具（第二条或第三条） |
+  | 只改压测夹具/面板，或只改预览工具 | 只重建对应工具（第二、第三或第四条） |
   | 只改 Markdown、离线检查或结果 JSON | 不需要重建页面 |
 
   ```bash
   python -B src/build.py
   python -B tools/benchmark/run.py --build-only tools/benchmark/play.html
   python -B tools/map-preview/build.py
+  python -B tools/effect-preview/build.py
   ```
 
-- [打包脚本](src/build.py)把游戏 JS 拼入同一个 IIFE。正式页和压测页还在 Three.js 前独立内嵌极小的故障记录器，以捕获启动/解析错误；两者各自生成构建指纹和内嵌源码行表，详见[运行诊断](docs/diagnostics.md)。共享内核 → 正式战斗模块 → 定义辅助（骨架、武器模型、特性）→ 内容（animations、props、biomes、soldiers、towers、monsters、equipment、maps、stages、showcases、music，各自按文件名排序）→ 可选压测夹具 → `src/main.js`。新增引擎或玩法模块要列入对应源码清单；在上述内容目录增加定义则自动发现。塔的注册顺序影响菜单和数字快捷键；关卡顺序决定战役顺序。
+- [打包脚本](src/build.py)把游戏 JS 拼入同一个 IIFE。正式页和压测页还在 Three.js 前独立内嵌极小的故障记录器，以捕获启动/解析错误；两者各自生成构建指纹和内嵌源码行表，详见[运行诊断](docs/diagnostics.md)。共享内核 → 正式战斗模块 → 定义辅助（骨架、武器模型、特性）→ 内容（effects、animations、props、biomes、soldiers、towers、monsters、equipment、maps、stages、showcases、music，各自按文件名排序）→ 可选压测夹具 → `src/main.js`。新增引擎或玩法模块要列入对应源码清单；在上述内容目录增加定义则自动发现。塔的注册顺序影响菜单和数字快捷键；关卡顺序决定战役顺序。
 - 内容脚本加载时可以注册定义，但此时 `R.scene` 和 `MAT.inst` 还没就绪。专属 `PartBatch` 等渲染资源留到 `initKit()` 或其他渲染器就绪后的路径创建，不在内容文件顶层实例化。原因见[启动顺序](src/main.js)和[实例批次构造](src/engine/presentation/rigs.js)。
 
 ## 默认做法：从哪里改

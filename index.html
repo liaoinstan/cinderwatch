@@ -415,7 +415,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <script>// Independent of THREE and the game IIFE: also runs if either script cannot be evaluated.
 (() => {
   'use strict';
-  const edition = 'game', build = '094f92cb34dbab72', spans = [[570,641,"src/engine/core/math.js"],[642,1072,"src/engine/presentation/graphics.js"],[1073,1497,"src/engine/presentation/post.js"],[1498,1544,"src/engine/combat/stats.js"],[1545,1697,"src/engine/core/registry.js"],[1698,1741,"src/engine/world/biomes.js"],[1742,2162,"src/engine/world/layout.js"],[2163,3254,"src/engine/world/terrain.js"],[3255,3731,"src/engine/presentation/effects.js"],[3732,3780,"src/engine/presentation/weather.js"],[3781,3871,"src/engine/presentation/board-view.js"],[3872,3892,"src/engine/presentation/tower-blueprint.js"],[3893,3903,"src/engine/presentation/context-recovery.js"],[3904,4725,"src/game/ui/i18n.js"],[4726,4731,"src/game/rules/state.js"],[4732,4944,"src/engine/world/navigation.js"],[4945,4963,"src/engine/combat/casting.js"],[4964,5032,"src/engine/combat/spatial-index.js"],[5033,5154,"src/engine/combat/towers.js"],[5155,5252,"src/engine/combat/projectiles.js"],[5253,5418,"src/engine/combat/units.js"],[5419,5450,"src/game/rules/campaign.js"],[5451,5839,"src/game/rules/battle.js"],[5840,5861,"src/game/rules/battle-diagnostics.js"],[5862,5911,"src/game/rules/allies.js"],[5912,5949,"src/game/behaviors/ally-aura.js"],[5950,6017,"src/game/behaviors/garrison.js"],[6018,6156,"src/game/behaviors/road-pursuit.js"],[6157,6364,"src/game/behaviors/unit-step.js"],[6365,6397,"src/game/behaviors/chain-lightning.js"],[6398,6677,"src/game/behaviors/hero.js"],[6678,6974,"src/game/behaviors/summon-retinue.js"],[6975,7054,"src/game/behaviors/retinue-spawn.js"],[7055,7074,"src/game/behaviors/ally-combat.js"],[7075,7231,"src/game/behaviors/gate-support.js"],[7232,7382,"src/game/rules/director.js"],[7383,7689,"src/engine/presentation/pixel-font.js"],[7690,7855,"src/game/ui/settings.js"],[7856,7897,"src/game/ui/graphics-recovery.js"],[7898,7946,"src/game/ui/hero-portrait.js"],[7947,8713,"src/game/ui/hud.js"],[8714,9363,"src/engine/presentation/audio.js"],[9364,9460,"src/engine/presentation/entry-fog.js"],[9461,9582,"src/game/ui/main-menu.js"],[9583,9730,"src/game/rules/party.js"],[9731,9782,"src/game/rules/progression.js"],[9783,9956,"src/game/ui/party-panel.js"],[9957,10158,"src/game/showcase/road-cast.js"],[10159,10289,"src/game/showcase/menu-scene.js"],[10290,10617,"src/engine/presentation/rigs.js"],[10618,10808,"src/engine/presentation/rigid-motion.js"],[10809,10853,"src/engine/presentation/humanoid-procedural.js"],[10854,10964,"src/engine/presentation/item-models.js"],[10965,11154,"src/game/traits/monster-traits.js"],[11155,11193,"src/game/traits/hero-traits.js"],[11194,11213,"src/content/animations/clips-battle.js"],[11214,11221,"src/content/animations/clips-shield.js"],[11222,11234,"src/content/animations/clips-storm.js"],[11235,11244,"src/content/animations/clips-undead.js"],[11245,11273,"src/content/animations/procedural.js"],[11274,11288,"src/content/animations/profiles.js"],[11289,11658,"src/content/props/10-town.js"],[11659,11784,"src/content/props/20-ruins.js"],[11785,12196,"src/content/props/30-flora.js"],[12197,12383,"src/content/props/40-lakevale.js"],[12384,12536,"src/content/props/41-lakevale-landmarks.js"],[12537,12567,"src/content/biomes/01-forest.js"],[12568,12582,"src/content/biomes/02-ashen.js"],[12583,12605,"src/content/biomes/03-frost.js"],[12606,12636,"src/content/biomes/04-fen.js"],[12637,12660,"src/content/biomes/05-ember.js"],[12661,12690,"src/content/biomes/06-dunes.js"],[12691,12702,"src/content/soldiers/bowman.js"],[12703,12719,"src/content/soldiers/footman.js"],[12720,12903,"src/content/soldiers/hero-beacon-warden.js"],[12904,13005,"src/content/soldiers/hero-grave-keeper.js"],[13006,13097,"src/content/soldiers/hero-ranger.js"],[13098,13237,"src/content/soldiers/hero-storm-caller.js"],[13238,13315,"src/content/soldiers/hero-veteran.js"],[13316,13449,"src/content/towers/01-archer.js"],[13450,13559,"src/content/towers/02-bombard.js"],[13560,13649,"src/content/towers/03-spire.js"],[13650,13733,"src/content/towers/04-guard.js"],[13734,13746,"src/content/monsters/bat.js"],[13747,13759,"src/content/monsters/bomber.js"],[13760,13774,"src/content/monsters/boss-colossus.js"],[13775,13785,"src/content/monsters/boss-giant.js"],[13786,13809,"src/content/monsters/boss-jotun.js"],[13810,13821,"src/content/monsters/boss-king.js"],[13822,13832,"src/content/monsters/boss-ogre.js"],[13833,13845,"src/content/monsters/boss-queen.js"],[13846,13859,"src/content/monsters/brood.js"],[13860,13871,"src/content/monsters/brute.js"],[13872,13885,"src/content/monsters/drummer.js"],[13886,13916,"src/content/monsters/gargoyle.js"],[13917,13929,"src/content/monsters/ghoul.js"],[13930,13941,"src/content/monsters/golem.js"],[13942,13953,"src/content/monsters/knight.js"],[13954,13966,"src/content/monsters/mummy.js"],[13967,13979,"src/content/monsters/necro.js"],[13980,14014,"src/content/monsters/rat.js"],[14015,14027,"src/content/monsters/scarab.js"],[14028,14044,"src/content/monsters/skel.js"],[14045,14058,"src/content/monsters/slime.js"],[14059,14071,"src/content/monsters/slimelet.js"],[14072,14084,"src/content/monsters/spider.js"],[14085,14122,"src/content/monsters/toad.js"],[14123,14148,"src/content/monsters/wisp.js"],[14149,14182,"src/content/monsters/wolf.js"],[14183,14215,"src/content/monsters/wraith.js"],[14216,14226,"src/content/equipment/field-kit.js"],[14227,14470,"src/content/maps/01-stonebound-forest.js"],[14471,14501,"src/content/maps/02-crescent-oasis.js"],[14502,14629,"src/content/maps/03-lakevale-pass.js"],[14630,14670,"src/content/maps/04-stonebound-town.js"],[14671,14673,"src/content/stages/00-defaults.js"],[14674,14709,"src/content/stages/01-stonebound-forest.js"],[14710,14716,"src/content/stages/02-crescent-oasis.js"],[14717,14724,"src/content/stages/03-lakevale-pass.js"],[14725,14789,"src/content/showcases/west-bridge.js"],[14790,14814,"src/content/music/01-beacon-vigil.js"],[14815,15267,"src/main.js"]];
+  const edition = 'game', build = '106b0da843881c9e', spans = [[570,641,"src/engine/core/math.js"],[642,1072,"src/engine/presentation/graphics.js"],[1073,1497,"src/engine/presentation/post.js"],[1498,1544,"src/engine/combat/stats.js"],[1545,1703,"src/engine/core/registry.js"],[1704,1747,"src/engine/world/biomes.js"],[1748,2168,"src/engine/world/layout.js"],[2169,3260,"src/engine/world/terrain.js"],[3261,3750,"src/engine/presentation/effects.js"],[3751,3799,"src/engine/presentation/weather.js"],[3800,3890,"src/engine/presentation/board-view.js"],[3891,3911,"src/engine/presentation/tower-blueprint.js"],[3912,3922,"src/engine/presentation/context-recovery.js"],[3923,4744,"src/game/ui/i18n.js"],[4745,4750,"src/game/rules/state.js"],[4751,4963,"src/engine/world/navigation.js"],[4964,4982,"src/engine/combat/casting.js"],[4983,5051,"src/engine/combat/spatial-index.js"],[5052,5173,"src/engine/combat/towers.js"],[5174,5271,"src/engine/combat/projectiles.js"],[5272,5437,"src/engine/combat/units.js"],[5438,5469,"src/game/rules/campaign.js"],[5470,5858,"src/game/rules/battle.js"],[5859,5880,"src/game/rules/battle-diagnostics.js"],[5881,5930,"src/game/rules/allies.js"],[5931,5968,"src/game/behaviors/ally-aura.js"],[5969,6036,"src/game/behaviors/garrison.js"],[6037,6175,"src/game/behaviors/road-pursuit.js"],[6176,6383,"src/game/behaviors/unit-step.js"],[6384,6414,"src/game/behaviors/chain-lightning.js"],[6415,6694,"src/game/behaviors/hero.js"],[6695,6991,"src/game/behaviors/summon-retinue.js"],[6992,7071,"src/game/behaviors/retinue-spawn.js"],[7072,7091,"src/game/behaviors/ally-combat.js"],[7092,7248,"src/game/behaviors/gate-support.js"],[7249,7399,"src/game/rules/director.js"],[7400,7706,"src/engine/presentation/pixel-font.js"],[7707,7872,"src/game/ui/settings.js"],[7873,7914,"src/game/ui/graphics-recovery.js"],[7915,7963,"src/game/ui/hero-portrait.js"],[7964,8730,"src/game/ui/hud.js"],[8731,9380,"src/engine/presentation/audio.js"],[9381,9477,"src/engine/presentation/entry-fog.js"],[9478,9599,"src/game/ui/main-menu.js"],[9600,9747,"src/game/rules/party.js"],[9748,9797,"src/game/rules/progression.js"],[9798,9971,"src/game/ui/party-panel.js"],[9972,10171,"src/game/showcase/road-cast.js"],[10172,10299,"src/game/showcase/menu-scene.js"],[10300,10627,"src/engine/presentation/rigs.js"],[10628,10818,"src/engine/presentation/rigid-motion.js"],[10819,10863,"src/engine/presentation/humanoid-procedural.js"],[10864,10974,"src/engine/presentation/item-models.js"],[10975,11164,"src/game/traits/monster-traits.js"],[11165,11203,"src/game/traits/hero-traits.js"],[11204,11214,"src/content/effects/beacon-fire.js"],[11215,11221,"src/content/effects/bomber-fire.js"],[11222,11228,"src/content/effects/cast-flash.js"],[11229,11238,"src/content/effects/chain-lightning.js"],[11239,11250,"src/content/effects/charge-static.js"],[11251,11257,"src/content/effects/ember-vent.js"],[11258,11269,"src/content/effects/hand-torch.js"],[11270,11278,"src/content/effects/impact-flash.js"],[11279,11292,"src/content/effects/level-up.js"],[11293,11305,"src/content/effects/sconce-fire.js"],[11306,11314,"src/content/effects/slow-static.js"],[11315,11328,"src/content/effects/stun-static.js"],[11329,11335,"src/content/effects/tower-fire.js"],[11336,11355,"src/content/animations/clips-battle.js"],[11356,11363,"src/content/animations/clips-shield.js"],[11364,11376,"src/content/animations/clips-storm.js"],[11377,11386,"src/content/animations/clips-undead.js"],[11387,11415,"src/content/animations/procedural.js"],[11416,11430,"src/content/animations/profiles.js"],[11431,11800,"src/content/props/10-town.js"],[11801,11926,"src/content/props/20-ruins.js"],[11927,12338,"src/content/props/30-flora.js"],[12339,12525,"src/content/props/40-lakevale.js"],[12526,12678,"src/content/props/41-lakevale-landmarks.js"],[12679,12709,"src/content/biomes/01-forest.js"],[12710,12724,"src/content/biomes/02-ashen.js"],[12725,12747,"src/content/biomes/03-frost.js"],[12748,12778,"src/content/biomes/04-fen.js"],[12779,12802,"src/content/biomes/05-ember.js"],[12803,12832,"src/content/biomes/06-dunes.js"],[12833,12844,"src/content/soldiers/bowman.js"],[12845,12861,"src/content/soldiers/footman.js"],[12862,13045,"src/content/soldiers/hero-beacon-warden.js"],[13046,13147,"src/content/soldiers/hero-grave-keeper.js"],[13148,13239,"src/content/soldiers/hero-ranger.js"],[13240,13379,"src/content/soldiers/hero-storm-caller.js"],[13380,13457,"src/content/soldiers/hero-veteran.js"],[13458,13591,"src/content/towers/01-archer.js"],[13592,13701,"src/content/towers/02-bombard.js"],[13702,13790,"src/content/towers/03-spire.js"],[13791,13874,"src/content/towers/04-guard.js"],[13875,13887,"src/content/monsters/bat.js"],[13888,13900,"src/content/monsters/bomber.js"],[13901,13915,"src/content/monsters/boss-colossus.js"],[13916,13926,"src/content/monsters/boss-giant.js"],[13927,13950,"src/content/monsters/boss-jotun.js"],[13951,13962,"src/content/monsters/boss-king.js"],[13963,13973,"src/content/monsters/boss-ogre.js"],[13974,13986,"src/content/monsters/boss-queen.js"],[13987,14000,"src/content/monsters/brood.js"],[14001,14012,"src/content/monsters/brute.js"],[14013,14026,"src/content/monsters/drummer.js"],[14027,14057,"src/content/monsters/gargoyle.js"],[14058,14070,"src/content/monsters/ghoul.js"],[14071,14082,"src/content/monsters/golem.js"],[14083,14094,"src/content/monsters/knight.js"],[14095,14107,"src/content/monsters/mummy.js"],[14108,14120,"src/content/monsters/necro.js"],[14121,14155,"src/content/monsters/rat.js"],[14156,14168,"src/content/monsters/scarab.js"],[14169,14185,"src/content/monsters/skel.js"],[14186,14199,"src/content/monsters/slime.js"],[14200,14212,"src/content/monsters/slimelet.js"],[14213,14225,"src/content/monsters/spider.js"],[14226,14263,"src/content/monsters/toad.js"],[14264,14289,"src/content/monsters/wisp.js"],[14290,14323,"src/content/monsters/wolf.js"],[14324,14356,"src/content/monsters/wraith.js"],[14357,14367,"src/content/equipment/field-kit.js"],[14368,14611,"src/content/maps/01-stonebound-forest.js"],[14612,14642,"src/content/maps/02-crescent-oasis.js"],[14643,14770,"src/content/maps/03-lakevale-pass.js"],[14771,14811,"src/content/maps/04-stonebound-town.js"],[14812,14814,"src/content/stages/00-defaults.js"],[14815,14850,"src/content/stages/01-stonebound-forest.js"],[14851,14857,"src/content/stages/02-crescent-oasis.js"],[14858,14865,"src/content/stages/03-lakevale-pass.js"],[14866,14930,"src/content/showcases/west-bridge.js"],[14931,14955,"src/content/music/01-beacon-vigil.js"],[14956,15408,"src/main.js"]];
   const prefix = 'cinderwatch.diag.v1.' + edition + '.', started = Date.now();
   const nonce = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(performance.now() * 1000);
   const session = started + '-' + nonce.toString(36);
@@ -1565,6 +1565,12 @@ function unitMoveSpeed(u) { return u.stats.moveSpeed*(1-(u.slowF || 0)); }
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
+// A finished visual, not a live instance. Registration needs no renderer.
+const EFFECTS = Object.create(null);
+function registerEffect(def) {
+  if (!def.id || typeof def.play !== 'function' || EFFECTS[def.id]) throw Error('Invalid or duplicate effect: ' + def.id);
+  EFFECTS[def.id] = def;
+}
 const PROP = {};
 const BIOMES = [];
 const BIOME_DRESS = {};
@@ -1686,7 +1692,7 @@ const CTX = {
     for (const tw of G.towers) {
       if (tw.alive && tw.state === 'active' && dist2(tw.x, tw.z, x, z) < r2) {
         tw.stun = Math.max(tw.stun || 0, stunSec);
-        fxTimed(5, tw.x, tw.y + 2, tw.z, 3, 3, .6, 1.2, 2.4, .9, .3);
+        EFFECTS['stun-static'].start(tw);
       }
     }
   },
@@ -3610,7 +3616,7 @@ void main(){ float r = length(vUv); float sd = floor(vCol.a) ; float al = fract(
 
 const FX = {
   add: null, alpha: null, segs: null, decals: null,
-  parts: [], smokes: [], flames: [], timed: [], bolts: [], shake: 0, shakeK: 1, shakeX: 0, shakeY: 0, groundAt: () => 0,
+  parts: [], smokes: [], flames: [], attached: [], timed: [], bolts: [], shake: 0, shakeK: 1, shakeX: 0, shakeY: 0, groundAt: () => 0,
 };
 function initFX() {
   FX.add = new SpriteBatch(2600, false); FX.alpha = new SpriteBatch(700, true); FX.segs = new SegBatch(600); FX.decals = new DecalBatch(40);
@@ -3726,8 +3732,21 @@ function updateFX(dt, t) {
   FX.shake = Math.max(0, FX.shake - dt * 2.6);
   const sh = FX.shake * FX.shake * FX.shakeK; FX.shakeX = n1(t * 31, 7) * sh * .22; FX.shakeY = n1(t * 37, 9) * sh * .22;
 }
-function endFX() { FX.add.end(); FX.alpha.end(); FX.segs.end(); }
-function clearFX() { FX.parts.length = 0; FX.smokes.length = 0; FX.timed.length = 0; FX.bolts.length = 0; FX.decals.clear(); }
+// Only live effects hold an owner. Sample after movement, even on the activation frame.
+function attachFX(owner, life, bounds, draw) {
+  FX.attached.push({owner, left:life, life, bounds, draw});
+}
+function drawAttachedFX(dt) {
+  const list = FX.attached;
+  for (let i=list.length-1; i>=0; i--) {
+    const e=list[i], p=e.owner; e.left-=dt;
+    if (e.left<=0 || p.dead || p.gone || p.alive===false) { swapRemove(list,i); continue; }
+    const scale=p.scale || 1;
+    if (inView(p.x,p.y,p.z,e.bounds*scale)) e.draw(p,1-e.left/e.life,scale);
+  }
+}
+function endFX(dt) { if (FX.attached.length) drawAttachedFX(dt); FX.add.end(); FX.alpha.end(); FX.segs.end(); }
+function clearFX() { FX.attached.length = 0; FX.parts.length = 0; FX.smokes.length = 0; FX.timed.length = 0; FX.bolts.length = 0; FX.decals.clear(); }
 
 
 const WX = { mesh: null, u: null, fade: 1 };
@@ -3841,11 +3860,11 @@ function initBoardRenderer() {
 function lightBoard(B, lit) {
   B.flames = [];
   const b = B.beacon;
-  if (!b.unlit) {
-    B.beaconFlame = addFlame({ x: b.x, y: b.y - .12, z: b.z, size: 2.3, layers: 3, embers: 2.6, glow: 1.1, smoke: 5, on: lit ? 1 : 0 });
+  if (!b.unlit && b.effect) {
+    B.beaconFlame = EFFECTS[b.effect].play(b, lit ? 1 : 0);
     B.flames.push(B.beaconFlame);
   }
-  for (const f of B.fires) B.flames.push(addFlame(Object.assign({ x: f.x, y: f.y, z: f.z, size: f.size, embers: .5, glow: .8, on: lit ? 1 : 0 }, f.fx)));
+  for (const f of B.fires) B.flames.push(EFFECTS[f.effect].play(f, lit ? 1 : 0, f.size));
   LT.beaconPos = b; LT.beaconOn = lit ? 1 : 0; LT.beaconLevel = 1; LT.envSrc = B.env.slice(0, LT.env.length); LT.envK = lit ? 1 : 0; setBiomeLook(B, lit);
   FX.groundAt = B.heightAt;
 }
@@ -5105,8 +5124,8 @@ class Tower {
     this.staticMesh = new THREE.Mesh(M.build(), MAT.world); this.staticMesh.castShadow = this.staticMesh.receiveShadow = true; this.group.add(this.staticMesh);
     if (this.scaf) { this.group.remove(this.scaf); this.scaf.geometry.dispose(); this.scaf = null; }
     const mt = this.mounts, lvl = this.lvl, d = this.def;
-    if (mt.flame) { const p = this.w(mt.flame, {}); this.flame = addFlame({ x: p.x, y: p.y, z: p.z, size: mt.flameSize, on: 0, layers: mt.flameSize > .7 ? 2 : 1, glow: 1 }); this.em.x = p.x; this.em.y = p.y + .25; this.em.z = p.z; this.em.r = 1; this.em.g = .56; this.em.b = .26; }
-    if (mt.flame2) { const p = this.w(mt.flame2, {}); this.flame2 = addFlame({ x: p.x, y: p.y, z: p.z, size: mt.flameSize, on: 0 }); }
+    if (mt.flame) { const p = this.w(mt.flame, {}); this.flame = EFFECTS[mt.flameEffect].play(p, 0, mt.flameSize); this.em.x = p.x; this.em.y = p.y + .25; this.em.z = p.z; this.em.r = 1; this.em.g = .56; this.em.b = .26; }
+    if (mt.flame2) { const p = this.w(mt.flame2, {}); this.flame2 = EFFECTS[mt.flameEffect].play(p, 0, mt.flameSize); }
     if (mt.lightAt) { const p = this.w(mt.lightAt, {}); this.em.x = p.x; this.em.y = p.y; this.em.z = p.z; this.em.r = .45; this.em.g = .72; this.em.b = 1; }
     this.em.I = d.light[lvl]; this.em.range = d.lightRange || 10.5;
     if (typeof d.onFinish === 'function') d.onFinish(this, mt, lvl);
@@ -5142,7 +5161,7 @@ class Tower {
     }
     this.appear = Math.min(1, this.appear + dt * 2.2);
     TOWER_STUN = this.stun > 0;
-    if (TOWER_STUN) { this.stun -= dt; const k = Math.min(1, this.stun * 2); FX.add.push(this.x, this.y + 1.7, this.z, 4.2, 5.6, 0, 0, .2, .5, 1.2, .3 * k, 2, 0, 0, 0); if (rnd() < dt * 5) { const a = rnd() * TAU, h = rr(.6, 3); fxBolt([this.x + Math.cos(a) * .8, this.y + h, this.z + Math.sin(a) * .8], [this.x + Math.cos(a + 1.2) * .8, this.y + h + rr(-.5, .5), this.z + Math.sin(a + 1.2) * .8], .12, [.5, .85, 1.5], .03); } if (rnd() < dt * 18) fxPart(this.x + rr(-.7, .7), this.y + rr(.4, 3.2), this.z + rr(-.7, .7), 0, rr(-.5, .1), 0, rr(.4, .9), rr(.05, .08), .6, 1.1, 2.0, { drag: .5 }); }
+    if (TOWER_STUN) { this.stun -= dt; EFFECTS['stun-static'].play(this, dt, Math.min(1, this.stun * 2)); }
     this.em.on = damp(this.em.on, TOWER_STUN ? .12 : 1, TOWER_STUN ? 8 : 3, dt);
     if (this.flame) this.flame.on = this.em.on; if (this.flame2) this.flame2.on = this.em.on;
     this.cool -= dt;
@@ -5379,7 +5398,7 @@ function drawMonster(m, t, showHbar) {
   }
   for (const fn of m.def._hooks.onDraw) fn(m, t, tw, M, CTX);
   if (m.torch && m.flame) { const p = RIGOUT.torch; m.flame.x = p.x; m.flame.y = p.y; m.flame.z = p.z; m.lx = p.x; m.ly = p.y + .2; m.lz = p.z; }
-  if (m.slowT > 0 && rnd() < .2) { const a = rnd() * TAU; fxBolt([m.x, m.y + m.hitH, m.z], [m.x + Math.cos(a) * m.rad * 1.4, m.y + m.hitH + rr(-.3, .4), m.z + Math.sin(a) * m.rad * 1.4], .08, [.4, .65, 1.3], .028); }
+  if (m.slowT > 0) EFFECTS['slow-static'].play(m);
   if (showHbar && m.vis) pushHbar(m.x, m.y + m.def.top * sc / m.def.scale + .22, m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
 }
 
@@ -5763,7 +5782,7 @@ function updatePhase(dt) {
   const want = G.phase === 'defeat' || G.phase === 'fogBuild' ? 0 : (G.phase === 'fogIn' ? (t > .85 ? 1 : 0) : 1);
   LT.beaconOn = damp(LT.beaconOn, want, want ? 3.5 : 2.2, dt);
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt);
-  if (B.beaconFlame) { const f = B.beaconFlame, lv = LT.beaconLevel; f.on = LT.beaconOn; f.size = 2.35 * (.42 + .58 * lv) * (1 - .32 * LT.beaconGutter); f.embers = 1 + 2 * lv + 6 * LT.beaconGutter; }
+  if (B.beaconFlame) EFFECTS[B.beacon.effect].setStrength?.(B.beaconFlame, LT.beaconLevel, LT.beaconGutter);
   for (const f of B.flames) f.on = LT.beaconOn;
   if (G.phase === 'clear') { if (t > 2.4) setPhase('fogOut'); }
   else if (G.phase === 'defeat') {
@@ -5961,7 +5980,7 @@ function spawnFootman(tower) {
     struck: false, alive: true, lI: slot === 0 ? 32 : 0, lx: 0, ly: 0, lz: 0, lseed: rnd() * 9, flame: null, leave: false, lvlUp: false, weapon: null, shield: null, age: 0, foes: 0, hitAt: -Infinity,
   };
   installAllyStats(f,barracksStats(tower));
-  if (f.torch) f.flame = addFlame({ x: door.x, y: -50, z: door.z, size: .34, embers: .45, glow: .8 });
+  if (f.torch) f.flame = EFFECTS['hand-torch'].play({x:door.x, y:-50, z:door.z}, 1, .34);
   tower.men.push(f); G.men.push(f); return f;
 }
 
@@ -6365,14 +6384,12 @@ function updateBat(m, dt) {
 // Immediate chain: query the existing monster grid only on discharge, never a global scan.
 // maxTargets includes the first hit. A tower (if present) retains damage/kill credit.
 function castChainLightning(x, y, z, first, damage, maxTargets, chain, tower = null, slow = 0, slowTime = 0) {
-  const hit = [], radius = chain.jumpRange;
+  const hit = [], radius = chain.jumpRange, visual = EFFECTS[chain.effect];
   let from = [x, y, z], cur = first;
   for (let i = 0; i < maxTargets && cur; i++) {
     const cx = cur.x, cz = cur.z, to = [cx, cur.y + cur.hitH, cz];
     hit.push(cur);
-    fxBolt(from, to, .26 - i * .015, [.5, .78, 1.6], .1 - i * .008);
-    fxSparks(cx, to[1], cz, 5, 3.5, 1.2, 2, 4, { grav: 3, size: .06 });
-    fxTimed(2, cx, to[1], cz, 1.6, 1.6, .5, .9, 2, .7, .16);
+    visual?.play(from, to, i);
     if (slow) applyUnitSlow(cur, slow, slowTime);
     hitMonster(cur, damage, 'bolt', 0, 0, tower,'magic');
     if (i + 1 === maxTargets) break;
@@ -6389,9 +6406,9 @@ function castChainLightning(x, y, z, first, damage, maxTargets, chain, tower = n
 // The content supplies a baked release socket in actor space, not a reference to the
 // last drawn hand. Hits, including off-screen hits, are independent of rendering.
 function fireHeroChain(h, target, spell) {
-  const {x,y,z} = heroSpellOrigin(h);
+  const origin = heroSpellOrigin(h), {x,y,z} = origin;
   castChainLightning(x, y, z, target, h.dmg, spell.maxTargets, spell);
-  lightFlash(x, y, z, 0x9fd0ff, 230, .16, 9);
+  if (spell.releaseEffect) EFFECTS[spell.releaseEffect].play(origin, target);
   sfx('zap', x, z, .8, .25);
 }
 
@@ -9759,9 +9776,7 @@ function grantPartyXp(amount) {
 function finishLevelRestore(f) {
   f.hitAt=-Infinity; f.slowF=f.slowT=0;
   if (f.riseLeft>0) return;
-  // Existing, culled additive sprites; no dynamic light, emitter or per-unit update clock.
-  fxTimed(4,f.x,f.y+.08,f.z,2.2,2.2,2.4,1.7,.35,.85,.8,{ground:true,grow:1.2});
-  fxTimed(5,f.x,f.y+.85*f.scale,f.z,1.25,3.1,2.2,1.65,.55,.85,.85);
+  EFFECTS['level-up'].play(f);
 }
 function partyAtBattle() {
   const h=G.hero;
@@ -10124,9 +10139,7 @@ function createRoadCast(board, shot) {
     if (a.torch) {
       // The humanoid rig just wrote the animated hand socket. Two batched sprites,
       // no per-actor light, emitter, shadow or lifetime to manage.
-      const { x, y, z } = RIGOUT.torch;
-      FX.add.push(x, y, z, .34, .55, 0, 1, 3.3, 3.3, 3.3, 1, 1, a.file, 0, 0);
-      FX.add.push(x, y + .09, z, 1.1, 1.1, 0, 0, 1, .48, .15, .22, 2, 0, 0, 0);
+      EFFECTS['hand-torch'].drawLite(RIGOUT.torch, a.file);
     }
     if (!matrix || !eye || !color) return;
     const [x, y, z, radius] = eye, size = radius * a.scale * 1.8;
@@ -10194,10 +10207,7 @@ function startMenuShowcase(menu, shot, ensureRenderer, feedback) {
   }
   function draw(dt) {
     beginParts(); FX.add.begin(); FX.segs.begin();
-    for (const f of board.fires) {
-      FX.add.push(f.x, f.y, f.z, f.size, f.size * 1.55, 0, 1, 3.3, 3.3, 3.3, 1, 1, f.x, 0, 0);
-      FX.add.push(f.x, f.y + .12, f.z, f.size * 3.7, f.size * 3.7, 0, 0, 1, .5, .16, .18, 2, 0, 0, 0);
-    }
+    for (const f of board.fires) EFFECTS[f.effect].drawLite?.(f);
     cast.draw(dt);
     FX.segs.mesh.visible = FX.segs.n > 0;
     if (FX.segs.mesh.visible) FX.segs.end();
@@ -10969,12 +10979,12 @@ registerKit(() => {
 
 const TRAIT = {
   // 手持火把照明（如骷髅兵、爆破兵）
-  torchCarrier(chance = 1, intensity = 30, size = .36, embers = .45, glow = .8) {
+  torchCarrier(chance = 1, intensity = 30, effect = 'hand-torch') {
     return {
       onSpawn(m) {
         if (rnd() < chance) {
           m.torch = true;
-          m.flame = addFlame({ x: 0, y: -50, z: 0, size, embers, glow });
+          m.flame = EFFECTS[effect].play({x:0,y:-50,z:0});
           m.lI = intensity;
         }
       },
@@ -11190,6 +11200,138 @@ const HERO_TRAIT = {
     return result;
   },
 };
+
+registerEffect({
+  id: 'beacon-fire', name: '烽火台旺火', kind: 'emitter',
+  play(p, on = 1) {
+    return addFlame({ x:p.x, y:p.y-.12, z:p.z, size:2.3, layers:3, embers:2.6, glow:1.1, smoke:5, on });
+  },
+  setStrength(f, level, gutter) {
+    f.size = 2.35 * (.42 + .58 * level) * (1 - .32 * gutter);
+    f.embers = 1 + 2 * level + 6 * gutter;
+  },
+});
+
+registerEffect({
+  id: 'bomber-fire', name: '爆破兵火焰', kind: 'emitter',
+  play(p, on = 1, size = .3) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.7, glow:.7});
+  },
+});
+
+registerEffect({
+  id: 'cast-flash', name: '施法放电闪光', kind: 'release',
+  play(p) {
+    lightFlash(p.x,p.y,p.z,0x9fd0ff,230,.16,9);
+  },
+});
+
+registerEffect({
+  id: 'chain-lightning', name: '连锁雷击', kind: 'arc',
+  play(from, to, hop = 0) {
+    fxBolt(from, to, Math.max(.06, .26-hop*.015), [.5,.78,1.6], Math.max(.02, .1-hop*.008));
+    const [x,y,z] = to;
+    fxSparks(x,y,z,5,3.5,1.2,2,4,{grav:3,size:.06});
+    fxTimed(2,x,y,z,1.6,1.6,.5,.9,2,.7,.16);
+  },
+});
+
+registerEffect({
+  id: 'charge-static', name: '水晶蓄电', kind: 'field',
+  play(p, dt, charge = 1, pulse = 1) {
+    const {x,y,z} = p;
+    FX.add.push(x,y,z,1.5+charge,1.5+charge,0,0,.25,.55,1,(.1+.22*charge)*pulse,2,0,0,0);
+    if (charge>.5 && rnd()<dt*14*charge) {
+      const a=rnd()*TAU;
+      fxBolt([x,y,z], [x+Math.cos(a)*.7,y+rr(-.5,.5),z+Math.sin(a)*.7], .1,[.45,.7,1.4],.035);
+    }
+  },
+});
+
+registerEffect({
+  id: 'ember-vent', name: '余烬地热口', kind: 'emitter',
+  play(p, on = 1, size = .5) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, layers:0, smoke:1.3, embers:1.1, glow:.55});
+  },
+});
+
+registerEffect({
+  id: 'hand-torch', name: '手持火焰', kind: 'emitter',
+  play(p, on = 1, size = .36) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.45, glow:.8});
+  },
+  drawLite(p, seed) {
+    const {x,y,z} = p;
+    FX.add.push(x,y,z,.34,.55,0,1,3.3,3.3,3.3,1,1,seed,0,0);
+    FX.add.push(x,y+.09,z,1.1,1.1,0,0,1,.48,.15,.22,2,0,0,0);
+  },
+});
+
+registerEffect({
+  id: 'impact-flash', name: '双端放电闪光', kind: 'release',
+  play(p, target) {
+    lightFlash(target.x,target.y+1.2,target.z,0x9fd0ff,520,.22,16);
+    lightFlash(p.x,p.y,p.z,0x9fd0ff,300,.18,12);
+    FX.shake = Math.min(1, FX.shake+.08);
+  },
+});
+
+registerEffect({
+  id: 'level-up', name: '升级 · 金色光锥', kind: 'attached',
+  play(owner) { attachFX(owner, .92, 4.6, this.draw); },
+  draw(p, age, scale) {
+    const rise = Math.min(1, age/.23), ease = 1-(1-rise)**2;
+    const fade = Math.min(1, age/.08) * (1-smooth(.35,1,age));
+    const y = p.y+.08, base = (.68+.22*ease)*scale;
+    // Camera-facing tapered ribbon, not a cone mesh or a dynamic light.
+    FX.segs.push(p.x,y,p.z,base, p.x,y+(2.1+2.3*ease)*scale,p.z,.025*scale, 2.4,1.55,.32,.86*fade);
+    const ring = (1.85+.45*ease)*scale;
+    FX.add.push(p.x,y,p.z,ring,ring,0,0,2.4,1.65,.32,.85*fade,4,0,.32+.58*age,1);
+  },
+});
+
+registerEffect({
+  id: 'sconce-fire', name: '城镇壁火', kind: 'emitter',
+  play(p, on = 1, size = .42) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.5, glow:.8});
+  },
+  // Title shot: two batch entries only, no persistent emitters or particle simulation.
+  drawLite(p) {
+    const {x,y,z,size} = p;
+    FX.add.push(x,y,z,size,size*1.55,0,1,3.3,3.3,3.3,1,1,x,0,0);
+    FX.add.push(x,y+.12,z,size*3.7,size*3.7,0,0,1,.5,.16,.18,2,0,0,0);
+  },
+});
+
+registerEffect({
+  id: 'slow-static', name: '减速电弧', kind: 'field',
+  play(p) {
+    if (rnd() >= .2) return;
+    const a = rnd()*TAU, y = p.y+p.hitH, r = p.rad*1.4;
+    fxBolt([p.x,y,p.z], [p.x+Math.cos(a)*r,y+rr(-.3,.4),p.z+Math.sin(a)*r], .08,[.4,.65,1.3],.028);
+  },
+});
+
+registerEffect({
+  id: 'stun-static', name: '瘫痪电场', kind: 'field',
+  start(p) { fxTimed(5,p.x,p.y+2,p.z,3,3,.6,1.2,2.4,.9,.3); },
+  play(p, dt, strength = 1) {
+    const {x,y,z} = p;
+    FX.add.push(x,y+1.7,z,4.2,5.6,0,0,.2,.5,1.2,.3*strength,2,0,0,0);
+    if (rnd()<dt*5) {
+      const a=rnd()*TAU, h=y+rr(.6,3);
+      fxBolt([x+Math.cos(a)*.8,h,z+Math.sin(a)*.8], [x+Math.cos(a+1.2)*.8,h+rr(-.5,.5),z+Math.sin(a+1.2)*.8], .12,[.5,.85,1.5],.03);
+    }
+    if (rnd()<dt*18) fxPart(x+rr(-.7,.7),y+rr(.4,3.2),z+rr(-.7,.7),0,rr(-.5,.1),0,rr(.4,.9),rr(.05,.08),.6,1.1,2,{drag:.5});
+  },
+});
+
+registerEffect({
+  id: 'tower-fire', name: '塔上火盆', kind: 'emitter',
+  play(p, on = 1, size = .6) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, layers:size>.7 ? 2 : 1});
+  },
+});
 
 // Generated by tools/animation/promote.py. Only gameplay selections, not the audition shelf.
 const BATTLE_CLIPS={
@@ -11539,7 +11681,7 @@ function buildKeep(B) {
   for (let k = 0; k < 4; k++) TG.seg([-4.6, 2.5 - k * .12, -4.9 + k * .7], [-1.6 + rng() * .8, 1.2 + rng(), -4.6 + k * .7], .08, .07, COL.woodD, { l: L_WOOD, n: 4 });
   PROP.barrel(TG, -3.6, .05, -2.2, 1.1, rng); PROP.barrel(TG, -3.1, .05, -2.6, 1, rng); PROP.crate(TG, -3.9, .05, -3.2, .55, rng, .4);
   clothPanel(TG, { x0: 1.85, x1: 2.75, yTop: 3.2, len: 1.6, z: .25, col: COL.clothR, col2: mulC(COL.gold, .6), rng, sway: .5, rag: .7 });
-  for (const s of [-1, 1]) { TG.seg([s * 1.32, 1.9, -.08], [s * 1.32, 2.1, .32], .035, .03, COL.iron, { l: L_METAL, n: 4 }); TG.cyl(.09, .14, s * 1.32, 2.14, .34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 }); B.fires.push({ x: kx + s * 1.32, y: ky + 2.3, z: oz + .34, size: .42, type: 'sconce' }); }
+  for (const s of [-1, 1]) { TG.seg([s * 1.32, 1.9, -.08], [s * 1.32, 2.1, .32], .035, .03, COL.iron, { l: L_METAL, n: 4 }); TG.cyl(.09, .14, s * 1.32, 2.14, .34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 }); B.fires.push({ x: kx + s * 1.32, y: ky + 2.3, z: oz + .34, size: .42, type: 'sconce', effect: 'sconce-fire' }); }
   TG.cyl(1.5, 2.4, 2.4, 1.2, -4.2, sdk, { n: 8, l: L_MASON, rt: .92 });
   for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU, h = rng.range(.2, 1.3); if (rng() < .3) continue; mas(TG, .9, h, .4, 2.4 + Math.cos(a) * 1.2, 2.4 + h / 2, -4.2 + Math.sin(a) * 1.2, null, { r: [0, -a + HPI, 0] }); }
   const bx = -2.6, bz = -.95, bh = 7.3;
@@ -11560,7 +11702,7 @@ function buildKeep(B) {
   clothPanel(TT, { x0: bx - .45, x1: bx + .45, yTop: 5.2, len: 2.3, z: bz + 1.5, col: COL.clothR, col2: mulC(COL.gold, .6), rng, sway: .45 });
   B.structs.push({ soup: new Soup().merge(TG, { p: [kx, ky, oz], ao: [0, .9, .7] }), cx: kx, cy: ky, cz: oz - 2.5, kind: 'keep' });
   B.structs.push({ soup: new Soup().merge(TT, { p: [kx, ky, oz], ao: [0, 1.4, .65] }), cx: kx + bx, cy: ky, cz: oz + bz, kind: 'beaconTower' });
-  B.beacon = { x: kx + bx, y: ky + bh + 1.45, z: oz + bz };
+  B.beacon = { effect: 'beacon-fire', x: kx + bx, y: ky + bh + 1.45, z: oz + bz };
   const mainGate = { id: B.rawGates[0].id, x: kx, y: ky, z: oz + .95, keep: true };
   B.gates = [mainGate];
   B.gate = mainGate;
@@ -11595,7 +11737,7 @@ function buildKeep(B) {
       SG.seg([s * 1.28, 1.85, -.08], [s * 1.28, 2.05, .32], .035, .03, COL.iron, { l: L_METAL, n: 4 });
       SG.cyl(.11, .16, s * 1.28, 2.1, .34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 });
       const lx = s * 1.28, lz = .34;
-      B.fires.push({ x: gx + lx * cs + lz * sn, y: gy + 2.26, z: goz - lx * sn + lz * cs, size: .45, type: 'sconce' });
+      B.fires.push({ x: gx + lx * cs + lz * sn, y: gy + 2.26, z: goz - lx * sn + lz * cs, size: .45, type: 'sconce', effect: 'sconce-fire' });
     }
     B.structs.push({ soup: new Soup().merge(SG, { p: [gx, gy, goz], ry: gry, ao: [0, .9, .7] }), cx: gx, cy: gy, cz: goz - 1.5, kind: 'subGate' });
     B.gates.push({ id: g.id, x: gx, y: gy, z: gz, keep: false });
@@ -12651,7 +12793,7 @@ registerBiome({
     const { B, rng, drop } = X, cols = [COL.stoneD, COL.stone, C(0x5a2a22), COL.stoneD];
     for (let k = 0; k < 9; k++) drop(T => PROP.basalt(T, rng), 1.0, { far: 1.4 });
     for (let k = 0; k < 6; k++) { const hh = rng.range(2.0, 4.2); drop(T => PROP.spire(T, rng, hh, cols), hh * .28, { far: 1.6, steep: true }); }
-    for (let k = 0; k < 4; k++) { const p = drop(T => PROP.vent(T, rng), .8, { far: 2.2 }); if (p) B.fires.push({ x: p[0], y: X.H(p[0], p[1]) + .12, z: p[1], size: .5, fx: { layers: 0, smoke: 1.3, embers: 1.1, glow: .55 } }); }
+    for (let k = 0; k < 4; k++) { const p = drop(T => PROP.vent(T, rng), .8, { far: 2.2 }); if (p) B.fires.push({ x: p[0], y: X.H(p[0], p[1]) + .12, z: p[1], effect: 'ember-vent' }); }
     B.env.push({ x: B.bridge.x, y: B.wlc + .55, z: B.bridge.z, c: 0xff5a1e, I: 44, d: 9, flick: 1 });
     if (B.ponds[0]) { const q = B.ponds[0]; B.env.push({ x: q.x, y: q.y + .7, z: q.z, c: 0xff5a1e, I: 40, d: 9, flick: 1 }); }
     if (B.fallAt) B.env.push({ x: B.fallAt.x - B.fallAt.ox * 1.2, y: B.fallAt.y + .6, z: B.fallAt.z - B.fallAt.oz * 1.2, c: 0xff5a1e, I: 36, d: 8, flick: 1 });
@@ -13229,7 +13371,7 @@ registerSoldier({
   growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
   stats: { maxHp:265, attackPower:36, moveSpeed:3.05, magicResist:.20, slowResist:.10, regenFlat:42.4 },
   rad:.30, mass:7, hitH:.98, scale:1.08,
-  basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, jumpRange:3, falloff:.75,
+  basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, effect: 'chain-lightning', releaseEffect: 'cast-flash', jumpRange:3, falloff:.75,
     fire(hero,target,spell){fireHeroChain(hero,target,spell);}},
   initKit(){stormCallerKit=buildStormCallerKit();},
   model(e,rig=rigHumanoid){e.weapon=stormCallerKit.staff;return rig(stormCallerKit.rig,STORM_CALLER_RIG,e);},
@@ -13408,7 +13550,7 @@ registerTower({
     const bx = -W + .34, bz = -W + .36, by = H + .1 + (lvl === 2 ? .35 : 0);
     piece('brazier', 6, S => { if (lvl === 2) S.cyl(.2, .38, bx, H + .29, bz, sdk, { n: 6, l: L_MASON }); towerBrazier(S, bx, by, bz, bs); });
     if (lvl >= 1) piece('flag', 7, S => { S.seg([W - .08, H + .1, -W + .08], [W - .08, H + 1.75, -W + .08], .035, .025, wd, { l: L_WOOD, n: 4 }); const T = new Soup(); clothPanel(T, { x0: 0, x1: .62, yTop: 0, len: .36, z: 0, col: COL.clothR, rng, nx: 3, ny: 2, rag: 0, sway: 1.2 }); S.merge(T, { p: [W - .06, H + 1.7, -W + .08], ao: null }); });
-    mounts.flame = [bx, by + bs * .7, bz]; mounts.flameSize = bs; mounts.top = H + 1.7;
+    mounts.flame = [bx, by + bs * .7, bz]; mounts.flameEffect = 'tower-fire'; mounts.flameSize = bs; mounts.top = H + 1.7;
     mounts.archers = [[[.12, H + .1, .28]], [[-.3, H + .1, .42], [.42, H + .1, .1]], [[-.35, H + .1, .5], [.5, H + .1, .3], [.25, H + .1, -.4]]][lvl];
   },
 
@@ -13509,7 +13651,7 @@ registerTower({
         for (const [a, b] of corners) S.box(.025, .22, .025, x + a * .09, lh - .22, lz + .32 + b * .09, iron, { l: L_METAL });
       }
     });
-    mounts.flame = [lx, lh - .3, lz + .32]; mounts.flameSize = .26 + lvl * .05; mounts.flame2 = lvl === 2 ? [-lx, lh - .3, lz + .32] : null; mounts.top = H + 1.6;
+    mounts.flame = [lx, lh - .3, lz + .32]; mounts.flameEffect = 'tower-fire'; mounts.flameSize = .26 + lvl * .05; mounts.flame2 = lvl === 2 ? [-lx, lh - .3, lz + .32] : null; mounts.top = H + 1.6;
     mounts.gun = [0, H + .15, .05]; mounts.gunLen = [.95, 1.12, 1.25][lvl]; mounts.gunR = [.15, .18, .215][lvl];
   },
 
@@ -13572,7 +13714,7 @@ registerTower({
   cost: [110, 120, 180],
   range: [5.5, 6.0, 6.5],
   levelStats: [{attackPower:17}, {attackPower:25, castSpeed:2.3/2.1}, {attackPower:35, castSpeed:2.3/1.9}],
-  jumps: [3, 4, 6], chain: { jumpRange: 3, falloff: .86 },
+  jumps: [3, 4, 6], chain: { effect: 'chain-lightning', jumpRange: 3, falloff: .86 },
   castTime: 2.3,
   slow: [.36, .42, .48],
   slowT: [1.3, 1.5, 1.7],
@@ -13635,14 +13777,13 @@ registerTower({
       tw.shards.forEach((s, i) => { const a = tw.spin * .7 + i * TAU / tw.shards.length; s.position.set(Math.cos(a) * .58, Math.sin(a * 1.3) * .14 - .05, Math.sin(a) * .58); s.rotation.y = -a * 2; });
       if (tw.ringG) tw.ringG.rotation.y = -tw.spin * .25;
       const k = (.9 + 4.5 * c * c) * pulse * tw.appear; tw.cmat.color.setRGB(.28 * k, .62 * k, 1.15 * k);
-      FX.add.push(cp.x, cp.y, cp.z, 1.5 + c, 1.5 + c, 0, 0, .25, .55, 1.0, (.1 + .22 * c) * pulse, 2, 0, 0, 0);
-      if (c > .5 && rnd() < dt * 14 * c) { const a = rnd() * TAU; fxBolt([cp.x, cp.y, cp.z], [cp.x + Math.cos(a) * .7, cp.y + rr(-.5, .5), cp.z + Math.sin(a) * .7], .1, [.45, .7, 1.4], .035); }
+      EFFECTS['charge-static'].play(cp, dt, c, pulse);
     }
     if (c >= 1 && tgt) {
       tw.charge = 0;
       castChainLightning(cp.x, cp.y, cp.z, tgt, tw.stats.attackPower, d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
-      lightFlash(tgt.x, tgt.y + 1.2, tgt.z, 0x9fd0ff, 520, .22, 16); lightFlash(cp.x, cp.y, cp.z, 0x9fd0ff, 300, .18, 12);
-      sfx('zap', tw.x, tw.z, 1, lvl / 2); FX.shake = Math.min(1, FX.shake + .08);
+      EFFECTS['impact-flash'].play(cp, tgt);
+      sfx('zap', tw.x, tw.z, 1, lvl / 2);
     }
   },
 });
@@ -13712,7 +13853,7 @@ registerTower({
     const fx = W / 2 + .12, fz = D / 2 + .5, bs = [.34, .46, .6][lvl];
     piece('fire', 5, S => { if (lvl === 0) { S.seg([fx, 0, fz], [fx, 1.05, fz], .04, .035, wd, { l: L_WOOD, n: 4 }); S.cyl(.07, .12, fx, 1.1, fz, iron, { n: 6, l: L_METAL, rt: 1.4 }); } else towerBrazier(S, fx, .08, fz, bs + .1); });
     piece('flag', 6, S => { const x = lvl === 2 ? W / 2 - .2 : -W / 2 + .1, z = lvl === 2 ? -D / 2 + .2 : -D / 2 + .1, y0 = lvl === 2 ? 3.1 : .2, y1 = lvl === 2 ? 4.5 : 2.9; S.seg([x, y0, z], [x, y1, z], .04, .028, wd, { l: L_WOOD, n: 4 }); const T = new Soup(); clothPanel(T, { x0: 0, x1: .7, yTop: 0, len: .46, z: 0, col: COL.clothB, col2: mulC(COL.gold, .6), rng, nx: 4, ny: 3, rag: .2, sway: 1.1 }); S.merge(T, { p: [x + .03, y1 - .06, z], ao: null }); });
-    mounts.flame = lvl === 0 ? [fx, 1.2, fz] : [fx, .08 + (bs + .1) * .72, fz]; mounts.flameSize = bs; mounts.door = [0, 0, D / 2 + .45]; mounts.top = lvl === 2 ? 3.4 : 2.2;
+    mounts.flame = lvl === 0 ? [fx, 1.2, fz] : [fx, .08 + (bs + .1) * .72, fz]; mounts.flameEffect = 'tower-fire'; mounts.flameSize = bs; mounts.door = [0, 0, D / 2 + .45]; mounts.top = lvl === 2 ? 3.4 : 2.2;
   },
 
   onFinish(tw) {
@@ -13753,7 +13894,7 @@ registerMonster({
   stats: { maxHp:38, attackPower:0, moveSpeed:1.55 },
   rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, atkT: 1,
   eye: [3.6, 1.4, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', tint: [.95, .85, .75],
-  traits: [TRAIT.torchCarrier(1, 26, .3, .7, .7), TRAIT.explodeOnDeath(1.7, 46, 30)],
+  traits: [TRAIT.torchCarrier(1, 26, 'bomber-fire'), TRAIT.explodeOnDeath(1.7, 46, 30)],
   model(m, rig = rigHumanoid) { m.keg = true; return rig(KIT.skel, SPEC.skel, m); },
 });
 
@@ -14034,7 +14175,7 @@ registerMonster({
   stats: { maxHp:34, attackPower:6, moveSpeed:1.35 },
   rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, atkT: .95,
   eye: [3.4, .9, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', blade: true,
-  traits: [TRAIT.torchCarrier(.26, 30, .36, .45, .8)],
+  traits: [TRAIT.torchCarrier(.26, 30, 'hand-torch')],
   onSpawn(m) { if (rnd() < .3) m.tint = [.9, .86, .74]; },
   model(m, rig = rigHumanoid) {
     m.weapon = KIT.item.sword;
@@ -14758,7 +14899,7 @@ const WEST_BRIDGE_SHOWCASE = {
       pathAt(route,b.cross.s+d,p);
       const x = p.x+p.tz*1.57, z = p.z-p.tx*1.57, y = p.y+1.20;
       b.put(post,x,z,{y});
-      b.fires.push({ x,y:y+.2,z,size:.29 });
+      b.fires.push({ effect:'sconce-fire', x,y:y+.2,z,size:.29 });
       b.env.unshift({ x,y:y+.45,z,c:0xffb266,I:22,d:7,flick:1 });
     }
     const { x, z, yaw, level } = this.tower;
@@ -14771,7 +14912,7 @@ const WEST_BRIDGE_SHOWCASE = {
     for (const piece of pieces) model.merge(piece.soup, { p: [0, piece.y, 0] });
     b.put(model, x, z, { y, ry: yaw, ao: null });
     const flame = world(mounts.flame);
-    b.fires.push({ ...flame, size: mounts.flameSize });
+    b.fires.push({ effect:'sconce-fire', ...flame, size: mounts.flameSize });
     b.env.unshift({ ...flame, c: 0xffad55, I: 40, d: 10, flick: 1 });
     b.showcaseArcher = { ...world(mounts.archers[0]), yaw };
   },
@@ -15005,7 +15146,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
   for (const a of G.arrows) if (a.lI && inView(a.lx, a.ly, a.lz, 9.0)) _torch.push(a);
   updateTorchLights(dt, _torch, CAM.x, CAM.z);
   collectMistLights();
-  endParts(); endFX();
+  endParts(); endFX(dt);
   if (revealing) return;
   DIRECTOR.update(rdt);
   UI.update(rdt, hudDt);

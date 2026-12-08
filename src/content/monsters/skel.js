@@ -7,7 +7,7 @@ registerMonster({
   stats: { maxHp:34, attackPower:6, moveSpeed:1.35 },
   rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, atkT: .95,
   eye: [3.4, .9, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', blade: true,
-  traits: [TRAIT.torchCarrier(.26, 30, .36, .45, .8)],
+  traits: [TRAIT.torchCarrier(.26, 30, 'hand-torch')],
   onSpawn(m) { if (rnd() < .3) m.tint = [.9, .86, .74]; },
   model(m, rig = rigHumanoid) {
     m.weapon = KIT.item.sword;

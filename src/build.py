@@ -66,7 +66,7 @@ BATTLE_SOURCES = (
     'engine/presentation/entry-fog.js', 'game/ui/main-menu.js', 'game/rules/party.js', 'game/rules/progression.js', 'game/ui/party-panel.js',
     'game/showcase/road-cast.js', 'game/showcase/menu-scene.js',
 )
-CONTENT_GROUPS = ('animations', 'props', 'biomes', 'soldiers', 'towers', 'monsters')
+CONTENT_GROUPS = ('effects', 'animations', 'props', 'biomes', 'soldiers', 'towers', 'monsters')
 
 
 def source_paths(paths):

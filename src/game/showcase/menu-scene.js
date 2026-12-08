@@ -36,10 +36,7 @@ function startMenuShowcase(menu, shot, ensureRenderer, feedback) {
   }
   function draw(dt) {
     beginParts(); FX.add.begin(); FX.segs.begin();
-    for (const f of board.fires) {
-      FX.add.push(f.x, f.y, f.z, f.size, f.size * 1.55, 0, 1, 3.3, 3.3, 3.3, 1, 1, f.x, 0, 0);
-      FX.add.push(f.x, f.y + .12, f.z, f.size * 3.7, f.size * 3.7, 0, 0, 1, .5, .16, .18, 2, 0, 0, 0);
-    }
+    for (const f of board.fires) EFFECTS[f.effect].drawLite?.(f);
     cast.draw(dt);
     FX.segs.mesh.visible = FX.segs.n > 0;
     if (FX.segs.mesh.visible) FX.segs.end();

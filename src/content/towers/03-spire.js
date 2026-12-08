@@ -13,7 +13,7 @@ registerTower({
   cost: [110, 120, 180],
   range: [5.5, 6.0, 6.5],
   levelStats: [{attackPower:17}, {attackPower:25, castSpeed:2.3/2.1}, {attackPower:35, castSpeed:2.3/1.9}],
-  jumps: [3, 4, 6], chain: { jumpRange: 3, falloff: .86 },
+  jumps: [3, 4, 6], chain: { effect: 'chain-lightning', jumpRange: 3, falloff: .86 },
   castTime: 2.3,
   slow: [.36, .42, .48],
   slowT: [1.3, 1.5, 1.7],
@@ -76,14 +76,13 @@ registerTower({
       tw.shards.forEach((s, i) => { const a = tw.spin * .7 + i * TAU / tw.shards.length; s.position.set(Math.cos(a) * .58, Math.sin(a * 1.3) * .14 - .05, Math.sin(a) * .58); s.rotation.y = -a * 2; });
       if (tw.ringG) tw.ringG.rotation.y = -tw.spin * .25;
       const k = (.9 + 4.5 * c * c) * pulse * tw.appear; tw.cmat.color.setRGB(.28 * k, .62 * k, 1.15 * k);
-      FX.add.push(cp.x, cp.y, cp.z, 1.5 + c, 1.5 + c, 0, 0, .25, .55, 1.0, (.1 + .22 * c) * pulse, 2, 0, 0, 0);
-      if (c > .5 && rnd() < dt * 14 * c) { const a = rnd() * TAU; fxBolt([cp.x, cp.y, cp.z], [cp.x + Math.cos(a) * .7, cp.y + rr(-.5, .5), cp.z + Math.sin(a) * .7], .1, [.45, .7, 1.4], .035); }
+      EFFECTS['charge-static'].play(cp, dt, c, pulse);
     }
     if (c >= 1 && tgt) {
       tw.charge = 0;
       castChainLightning(cp.x, cp.y, cp.z, tgt, tw.stats.attackPower, d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
-      lightFlash(tgt.x, tgt.y + 1.2, tgt.z, 0x9fd0ff, 520, .22, 16); lightFlash(cp.x, cp.y, cp.z, 0x9fd0ff, 300, .18, 12);
-      sfx('zap', tw.x, tw.z, 1, lvl / 2); FX.shake = Math.min(1, FX.shake + .08);
+      EFFECTS['impact-flash'].play(cp, tgt);
+      sfx('zap', tw.x, tw.z, 1, lvl / 2);
     }
   },
 });

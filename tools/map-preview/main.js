@@ -32,7 +32,7 @@ function drawMap(dt) {
   updateViewBounds();
   // Environment clock only: no game step, waves, AI or director.
   const t = SH.uTime.value += dt;
-  beginParts(); updateFX(dt, t); drawPadMarkers(board, t, 1); endParts(); endFX();
+  beginParts(); updateFX(dt, t); drawPadMarkers(board, t, 1); endParts(); endFX(dt);
   updateLights(dt, t, CAM.x, CAM.z); collectMistLights();
   R.fade = 1; renderFrame();
 }

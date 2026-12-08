@@ -145,12 +145,24 @@ def check(c, screenshots=None):
       for(const f of members)f.hp=1;
       const m=spawnMonster('skel',{level:2});hitMonster(m,9999,'sword',0,0,null);
       if(p.xp!==xp+20 || !m.dead) return false;
-      const before=FX.timed.length;
+      const before=FX.attached.length;
       if(!DIRECTOR.awardObjectiveXp('test:mission',p.nextXp-p.xp+7) || DIRECTOR.awardObjectiveXp('test:mission',50))return false;
-      return p.level===2 && p.xp===7 && p.talentPoints===points+1 && FX.timed.length>before &&
+      return p.level===2 && p.xp===7 && p.talentPoints===points+1 && FX.attached.length>before && members.every(f=>FX.attached.some(e=>e.owner===f)) &&
         members.every(f=>f.level===2 && f.hp===f.maxHp) && game.stage.progression.monsterLevel===1 &&
         spawnMonster('skel',{rewardXp:false}).killXp===0;
     })()""")
+    # Move during the ~1s effect and read the GPU-bound batch data, not just its owner ID.
+    xy=js("""(()=>{__cw.UI.heroSelected=captain;return point(9.5,__cw.heroFloor(game.B,9.5,-24.4,captain.rad),-24.4)})()""")
+    click(xy,'right')
+    assert js("""(()=>{const z0=captain.z,{segs,add}=__cw.FX;
+      for(let k=0;k<4;k++) {ticks(1);const at=(a,i)=>Math.abs(a[i]-captain.x)<1e-4 &&
+        Math.abs(a[i+1]-captain.y-.08)<1e-4 && Math.abs(a[i+2]-captain.z)<1e-4;
+        let cone=false,ring=false;
+        for(let i=0;i<segs.n;i++)if(at(segs.aA.array,4*i) && segs.aA.array[4*i+3]>segs.aB.array[4*i+3]) cone=true;
+        for(let i=0;i<add.n;i++)if(at(add.aPos.array,3*i) && add.aMisc.array[4*i]===4) ring=true;
+        if(!cone || !ring)return false;
+      }return Math.abs(captain.z-z0)>.05})()""")
+    order(9.5,-25.2)
     combat=js("""(()=>{const G=game, f=G.party.roster[1].actor,b=G.B, r=b.routes.find(t=>t.gate.id==='east');
       const m=__cw.spawnMonster('knight',{route:r.id,s:r.L-4,hpMul:45});
       m.vis=true;m.spdMul=0; const hp=m.hp; let cast=false, summons=false, membersRespond=false;

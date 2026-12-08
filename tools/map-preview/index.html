@@ -1043,6 +1043,12 @@ function unitMoveSpeed(u) { return u.stats.moveSpeed*(1-(u.slowF || 0)); }
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
+// A finished visual, not a live instance. Registration needs no renderer.
+const EFFECTS = Object.create(null);
+function registerEffect(def) {
+  if (!def.id || typeof def.play !== 'function' || EFFECTS[def.id]) throw Error('Invalid or duplicate effect: ' + def.id);
+  EFFECTS[def.id] = def;
+}
 const PROP = {};
 const BIOMES = [];
 const BIOME_DRESS = {};
@@ -1164,7 +1170,7 @@ const CTX = {
     for (const tw of G.towers) {
       if (tw.alive && tw.state === 'active' && dist2(tw.x, tw.z, x, z) < r2) {
         tw.stun = Math.max(tw.stun || 0, stunSec);
-        fxTimed(5, tw.x, tw.y + 2, tw.z, 3, 3, .6, 1.2, 2.4, .9, .3);
+        EFFECTS['stun-static'].start(tw);
       }
     }
   },
@@ -3092,7 +3098,7 @@ void main(){ float r = length(vUv); float sd = floor(vCol.a) ; float al = fract(
 
 const FX = {
   add: null, alpha: null, segs: null, decals: null,
-  parts: [], smokes: [], flames: [], timed: [], bolts: [], shake: 0, shakeK: 1, shakeX: 0, shakeY: 0, groundAt: () => 0,
+  parts: [], smokes: [], flames: [], attached: [], timed: [], bolts: [], shake: 0, shakeK: 1, shakeX: 0, shakeY: 0, groundAt: () => 0,
 };
 function initFX() {
   FX.add = new SpriteBatch(2600, false); FX.alpha = new SpriteBatch(700, true); FX.segs = new SegBatch(600); FX.decals = new DecalBatch(40);
@@ -3208,8 +3214,21 @@ function updateFX(dt, t) {
   FX.shake = Math.max(0, FX.shake - dt * 2.6);
   const sh = FX.shake * FX.shake * FX.shakeK; FX.shakeX = n1(t * 31, 7) * sh * .22; FX.shakeY = n1(t * 37, 9) * sh * .22;
 }
-function endFX() { FX.add.end(); FX.alpha.end(); FX.segs.end(); }
-function clearFX() { FX.parts.length = 0; FX.smokes.length = 0; FX.timed.length = 0; FX.bolts.length = 0; FX.decals.clear(); }
+// Only live effects hold an owner. Sample after movement, even on the activation frame.
+function attachFX(owner, life, bounds, draw) {
+  FX.attached.push({owner, left:life, life, bounds, draw});
+}
+function drawAttachedFX(dt) {
+  const list = FX.attached;
+  for (let i=list.length-1; i>=0; i--) {
+    const e=list[i], p=e.owner; e.left-=dt;
+    if (e.left<=0 || p.dead || p.gone || p.alive===false) { swapRemove(list,i); continue; }
+    const scale=p.scale || 1;
+    if (inView(p.x,p.y,p.z,e.bounds*scale)) e.draw(p,1-e.left/e.life,scale);
+  }
+}
+function endFX(dt) { if (FX.attached.length) drawAttachedFX(dt); FX.add.end(); FX.alpha.end(); FX.segs.end(); }
+function clearFX() { FX.attached.length = 0; FX.parts.length = 0; FX.smokes.length = 0; FX.timed.length = 0; FX.bolts.length = 0; FX.decals.clear(); }
 
 
 
@@ -3325,11 +3344,11 @@ function initBoardRenderer() {
 function lightBoard(B, lit) {
   B.flames = [];
   const b = B.beacon;
-  if (!b.unlit) {
-    B.beaconFlame = addFlame({ x: b.x, y: b.y - .12, z: b.z, size: 2.3, layers: 3, embers: 2.6, glow: 1.1, smoke: 5, on: lit ? 1 : 0 });
+  if (!b.unlit && b.effect) {
+    B.beaconFlame = EFFECTS[b.effect].play(b, lit ? 1 : 0);
     B.flames.push(B.beaconFlame);
   }
-  for (const f of B.fires) B.flames.push(addFlame(Object.assign({ x: f.x, y: f.y, z: f.z, size: f.size, embers: .5, glow: .8, on: lit ? 1 : 0 }, f.fx)));
+  for (const f of B.fires) B.flames.push(EFFECTS[f.effect].play(f, lit ? 1 : 0, f.size));
   LT.beaconPos = b; LT.beaconOn = lit ? 1 : 0; LT.beaconLevel = 1; LT.envSrc = B.env.slice(0, LT.env.length); LT.envK = lit ? 1 : 0; setBiomeLook(B, lit);
   FX.groundAt = B.heightAt;
 }
@@ -4119,12 +4138,12 @@ registerKit(() => {
 
 const TRAIT = {
   // 手持火把照明（如骷髅兵、爆破兵）
-  torchCarrier(chance = 1, intensity = 30, size = .36, embers = .45, glow = .8) {
+  torchCarrier(chance = 1, intensity = 30, effect = 'hand-torch') {
     return {
       onSpawn(m) {
         if (rnd() < chance) {
           m.torch = true;
-          m.flame = addFlame({ x: 0, y: -50, z: 0, size, embers, glow });
+          m.flame = EFFECTS[effect].play({x:0,y:-50,z:0});
           m.lI = intensity;
         }
       },
@@ -4341,6 +4360,151 @@ const HERO_TRAIT = {
     return result;
   },
 };
+
+
+registerEffect({
+  id: 'beacon-fire', name: '烽火台旺火', kind: 'emitter',
+  play(p, on = 1) {
+    return addFlame({ x:p.x, y:p.y-.12, z:p.z, size:2.3, layers:3, embers:2.6, glow:1.1, smoke:5, on });
+  },
+  setStrength(f, level, gutter) {
+    f.size = 2.35 * (.42 + .58 * level) * (1 - .32 * gutter);
+    f.embers = 1 + 2 * level + 6 * gutter;
+  },
+});
+
+
+registerEffect({
+  id: 'bomber-fire', name: '爆破兵火焰', kind: 'emitter',
+  play(p, on = 1, size = .3) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.7, glow:.7});
+  },
+});
+
+
+registerEffect({
+  id: 'cast-flash', name: '施法放电闪光', kind: 'release',
+  play(p) {
+    lightFlash(p.x,p.y,p.z,0x9fd0ff,230,.16,9);
+  },
+});
+
+
+registerEffect({
+  id: 'chain-lightning', name: '连锁雷击', kind: 'arc',
+  play(from, to, hop = 0) {
+    fxBolt(from, to, Math.max(.06, .26-hop*.015), [.5,.78,1.6], Math.max(.02, .1-hop*.008));
+    const [x,y,z] = to;
+    fxSparks(x,y,z,5,3.5,1.2,2,4,{grav:3,size:.06});
+    fxTimed(2,x,y,z,1.6,1.6,.5,.9,2,.7,.16);
+  },
+});
+
+
+registerEffect({
+  id: 'charge-static', name: '水晶蓄电', kind: 'field',
+  play(p, dt, charge = 1, pulse = 1) {
+    const {x,y,z} = p;
+    FX.add.push(x,y,z,1.5+charge,1.5+charge,0,0,.25,.55,1,(.1+.22*charge)*pulse,2,0,0,0);
+    if (charge>.5 && rnd()<dt*14*charge) {
+      const a=rnd()*TAU;
+      fxBolt([x,y,z], [x+Math.cos(a)*.7,y+rr(-.5,.5),z+Math.sin(a)*.7], .1,[.45,.7,1.4],.035);
+    }
+  },
+});
+
+
+registerEffect({
+  id: 'ember-vent', name: '余烬地热口', kind: 'emitter',
+  play(p, on = 1, size = .5) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, layers:0, smoke:1.3, embers:1.1, glow:.55});
+  },
+});
+
+
+registerEffect({
+  id: 'hand-torch', name: '手持火焰', kind: 'emitter',
+  play(p, on = 1, size = .36) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.45, glow:.8});
+  },
+  drawLite(p, seed) {
+    const {x,y,z} = p;
+    FX.add.push(x,y,z,.34,.55,0,1,3.3,3.3,3.3,1,1,seed,0,0);
+    FX.add.push(x,y+.09,z,1.1,1.1,0,0,1,.48,.15,.22,2,0,0,0);
+  },
+});
+
+
+registerEffect({
+  id: 'impact-flash', name: '双端放电闪光', kind: 'release',
+  play(p, target) {
+    lightFlash(target.x,target.y+1.2,target.z,0x9fd0ff,520,.22,16);
+    lightFlash(p.x,p.y,p.z,0x9fd0ff,300,.18,12);
+    FX.shake = Math.min(1, FX.shake+.08);
+  },
+});
+
+
+registerEffect({
+  id: 'level-up', name: '升级 · 金色光锥', kind: 'attached',
+  play(owner) { attachFX(owner, .92, 4.6, this.draw); },
+  draw(p, age, scale) {
+    const rise = Math.min(1, age/.23), ease = 1-(1-rise)**2;
+    const fade = Math.min(1, age/.08) * (1-smooth(.35,1,age));
+    const y = p.y+.08, base = (.68+.22*ease)*scale;
+    // Camera-facing tapered ribbon, not a cone mesh or a dynamic light.
+    FX.segs.push(p.x,y,p.z,base, p.x,y+(2.1+2.3*ease)*scale,p.z,.025*scale, 2.4,1.55,.32,.86*fade);
+    const ring = (1.85+.45*ease)*scale;
+    FX.add.push(p.x,y,p.z,ring,ring,0,0,2.4,1.65,.32,.85*fade,4,0,.32+.58*age,1);
+  },
+});
+
+
+registerEffect({
+  id: 'sconce-fire', name: '城镇壁火', kind: 'emitter',
+  play(p, on = 1, size = .42) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.5, glow:.8});
+  },
+  // Title shot: two batch entries only, no persistent emitters or particle simulation.
+  drawLite(p) {
+    const {x,y,z,size} = p;
+    FX.add.push(x,y,z,size,size*1.55,0,1,3.3,3.3,3.3,1,1,x,0,0);
+    FX.add.push(x,y+.12,z,size*3.7,size*3.7,0,0,1,.5,.16,.18,2,0,0,0);
+  },
+});
+
+
+registerEffect({
+  id: 'slow-static', name: '减速电弧', kind: 'field',
+  play(p) {
+    if (rnd() >= .2) return;
+    const a = rnd()*TAU, y = p.y+p.hitH, r = p.rad*1.4;
+    fxBolt([p.x,y,p.z], [p.x+Math.cos(a)*r,y+rr(-.3,.4),p.z+Math.sin(a)*r], .08,[.4,.65,1.3],.028);
+  },
+});
+
+
+registerEffect({
+  id: 'stun-static', name: '瘫痪电场', kind: 'field',
+  start(p) { fxTimed(5,p.x,p.y+2,p.z,3,3,.6,1.2,2.4,.9,.3); },
+  play(p, dt, strength = 1) {
+    const {x,y,z} = p;
+    FX.add.push(x,y+1.7,z,4.2,5.6,0,0,.2,.5,1.2,.3*strength,2,0,0,0);
+    if (rnd()<dt*5) {
+      const a=rnd()*TAU, h=y+rr(.6,3);
+      fxBolt([x+Math.cos(a)*.8,h,z+Math.sin(a)*.8], [x+Math.cos(a+1.2)*.8,h+rr(-.5,.5),z+Math.sin(a+1.2)*.8], .12,[.5,.85,1.5],.03);
+    }
+    if (rnd()<dt*18) fxPart(x+rr(-.7,.7),y+rr(.4,3.2),z+rr(-.7,.7),0,rr(-.5,.1),0,rr(.4,.9),rr(.05,.08),.6,1.1,2,{drag:.5});
+  },
+});
+
+
+registerEffect({
+  id: 'tower-fire', name: '塔上火盆', kind: 'emitter',
+  play(p, on = 1, size = .6) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, layers:size>.7 ? 2 : 1});
+  },
+});
 
 
 // Generated by tools/animation/promote.py. Only gameplay selections, not the audition shelf.
@@ -4697,7 +4861,7 @@ function buildKeep(B) {
   for (let k = 0; k < 4; k++) TG.seg([-4.6, 2.5 - k * .12, -4.9 + k * .7], [-1.6 + rng() * .8, 1.2 + rng(), -4.6 + k * .7], .08, .07, COL.woodD, { l: L_WOOD, n: 4 });
   PROP.barrel(TG, -3.6, .05, -2.2, 1.1, rng); PROP.barrel(TG, -3.1, .05, -2.6, 1, rng); PROP.crate(TG, -3.9, .05, -3.2, .55, rng, .4);
   clothPanel(TG, { x0: 1.85, x1: 2.75, yTop: 3.2, len: 1.6, z: .25, col: COL.clothR, col2: mulC(COL.gold, .6), rng, sway: .5, rag: .7 });
-  for (const s of [-1, 1]) { TG.seg([s * 1.32, 1.9, -.08], [s * 1.32, 2.1, .32], .035, .03, COL.iron, { l: L_METAL, n: 4 }); TG.cyl(.09, .14, s * 1.32, 2.14, .34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 }); B.fires.push({ x: kx + s * 1.32, y: ky + 2.3, z: oz + .34, size: .42, type: 'sconce' }); }
+  for (const s of [-1, 1]) { TG.seg([s * 1.32, 1.9, -.08], [s * 1.32, 2.1, .32], .035, .03, COL.iron, { l: L_METAL, n: 4 }); TG.cyl(.09, .14, s * 1.32, 2.14, .34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 }); B.fires.push({ x: kx + s * 1.32, y: ky + 2.3, z: oz + .34, size: .42, type: 'sconce', effect: 'sconce-fire' }); }
   TG.cyl(1.5, 2.4, 2.4, 1.2, -4.2, sdk, { n: 8, l: L_MASON, rt: .92 });
   for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU, h = rng.range(.2, 1.3); if (rng() < .3) continue; mas(TG, .9, h, .4, 2.4 + Math.cos(a) * 1.2, 2.4 + h / 2, -4.2 + Math.sin(a) * 1.2, null, { r: [0, -a + HPI, 0] }); }
   const bx = -2.6, bz = -.95, bh = 7.3;
@@ -4718,7 +4882,7 @@ function buildKeep(B) {
   clothPanel(TT, { x0: bx - .45, x1: bx + .45, yTop: 5.2, len: 2.3, z: bz + 1.5, col: COL.clothR, col2: mulC(COL.gold, .6), rng, sway: .45 });
   B.structs.push({ soup: new Soup().merge(TG, { p: [kx, ky, oz], ao: [0, .9, .7] }), cx: kx, cy: ky, cz: oz - 2.5, kind: 'keep' });
   B.structs.push({ soup: new Soup().merge(TT, { p: [kx, ky, oz], ao: [0, 1.4, .65] }), cx: kx + bx, cy: ky, cz: oz + bz, kind: 'beaconTower' });
-  B.beacon = { x: kx + bx, y: ky + bh + 1.45, z: oz + bz };
+  B.beacon = { effect: 'beacon-fire', x: kx + bx, y: ky + bh + 1.45, z: oz + bz };
   const mainGate = { id: B.rawGates[0].id, x: kx, y: ky, z: oz + .95, keep: true };
   B.gates = [mainGate];
   B.gate = mainGate;
@@ -4753,7 +4917,7 @@ function buildKeep(B) {
       SG.seg([s * 1.28, 1.85, -.08], [s * 1.28, 2.05, .32], .035, .03, COL.iron, { l: L_METAL, n: 4 });
       SG.cyl(.11, .16, s * 1.28, 2.1, .34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 });
       const lx = s * 1.28, lz = .34;
-      B.fires.push({ x: gx + lx * cs + lz * sn, y: gy + 2.26, z: goz - lx * sn + lz * cs, size: .45, type: 'sconce' });
+      B.fires.push({ x: gx + lx * cs + lz * sn, y: gy + 2.26, z: goz - lx * sn + lz * cs, size: .45, type: 'sconce', effect: 'sconce-fire' });
     }
     B.structs.push({ soup: new Soup().merge(SG, { p: [gx, gy, goz], ry: gry, ao: [0, .9, .7] }), cx: gx, cy: gy, cz: goz - 1.5, kind: 'subGate' });
     B.gates.push({ id: g.id, x: gx, y: gy, z: gz, keep: false });
@@ -5818,7 +5982,7 @@ registerBiome({
     const { B, rng, drop } = X, cols = [COL.stoneD, COL.stone, C(0x5a2a22), COL.stoneD];
     for (let k = 0; k < 9; k++) drop(T => PROP.basalt(T, rng), 1.0, { far: 1.4 });
     for (let k = 0; k < 6; k++) { const hh = rng.range(2.0, 4.2); drop(T => PROP.spire(T, rng, hh, cols), hh * .28, { far: 1.6, steep: true }); }
-    for (let k = 0; k < 4; k++) { const p = drop(T => PROP.vent(T, rng), .8, { far: 2.2 }); if (p) B.fires.push({ x: p[0], y: X.H(p[0], p[1]) + .12, z: p[1], size: .5, fx: { layers: 0, smoke: 1.3, embers: 1.1, glow: .55 } }); }
+    for (let k = 0; k < 4; k++) { const p = drop(T => PROP.vent(T, rng), .8, { far: 2.2 }); if (p) B.fires.push({ x: p[0], y: X.H(p[0], p[1]) + .12, z: p[1], effect: 'ember-vent' }); }
     B.env.push({ x: B.bridge.x, y: B.wlc + .55, z: B.bridge.z, c: 0xff5a1e, I: 44, d: 9, flick: 1 });
     if (B.ponds[0]) { const q = B.ponds[0]; B.env.push({ x: q.x, y: q.y + .7, z: q.z, c: 0xff5a1e, I: 40, d: 9, flick: 1 }); }
     if (B.fallAt) B.env.push({ x: B.fallAt.x - B.fallAt.ox * 1.2, y: B.fallAt.y + .6, z: B.fallAt.z - B.fallAt.oz * 1.2, c: 0xff5a1e, I: 36, d: 8, flick: 1 });
@@ -6403,7 +6567,7 @@ registerSoldier({
   growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
   stats: { maxHp:265, attackPower:36, moveSpeed:3.05, magicResist:.20, slowResist:.10, regenFlat:42.4 },
   rad:.30, mass:7, hitH:.98, scale:1.08,
-  basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, jumpRange:3, falloff:.75,
+  basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, effect: 'chain-lightning', releaseEffect: 'cast-flash', jumpRange:3, falloff:.75,
     fire(hero,target,spell){fireHeroChain(hero,target,spell);}},
   initKit(){stormCallerKit=buildStormCallerKit();},
   model(e,rig=rigHumanoid){e.weapon=stormCallerKit.staff;return rig(stormCallerKit.rig,STORM_CALLER_RIG,e);},
@@ -6584,7 +6748,7 @@ registerTower({
     const bx = -W + .34, bz = -W + .36, by = H + .1 + (lvl === 2 ? .35 : 0);
     piece('brazier', 6, S => { if (lvl === 2) S.cyl(.2, .38, bx, H + .29, bz, sdk, { n: 6, l: L_MASON }); towerBrazier(S, bx, by, bz, bs); });
     if (lvl >= 1) piece('flag', 7, S => { S.seg([W - .08, H + .1, -W + .08], [W - .08, H + 1.75, -W + .08], .035, .025, wd, { l: L_WOOD, n: 4 }); const T = new Soup(); clothPanel(T, { x0: 0, x1: .62, yTop: 0, len: .36, z: 0, col: COL.clothR, rng, nx: 3, ny: 2, rag: 0, sway: 1.2 }); S.merge(T, { p: [W - .06, H + 1.7, -W + .08], ao: null }); });
-    mounts.flame = [bx, by + bs * .7, bz]; mounts.flameSize = bs; mounts.top = H + 1.7;
+    mounts.flame = [bx, by + bs * .7, bz]; mounts.flameEffect = 'tower-fire'; mounts.flameSize = bs; mounts.top = H + 1.7;
     mounts.archers = [[[.12, H + .1, .28]], [[-.3, H + .1, .42], [.42, H + .1, .1]], [[-.35, H + .1, .5], [.5, H + .1, .3], [.25, H + .1, -.4]]][lvl];
   },
 
@@ -6686,7 +6850,7 @@ registerTower({
         for (const [a, b] of corners) S.box(.025, .22, .025, x + a * .09, lh - .22, lz + .32 + b * .09, iron, { l: L_METAL });
       }
     });
-    mounts.flame = [lx, lh - .3, lz + .32]; mounts.flameSize = .26 + lvl * .05; mounts.flame2 = lvl === 2 ? [-lx, lh - .3, lz + .32] : null; mounts.top = H + 1.6;
+    mounts.flame = [lx, lh - .3, lz + .32]; mounts.flameEffect = 'tower-fire'; mounts.flameSize = .26 + lvl * .05; mounts.flame2 = lvl === 2 ? [-lx, lh - .3, lz + .32] : null; mounts.top = H + 1.6;
     mounts.gun = [0, H + .15, .05]; mounts.gunLen = [.95, 1.12, 1.25][lvl]; mounts.gunR = [.15, .18, .215][lvl];
   },
 
@@ -6750,7 +6914,7 @@ registerTower({
   cost: [110, 120, 180],
   range: [5.5, 6.0, 6.5],
   levelStats: [{attackPower:17}, {attackPower:25, castSpeed:2.3/2.1}, {attackPower:35, castSpeed:2.3/1.9}],
-  jumps: [3, 4, 6], chain: { jumpRange: 3, falloff: .86 },
+  jumps: [3, 4, 6], chain: { effect: 'chain-lightning', jumpRange: 3, falloff: .86 },
   castTime: 2.3,
   slow: [.36, .42, .48],
   slowT: [1.3, 1.5, 1.7],
@@ -6813,14 +6977,13 @@ registerTower({
       tw.shards.forEach((s, i) => { const a = tw.spin * .7 + i * TAU / tw.shards.length; s.position.set(Math.cos(a) * .58, Math.sin(a * 1.3) * .14 - .05, Math.sin(a) * .58); s.rotation.y = -a * 2; });
       if (tw.ringG) tw.ringG.rotation.y = -tw.spin * .25;
       const k = (.9 + 4.5 * c * c) * pulse * tw.appear; tw.cmat.color.setRGB(.28 * k, .62 * k, 1.15 * k);
-      FX.add.push(cp.x, cp.y, cp.z, 1.5 + c, 1.5 + c, 0, 0, .25, .55, 1.0, (.1 + .22 * c) * pulse, 2, 0, 0, 0);
-      if (c > .5 && rnd() < dt * 14 * c) { const a = rnd() * TAU; fxBolt([cp.x, cp.y, cp.z], [cp.x + Math.cos(a) * .7, cp.y + rr(-.5, .5), cp.z + Math.sin(a) * .7], .1, [.45, .7, 1.4], .035); }
+      EFFECTS['charge-static'].play(cp, dt, c, pulse);
     }
     if (c >= 1 && tgt) {
       tw.charge = 0;
       castChainLightning(cp.x, cp.y, cp.z, tgt, tw.stats.attackPower, d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
-      lightFlash(tgt.x, tgt.y + 1.2, tgt.z, 0x9fd0ff, 520, .22, 16); lightFlash(cp.x, cp.y, cp.z, 0x9fd0ff, 300, .18, 12);
-      sfx('zap', tw.x, tw.z, 1, lvl / 2); FX.shake = Math.min(1, FX.shake + .08);
+      EFFECTS['impact-flash'].play(cp, tgt);
+      sfx('zap', tw.x, tw.z, 1, lvl / 2);
     }
   },
 });
@@ -6891,7 +7054,7 @@ registerTower({
     const fx = W / 2 + .12, fz = D / 2 + .5, bs = [.34, .46, .6][lvl];
     piece('fire', 5, S => { if (lvl === 0) { S.seg([fx, 0, fz], [fx, 1.05, fz], .04, .035, wd, { l: L_WOOD, n: 4 }); S.cyl(.07, .12, fx, 1.1, fz, iron, { n: 6, l: L_METAL, rt: 1.4 }); } else towerBrazier(S, fx, .08, fz, bs + .1); });
     piece('flag', 6, S => { const x = lvl === 2 ? W / 2 - .2 : -W / 2 + .1, z = lvl === 2 ? -D / 2 + .2 : -D / 2 + .1, y0 = lvl === 2 ? 3.1 : .2, y1 = lvl === 2 ? 4.5 : 2.9; S.seg([x, y0, z], [x, y1, z], .04, .028, wd, { l: L_WOOD, n: 4 }); const T = new Soup(); clothPanel(T, { x0: 0, x1: .7, yTop: 0, len: .46, z: 0, col: COL.clothB, col2: mulC(COL.gold, .6), rng, nx: 4, ny: 3, rag: .2, sway: 1.1 }); S.merge(T, { p: [x + .03, y1 - .06, z], ao: null }); });
-    mounts.flame = lvl === 0 ? [fx, 1.2, fz] : [fx, .08 + (bs + .1) * .72, fz]; mounts.flameSize = bs; mounts.door = [0, 0, D / 2 + .45]; mounts.top = lvl === 2 ? 3.4 : 2.2;
+    mounts.flame = lvl === 0 ? [fx, 1.2, fz] : [fx, .08 + (bs + .1) * .72, fz]; mounts.flameEffect = 'tower-fire'; mounts.flameSize = bs; mounts.door = [0, 0, D / 2 + .45]; mounts.top = lvl === 2 ? 3.4 : 2.2;
   },
 
   onFinish(tw) {
@@ -6934,7 +7097,7 @@ registerMonster({
   stats: { maxHp:38, attackPower:0, moveSpeed:1.55 },
   rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, atkT: 1,
   eye: [3.6, 1.4, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', tint: [.95, .85, .75],
-  traits: [TRAIT.torchCarrier(1, 26, .3, .7, .7), TRAIT.explodeOnDeath(1.7, 46, 30)],
+  traits: [TRAIT.torchCarrier(1, 26, 'bomber-fire'), TRAIT.explodeOnDeath(1.7, 46, 30)],
   model(m, rig = rigHumanoid) { m.keg = true; return rig(KIT.skel, SPEC.skel, m); },
 });
 
@@ -7233,7 +7396,7 @@ registerMonster({
   stats: { maxHp:34, attackPower:6, moveSpeed:1.35 },
   rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, atkT: .95,
   eye: [3.4, .9, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', blade: true,
-  traits: [TRAIT.torchCarrier(.26, 30, .36, .45, .8)],
+  traits: [TRAIT.torchCarrier(.26, 30, 'hand-torch')],
   onSpawn(m) { if (rnd() < .3) m.tint = [.9, .86, .74]; },
   model(m, rig = rigHumanoid) {
     m.weapon = KIT.item.sword;
@@ -8399,7 +8562,7 @@ function drawMap(dt) {
   updateViewBounds();
   // Environment clock only: no game step, waves, AI or director.
   const t = SH.uTime.value += dt;
-  beginParts(); updateFX(dt, t); drawPadMarkers(board, t, 1); endParts(); endFX();
+  beginParts(); updateFX(dt, t); drawPadMarkers(board, t, 1); endParts(); endFX(dt);
   updateLights(dt, t, CAM.x, CAM.z); collectMistLights();
   R.fade = 1; renderFrame();
 }

@@ -34,7 +34,7 @@ const WEST_BRIDGE_SHOWCASE = {
       pathAt(route,b.cross.s+d,p);
       const x = p.x+p.tz*1.57, z = p.z-p.tx*1.57, y = p.y+1.20;
       b.put(post,x,z,{y});
-      b.fires.push({ x,y:y+.2,z,size:.29 });
+      b.fires.push({ effect:'sconce-fire', x,y:y+.2,z,size:.29 });
       b.env.unshift({ x,y:y+.45,z,c:0xffb266,I:22,d:7,flick:1 });
     }
     const { x, z, yaw, level } = this.tower;
@@ -47,7 +47,7 @@ const WEST_BRIDGE_SHOWCASE = {
     for (const piece of pieces) model.merge(piece.soup, { p: [0, piece.y, 0] });
     b.put(model, x, z, { y, ry: yaw, ao: null });
     const flame = world(mounts.flame);
-    b.fires.push({ ...flame, size: mounts.flameSize });
+    b.fires.push({ effect:'sconce-fire', ...flame, size: mounts.flameSize });
     b.env.unshift({ ...flame, c: 0xffad55, I: 40, d: 10, flick: 1 });
     b.showcaseArcher = { ...world(mounts.archers[0]), yaw };
   },

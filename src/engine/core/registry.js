@@ -21,6 +21,12 @@
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
+// A finished visual, not a live instance. Registration needs no renderer.
+const EFFECTS = Object.create(null);
+function registerEffect(def) {
+  if (!def.id || typeof def.play !== 'function' || EFFECTS[def.id]) throw Error('Invalid or duplicate effect: ' + def.id);
+  EFFECTS[def.id] = def;
+}
 const PROP = {};
 const BIOMES = [];
 const BIOME_DRESS = {};
@@ -142,7 +148,7 @@ const CTX = {
     for (const tw of G.towers) {
       if (tw.alive && tw.state === 'active' && dist2(tw.x, tw.z, x, z) < r2) {
         tw.stun = Math.max(tw.stun || 0, stunSec);
-        fxTimed(5, tw.x, tw.y + 2, tw.z, 3, 3, .6, 1.2, 2.4, .9, .3);
+        EFFECTS['stun-static'].start(tw);
       }
     }
   },
