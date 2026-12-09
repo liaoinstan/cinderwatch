@@ -232,6 +232,15 @@ def effect_check(c):
     c.evaluate("$('effect-loop').checked=false;select('effect-catalog','spire-chain')")
     assert c.evaluate("$('effect-replay').click(); !__mapPreview.effect.discharged && !__mapPreview.effect.bolts")
     wait(c, '__mapPreview.effect.discharged')
+    # The charged projectile owns neither a light slot nor a persistent emitter.
+    c.evaluate("select('effect-catalog','fire-missile')")
+    assert c.evaluate("(s=>s.caster && !s.launched && !s.landed && !s.lights)(__mapPreview.effect.sample)")
+    wait(c, '__mapPreview.effect.sample.launched && !__mapPreview.effect.sample.landed')
+    wait(c, '__mapPreview.effect.sample.landed')
+    c.evaluate("$('effect-replay').click(); tab('model')")
+    assert c.evaluate("(s=>!s.caster && !s.launched && !s.landed && !s.lights)(__mapPreview.effect.sample)")
+    c.evaluate("tab('effect')")
+    assert c.evaluate("(s=>s.caster && !s.launched)(__mapPreview.effect.sample)")
     # Two frames only verify startup. Exercise the terminal events using simulation time.
     for name,miss,check in [
         ('fire-arrow',False,'s.landed && !s.body && !s.lights'),

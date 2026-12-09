@@ -4,7 +4,9 @@ function createEffectSamples(stage, figure) {
   const debris=[], lights=[], models={}, up=new THREE.Vector3(0,0,1), dir=new THREE.Vector3();
   const from={x:-2.4,y:1.3,z:0}, to={x:2,y:0,z:0}, child={x:1.6,y:0,z:0,slot:0};
   const shot={ammo:{emberRate:26},splash:1.7}, pieces=[];
-  let prop, rubble, count, ended, entered, elapsedBeat;
+  // Only a charged projectile needs a separate neutral caster. The clone shares its geometry.
+  const caster={x:from.x-.48,y:0,z:from.z,scale:1}, chargeDuration=1;
+  let prop, casterFigure, rubble, count, ended, entered, elapsedBeat, launched;
   function geometry(build) {
     // Sample prop construction must not advance procedural map geometry's random stream.
     const old=soupRng; soupRng=makeRng(47);
@@ -38,7 +40,8 @@ function createEffectSamples(stage, figure) {
     child.def={model(){for(const p of pieces) RIG_CAPTURE(p.batch,p.home,null);}};
   }
   function clear() {
-    if(prop) prop.visible=false; prop=null;
+    if(prop) prop.visible=false; prop=null; launched=false;
+    if(casterFigure) casterFigure.visible=false;
     if(rubble) rubble.mesh.count=0; debris.length=0;
     for(const p of pieces) p.mesh.visible=false;
     lights.length=0; shot.alive=false;
@@ -47,15 +50,22 @@ function createEffectSamples(stage, figure) {
     }
     child.riseParts=null; ended=entered=false; elapsedBeat=0;
   }
+  function launch(def) {
+    launched=true;
+    if(def.lightColor) {
+      Object.assign(shot,{alive:true,lI:22,lCol:def.lightColor,lseed:.5,lx:from.x,ly:from.y,lz:from.z});
+      lights.push(shot);
+    }
+    def.launch?.(from,1,0);
+  }
   function start(def,actor) {
     if(def.kind==='projectile') {
       prop=def.model && meshFor(def.model); if(prop) prop.visible=false;
       Object.assign(shot,from,{sm:0,ember:0,life:3.2,dx:1,dy:0,dz:0});
-      if(def.lightColor) {
-        Object.assign(shot,{alive:true,lI:22,lCol:def.lightColor,lseed:.5,lx:from.x,ly:from.y,lz:from.z});
-        lights.push(shot);
-      }
-      def.launch?.(from,1,0);
+      if(def.charge) {
+        if(!casterFigure) {casterFigure=figure.clone();stage.add(casterFigure);}
+        casterFigure.position.set(caster.x,caster.y,caster.z); casterFigure.visible=true;
+      } else launch(def);
     } else if(def.kind==='area') def.play(actor,3); // Sample world-space radius.
     else if(def.kind==='burst') def.play(actor);
     else if(def.kind==='summon') {
@@ -74,7 +84,10 @@ function createEffectSamples(stage, figure) {
       if(t<1) def.caster?.(actor,1-t);
       if(def.forming && !ended) { def.forming(child,Math.min(1,t/1.1)); ended=t>=1.1; }
     } else if(def.kind==='projectile') {
-      const duration=.85, u=Math.min(1,t/duration), yEnd=miss ? .12 : def.aimAt==='ground' ? .05 : 1;
+      const delay=def.charge ? chargeDuration : 0, flightTime=t-delay;
+      if(flightTime<0) {def.charge(caster,dt,t/chargeDuration,from); return;}
+      if(!launched) launch(def);
+      const duration=.85, u=Math.min(1,flightTime/duration), yEnd=miss ? .12 : def.aimAt==='ground' ? .05 : 1;
       if(!ended) {
         shot.x=lerp(from.x,to.x,u);shot.y=lerp(from.y,yEnd,u)+(def.model?2.6:0)*u*(1-u);
         dir.set(to.x-from.x,yEnd-from.y+(def.model?2.6:0)*(1-2*u),0);
@@ -92,13 +105,13 @@ function createEffectSamples(stage, figure) {
         prop.visible=!ended || (miss && shot.life>0); prop.position.set(shot.x,shot.y,shot.z);
         prop.quaternion.setFromUnitVectors(up,dir.set(shot.dx,shot.dy,shot.dz));
       }
-      if(def.vent && t>.6 && t<1.4 && rnd()<dt*5) def.vent(from);
+      if(def.vent && flightTime>.6 && flightTime<1.4 && rnd()<dt*5) def.vent(from);
       if(rubble) {
         count=0; updateDebris(dt,FX.groundAt,null,inView,debris); rubble.mesh.count=count;
         if(count) rubble.mesh.instanceMatrix.needsUpdate=true;
       }
     }
   }
-  return {start,draw,clear,lights,inspect:()=>({landed:ended,entered,body:!!prop?.visible,
+  return {start,draw,clear,lights,inspect:()=>({caster:!!casterFigure?.visible,launched,landed:ended,entered,body:!!prop?.visible,
     debris:debris.length,forming:pieces.filter(p=>p.mesh.visible).length,lights:lights.length})};
 }

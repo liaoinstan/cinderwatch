@@ -61,6 +61,35 @@ actor.gone=false;EFFECTS['level-up'].play(actor);clearFX();assert.equal(FX.attac
 `);
 console.log('Effects: standalone registrations, flame variants, lightning, overlapping gold pulses, rising camera-facing arrow, bounded batch cost and same-frame movement, offscreen return/expiry, removal, clear and independent beam OK.');
 
+// Execute the actual cast socket, single-target homing simulation and new product together.
+load('game/behaviors/hero.js'); load('engine/combat/casting.js'); load('engine/combat/projectiles.js');
+run(`
+const G={spellBolts:[]}, hitMonster=(m,dmg)=>{m.hp-=dmg;};
+const spell={projectileEffect:'fire-missile',castTime:1}, caster={x:1,y:2,z:3,yaw:0,scale:.8,def:{motion:{socket:[.5,1,.2]}},stats:{castSpeed:1}};
+const m={x:4,y:1,z:4,hitH:1,hp:50}, missile=EFFECTS[spell.projectileEffect];
+FX.groundAt=(x,z)=>.2*x+.1*z;
+const gather=t=>{assert.equal(advanceUnitCast(caster,spell,m,t),-1);FX.add.begin();drawProjectileCharge(caster,t);return FX.add.entries;};
+const glow=gather(.2)[2];caster.x+=.25;const charged=gather(.5);assert.equal(charged.length,4);
+assert(charged[2][3]>glow[3]);assert.deepEqual(charged[3].slice(0,3),[caster.x+.4,caster.y+.8,caster.z+.16]);
+resetUnitCast(caster);assert.equal(FX.flames.length+FX.timed.length+FX.attached.length+G.spellBolts.length,0);
+// A second caster opts into the existing uncharged product; no fire glow or ground pool leaks.
+const otherCaster={casting:{projectileEffect:'soul-bolt'}};FX.add.begin();drawProjectileCharge(otherCaster,.1);assert.equal(FX.add.entries.length,0);
+assert.equal(advanceUnitCast(caster,spell,m,1),0);const o=heroSpellOrigin(caster);
+shootSpiritBolt(o.x,o.y,o.z,m,12,4,missile);shootSpiritBolt(-4,2,1,m,1,2,EFFECTS['soul-bolt']);
+for(let i=0;i<3;i++) {
+  FX.add.begin();FX.segs.begin();updateSpiritBolts(.1);const b=G.spellBolts[0], pools=FX.add.entries.filter(s=>s[14]);
+  assert.equal(FX.add.entries.length,6);assert.equal(FX.segs.entries.length,2);assert.equal(pools.length,1);
+  const p=pools[0];assert.deepEqual(p.slice(0,3),[b.x,FX.groundAt(b.x,b.z)+.065,b.z]);assert.equal(p[3],-p[4]);
+  assert.equal(FX.timed.length,0);m.z+=.1;
+}
+updateSpiritBolts(1);assert.equal(m.hp,38);assert.equal(G.spellBolts.length,1);assert.deepEqual(FX.timed.map(s=>s.type),[3,5,4]);
+assert.deepEqual(FX.timed.slice(0,2).map(s=>[s.x,s.y,s.z]),[[m.x,m.y+m.hitH,m.z],[m.x,m.y+m.hitH,m.z]]);
+assert.equal(FX.timed[2].y,FX.groundAt(m.x,m.z)+.065);assert(FX.timed[2].h<0);assert.equal(FX.parts.length,8);
+m.dead=true;updateSpiritBolts(1);assert.equal(G.spellBolts.length,0);assert.equal(FX.timed.length,3); // no second impact
+start(2);endFX(2);assert.equal(FX.timed.length+FX.parts.length+FX.smokes.length,0);FX.groundAt=()=>0;clearFX();
+`);
+console.log('Fire missile: cancellable socket charge, shared flight with an uncharged spell, moving ground pool, single contact burst and expiry OK.');
+
 // Real monster definitions and a second, deliberately different user of the same abilities.
 load('engine/combat/stats.js'); load('game/traits/monster-traits.js');
 run(`const HUMANOID={},OGRE_EYE=[],SKEL_EYE=[];`);

@@ -10,6 +10,12 @@ function heroSpellOrigin(h) {
   return _heroEmitter;
 }
 
+// Optional visual only: neither cancellation nor offscreen casts leave an emitter running.
+function drawProjectileCharge(caster, dt) {
+  const visual=EFFECTS[caster.casting.projectileEffect];
+  visual?.charge?.(caster,dt,caster.castProgress,heroSpellOrigin(caster));
+}
+
 function spawnStageHero(B) {
   const def = SOLDIER[G.heroId ?? G.stage?.heroId ?? BATTLE_DEFAULTS.heroId], gate = B.gate;
   if (!def?.hero || !gate) return null;

@@ -119,7 +119,8 @@ function createEffectStudio(el, initialId) {
         throw Error('文件必须注册一份成品或零件，提供 id、name、kind 和 play。');
       if(def.kind==='chain' && (typeof def.segment!=='function' || (def.charge!=null && typeof def.charge!=='function')))
         throw Error('连锁成品需要 segment；可选的 charge 必须能播放蓄力。');
-      if(def.kind==='projectile' && typeof def.flight!=='function') throw Error('弹道成品需要 flight。');
+      if(def.kind==='projectile' && (typeof def.flight!=='function' || (def.charge!=null && typeof def.charge!=='function')))
+        throw Error('弹道成品需要 flight；可选的 charge 必须能播放吟唱。');
       if(!def.product) el('parts').checked=true;
       recipes[def.id]=def; populate(def.id); replay();
     } catch(e){ if(revision===fileRevision) status.textContent='无法预览：'+e.message; }

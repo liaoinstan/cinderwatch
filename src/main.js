@@ -157,6 +157,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
       if (G.phase==='play') regenerateUnit(f,dt,G.t);
       if (inView(f.x, f.y + .8, f.z, 2.2)) {
         drawFootman(f, live);
+        if (f.casting?.projectileEffect) drawProjectileCharge(f, live ? dt : 0);
         if (f.aura) drawAllyAura(f);
       }
       else if (f.torch && f.flame) { f.flame.x = f.x; f.flame.y = f.y + .9; f.flame.z = f.z; f.lx = f.x; f.ly = f.y + 1.1; f.lz = f.z; }
@@ -165,6 +166,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     if (G.phase==='play' && hero) regenerateUnit(hero,dt,G.t);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
       hero.def.model(hero);
+      if (hero.casting?.projectileEffect) drawProjectileCharge(hero, live ? dt : 0);
       if(hero.aura) drawAllyAura(hero);
       if (live) {
         pushHbar(hero.x, hero.y + 1.84 * hero.scale, hero.z, sat(hero.hp / hero.maxHp), false, true, null, true, hero.casting ? hero.castProgress : -1);

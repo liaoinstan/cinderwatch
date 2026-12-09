@@ -2958,7 +2958,11 @@ void main(){
     float w = mix(0.66, 0.02, pow(y, 0.85));
     float body = 1.0 - smoothstep(w * 0.35, w, abs(x));
     float d = body * (1.08 - y) + (n1 * 0.62 + n2 * 0.38 - 0.5) * (0.28 + 0.6 * y) - smoothstep(0.0, 0.07, 0.07 - y) * 0.6;
-    a = smoothstep(0.1, 0.16, d);
+    float tip = max(0.0, y - 0.70) * (1.0 + 0.80 * abs(x));
+    // Noise can light a wisp even where body is zero. Fade the final light in local quad
+    // space (p.x, not the swaying x): the shoulder moves, but both borders stay dark.
+    float side = smoothstep(0.68 + 0.08 * n1, 0.985, abs(p.x));
+    a = smoothstep(0.1, 0.16, d) * (1.0 - smoothstep(0.0, 0.29, tip)) * (1.0 - side);
     col *= mix(vec3(1.0, 0.24, 0.03), vec3(1.0, 0.56, 0.1), smoothstep(0.26, 0.3, d));
     col = mix(col, vCol.rgb * vec3(1.0, 0.86, 0.42), smoothstep(0.46, 0.52, d));
     col = mix(col, vCol.rgb * vec3(1.15, 1.05, 0.8), smoothstep(0.7, 0.78, d));
@@ -4535,6 +4539,41 @@ registerProductEffect({
     if (s.life <= 1.4) return;
     FX.add.push(s.x - s.dx * .25, s.y - s.dy * .25 + .04, s.z - s.dz * .25, .2, .2, 0, 0, 3, 1.4, .3, Math.min(1, (s.life - 1.4)), 0, 0, 0, 0);
     if (rnd() < dt * 5) fxPart(s.x, s.y + .1, s.z, rr(-.1, .1), rr(.4, .9), rr(-.1, .1), .6, .045, 2.4, 1, .2, { drag: .5, wob: 1 });
+  },
+});
+
+
+registerProductEffect({
+  id: 'fire-missile', name: '火焰飞弹 · 聚火、飞行与爆裂', kind: 'projectile',
+  // Caster is anchored at the feet; origin is the same world-space socket used for release.
+  charge(caster, dt, progress, origin) {
+    const k=smooth(0,1,progress), s=caster.scale || 1, hand=(.26+.63*k)*s;
+    const wash=(1.65+.55*k)*s, pool=(1.40+.65*k)*s;
+    FX.add.push(caster.x,caster.y+.90*s,caster.z,wash,wash,0,0,1.85,.45,.08,.24+.36*k,2,0,0,0);
+    FX.add.push(caster.x,caster.y+.055,caster.z,pool,-pool,0,0,2.20,.52,.06,.34+.36*k,2,0,0,1);
+    FX.add.push(origin.x,origin.y-.10*s,origin.z,hand,hand*1.32,0,1,2.75,1.75,.70,.45+.50*k,1,2.3,0,0);
+    FX.add.push(origin.x,origin.y,origin.z,hand*.66,hand*.66,0,0,3.7,1.85,.38,.65+.35*k,0,0,0,0);
+  },
+  flight(b, dt, dx, dy, dz, dist) {
+    const {x,y,z}=b, inv=dist>1e-6 ? 1/dist : 0, nx=dx*inv, ny=dy*inv, nz=dz*inv;
+    // Point the animated flame's tip backwards in screen space, even as a homing shot turns.
+    const sy=Math.sin(CAM.yaw), cy=Math.cos(CAM.yaw);
+    const rot=Math.atan2(nx*cy-nz*sy,(nx*sy+nz*cy)*Math.sin(CAM.elev)-ny*Math.cos(CAM.elev));
+    FX.segs.push(x,y,z,.13,x-nx*1.08,y-ny*1.08,z-nz*1.08,0,2.5,.46,.045,.72);
+    FX.add.push(x-nx*.36,y-ny*.36,z-nz*.36,1.04,1.04,rot,0,3.0,1.55,.52,.92,1,3.7,0,0);
+    FX.add.push(x,y,z,.56,.56,0,0,4.1,2.1,.54,1,0,0,0,0);
+    FX.add.push(x,y,z,1.15,1.15,0,0,2.3,.47,.055,.56,2,0,0,0);
+    // One transient disc, never a decal or a light slot. Higher shots make wider, dimmer pools.
+    const gy=FX.groundAt(x,z), alt=Math.max(0,y-gy), w=1.35+Math.min(alt,3)*.72;
+    FX.add.push(x,gy+.065,z,w,-w,0,0,3.2,.83,.12,.95/(1+alt*.48),2,0,0,1);
+  },
+  play({x,y,z}) {
+    if (!inView(x,y,z,3)) return;
+    // A spell-sized impact at contact height, not the artillery blast's shake and long smoke.
+    fxTimed(3,x,y,z,1.65,1.65,3.5,2.25,.95,1,.36,{grow:.85});
+    fxTimed(5,x,y,z,2.1,2.1,3.1,1.50,.36,.85,.13);
+    fxTimed(4,x,FX.groundAt(x,z)+.065,z,2.45,-2.45,2.6,.80,.14,.84,.32,{ground:true});
+    fxSparks(x,y,z,8,4.3,3.2,1.25,.25,{size:.075,grav:6,life:.85});
   },
 });
 
@@ -8747,7 +8786,9 @@ function createEffectSamples(stage, figure) {
   const debris=[], lights=[], models={}, up=new THREE.Vector3(0,0,1), dir=new THREE.Vector3();
   const from={x:-2.4,y:1.3,z:0}, to={x:2,y:0,z:0}, child={x:1.6,y:0,z:0,slot:0};
   const shot={ammo:{emberRate:26},splash:1.7}, pieces=[];
-  let prop, rubble, count, ended, entered, elapsedBeat;
+  // Only a charged projectile needs a separate neutral caster. The clone shares its geometry.
+  const caster={x:from.x-.48,y:0,z:from.z,scale:1}, chargeDuration=1;
+  let prop, casterFigure, rubble, count, ended, entered, elapsedBeat, launched;
   function geometry(build) {
     // Sample prop construction must not advance procedural map geometry's random stream.
     const old=soupRng; soupRng=makeRng(47);
@@ -8781,7 +8822,8 @@ function createEffectSamples(stage, figure) {
     child.def={model(){for(const p of pieces) RIG_CAPTURE(p.batch,p.home,null);}};
   }
   function clear() {
-    if(prop) prop.visible=false; prop=null;
+    if(prop) prop.visible=false; prop=null; launched=false;
+    if(casterFigure) casterFigure.visible=false;
     if(rubble) rubble.mesh.count=0; debris.length=0;
     for(const p of pieces) p.mesh.visible=false;
     lights.length=0; shot.alive=false;
@@ -8790,15 +8832,22 @@ function createEffectSamples(stage, figure) {
     }
     child.riseParts=null; ended=entered=false; elapsedBeat=0;
   }
+  function launch(def) {
+    launched=true;
+    if(def.lightColor) {
+      Object.assign(shot,{alive:true,lI:22,lCol:def.lightColor,lseed:.5,lx:from.x,ly:from.y,lz:from.z});
+      lights.push(shot);
+    }
+    def.launch?.(from,1,0);
+  }
   function start(def,actor) {
     if(def.kind==='projectile') {
       prop=def.model && meshFor(def.model); if(prop) prop.visible=false;
       Object.assign(shot,from,{sm:0,ember:0,life:3.2,dx:1,dy:0,dz:0});
-      if(def.lightColor) {
-        Object.assign(shot,{alive:true,lI:22,lCol:def.lightColor,lseed:.5,lx:from.x,ly:from.y,lz:from.z});
-        lights.push(shot);
-      }
-      def.launch?.(from,1,0);
+      if(def.charge) {
+        if(!casterFigure) {casterFigure=figure.clone();stage.add(casterFigure);}
+        casterFigure.position.set(caster.x,caster.y,caster.z); casterFigure.visible=true;
+      } else launch(def);
     } else if(def.kind==='area') def.play(actor,3); // Sample world-space radius.
     else if(def.kind==='burst') def.play(actor);
     else if(def.kind==='summon') {
@@ -8817,7 +8866,10 @@ function createEffectSamples(stage, figure) {
       if(t<1) def.caster?.(actor,1-t);
       if(def.forming && !ended) { def.forming(child,Math.min(1,t/1.1)); ended=t>=1.1; }
     } else if(def.kind==='projectile') {
-      const duration=.85, u=Math.min(1,t/duration), yEnd=miss ? .12 : def.aimAt==='ground' ? .05 : 1;
+      const delay=def.charge ? chargeDuration : 0, flightTime=t-delay;
+      if(flightTime<0) {def.charge(caster,dt,t/chargeDuration,from); return;}
+      if(!launched) launch(def);
+      const duration=.85, u=Math.min(1,flightTime/duration), yEnd=miss ? .12 : def.aimAt==='ground' ? .05 : 1;
       if(!ended) {
         shot.x=lerp(from.x,to.x,u);shot.y=lerp(from.y,yEnd,u)+(def.model?2.6:0)*u*(1-u);
         dir.set(to.x-from.x,yEnd-from.y+(def.model?2.6:0)*(1-2*u),0);
@@ -8835,14 +8887,14 @@ function createEffectSamples(stage, figure) {
         prop.visible=!ended || (miss && shot.life>0); prop.position.set(shot.x,shot.y,shot.z);
         prop.quaternion.setFromUnitVectors(up,dir.set(shot.dx,shot.dy,shot.dz));
       }
-      if(def.vent && t>.6 && t<1.4 && rnd()<dt*5) def.vent(from);
+      if(def.vent && flightTime>.6 && flightTime<1.4 && rnd()<dt*5) def.vent(from);
       if(rubble) {
         count=0; updateDebris(dt,FX.groundAt,null,inView,debris); rubble.mesh.count=count;
         if(count) rubble.mesh.instanceMatrix.needsUpdate=true;
       }
     }
   }
-  return {start,draw,clear,lights,inspect:()=>({landed:ended,entered,body:!!prop?.visible,
+  return {start,draw,clear,lights,inspect:()=>({caster:!!casterFigure?.visible,launched,landed:ended,entered,body:!!prop?.visible,
     debris:debris.length,forming:pieces.filter(p=>p.mesh.visible).length,lights:lights.length})};
 }
 
@@ -8968,7 +9020,8 @@ function createEffectStudio(el, initialId) {
         throw Error('文件必须注册一份成品或零件，提供 id、name、kind 和 play。');
       if(def.kind==='chain' && (typeof def.segment!=='function' || (def.charge!=null && typeof def.charge!=='function')))
         throw Error('连锁成品需要 segment；可选的 charge 必须能播放蓄力。');
-      if(def.kind==='projectile' && typeof def.flight!=='function') throw Error('弹道成品需要 flight。');
+      if(def.kind==='projectile' && (typeof def.flight!=='function' || (def.charge!=null && typeof def.charge!=='function')))
+        throw Error('弹道成品需要 flight；可选的 charge 必须能播放吟唱。');
       if(!def.product) el('parts').checked=true;
       recipes[def.id]=def; populate(def.id); replay();
     } catch(e){ if(revision===fileRevision) status.textContent='无法预览：'+e.message; }

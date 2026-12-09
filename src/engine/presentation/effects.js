@@ -201,7 +201,11 @@ void main(){
     float w = mix(0.66, 0.02, pow(y, 0.85));
     float body = 1.0 - smoothstep(w * 0.35, w, abs(x));
     float d = body * (1.08 - y) + (n1 * 0.62 + n2 * 0.38 - 0.5) * (0.28 + 0.6 * y) - smoothstep(0.0, 0.07, 0.07 - y) * 0.6;
-    a = smoothstep(0.1, 0.16, d);
+    float tip = max(0.0, y - 0.70) * (1.0 + 0.80 * abs(x));
+    // Noise can light a wisp even where body is zero. Fade the final light in local quad
+    // space (p.x, not the swaying x): the shoulder moves, but both borders stay dark.
+    float side = smoothstep(0.68 + 0.08 * n1, 0.985, abs(p.x));
+    a = smoothstep(0.1, 0.16, d) * (1.0 - smoothstep(0.0, 0.29, tip)) * (1.0 - side);
     col *= mix(vec3(1.0, 0.24, 0.03), vec3(1.0, 0.56, 0.1), smoothstep(0.26, 0.3, d));
     col = mix(col, vCol.rgb * vec3(1.0, 0.86, 0.42), smoothstep(0.46, 0.52, d));
     col = mix(col, vCol.rgb * vec3(1.15, 1.05, 0.8), smoothstep(0.7, 0.78, d));
