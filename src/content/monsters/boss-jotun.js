@@ -12,10 +12,8 @@ registerMonster({
     m.stT -= dt;
     if (m.stT <= 0) {
       m.stT = 10; const r = 5.2, stun = 1.8;
-      ctx.shake(.8); ctx.sfx('bossStep', m.x, m.z, 1.2, 1); ctx.sfx('roar', m.x, m.z, .6, .4);
-      fxTimed(4, m.x, m.y + .08, m.z, r * 2, r * 2, .6, 1.2, 2.2, .8, .7, { ground: true });
-      fxDust(m.x, m.y + .1, m.z, 16, 1.8, { speed: 4, c: [.6, .7, .85] });
-      lightFlash(m.x, m.y + 1.5, m.z, 0x8fc8ff, 300, .5, 16);
+      ctx.sfx('bossStep', m.x, m.z, 1.2, 1); ctx.sfx('roar', m.x, m.z, .6, .4);
+      EFFECTS['frost-stomp'].play(m, r);
       ctx.stunTowers(m.x, m.z, r, stun);
     }
   },

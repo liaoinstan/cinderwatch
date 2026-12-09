@@ -7,7 +7,7 @@ registerMonster({
   stats: { maxHp:58, attackPower:0, moveSpeed:1.3 },
   rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, atkT: 1,
   eye: [.8, 2.4, 3.6], eyePos: [.045, 1.04, .17, .055], scale: 1, noBlock: true, death: 'ghost',
-  traits: [TRAIT.ghostPhase(1.7, 3.0)],
+  traits: [TRAIT.ghostPhase(1.7, 3.0, 'ghost-phase')],
   initKit() {
     if (KIT.wraith) return;
     KIT.wraith = {

@@ -13,6 +13,8 @@ function collapseRetinue(){} function stageBattle(){return null} function inView
 function hero(id){const d=SOLDIER[id];return G.hero={def:d,stats:d.stats,isHero:true,hp:d.stats.maxHp,dmg:d.stats.attackPower,maxHp:d.stats.maxHp,rad:d.rad,scale:d.scale,
  x:0,y:0,z:0,yaw:0,holdX:0,holdZ:0,cd:0,flash:0,atk:-1,scan:0,mv:0,ph:0,flinch:0};}
 function tick(n=1){for(let i=0;i<n;i++){G.t+=.02;rebuildMonGrid();updateHero(.02);}}`);
+run(`const EFFECTS={};function registerProductEffect(def){EFFECTS[def.id]=def;}`);
+load('content/effects/prod_rally-glow');
 for(const id of ['beacon-warden','grave-keeper','storm-caller','veteran','ranger'])load('content/soldiers/hero-'+id);
 run(`const w=hero('hero-beacon-warden'),cfg=w.def.passive, ally={x:3,z:4,y:0,scale:1,hp:19,maxHp:50,dmg:8};
 installAllyStats(ally,combatStats({maxHp:50,attackPower:8}),19/50);const outside={...ally,z:4.1}, dead={...ally,dead:true}, crew={x:1,z:1};G.men.push(ally,outside,dead);G.towers.push({alive:true,archers:[{e:crew}]});

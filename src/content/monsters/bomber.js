@@ -7,6 +7,6 @@ registerMonster({
   stats: { maxHp:38, attackPower:0, moveSpeed:1.55 },
   rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, atkT: 1,
   eye: [3.6, 1.4, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', tint: [.95, .85, .75],
-  traits: [TRAIT.torchCarrier(1, 26, 'bomber-fire'), TRAIT.explodeOnDeath(1.7, 46, 30)],
+  traits: [TRAIT.torchCarrier(1, 26, 'bomber-fire'), TRAIT.explodeOnDeath(1.7, 46, 30, 'explosion')],
   model(m, rig = rigHumanoid) { m.keg = true; return rig(KIT.skel, SPEC.skel, m); },
 });

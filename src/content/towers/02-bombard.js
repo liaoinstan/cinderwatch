@@ -3,7 +3,7 @@
 // ============================================================================
 
 registerTower({
-  id: 'bombard',
+  id: 'bombard', effect: 'bombard-shot',
   name: 'Bombard',
   short: 'Bombard',
   i18n: {
@@ -89,21 +89,16 @@ registerTower({
         const k0 = tw.recoil; tw.barrel.position.z = -.3 * k0 * k0; tw.barrel.rotation.x = -.42 - .1 * k0 * k0;
         tw.carriage.updateMatrixWorld(true); const mz = _tv.set(0, 0, tw.mounts.gunLen - .2).applyMatrix4(tw.barrel.matrixWorld);
         const gy = G.B.heightAt(q.x, q.z);
-        G.shells.push({ x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: tw.stats.attackPower, splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
+        const visual = EFFECTS[d.effect];
+        G.shells.push({ visual, x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: tw.stats.attackPower, splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
         const dx = Math.sin(tw.gunYaw), dz = Math.cos(tw.gunYaw);
-        if (vis) {
-          lightFlash(mz.x, mz.y + .2, mz.z, 0xffc880, 420, .16, 15);
-          fxTimed(5, mz.x + dx * .2, mz.y + .1, mz.z + dz * .2, 1.9, 1.9, 4, 3, 1.6, 1, .1); fxTimed(3, mz.x + dx * .3, mz.y + .12, mz.z + dz * .3, .9, .9, 4, 3.2, 2.2, 1, .2, { grow: .8 });
-          for (let i = 0; i < 6; i++) fxSmoke(mz.x + dx * .3, mz.y + .1, mz.z + dz * .3, dx * rr(1, 3.4) + rr(-.5, .5), rr(.3, 1.2), dz * rr(1, 3.4) + rr(-.5, .5), rr(1.2, 2.4), rr(.35, .6), .9, .3, .29, .28, .5, { drag: 2.2, rise: .2 });
-          fxSparks(mz.x + dx * .2, mz.y, mz.z + dz * .2, 8, 5, 3, 1.8, .6, { lo: 0, hi: .6 });
-          FX.shake = Math.min(1, FX.shake + .12);
-        }
+        if (vis) visual?.launch?.(mz,dx,dz);
         sfx('cannon', tw.x, tw.z, 1, lvl / 2);
       }
     } else if (vis) tw.gunYaw = angDamp(tw.gunYaw, tw.yaw + Math.sin(G.t * .3 + tw.idx) * .7, 1.2, dt);
     if (!vis) return;
     tw.carriage.rotation.y = tw.gunYaw - tw.yaw;
     const k = tw.recoil; tw.barrel.position.z = -.3 * k * k; tw.barrel.rotation.x = -.42 - .1 * k * k;
-    if (tw.cool > 0 && tw.cool < 1.2 && rnd() < dt * 5) { tw.carriage.updateMatrixWorld(true); const mz = _tv.set(0, 0, tw.mounts.gunLen - .2).applyMatrix4(tw.barrel.matrixWorld); fxSmoke(mz.x, mz.y, mz.z, rr(-.1, .1), rr(.3, .6), rr(-.1, .1), 1.2, .18, .35, .3, .3, .3, .22, { drag: 1 }); }
+    if (tw.cool > 0 && tw.cool < 1.2 && rnd() < dt * 5) { tw.carriage.updateMatrixWorld(true); const mz = _tv.set(0, 0, tw.mounts.gunLen - .2).applyMatrix4(tw.barrel.matrixWorld); EFFECTS[d.effect]?.vent?.(mz); }
   },
 });

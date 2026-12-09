@@ -78,7 +78,7 @@ registerSoldier({
     if (!h.volleyActive) h.fieldAmmo ??= h.def.basicAttack.pickFieldAmmo();
   }}),
   basicAttack:{kind:'bow',range:9.25,air:true,continuousBow:true,
-    field:{school:"physical",flame:false,light:0,emberRate:0}, fireArrow:{school:"magic",flame:true,light:0,emberRate:8},
+    field:{school:"physical",flame:false,light:0,emberRate:0}, fireArrow:{school:"magic",flame:true,light:0,emberRate:8,effect:'fire-arrow'},
     pickFieldAmmo(){return rnd()<.5 ? this.field : this.fireArrow;},
     fire(h,m,weapon){
       shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,

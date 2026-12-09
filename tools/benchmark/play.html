@@ -415,7 +415,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <script>// Independent of THREE and the game IIFE: also runs if either script cannot be evaluated.
 (() => {
   'use strict';
-  const edition = 'benchmark', build = '3b052fc95b7fd475', spans = [[587,658,"src/engine/core/math.js"],[659,1089,"src/engine/presentation/graphics.js"],[1090,1514,"src/engine/presentation/post.js"],[1515,1561,"src/engine/combat/stats.js"],[1562,1720,"src/engine/core/registry.js"],[1721,1764,"src/engine/world/biomes.js"],[1765,2185,"src/engine/world/layout.js"],[2186,3277,"src/engine/world/terrain.js"],[3278,3767,"src/engine/presentation/effects.js"],[3768,3816,"src/engine/presentation/weather.js"],[3817,3907,"src/engine/presentation/board-view.js"],[3908,3928,"src/engine/presentation/tower-blueprint.js"],[3929,3939,"src/engine/presentation/context-recovery.js"],[3940,4761,"src/game/ui/i18n.js"],[4762,4767,"src/game/rules/state.js"],[4768,4980,"src/engine/world/navigation.js"],[4981,4999,"src/engine/combat/casting.js"],[5000,5068,"src/engine/combat/spatial-index.js"],[5069,5190,"src/engine/combat/towers.js"],[5191,5288,"src/engine/combat/projectiles.js"],[5289,5454,"src/engine/combat/units.js"],[5455,5486,"src/game/rules/campaign.js"],[5487,5875,"src/game/rules/battle.js"],[5876,5897,"src/game/rules/battle-diagnostics.js"],[5898,5947,"src/game/rules/allies.js"],[5948,5985,"src/game/behaviors/ally-aura.js"],[5986,6053,"src/game/behaviors/garrison.js"],[6054,6192,"src/game/behaviors/road-pursuit.js"],[6193,6400,"src/game/behaviors/unit-step.js"],[6401,6431,"src/game/behaviors/chain-lightning.js"],[6432,6711,"src/game/behaviors/hero.js"],[6712,7008,"src/game/behaviors/summon-retinue.js"],[7009,7088,"src/game/behaviors/retinue-spawn.js"],[7089,7108,"src/game/behaviors/ally-combat.js"],[7109,7265,"src/game/behaviors/gate-support.js"],[7266,7416,"src/game/rules/director.js"],[7417,7723,"src/engine/presentation/pixel-font.js"],[7724,7889,"src/game/ui/settings.js"],[7890,7931,"src/game/ui/graphics-recovery.js"],[7932,7980,"src/game/ui/hero-portrait.js"],[7981,8747,"src/game/ui/hud.js"],[8748,9397,"src/engine/presentation/audio.js"],[9398,9494,"src/engine/presentation/entry-fog.js"],[9495,9616,"src/game/ui/main-menu.js"],[9617,9764,"src/game/rules/party.js"],[9765,9814,"src/game/rules/progression.js"],[9815,9988,"src/game/ui/party-panel.js"],[9989,10188,"src/game/showcase/road-cast.js"],[10189,10316,"src/game/showcase/menu-scene.js"],[10317,10644,"src/engine/presentation/rigs.js"],[10645,10835,"src/engine/presentation/rigid-motion.js"],[10836,10880,"src/engine/presentation/humanoid-procedural.js"],[10881,10991,"src/engine/presentation/item-models.js"],[10992,11181,"src/game/traits/monster-traits.js"],[11182,11220,"src/game/traits/hero-traits.js"],[11221,11231,"src/content/effects/beacon-fire.js"],[11232,11238,"src/content/effects/bomber-fire.js"],[11239,11245,"src/content/effects/cast-flash.js"],[11246,11255,"src/content/effects/chain-lightning.js"],[11256,11267,"src/content/effects/charge-static.js"],[11268,11274,"src/content/effects/ember-vent.js"],[11275,11286,"src/content/effects/hand-torch.js"],[11287,11295,"src/content/effects/impact-flash.js"],[11296,11309,"src/content/effects/level-up.js"],[11310,11322,"src/content/effects/sconce-fire.js"],[11323,11331,"src/content/effects/slow-static.js"],[11332,11345,"src/content/effects/stun-static.js"],[11346,11352,"src/content/effects/tower-fire.js"],[11353,11372,"src/content/animations/clips-battle.js"],[11373,11380,"src/content/animations/clips-shield.js"],[11381,11393,"src/content/animations/clips-storm.js"],[11394,11403,"src/content/animations/clips-undead.js"],[11404,11432,"src/content/animations/procedural.js"],[11433,11447,"src/content/animations/profiles.js"],[11448,11817,"src/content/props/10-town.js"],[11818,11943,"src/content/props/20-ruins.js"],[11944,12355,"src/content/props/30-flora.js"],[12356,12542,"src/content/props/40-lakevale.js"],[12543,12695,"src/content/props/41-lakevale-landmarks.js"],[12696,12726,"src/content/biomes/01-forest.js"],[12727,12741,"src/content/biomes/02-ashen.js"],[12742,12764,"src/content/biomes/03-frost.js"],[12765,12795,"src/content/biomes/04-fen.js"],[12796,12819,"src/content/biomes/05-ember.js"],[12820,12849,"src/content/biomes/06-dunes.js"],[12850,12861,"src/content/soldiers/bowman.js"],[12862,12878,"src/content/soldiers/footman.js"],[12879,13062,"src/content/soldiers/hero-beacon-warden.js"],[13063,13164,"src/content/soldiers/hero-grave-keeper.js"],[13165,13256,"src/content/soldiers/hero-ranger.js"],[13257,13396,"src/content/soldiers/hero-storm-caller.js"],[13397,13474,"src/content/soldiers/hero-veteran.js"],[13475,13608,"src/content/towers/01-archer.js"],[13609,13718,"src/content/towers/02-bombard.js"],[13719,13807,"src/content/towers/03-spire.js"],[13808,13891,"src/content/towers/04-guard.js"],[13892,13904,"src/content/monsters/bat.js"],[13905,13917,"src/content/monsters/bomber.js"],[13918,13932,"src/content/monsters/boss-colossus.js"],[13933,13943,"src/content/monsters/boss-giant.js"],[13944,13967,"src/content/monsters/boss-jotun.js"],[13968,13979,"src/content/monsters/boss-king.js"],[13980,13990,"src/content/monsters/boss-ogre.js"],[13991,14003,"src/content/monsters/boss-queen.js"],[14004,14017,"src/content/monsters/brood.js"],[14018,14029,"src/content/monsters/brute.js"],[14030,14043,"src/content/monsters/drummer.js"],[14044,14074,"src/content/monsters/gargoyle.js"],[14075,14087,"src/content/monsters/ghoul.js"],[14088,14099,"src/content/monsters/golem.js"],[14100,14111,"src/content/monsters/knight.js"],[14112,14124,"src/content/monsters/mummy.js"],[14125,14137,"src/content/monsters/necro.js"],[14138,14172,"src/content/monsters/rat.js"],[14173,14185,"src/content/monsters/scarab.js"],[14186,14202,"src/content/monsters/skel.js"],[14203,14216,"src/content/monsters/slime.js"],[14217,14229,"src/content/monsters/slimelet.js"],[14230,14242,"src/content/monsters/spider.js"],[14243,14280,"src/content/monsters/toad.js"],[14281,14306,"src/content/monsters/wisp.js"],[14307,14340,"src/content/monsters/wolf.js"],[14341,14373,"src/content/monsters/wraith.js"],[14374,14384,"src/content/equipment/field-kit.js"],[14385,14628,"src/content/maps/01-stonebound-forest.js"],[14629,14659,"src/content/maps/02-crescent-oasis.js"],[14660,14787,"src/content/maps/03-lakevale-pass.js"],[14788,14828,"src/content/maps/04-stonebound-town.js"],[14829,14831,"src/content/stages/00-defaults.js"],[14832,14867,"src/content/stages/01-stonebound-forest.js"],[14868,14874,"src/content/stages/02-crescent-oasis.js"],[14875,14882,"src/content/stages/03-lakevale-pass.js"],[14883,14947,"src/content/showcases/west-bridge.js"],[14948,14972,"src/content/music/01-beacon-vigil.js"],[14973,14987,"tools/benchmark/map.js"],[14988,15226,"tools/benchmark/fixture.js"],[15227,15277,"tools/benchmark/guard-check.js"],[15278,15353,"tools/benchmark/panel.js"],[15354,15806,"src/main.js"]];
+  const edition = 'benchmark', build = '805a7c8e5e8a939d', spans = [[587,658,"src/engine/core/math.js"],[659,1089,"src/engine/presentation/graphics.js"],[1090,1514,"src/engine/presentation/post.js"],[1515,1561,"src/engine/combat/stats.js"],[1562,1730,"src/engine/core/registry.js"],[1731,1774,"src/engine/world/biomes.js"],[1775,2195,"src/engine/world/layout.js"],[2196,3287,"src/engine/world/terrain.js"],[3288,3797,"src/engine/presentation/effects.js"],[3798,3846,"src/engine/presentation/weather.js"],[3847,3937,"src/engine/presentation/board-view.js"],[3938,3958,"src/engine/presentation/tower-blueprint.js"],[3959,3969,"src/engine/presentation/context-recovery.js"],[3970,4791,"src/game/ui/i18n.js"],[4792,4797,"src/game/rules/state.js"],[4798,5010,"src/engine/world/navigation.js"],[5011,5029,"src/engine/combat/casting.js"],[5030,5098,"src/engine/combat/spatial-index.js"],[5099,5220,"src/engine/combat/towers.js"],[5221,5311,"src/engine/combat/projectiles.js"],[5312,5477,"src/engine/combat/units.js"],[5478,5509,"src/game/rules/campaign.js"],[5510,5898,"src/game/rules/battle.js"],[5899,5920,"src/game/rules/battle-diagnostics.js"],[5921,5970,"src/game/rules/allies.js"],[5971,6007,"src/game/behaviors/ally-aura.js"],[6008,6075,"src/game/behaviors/garrison.js"],[6076,6214,"src/game/behaviors/road-pursuit.js"],[6215,6422,"src/game/behaviors/unit-step.js"],[6423,6453,"src/game/behaviors/chain-lightning.js"],[6454,6733,"src/game/behaviors/hero.js"],[6734,7030,"src/game/behaviors/summon-retinue.js"],[7031,7110,"src/game/behaviors/retinue-spawn.js"],[7111,7130,"src/game/behaviors/ally-combat.js"],[7131,7287,"src/game/behaviors/gate-support.js"],[7288,7438,"src/game/rules/director.js"],[7439,7745,"src/engine/presentation/pixel-font.js"],[7746,7911,"src/game/ui/settings.js"],[7912,7953,"src/game/ui/graphics-recovery.js"],[7954,8002,"src/game/ui/hero-portrait.js"],[8003,8769,"src/game/ui/hud.js"],[8770,9419,"src/engine/presentation/audio.js"],[9420,9516,"src/engine/presentation/entry-fog.js"],[9517,9638,"src/game/ui/main-menu.js"],[9639,9786,"src/game/rules/party.js"],[9787,9836,"src/game/rules/progression.js"],[9837,10010,"src/game/ui/party-panel.js"],[10011,10210,"src/game/showcase/road-cast.js"],[10211,10338,"src/game/showcase/menu-scene.js"],[10339,10666,"src/engine/presentation/rigs.js"],[10667,10857,"src/engine/presentation/rigid-motion.js"],[10858,10902,"src/engine/presentation/humanoid-procedural.js"],[10903,11020,"src/engine/presentation/item-models.js"],[11021,11203,"src/game/traits/monster-traits.js"],[11204,11243,"src/game/traits/hero-traits.js"],[11244,11250,"src/content/effects/cast-flash.js"],[11251,11260,"src/content/effects/chain-lightning.js"],[11261,11272,"src/content/effects/charge-static.js"],[11273,11281,"src/content/effects/impact-flash.js"],[11282,11292,"src/content/effects/prod_beacon-fire.js"],[11293,11322,"src/content/effects/prod_bombard-shot.js"],[11323,11329,"src/content/effects/prod_bomber-fire.js"],[11330,11336,"src/content/effects/prod_ember-vent.js"],[11337,11351,"src/content/effects/prod_explosion.js"],[11352,11374,"src/content/effects/prod_fire-arrow.js"],[11375,11384,"src/content/effects/prod_frost-stomp.js"],[11385,11396,"src/content/effects/prod_ghost-phase.js"],[11397,11408,"src/content/effects/prod_hand-torch.js"],[11409,11438,"src/content/effects/prod_level-up.js"],[11439,11449,"src/content/effects/prod_magma-rage.js"],[11450,11462,"src/content/effects/prod_monster-summon.js"],[11463,11471,"src/content/effects/prod_rally-glow.js"],[11472,11484,"src/content/effects/prod_sconce-fire.js"],[11485,11493,"src/content/effects/prod_skeleton-rise.js"],[11494,11502,"src/content/effects/prod_slow-static.js"],[11503,11513,"src/content/effects/prod_soul-bolt.js"],[11514,11520,"src/content/effects/prod_spire-chain.js"],[11521,11526,"src/content/effects/prod_storm-chain.js"],[11527,11540,"src/content/effects/prod_stun-static.js"],[11541,11547,"src/content/effects/prod_tower-fire.js"],[11548,11554,"src/content/effects/prod_war-drum.js"],[11555,11574,"src/content/animations/clips-battle.js"],[11575,11582,"src/content/animations/clips-shield.js"],[11583,11595,"src/content/animations/clips-storm.js"],[11596,11605,"src/content/animations/clips-undead.js"],[11606,11634,"src/content/animations/procedural.js"],[11635,11649,"src/content/animations/profiles.js"],[11650,12019,"src/content/props/10-town.js"],[12020,12145,"src/content/props/20-ruins.js"],[12146,12557,"src/content/props/30-flora.js"],[12558,12744,"src/content/props/40-lakevale.js"],[12745,12897,"src/content/props/41-lakevale-landmarks.js"],[12898,12928,"src/content/biomes/01-forest.js"],[12929,12943,"src/content/biomes/02-ashen.js"],[12944,12966,"src/content/biomes/03-frost.js"],[12967,12997,"src/content/biomes/04-fen.js"],[12998,13021,"src/content/biomes/05-ember.js"],[13022,13051,"src/content/biomes/06-dunes.js"],[13052,13063,"src/content/soldiers/bowman.js"],[13064,13080,"src/content/soldiers/footman.js"],[13081,13264,"src/content/soldiers/hero-beacon-warden.js"],[13265,13361,"src/content/soldiers/hero-grave-keeper.js"],[13362,13453,"src/content/soldiers/hero-ranger.js"],[13454,13593,"src/content/soldiers/hero-storm-caller.js"],[13594,13671,"src/content/soldiers/hero-veteran.js"],[13672,13805,"src/content/towers/01-archer.js"],[13806,13910,"src/content/towers/02-bombard.js"],[13911,13998,"src/content/towers/03-spire.js"],[13999,14082,"src/content/towers/04-guard.js"],[14083,14095,"src/content/monsters/bat.js"],[14096,14108,"src/content/monsters/bomber.js"],[14109,14120,"src/content/monsters/boss-colossus.js"],[14121,14131,"src/content/monsters/boss-giant.js"],[14132,14153,"src/content/monsters/boss-jotun.js"],[14154,14165,"src/content/monsters/boss-king.js"],[14166,14176,"src/content/monsters/boss-ogre.js"],[14177,14189,"src/content/monsters/boss-queen.js"],[14190,14203,"src/content/monsters/brood.js"],[14204,14215,"src/content/monsters/brute.js"],[14216,14229,"src/content/monsters/drummer.js"],[14230,14260,"src/content/monsters/gargoyle.js"],[14261,14273,"src/content/monsters/ghoul.js"],[14274,14285,"src/content/monsters/golem.js"],[14286,14297,"src/content/monsters/knight.js"],[14298,14310,"src/content/monsters/mummy.js"],[14311,14323,"src/content/monsters/necro.js"],[14324,14358,"src/content/monsters/rat.js"],[14359,14371,"src/content/monsters/scarab.js"],[14372,14388,"src/content/monsters/skel.js"],[14389,14402,"src/content/monsters/slime.js"],[14403,14415,"src/content/monsters/slimelet.js"],[14416,14428,"src/content/monsters/spider.js"],[14429,14466,"src/content/monsters/toad.js"],[14467,14492,"src/content/monsters/wisp.js"],[14493,14526,"src/content/monsters/wolf.js"],[14527,14559,"src/content/monsters/wraith.js"],[14560,14570,"src/content/equipment/field-kit.js"],[14571,14814,"src/content/maps/01-stonebound-forest.js"],[14815,14845,"src/content/maps/02-crescent-oasis.js"],[14846,14973,"src/content/maps/03-lakevale-pass.js"],[14974,15014,"src/content/maps/04-stonebound-town.js"],[15015,15017,"src/content/stages/00-defaults.js"],[15018,15053,"src/content/stages/01-stonebound-forest.js"],[15054,15060,"src/content/stages/02-crescent-oasis.js"],[15061,15068,"src/content/stages/03-lakevale-pass.js"],[15069,15133,"src/content/showcases/west-bridge.js"],[15134,15158,"src/content/music/01-beacon-vigil.js"],[15159,15173,"tools/benchmark/map.js"],[15174,15412,"tools/benchmark/fixture.js"],[15413,15463,"tools/benchmark/guard-check.js"],[15464,15539,"tools/benchmark/panel.js"],[15540,15992,"src/main.js"]];
   const prefix = 'cinderwatch.diag.v1.' + edition + '.', started = Date.now();
   const nonce = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(performance.now() * 1000);
   const session = started + '-' + nonce.toString(36);
@@ -1582,11 +1582,21 @@ function unitMoveSpeed(u) { return u.stats.moveSpeed*(1-(u.slowF || 0)); }
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
-// A finished visual, not a live instance. Registration needs no renderer.
+// Effect definitions (building blocks and finished products), never live GPU resources.
 const EFFECTS = Object.create(null);
 function registerEffect(def) {
   if (!def.id || typeof def.play !== 'function' || EFFECTS[def.id]) throw Error('Invalid or duplicate effect: ' + def.id);
   EFFECTS[def.id] = def;
+}
+function registerProductEffect(def) {
+  def.product = true;
+  registerEffect(def);
+}
+// Resolve a component once at definition time, not once per visible tower per frame.
+function effectPartPlayer(id, kind, catalog = EFFECTS) {
+  const part = catalog[id];
+  if (!part || part.product || part.kind !== kind) throw Error(`缺少 ${kind} 类型的特效零件：${id}`);
+  return part.play.bind(part);
 }
 const PROP = {};
 const BIOMES = [];
@@ -3444,6 +3454,19 @@ void main(){
   vec3 L = uAmb; for (int i = 0; i < 12; i++) { vec3 d = uLightPos[i] - iPos; L += uLightCol[i] / (dot(d, d) + 3.0); }
   vCol.rgb *= L;
   #endif
+  #ifndef LIT
+  if (iMisc.x == 8.0) {
+    // Project the near half of an upright cylinder into one quad. The vertex depth
+    // follows world height so the ground doesn't cut through its skirt at oblique views.
+    float f = position.y * 0.5 + 0.5, radius = iSize.x * 0.5;
+    vec3 up = viewMatrix[1].xyz;
+    float rise = iSize.y * up.y, arc = radius * up.z;
+    vec4 mv = viewMatrix * vec4(iPos, 1.0);
+    mv.xyz += vec3(position.x * radius, f * (rise + arc) - arc, f * iSize.y * up.z + radius * up.y);
+    vMisc.w = arc / max(rise + arc, 0.001);
+    gl_Position = projectionMatrix * mv; return;
+  }
+  #endif
   if (iMisc.w > 0.5) { gl_Position = projectionMatrix * viewMatrix * vec4(iPos + vec3(q.x, 0.0, q.y), 1.0); }
   else { vec4 mv = viewMatrix * vec4(iPos, 1.0); mv.xy += q; gl_Position = projectionMatrix * mv; }
 }`;
@@ -3487,6 +3510,19 @@ void main(){
     float band = smoothstep(0.5, 0.74, r) * smoothstep(1.0, 0.9, r);
     float trail = smoothstep(front - 1.5, front, th) * step(th, front) * step(-1.6, th);
     a = band * trail * (1.0 - smoothstep(0.45, 1.0, age));
+  }
+  else if (type == 8) {
+    // Unroll just the visible face. A broad continuous veil, not a pair of bright rails.
+    float chord = sqrt(max(0.0, 1.0 - p.x * p.x));
+    float y = (p.y * 0.5 + 0.5 - vMisc.w * (1.0 - chord)) / max(1.0 - vMisc.w, 0.001);
+    float grain = noise(vec2(p.x * 4.8 + seed, y * 1.6 - age * 2.3));
+    float crown = 0.84 + grain * 0.12;
+    float face = smoothstep(0.0, 0.42, chord) * smoothstep(-0.008, 0.05, y);
+    float body = (1.0 - smoothstep(crown - 0.30, crown, y)) * (0.32 + 0.46 * grain + 0.42 * (1.0 - chord));
+    // A soft curved lip and a single rising band reveal the wrap without an opaque lid.
+    float lip = 1.0 - smoothstep(0.0, 0.085, abs(y - (crown - 0.13)));
+    float sweep = 1.0 - smoothstep(0.0, 0.13, abs(y - mix(-0.2, 1.1, age)));
+    a = face * (body * (0.90 - 0.30 * clamp(y, 0.0, 1.0) + 0.29 * sweep) + lip * 0.17);
   }
   gl_FragColor = vec4(col * a * vCol.a, 1.0);
 }`;
@@ -3664,16 +3700,6 @@ function fxTimed(type, x, y, z, w, h, r, g, b, a, life, o = {}) {
   if (typeof inView === 'function' && !inView(x, y, z, 8.0)) return;
   FX.timed.push({ type, x, y, z, w, h, r, g, b, a, life, max: life, rot: o.rot || 0, ground: o.ground ? 1 : 0, grow: o.grow || 0, seed: rnd() * 50, anchor: o.anchor || 0 });
 }
-function fxExplosion(x, y, z, sc = 1) {
-  lightFlash(x, y + 1.1, z, 0xffb060, 520 * sc * sc, .4, 20 + sc * 6);
-  fxTimed(3, x, y + .45 * sc, z, 2.6 * sc, 2.6 * sc, 5.0, 4.2, 3.2, 1, .42, { grow: 1.3 });
-  fxTimed(5, x, y + .4 * sc, z, 4.2 * sc, 4.2 * sc, 3.5, 2.4, 1.2, 1, .12);
-  fxTimed(4, x, y + .08, z, 5.4 * sc, 5.4 * sc, 1.6, 1.0, .5, .55, .4, { ground: true });
-  fxSparks(x, y + .2, z, Math.round(22 * sc), 7.5 * sc, 3.2, 1.7, .5, { size: .08 });
-  for (let i = 0; i < 9 * sc; i++) { const a = rnd() * TAU, s = rr(.4, 1.6) * sc; fxSmoke(x + Math.cos(a) * .3, y + rr(.2, .7), z + Math.sin(a) * .3, Math.cos(a) * s, rr(.6, 1.7), Math.sin(a) * s, rr(1.6, 3.4), rr(.7, 1.1) * sc, 1.5 * sc, .2, .19, .19, .62, { drag: 1.5, rise: .25 }); }
-  fxDust(x, y, z, 6, .9 * sc, { speed: 2.6 });
-  FX.shake = Math.min(1.2, FX.shake + .32 * sc);
-}
 function fxBolt(a, b, life = .22, col = [.55, .8, 1.6], width = .09) {
   FX.bolts.push({ a: a.slice(), b: b.slice(), life, max: life, col, width, seed: Math.floor(rnd() * 1000), re: 0, pts: null });
 }
@@ -3748,6 +3774,10 @@ function updateFX(dt, t) {
   FX.decals.update(dt);
   FX.shake = Math.max(0, FX.shake - dt * 2.6);
   const sh = FX.shake * FX.shake * FX.shakeK; FX.shakeX = n1(t * 31, 7) * sh * .22; FX.shakeY = n1(t * 37, 9) * sh * .22;
+}
+// Reusable additive sprite: world-space foot, radius and upright height; phase scrolls the grain.
+function pushLightColumn(x,y,z,radius,height,r,g,b,strength,seed,phase) {
+  FX.add.push(x,y,z,2*radius,height,0,0,r,g,b,strength,8,seed,phase,0);
 }
 // Only live effects hold an owner. Sample after movement, even on the activation frame.
 function attachFX(owner, life, bounds, draw) {
@@ -5192,15 +5222,17 @@ class Tower {
 // The legacy arrow is a lit fire arrow. A shooter may instead supply a shared ammo
 // definition; snapshot it at release so a buff ending mid-flight cannot change the shot.
 const PLAIN_ARROW = {school:"physical",flame:false,light:0,emberRate:0};
-const DEFAULT_ARROW = {school:"magic",flame:true, light:22, emberRate:26};
+const DEFAULT_ARROW = {school:"magic",flame:true, light:22, emberRate:26, effect:'fire-arrow'};
 function shootArrow(x, y, z, m, dmg, tower, ammo=DEFAULT_ARROW) {
   const dist = Math.hypot(m.x - x, m.z - z), T = clamp(dist / 14, .22, .62), q = aimPoint(m, T, _ap2);
-  G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, ammo, x, y, z, dx: 0, dy: 0, dz: 1, arc: .25 + dist * .07, alive: true, lI: ammo.light, lCol: 0xff9040, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0 });
+  const effect = ammo.effect !== undefined ? ammo.effect : (ammo.flame && 'fire-arrow');
+  const visual = effect ? EFFECTS[effect] : null;
+  G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, ammo, visual, x, y, z, dx: 0, dy: 0, dz: 1, arc: .25 + dist * .07, alive: true, lI: ammo.light, lCol: visual?.lightColor, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0 });
 }
 function arrowMatrix(x, y, z, dx, dy, dz) { _tq.setFromUnitVectors(_tz, _tv.set(dx, dy, dz).normalize()); return _tm.compose(_tv.set(x, y, z), _tq, _ts.set(1, 1, 1)); }
 // Homing single-target spell; no collision sweep, retarget, AoE, tower credit or light slot.
-function shootSpiritBolt(x,y,z,target,damage,speed) {
-  G.spellBolts.push({x,y,z,target,damage,speed});
+function shootSpiritBolt(x,y,z,target,damage,speed,visual = EFFECTS['soul-bolt']) {
+  G.spellBolts.push({x,y,z,target,damage,speed,visual});
 }
 function updateSpiritBolts(dt) {
   const bolts=G.spellBolts;
@@ -5211,12 +5243,9 @@ function updateSpiritBolts(dt) {
     const k=dist ? Math.min(1,step/dist) : 1;
     b.x+=dx*k; b.y+=dy*k; b.z+=dz*k;
     if(inView(b.x,b.y,b.z,2)){
-      const trail=Math.min(.72,dist)/(dist || 1);
-      FX.segs.push(b.x,b.y,b.z,.085,b.x-dx*trail,b.y-dy*trail,b.z-dz*trail,0,.35,1.9,1.25,.85);
-      FX.add.push(b.x,b.y,b.z,.32,.32,0,0,1.2,3.4,2.15,1,0,0,0,0);
-      FX.add.push(b.x,b.y,b.z,.78,.78,0,0,.28,.95,.75,.38,2,0,0,0);
+      b.visual?.flight(b,dt,dx,dy,dz,dist);
     }
-    if(k===1){swapRemove(bolts,i); fxTimed(2,b.x,b.y,b.z,.8,.8,.4,1.8,1.2,.8,.14); hitMonster(m,b.damage,'magic',0,0,null,'magic');}
+    if(k===1){swapRemove(bolts,i); b.visual?.play(b); hitMonster(m,b.damage,'magic',0,0,null,'magic');}
   }
 }
 function updateProjectiles(dt) {
@@ -5231,22 +5260,17 @@ function updateProjectiles(dt) {
     a.lx = a.x; a.ly = a.y; a.lz = a.z;
     if (inView(a.x, a.y, a.z, 5.0)) {
       (a.ammo.flame ? KIT.arrow : KIT.fieldArrow).put(arrowMatrix(a.x, a.y, a.z, a.dx, a.dy, a.dz), 0, null);
-      if (a.ammo.flame) {
-        const hx = a.x + a.dx * .25, hy = a.y + a.dy * .25, hz = a.z + a.dz * .25;
-        FX.segs.push(hx, hy, hz, .055, hx - a.dx * .95, hy - a.dy * .95, hz - a.dz * .95, .0, 2.6, 1.05, .25, .85);
-        FX.add.push(hx, hy, hz, .3, .3, 0, 0, 3.6, 1.9, .5, 1, 0, 0, 0, 0); FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 1, .45, .12, .22, 2, 0, 0, 0);
-        a.ember += dt * a.ammo.emberRate; while (a.ember > 1) { a.ember -= 1; fxPart(hx, hy, hz, rr(-.4, .4), rr(-.1, .6), rr(-.4, .4), rr(.25, .6), .05, 2.6, 1.1, .2, { drag: 1.5, rise: .6 }); }
-      }
+      a.visual?.flight(a,dt);
     }
     if (u >= 1) {
       a.alive = false; swapRemove(A, i);
       if (m && !m.dead && m.hp > 0 && dist2(a.tx, a.tz, m.x, m.z) < 1.0) {
-        if (a.ammo.flame) { fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, .4, { size: .055, grav: 6 }); fxTimed(2, a.x, a.y, a.z, .9, .9, 1.6, .8, .25, .8, .12); }
+        a.visual?.play(a);
         sfx('arrowHit', a.x, a.z, .55, rnd()); hitMonster(m, a.dmg, 'arrow', a.dx, a.dz, a.tower, a.ammo.school);
       } else if (!m || !m.fly) {
         const gy = B.heightAt(a.x, a.z);
-        G.stuck.push({ x: a.x, y: gy + .12, z: a.z, dx: a.dx, dy: Math.min(-.5, a.dy), dz: a.dz, flame:a.ammo.flame, life: 3.2 });
-        if (a.ammo.flame) fxSparks(a.x, gy + .1, a.z, 3, 2, 3, 1.5, .4, { size: .05 });
+        G.stuck.push({ x: a.x, y: gy + .12, z: a.z, dx: a.dx, dy: Math.min(-.5, a.dy), dz: a.dz, flame:a.ammo.flame, visual:a.visual, life: 3.2 });
+        a.visual?.miss?.(a,gy);
       }
     }
   }
@@ -5255,7 +5279,7 @@ function updateProjectiles(dt) {
     const s = St[i]; s.life -= dt; if (s.life <= 0) { swapRemove(St, i); continue; }
     if (!inView(s.x, s.y, s.z, 4.0)) continue;
     (s.flame ? KIT.arrow : KIT.fieldArrow).put(arrowMatrix(s.x, s.y - Math.max(0, .5 - s.life) * .5, s.z, s.dx, s.dy, s.dz), 0, null);
-    if (s.flame && s.life > 1.4) { FX.add.push(s.x - s.dx * .25, s.y - s.dy * .25 + .04, s.z - s.dz * .25, .2, .2, 0, 0, 3, 1.4, .3, Math.min(1, (s.life - 1.4)), 0, 0, 0, 0); if (rnd() < dt * 5) fxPart(s.x, s.y + .1, s.z, rr(-.1, .1), rr(.4, .9), rr(-.1, .1), .6, .045, 2.4, 1, .2, { drag: .5, wob: 1 }); }
+    s.visual?.rest?.(s,dt);
   }
   const Sh = G.shells;
   for (let i = Sh.length - 1; i >= 0; i--) {
@@ -5263,16 +5287,15 @@ function updateProjectiles(dt) {
     s.x = lerp(s.x0, s.tx, u); s.z = lerp(s.z0, s.tz, u); s.y = lerp(s.y0, s.ty, u) + s.arc * 4 * u * (1 - u);
     if (inView(s.x, s.y, s.z, 5.0)) {
       _tm.compose(_tv.set(s.x, s.y, s.z), _tq.setFromAxisAngle(_tz, s.t * 9), _ts.set(1, 1, 1)); KIT.shell.put(_tm, 0, null);
-      FX.add.push(s.x, s.y + .1, s.z, .3, .3, 0, 0, 3.2, 1.5, .3, 1, 0, 0, 0, 0);
-      s.sm += dt * 30; while (s.sm > 1) { s.sm -= 1; fxSmoke(s.x, s.y, s.z, rr(-.1, .1), rr(0, .2), rr(-.1, .1), rr(.5, .9), .16, .3, .26, .25, .25, .32, { drag: 1 }); if (rnd() < .5) fxPart(s.x, s.y, s.z, rr(-.5, .5), rr(-.2, .5), rr(-.5, .5), .4, .05, 2.5, 1.1, .2, { grav: 2 }); }
+      s.visual?.flight(s,dt);
     }
-    if (u >= 1) { swapRemove(Sh, i); explodeAt(s.tx, s.ty, s.tz, s.dmg, s.splash, s.tower); }
+    if (u >= 1) { swapRemove(Sh, i); explodeAt(s); }
   }
 }
-function explodeAt(x, y, z, dmg, splash, tower) {
+function explodeAt(shell) {
+  const {tx:x, ty:y, tz:z, dmg, splash, tower, visual} = shell;
   const sc = splash / 1.7;
-  fxExplosion(x, y, z, sc);
-  FX.decals.add(G.B.heightAt, x, z, splash * 1.2, .016, .013, .011, .85, 45);
+  visual?.play(shell);
   sfx('explode', x, z, 1, clamp(sc - .6, 0, 1));
   const hitBuf = [];
   forNearMons(x, z, splash + 1.2, m => {
@@ -5283,7 +5306,7 @@ function explodeAt(x, y, z, dmg, splash, tower) {
     const k = lerp(1, .45, sat(d / splash)), l = d || 1;
     hitMonster(m, dmg * k, 'blast', (m.x - x) / l, (m.z - z) / l, tower);
   }
-  for (let i = 0; i < 5; i++) { _tm.compose(_tv.set(x + rr(-.3, .3), y + .2, z + rr(-.3, .3)), _tq.set(rr(-1, 1), rr(-1, 1), rr(-1, 1), 1).normalize(), _ts.set(.6, .6, .6)); addDebris(KIT.rubble, _tm, [.5, .45, .4], rr(-3, 3), rr(3, 6), rr(-3, 3), rr(4, 10), rr(1.6, 2.6)); }
+  visual?.aftermath?.(shell);
 }
 
 // ============================================================================
@@ -5386,7 +5409,7 @@ function killMonster(m, kind, dx, dz, tower) {
 function finishBoss(m) {
   G.slain++; G.waveKills++;
   shatter(e => rigMonster(e), m, [0, 2.5, 0], { spread: 3.4, up: 1.5, life: 1.5, hold: .25 });
-  fxDust(m.x, m.y + .2, m.z, 26, 2.4, { speed: 4.5, life: 1.6 }); fxExplosion(m.x, m.y + 1, m.z, .9); FX.shake = 1.2;
+  fxDust(m.x, m.y + .2, m.z, 26, 2.4, { speed: 4.5, life: 1.6 }); EFFECTS['explosion'].play(m, .9, 1); FX.shake = 1.2;
   FX.decals.add(G.B.heightAt, m.x, m.z, 2.6, .02, .017, .015, .8, 60);
   sfx('bossDie', m.x, m.z, 1.2, 1);
   dropCoins(m.x, m.y + 1.4, m.z, Math.round(m.def.bounty * G.bountyMul), 26);
@@ -5978,9 +6001,8 @@ function pulseAllyAura(owner, cfg, clear=false) {
 }
 function drawAllyAura(f) {
   // Called only after the normal visibility test. One soft additive sprite, no light or emitter.
-  const glow=f.aura?.glow; if (!glow) return;
-  const k = f.scale ?? 1;
-  FX.add.push(f.x,f.y+.65*k,f.z,1.7*k,2.05*k,0,0,glow[0],glow[1],glow[2],glow[3],2,0,0,0);
+  const aura=f.aura;
+  aura?.visual?.play(f,0,1,aura.glow);
 }
 
 // Barracks own the rally point, unit level, and replacements.
@@ -6400,13 +6422,13 @@ function updateBat(m, dt) {
 
 // Immediate chain: query the existing monster grid only on discharge, never a global scan.
 // maxTargets includes the first hit. A tower (if present) retains damage/kill credit.
-function castChainLightning(x, y, z, first, damage, maxTargets, chain, tower = null, slow = 0, slowTime = 0) {
+function castChainLightning(origin, first, damage, maxTargets, chain, tower = null, slow = 0, slowTime = 0) {
   const hit = [], radius = chain.jumpRange, visual = EFFECTS[chain.effect];
-  let from = [x, y, z], cur = first;
+  let from = [origin.x, origin.y, origin.z], cur = first;
   for (let i = 0; i < maxTargets && cur; i++) {
     const cx = cur.x, cz = cur.z, to = [cx, cur.y + cur.hitH, cz];
     hit.push(cur);
-    visual?.play(from, to, i);
+    visual?.segment(from, to, i);
     if (slow) applyUnitSlow(cur, slow, slowTime);
     hitMonster(cur, damage, 'bolt', 0, 0, tower,'magic');
     if (i + 1 === maxTargets) break;
@@ -6418,14 +6440,14 @@ function castChainLightning(x, y, z, first, damage, maxTargets, chain, tower = n
     });
     from = to; damage *= chain.falloff;
   }
+  if (hit.length) visual?.play(origin, first); // One discharge, regardless of how many segments hit.
 }
 
 // The content supplies a baked release socket in actor space, not a reference to the
 // last drawn hand. Hits, including off-screen hits, are independent of rendering.
 function fireHeroChain(h, target, spell) {
-  const origin = heroSpellOrigin(h), {x,y,z} = origin;
-  castChainLightning(x, y, z, target, h.dmg, spell.maxTargets, spell);
-  if (spell.releaseEffect) EFFECTS[spell.releaseEffect].play(origin, target);
+  const origin = heroSpellOrigin(h), {x,z} = origin;
+  castChainLightning(origin, target, h.dmg, spell.maxTargets, spell);
   sfx('zap', x, z, .8, .25);
 }
 
@@ -10897,12 +10919,19 @@ function ensureInfantryItems() {
   E.bow.string=new PartBatch(S=>S.box(.008,1,.008,0,0,0,COL.bone,{jit:0}),80,{shadow:false});
   KIT.arrow = makeArrowBatch(true);
 }
+function buildArrowMesh(S,flame) {
+  S.box(.022,.022,.5,0,0,0,COL.woodL,{jit:0});
+  S.cone(.035,.09,0,0,.29,flame?COL.ember:COL.steel,{n:4,r:[HPI,0,0],emis:flame ? .9 : 0,jit:0});
+  for(const r of [0,HPI]) S.box(.07,.006,.1,0,0,-.2,COL.bone,{r:[0,0,r],jit:0});
+}
+function buildShellMesh(S) {
+  S.sph(.12, 0, 0, 0, mulC(COL.iron, .8), { l: L_METAL, w: 7, h: 5, smooth: false, rough: .5 }); S.box(.04, .04, .04, 0, .12, 0, COL.ember, { emis: 1, jit: 0 });
+}
+function buildRubbleMesh(S) {
+  S.rock(.14, 0, 0, 0, COL.stone, {});
+}
 function makeArrowBatch(flame) {
-  return new PartBatch(S=>{
-    S.box(.022,.022,.5,0,0,0,COL.woodL,{jit:0});
-    S.cone(.035,.09,0,0,.29,flame?COL.ember:COL.steel,{n:4,r:[HPI,0,0],emis:flame ? .9 : 0,jit:0});
-    for(const r of [0,HPI]) S.box(.07,.006,.1,0,0,-.2,COL.bone,{r:[0,0,r],jit:0});
-  },flame?120:12,{shadow:false});
+  return new PartBatch(S=>buildArrowMesh(S,flame),flame?120:12,{shadow:false});
 }
 // Only a unit using unlit field arrows requests this smaller pool.
 function ensureFieldArrows() {
@@ -10982,10 +11011,10 @@ registerKit(() => {
   }, 2, { rad: .1, shadow: false });
 
   // 投射物、金币与物理碎块池
-  KIT.shell = new PartBatch(S => { S.sph(.12, 0, 0, 0, mulC(COL.iron, .8), { l: L_METAL, w: 7, h: 5, smooth: false, rough: .5 }); S.box(.04, .04, .04, 0, .12, 0, COL.ember, { emis: 1, jit: 0 }); }, 24, {});
+  KIT.shell = new PartBatch(buildShellMesh, 24, {});
   KIT.coin = new PartBatch(S => { S.cyl(.075, .022, 0, 0, 0, COL.gold, { n: 8, l: L_METAL, rough: .35, emis: .16, jit: 0 }); S.cyl(.05, .026, 0, 0, 0, mulC(COL.gold, 1.3), { n: 8, l: L_METAL, rough: .3, emis: .2, jit: 0 }); }, 160, { shadow: false, rad: .05 });
   KIT.goo = new PartBatch(S => { S.ico(.08, 0, 0, 0, COL.slime, { d: 1, rough: .3, emis: .08 }); }, 200, { shadow: false, rad: .06 });
-  KIT.rubble = new PartBatch(S => { S.rock(.14, 0, 0, 0, COL.stone, {}); }, 160, { rad: .1 });
+  KIT.rubble = new PartBatch(buildRubbleMesh, 160, { rad: .1 });
   KIT.plank = new PartBatch(S => { S.box(.12, .6, .05, 0, 0, 0, COL.wood, { l: L_WOOD }); }, 100, { rad: .08 });
 });
 
@@ -11009,7 +11038,8 @@ const TRAIT = {
   },
 
   // 周期性灵体虚化，虚化期间免疫刀剑与箭矢（如幽灵）
-  ghostPhase(ethDur = 1.7, solidDur = 3.0) {
+  ghostPhase(ethDur = 1.7, solidDur = 3.0, effect) {
+    const visual = effect ? EFFECTS[effect] : null;
     return {
       onTick(m, dt) {
         m.gT = (m.gT + dt) % (ethDur + solidDur);
@@ -11018,17 +11048,13 @@ const TRAIT = {
       onHurt(m, hit) {
         if (!m.eth) return;
         if (hit.school === 'physical') {
-          if (rnd() < .5) fxTimed(0, m.x + rr(-.2, .2), m.y + m.hitH + rr(-.2, .3), m.z + rr(-.2, .2), .5, .5, .5, .9, 1.8, .7, .18);
+          visual?.block?.(m);
           hit.dodged = true;
         } else {
           hit.dmg *= .5;
         }
       },
-      onDraw(m, t) {
-        const sc = m.scale, a = m.eth ? .5 + .2 * Math.sin(t * 23) : .16;
-        FX.add.push(m.x, m.y + .75 * sc, m.z, 2.3 * sc, 2.6 * sc, 0, 0, .25, .55, 1.2, a, 2, 0, 0, 0);
-        if (m.eth && rnd() < .3) fxPart(m.x + rr(-.25, .25), m.y + rr(.1, 1.3), m.z + rr(-.25, .25), 0, rr(.3, .9), 0, rr(.3, .6), .05, .5, 1.0, 2.0, { drag: .5 });
-      },
+      onDraw: visual && ((m,t) => visual.play(m,t,m.eth)),
     };
   },
 
@@ -11053,13 +11079,14 @@ const TRAIT = {
   },
 
   // 接触卫兵立即引爆，或死亡时爆炸波及周围敌我（如爆破工兵）
-  explodeOnDeath(radius = 1.7, monDmg = 46, menDmg = 30) {
+  explodeOnDeath(radius = 1.7, monDmg = 46, menDmg = 30, effect) {
+    const visual = effect ? EFFECTS[effect] : null;
     return {
       onTick(m) {
         if (m.foe) { m.hp = 0; killMonster(m, 'blast', 0, 0, null); }
       },
       onDeath(m, killInfo, ctx) {
-        fxExplosion(m.x, m.y + .3, m.z, .62);
+        visual?.play(m, .62, .3);
         ctx.sfx('explode', m.x, m.z, .8, rnd());
         const hitBuf = [];
         ctx.aoeMonsters(m.x, m.z, radius + 1.2, o => {
@@ -11096,7 +11123,8 @@ const TRAIT = {
   },
 
   // 血量低于阈值时进入狂暴（如熔岩巨像）
-  enrage(hpRatio = .3, spdMult = 1.25) {
+  enrage(hpRatio = .3, spdMult = 1.25, effect) {
+    const visual = effect ? EFFECTS[effect] : null;
     return {
       onTick(m, dt, ctx) {
         if (m.hp < m.maxHp * hpRatio) {
@@ -11104,11 +11132,11 @@ const TRAIT = {
           if (!m.rage) {
             m.rage = true;
             ctx.sfx('roar', m.x, m.z, 1, .9);
-            fxEmbers(m.x, m.y + 2, m.z, 40, 1.2);
-            ctx.shake(.6);
+            visual?.enter?.(m);
           }
         }
       },
+      onDraw: visual && ((m,t) => visual.play(m,t,m.rage)),
     };
   },
 
@@ -11123,13 +11151,14 @@ const TRAIT = {
   },
 
   // 战鼓加速光环（如战鼓手）
-  auraHaste(radius = 3.4, bonus = .3) {
+  auraHaste(radius = 3.4, bonus = .3, effect) {
+    const visual = effect ? EFFECTS[effect] : null;
     return {
       onTick(m, dt, ctx) {
         const b0 = m.beat; m.beat += dt * 7.5;
         if (!m.vis || m.dying) return;
         if (Math.floor(m.beat / TAU) !== Math.floor(b0 / TAU)) {
-          fxTimed(4, m.x, m.y + .08, m.z, radius * 1.5, radius * 1.5, 1.4, .5, .2, .22, .5, { ground: true });
+          visual?.play(m, radius);
         }
         const r2 = radius * radius;
         ctx.aoeMonsters(m.x, m.z, radius, o => {
@@ -11142,7 +11171,8 @@ const TRAIT = {
   },
 
   // 行进途中定时召唤随从（如死灵法师、蜘蛛女皇、埋骨古王）
-  summon(childType, count = 2, everySec = 7.5, maxCasts = 3, hpRatio = .6, glowCol = [.4, 1.6, .6]) {
+  summon(childType, count = 2, everySec = 7.5, maxCasts = 3, hpRatio = .6, glowCol, effect = glowCol && 'monster-summon') {
+    const visual = effect ? EFFECTS[effect] : null;
     return {
       onSpawn(m) {
         m._sumN = 0;
@@ -11162,19 +11192,11 @@ const TRAIT = {
               hpMul: m.hpMul * hpRatio,
               pop: 1,
             });
-            if (q) {
-              fxTimed(4, q.x, q.y + .08, q.z, 1.8, 1.8, .4, 1.6, .7, .6, .5, { ground: true });
-              fxDust(q.x, q.y + .1, q.z, 4, .6, { a: .4, c: [.2, .34, .24] });
-            }
+            if (q) visual?.play(q);
           }
         }
       },
-      onDraw(m) {
-        if (m.cast > 0) {
-          const sc = m.scale;
-          FX.add.push(m.x, m.y + m.hitH * 1.6, m.z, 3.2 * m.cast * sc, 3.2 * m.cast * sc, 0, 0, glowCol[0], glowCol[1], glowCol[2], .28 * m.cast, 2, 0, 0, 0);
-        }
-      },
+      onDraw: visual && (m => { if (m.cast > 0) visual.caster?.(m,m.cast,glowCol); }),
     };
   },
 };
@@ -11191,7 +11213,8 @@ const HERO_TRAIT = {
       fire(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}};
   },
   allyAura(cfg) {
-    return {...cfg, kind:'allyAura', tick(h){pulseAllyAura(h,this);}, onOwnerDeath(h){pulseAllyAura(h,this,true);}};
+    const effect = cfg.effect !== undefined ? cfg.effect : (cfg.glow && 'rally-glow');
+    return {...cfg, visual:effect ? EFFECTS[effect] : null, kind:'allyAura', tick(h){pulseAllyAura(h,this);}, onOwnerDeath(h){pulseAllyAura(h,this,true);}};
   },
   periodicWindow(cfg) {
     if (!cfg.clock || !(cfg.period>0 && cfg.duration>0 && cfg.duration<=cfg.period)) throw Error('Invalid periodic window');
@@ -11217,24 +11240,6 @@ const HERO_TRAIT = {
     return result;
   },
 };
-
-registerEffect({
-  id: 'beacon-fire', name: '烽火台旺火', kind: 'emitter',
-  play(p, on = 1) {
-    return addFlame({ x:p.x, y:p.y-.12, z:p.z, size:2.3, layers:3, embers:2.6, glow:1.1, smoke:5, on });
-  },
-  setStrength(f, level, gutter) {
-    f.size = 2.35 * (.42 + .58 * level) * (1 - .32 * gutter);
-    f.embers = 1 + 2 * level + 6 * gutter;
-  },
-});
-
-registerEffect({
-  id: 'bomber-fire', name: '爆破兵火焰', kind: 'emitter',
-  play(p, on = 1, size = .3) {
-    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.7, glow:.7});
-  },
-});
 
 registerEffect({
   id: 'cast-flash', name: '施法放电闪光', kind: 'release',
@@ -11266,13 +11271,130 @@ registerEffect({
 });
 
 registerEffect({
+  id: 'impact-flash', name: '双端放电闪光', kind: 'release',
+  play(p, target) {
+    lightFlash(target.x,target.y+1.2,target.z,0x9fd0ff,520,.22,16);
+    lightFlash(p.x,p.y,p.z,0x9fd0ff,300,.18,12);
+    FX.shake = Math.min(1, FX.shake+.08);
+  },
+});
+
+registerProductEffect({
+  id: 'beacon-fire', name: '烽火台旺火', kind: 'emitter',
+  play(p, on = 1) {
+    return addFlame({ x:p.x, y:p.y-.12, z:p.z, size:2.3, layers:3, embers:2.6, glow:1.1, smoke:5, on });
+  },
+  setStrength(f, level, gutter) {
+    f.size = 2.35 * (.42 + .58 * level) * (1 - .32 * gutter);
+    f.embers = 1 + 2 * level + 6 * gutter;
+  },
+});
+
+registerProductEffect({
+  id: 'bombard-shot', name: '重炮塔 · 开炮', kind: 'projectile',
+  model: 'shell', aimAt: 'ground',
+  launch(mz, dx, dz) {
+    lightFlash(mz.x, mz.y + .2, mz.z, 0xffc880, 420, .16, 15);
+    fxTimed(5, mz.x + dx * .2, mz.y + .1, mz.z + dz * .2, 1.9, 1.9, 4, 3, 1.6, 1, .1); fxTimed(3, mz.x + dx * .3, mz.y + .12, mz.z + dz * .3, .9, .9, 4, 3.2, 2.2, 1, .2, { grow: .8 });
+    for (let i = 0; i < 6; i++) fxSmoke(mz.x + dx * .3, mz.y + .1, mz.z + dz * .3, dx * rr(1, 3.4) + rr(-.5, .5), rr(.3, 1.2), dz * rr(1, 3.4) + rr(-.5, .5), rr(1.2, 2.4), rr(.35, .6), .9, .3, .29, .28, .5, { drag: 2.2, rise: .2 });
+    fxSparks(mz.x + dx * .2, mz.y, mz.z + dz * .2, 8, 5, 3, 1.8, .6, { lo: 0, hi: .6 });
+    FX.shake = Math.min(1, FX.shake + .12);
+  },
+  vent(mz) {
+    fxSmoke(mz.x, mz.y, mz.z, rr(-.1, .1), rr(.3, .6), rr(-.1, .1), 1.2, .18, .35, .3, .3, .3, .22, { drag: 1 });
+  },
+  flight(s, dt) {
+    FX.add.push(s.x, s.y + .1, s.z, .3, .3, 0, 0, 3.2, 1.5, .3, 1, 0, 0, 0, 0);
+    s.sm += dt * 30; while (s.sm > 1) { s.sm -= 1; fxSmoke(s.x, s.y, s.z, rr(-.1, .1), rr(0, .2), rr(-.1, .1), rr(.5, .9), .16, .3, .26, .25, .25, .32, { drag: 1 }); if (rnd() < .5) fxPart(s.x, s.y, s.z, rr(-.5, .5), rr(-.2, .5), rr(-.5, .5), .4, .05, 2.5, 1.1, .2, { grav: 2 }); }
+  },
+  play(s) {
+    EFFECTS['explosion'].play(s, s.splash / 1.7);
+    FX.decals.add(FX.groundAt, s.x, s.z, s.splash * 1.2, .016, .013, .011, .85, 45);
+  },
+  // After damage: keep debris random draws in the same order as the battle simulation.
+  aftermath({x,y,z}, batch = KIT.rubble, pool = DEB) {
+    for (let i = 0; i < 5; i++) {
+      _rm.compose(_rv.set(x+rr(-.3,.3),y+.2,z+rr(-.3,.3)),_rq.set(rr(-1,1),rr(-1,1),rr(-1,1),1).normalize(),_rs.set(.6,.6,.6));
+      addDebris(batch,_rm,[.5,.45,.4],rr(-3,3),rr(3,6),rr(-3,3),rr(4,10),rr(1.6,2.6),undefined,pool);
+    }
+  },
+});
+
+registerProductEffect({
+  id: 'bomber-fire', name: '爆破兵火焰', kind: 'emitter',
+  play(p, on = 1, size = .3) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.7, glow:.7});
+  },
+});
+
+registerProductEffect({
   id: 'ember-vent', name: '余烬地热口', kind: 'emitter',
   play(p, on = 1, size = .5) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, layers:0, smoke:1.3, embers:1.1, glow:.55});
   },
 });
 
-registerEffect({
+registerProductEffect({
+  id: 'explosion', name: '爆炸 · 火光与冲击波', kind: 'burst',
+  play(p, sc = 1, height = 0) {
+    const x=p.x, y=p.y+height, z=p.z;
+    lightFlash(x, y + 1.1, z, 0xffb060, 520 * sc * sc, .4, 20 + sc * 6);
+    fxTimed(3, x, y + .45 * sc, z, 2.6 * sc, 2.6 * sc, 5.0, 4.2, 3.2, 1, .42, { grow: 1.3 });
+    fxTimed(5, x, y + .4 * sc, z, 4.2 * sc, 4.2 * sc, 3.5, 2.4, 1.2, 1, .12);
+    fxTimed(4, x, y + .08, z, 5.4 * sc, 5.4 * sc, 1.6, 1.0, .5, .55, .4, { ground: true });
+    fxSparks(x, y + .2, z, Math.round(22 * sc), 7.5 * sc, 3.2, 1.7, .5, { size: .08 });
+    for (let i = 0; i < 9 * sc; i++) { const a = rnd() * TAU, s = rr(.4, 1.6) * sc; fxSmoke(x + Math.cos(a) * .3, y + rr(.2, .7), z + Math.sin(a) * .3, Math.cos(a) * s, rr(.6, 1.7), Math.sin(a) * s, rr(1.6, 3.4), rr(.7, 1.1) * sc, 1.5 * sc, .2, .19, .19, .62, { drag: 1.5, rise: .25 }); }
+    fxDust(x, y, z, 6, .9 * sc, { speed: 2.6 });
+    FX.shake = Math.min(1.2, FX.shake + .32 * sc);
+  },
+});
+
+registerProductEffect({
+  id: 'fire-arrow', name: '火焰箭 · 飞行、命中与落空', kind: 'projectile',
+  model: 'arrow', lightColor: 0xff9040,
+  flight(a, dt) {
+    const hx = a.x + a.dx * .25, hy = a.y + a.dy * .25, hz = a.z + a.dz * .25;
+    FX.segs.push(hx, hy, hz, .055, hx - a.dx * .95, hy - a.dy * .95, hz - a.dz * .95, .0, 2.6, 1.05, .25, .85);
+    FX.add.push(hx, hy, hz, .3, .3, 0, 0, 3.6, 1.9, .5, 1, 0, 0, 0, 0); FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 1, .45, .12, .22, 2, 0, 0, 0);
+    a.ember += dt * a.ammo.emberRate; while (a.ember > 1) { a.ember -= 1; fxPart(hx, hy, hz, rr(-.4, .4), rr(-.1, .6), rr(-.4, .4), rr(.25, .6), .05, 2.6, 1.1, .2, { drag: 1.5, rise: .6 }); }
+  },
+  play(a) {
+    fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, .4, { size: .055, grav: 6 });
+    fxTimed(2, a.x, a.y, a.z, .9, .9, 1.6, .8, .25, .8, .12);
+  },
+  miss(a, gy) {
+    fxSparks(a.x, gy + .1, a.z, 3, 2, 3, 1.5, .4, { size: .05 });
+  },
+  rest(s, dt) {
+    if (s.life <= 1.4) return;
+    FX.add.push(s.x - s.dx * .25, s.y - s.dy * .25 + .04, s.z - s.dz * .25, .2, .2, 0, 0, 3, 1.4, .3, Math.min(1, (s.life - 1.4)), 0, 0, 0, 0);
+    if (rnd() < dt * 5) fxPart(s.x, s.y + .1, s.z, rr(-.1, .1), rr(.4, .9), rr(-.1, .1), .6, .045, 2.4, 1, .2, { drag: .5, wob: 1 });
+  },
+});
+
+registerProductEffect({
+  id: 'frost-stomp', name: '霜寒巨人 · 冰霜重踏', kind: 'area',
+  play(m, r) {
+    FX.shake = Math.min(1.2, FX.shake + .8);
+    fxTimed(4, m.x, m.y + .08, m.z, r * 2, r * 2, .6, 1.2, 2.2, .8, .7, { ground: true });
+    fxDust(m.x, m.y + .1, m.z, 16, 1.8, { speed: 4, c: [.6, .7, .85] });
+    lightFlash(m.x, m.y + 1.5, m.z, 0x8fc8ff, 300, .5, 16);
+  },
+});
+
+registerProductEffect({
+  id: 'ghost-phase', name: '幽灵 · 虚化', kind: 'state',
+  block(m) {
+    if (rnd() < .5) fxTimed(0, m.x + rr(-.2, .2), m.y + m.hitH + rr(-.2, .3), m.z + rr(-.2, .2), .5, .5, .5, .9, 1.8, .7, .18);
+  },
+  play(m, t, active) {
+    const sc = m.scale, a = active ? .5 + .2 * Math.sin(t * 23) : .16;
+    FX.add.push(m.x, m.y + .75 * sc, m.z, 2.3 * sc, 2.6 * sc, 0, 0, .25, .55, 1.2, a, 2, 0, 0, 0);
+    if (active && rnd() < .3) fxPart(m.x + rr(-.25, .25), m.y + rr(.1, 1.3), m.z + rr(-.25, .25), 0, rr(.3, .9), 0, rr(.3, .6), .05, .5, 1.0, 2.0, { drag: .5 });
+  },
+});
+
+registerProductEffect({
   id: 'hand-torch', name: '手持火焰', kind: 'emitter',
   play(p, on = 1, size = .36) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.45, glow:.8});
@@ -11284,30 +11406,70 @@ registerEffect({
   },
 });
 
-registerEffect({
-  id: 'impact-flash', name: '双端放电闪光', kind: 'release',
-  play(p, target) {
-    lightFlash(target.x,target.y+1.2,target.z,0x9fd0ff,520,.22,16);
-    lightFlash(p.x,p.y,p.z,0x9fd0ff,300,.18,12);
-    FX.shake = Math.min(1, FX.shake+.08);
-  },
-});
-
-registerEffect({
-  id: 'level-up', name: '升级 · 金色光锥', kind: 'attached',
-  play(owner) { attachFX(owner, .92, 4.6, this.draw); },
+registerProductEffect({
+  id: 'level-up', name: '升级 · 金色脉冲光柱', kind: 'attached',
+  play(owner) { attachFX(owner, 1.20, 4.5, this.draw); },
   draw(p, age, scale) {
-    const rise = Math.min(1, age/.23), ease = 1-(1-rise)**2;
-    const fade = Math.min(1, age/.08) * (1-smooth(.35,1,age));
-    const y = p.y+.08, base = (.68+.22*ease)*scale;
-    // Camera-facing tapered ribbon, not a cone mesh or a dynamic light.
-    FX.segs.push(p.x,y,p.z,base, p.x,y+(2.1+2.3*ease)*scale,p.z,.025*scale, 2.4,1.55,.32,.86*fade);
-    const ring = (1.85+.45*ease)*scale;
-    FX.add.push(p.x,y,p.z,ring,ring,0,0,2.4,1.65,.32,.85*fade,4,0,.32+.58*age,1);
+    const x=p.x, y=p.y+.08, z=p.z;
+    const rx=Math.cos(CAM.yaw), rz=-Math.sin(CAM.yaw);
+    // First a tall inner veil; a lower, wider front then opens around its base.
+    for (let i=0; i<2; i++) {
+      const u=(age-.29*i)/(i ? .71 : .84);
+      if (u<=0 || u>=1) continue;
+      const spread=u*(2-u), light=smooth(0,.14,u)*(1-smooth(.47,1,u));
+      const radius=(i ? .58+.84*spread : .47+.45*spread)*scale;
+      const h=(i ? .55+1.92*smooth(0,.52,u) : 1.26+3.37*smooth(0,.48,u))*scale;
+      // The ring's mask peaks at .625 of its quad radius. Negative height faces it up.
+      const diameter=3.2*radius;
+      FX.add.push(x,y,z,diameter,-diameter,0,0,2.9,1.65,.28,.68*light,4,0,.25,1);
+      if (i) pushLightColumn(x,y,z,radius,h,1.65,.76,.10,.32*light,7.4,u);
+      else pushLightColumn(x,y,z,radius,h,1.65,1.02,.25,.33*light,2.1,u);
+    }
+    // One rising arrow on the near face. Three short ribbons keep it legible as the camera turns.
+    const a=smooth(.07,.22,age)*(1-smooth(.69,.98,age));
+    if (!a) return;
+    const ax=x-rz*.50*scale, az=z+rx*.50*scale, tip=y+(1.40+2.38*smooth(.07,.91,age))*scale;
+    const arm=.34*scale, shoulder=tip-.30*scale, w=.09*scale;
+    FX.segs.push(ax,tip-.68*scale,az,w,ax,tip-.04*scale,az,w,2.15,1.22,.18,.58*a);
+    FX.segs.push(ax-rx*arm,shoulder,az-rz*arm,w,ax,tip,az,w,2.15,1.22,.18,.58*a);
+    FX.segs.push(ax+rx*arm,shoulder,az+rz*arm,w,ax,tip,az,w,2.15,1.22,.18,.58*a);
   },
 });
 
-registerEffect({
+registerProductEffect({
+  id: 'magma-rage', name: '熔岩巨像 · 狂暴', kind: 'state',
+  enter(m) {
+    fxEmbers(m.x, m.y + 2, m.z, 40, 1.2);
+    FX.shake = Math.min(1.2, FX.shake + .6);
+  },
+  play(m, t, active) {
+    if (rnd() < (active ? .5 : .12)) fxPart(m.x + rr(-.7, .7), m.y + rr(.6, 3), m.z + rr(-.7, .7), rr(-.3, .3), rr(.6, 1.8), rr(-.3, .3), rr(.6, 1.2), rr(.05, .08), 2.6, .9, .15, { drag: .3, wob: 1, rise: .3 });
+  },
+});
+
+registerProductEffect({
+  id: 'monster-summon', name: '怪物召唤 · 施法与出场', kind: 'summon',
+  play(q) {
+    fxTimed(4, q.x, q.y + .08, q.z, 1.8, 1.8, .4, 1.6, .7, .6, .5, { ground: true });
+    fxDust(q.x, q.y + .1, q.z, 4, .6, { a: .4, c: [.2, .34, .24] });
+  },
+  caster(m, strength, color = this.color) {
+    const size = 3.2 * strength * m.scale;
+    FX.add.push(m.x,m.y+m.hitH*1.6,m.z,size,size,0,0,color[0],color[1],color[2],.28*strength,2,0,0,0);
+  },
+  color: [.4,1.6,.6],
+});
+
+registerProductEffect({
+  id: 'rally-glow', name: '烽火领卫 · 鼓舞红光', kind: 'field',
+  color: [1.5,.08,.055,.26],
+  play(f, dt, strength, glow = this.color) {
+    const k = f.scale ?? 1;
+    FX.add.push(f.x,f.y+.65*k,f.z,1.7*k,2.05*k,0,0,glow[0],glow[1],glow[2],glow[3],2,0,0,0);
+  },
+});
+
+registerProductEffect({
   id: 'sconce-fire', name: '城镇壁火', kind: 'emitter',
   play(p, on = 1, size = .42) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.5, glow:.8});
@@ -11320,7 +11482,16 @@ registerEffect({
   },
 });
 
-registerEffect({
+registerProductEffect({
+  id: 'skeleton-rise', name: '维尔 · 骷髅出场', kind: 'summon',
+  play(f) {
+    fxTimed(4,f.x,f.y+.055,f.z,1.3,1.3,.4,1.7,1.15,.65,.46,{ground:true});
+    fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
+  },
+  forming(f, phase) { drawAssembly(f, phase); },
+});
+
+registerProductEffect({
   id: 'slow-static', name: '减速电弧', kind: 'field',
   play(p) {
     if (rnd() >= .2) return;
@@ -11329,7 +11500,31 @@ registerEffect({
   },
 });
 
-registerEffect({
+registerProductEffect({
+  id: 'soul-bolt', name: '维尔 · 魂火弹', kind: 'projectile',
+  flight(b, dt, dx, dy, dz, dist) {
+    const trail=Math.min(.72,dist)/(dist || 1);
+    FX.segs.push(b.x,b.y,b.z,.085,b.x-dx*trail,b.y-dy*trail,b.z-dz*trail,0,.35,1.9,1.25,.85);
+    FX.add.push(b.x,b.y,b.z,.32,.32,0,0,1.2,3.4,2.15,1,0,0,0,0);
+    FX.add.push(b.x,b.y,b.z,.78,.78,0,0,.28,.95,.75,.38,2,0,0,0);
+  },
+  play(b) { fxTimed(2,b.x,b.y,b.z,.8,.8,.4,1.8,1.2,.8,.14); },
+});
+
+registerProductEffect({
+  id: 'spire-chain', name: '水晶塔 · 蓄能连锁闪电', kind: 'chain',
+  charge: effectPartPlayer('charge-static', 'field'),
+  segment: effectPartPlayer('chain-lightning', 'arc'),
+  play: effectPartPlayer('impact-flash', 'release'),
+});
+
+registerProductEffect({
+  id: 'storm-chain', name: '风暴英雄 · 连锁闪电', kind: 'chain',
+  segment: effectPartPlayer('chain-lightning', 'arc'),
+  play: effectPartPlayer('cast-flash', 'release'),
+});
+
+registerProductEffect({
   id: 'stun-static', name: '瘫痪电场', kind: 'field',
   start(p) { fxTimed(5,p.x,p.y+2,p.z,3,3,.6,1.2,2.4,.9,.3); },
   play(p, dt, strength = 1) {
@@ -11343,10 +11538,17 @@ registerEffect({
   },
 });
 
-registerEffect({
+registerProductEffect({
   id: 'tower-fire', name: '塔上火盆', kind: 'emitter',
   play(p, on = 1, size = .6) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, layers:size>.7 ? 2 : 1});
+  },
+});
+
+registerProductEffect({
+  id: 'war-drum', name: '战鼓骷髅 · 加速波纹', kind: 'area',
+  play(m, radius) {
+    fxTimed(4, m.x, m.y + .08, m.z, radius * 1.5, radius * 1.5, 1.4, .5, .2, .22, .5, { ground: true });
   },
 });
 
@@ -13045,7 +13247,7 @@ registerSoldier({
   stats: { maxHp:420, attackPower:24, moveSpeed:3.25, physicalResist:.20, magicResist:.12, slowResist:.20, regenFlat:67.2 },
   atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
   basicAttack:{kind:'melee'},
-  passive: HERO_TRAIT.allyAura({ radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2, glow:[1.5,.08,.055,.26] }),
+  passive: HERO_TRAIT.allyAura({ radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2, effect:'rally-glow' }),
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e, rig = rigHumanoid) {
     const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;
@@ -13130,11 +13332,6 @@ function buildGraveKeeperKit() {
   },.29);
   return {rig,staff};
 }
-function graveKeeperRise(f) {
-  if(!inView(f.x,f.y,f.z,3)) return;
-  fxTimed(4,f.x,f.y+.055,f.z,1.3,1.3,.4,1.7,1.15,.65,.46,{ground:true});
-  fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
-}
 registerSoldier({
   armorTraining:['cloth','light'],
   id:'hero-grave-keeper', hero:true, heroOrder:3, name:'维尔 · 死者', enName:'Vael · The Dead One',
@@ -13154,10 +13351,10 @@ registerSoldier({
   growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
   stats: { maxHp:240, attackPower:16, moveSpeed:3.05, magicResist:.15, regenFlat:38.4 },
   scale:1.08,rad:.30,mass:6,hitH:.98,
-  basicAttack:{kind:'spell',castTime:.35,cooldown:.85,range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
+  basicAttack:{kind:'spell',castTime:.35,cooldown:.85,range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9,EFFECTS['soul-bolt']);}},
   passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',castTime:.7,memberStats:(def,hp)=>({moveSpeed:2.6,regenFlat:hp*.08}),riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
-    tint:[.57,1.16,.91],eyeGlow:[.65,3.1,1.9],onAppear:graveKeeperRise,
-    drawForming(f,phase){drawAssembly(f,phase);},onSummon(h){sfx('boneRattle',h.x,h.z,.8);}}),
+    tint:[.57,1.16,.91],eyeGlow:[.65,3.1,1.9],onAppear(f){if(inView(f.x,f.y,f.z,3)) EFFECTS['skeleton-rise'].play(f); },
+    drawForming(f,phase){EFFECTS['skeleton-rise'].forming(f,phase);},onSummon(h){sfx('boneRattle',h.x,h.z,.8);}}),
   initKit(){graveKeeperKit=buildGraveKeeperKit();},
   model(e,rig=rigHumanoid){e.weapon=graveKeeperKit.staff; return rig(graveKeeperKit.rig,GRAVE_KEEPER_RIG,e);},
 });
@@ -13242,7 +13439,7 @@ registerSoldier({
     if (!h.volleyActive) h.fieldAmmo ??= h.def.basicAttack.pickFieldAmmo();
   }}),
   basicAttack:{kind:'bow',range:9.25,air:true,continuousBow:true,
-    field:{school:"physical",flame:false,light:0,emberRate:0}, fireArrow:{school:"magic",flame:true,light:0,emberRate:8},
+    field:{school:"physical",flame:false,light:0,emberRate:0}, fireArrow:{school:"magic",flame:true,light:0,emberRate:8,effect:'fire-arrow'},
     pickFieldAmmo(){return rnd()<.5 ? this.field : this.fireArrow;},
     fire(h,m,weapon){
       shootArrow(h.x+Math.sin(h.yaw)*.32,h.y+1.04*h.scale,h.z+Math.cos(h.yaw)*.32,m,h.dmg,null,
@@ -13388,7 +13585,7 @@ registerSoldier({
   growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
   stats: { maxHp:265, attackPower:36, moveSpeed:3.05, magicResist:.20, slowResist:.10, regenFlat:42.4 },
   rad:.30, mass:7, hitH:.98, scale:1.08,
-  basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, effect: 'chain-lightning', releaseEffect: 'cast-flash', jumpRange:3, falloff:.75,
+  basicAttack:{kind:'spell',castTime:1.6,cooldown:0,range:6.4, air:true, maxTargets:4, effect: 'storm-chain', jumpRange:3, falloff:.75,
     fire(hero,target,spell){fireHeroChain(hero,target,spell);}},
   initKit(){stormCallerKit=buildStormCallerKit();},
   model(e,rig=rigHumanoid){e.weapon=stormCallerKit.staff;return rig(stormCallerKit.rig,STORM_CALLER_RIG,e);},
@@ -13611,7 +13808,7 @@ registerTower({
 // ============================================================================
 
 registerTower({
-  id: 'bombard',
+  id: 'bombard', effect: 'bombard-shot',
   name: 'Bombard',
   short: 'Bombard',
   i18n: {
@@ -13697,22 +13894,17 @@ registerTower({
         const k0 = tw.recoil; tw.barrel.position.z = -.3 * k0 * k0; tw.barrel.rotation.x = -.42 - .1 * k0 * k0;
         tw.carriage.updateMatrixWorld(true); const mz = _tv.set(0, 0, tw.mounts.gunLen - .2).applyMatrix4(tw.barrel.matrixWorld);
         const gy = G.B.heightAt(q.x, q.z);
-        G.shells.push({ x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: tw.stats.attackPower, splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
+        const visual = EFFECTS[d.effect];
+        G.shells.push({ visual, x0: mz.x, y0: mz.y, z0: mz.z, tx: q.x, ty: Math.max(gy, q.y - tgt.hitH) + .05, tz: q.z, t: 0, T, dmg: tw.stats.attackPower, splash: d.splash[lvl], tower: tw, x: mz.x, y: mz.y, z: mz.z, sm: 0, arc: 1.5 + dist * .2 });
         const dx = Math.sin(tw.gunYaw), dz = Math.cos(tw.gunYaw);
-        if (vis) {
-          lightFlash(mz.x, mz.y + .2, mz.z, 0xffc880, 420, .16, 15);
-          fxTimed(5, mz.x + dx * .2, mz.y + .1, mz.z + dz * .2, 1.9, 1.9, 4, 3, 1.6, 1, .1); fxTimed(3, mz.x + dx * .3, mz.y + .12, mz.z + dz * .3, .9, .9, 4, 3.2, 2.2, 1, .2, { grow: .8 });
-          for (let i = 0; i < 6; i++) fxSmoke(mz.x + dx * .3, mz.y + .1, mz.z + dz * .3, dx * rr(1, 3.4) + rr(-.5, .5), rr(.3, 1.2), dz * rr(1, 3.4) + rr(-.5, .5), rr(1.2, 2.4), rr(.35, .6), .9, .3, .29, .28, .5, { drag: 2.2, rise: .2 });
-          fxSparks(mz.x + dx * .2, mz.y, mz.z + dz * .2, 8, 5, 3, 1.8, .6, { lo: 0, hi: .6 });
-          FX.shake = Math.min(1, FX.shake + .12);
-        }
+        if (vis) visual?.launch?.(mz,dx,dz);
         sfx('cannon', tw.x, tw.z, 1, lvl / 2);
       }
     } else if (vis) tw.gunYaw = angDamp(tw.gunYaw, tw.yaw + Math.sin(G.t * .3 + tw.idx) * .7, 1.2, dt);
     if (!vis) return;
     tw.carriage.rotation.y = tw.gunYaw - tw.yaw;
     const k = tw.recoil; tw.barrel.position.z = -.3 * k * k; tw.barrel.rotation.x = -.42 - .1 * k * k;
-    if (tw.cool > 0 && tw.cool < 1.2 && rnd() < dt * 5) { tw.carriage.updateMatrixWorld(true); const mz = _tv.set(0, 0, tw.mounts.gunLen - .2).applyMatrix4(tw.barrel.matrixWorld); fxSmoke(mz.x, mz.y, mz.z, rr(-.1, .1), rr(.3, .6), rr(-.1, .1), 1.2, .18, .35, .3, .3, .3, .22, { drag: 1 }); }
+    if (tw.cool > 0 && tw.cool < 1.2 && rnd() < dt * 5) { tw.carriage.updateMatrixWorld(true); const mz = _tv.set(0, 0, tw.mounts.gunLen - .2).applyMatrix4(tw.barrel.matrixWorld); EFFECTS[d.effect]?.vent?.(mz); }
   },
 });
 
@@ -13731,7 +13923,7 @@ registerTower({
   cost: [110, 120, 180],
   range: [5.5, 6.0, 6.5],
   levelStats: [{attackPower:17}, {attackPower:25, castSpeed:2.3/2.1}, {attackPower:35, castSpeed:2.3/1.9}],
-  jumps: [3, 4, 6], chain: { effect: 'chain-lightning', jumpRange: 3, falloff: .86 },
+  jumps: [3, 4, 6], chain: { effect: 'spire-chain', jumpRange: 3, falloff: .86 },
   castTime: 2.3,
   slow: [.36, .42, .48],
   slowT: [1.3, 1.5, 1.7],
@@ -13794,12 +13986,11 @@ registerTower({
       tw.shards.forEach((s, i) => { const a = tw.spin * .7 + i * TAU / tw.shards.length; s.position.set(Math.cos(a) * .58, Math.sin(a * 1.3) * .14 - .05, Math.sin(a) * .58); s.rotation.y = -a * 2; });
       if (tw.ringG) tw.ringG.rotation.y = -tw.spin * .25;
       const k = (.9 + 4.5 * c * c) * pulse * tw.appear; tw.cmat.color.setRGB(.28 * k, .62 * k, 1.15 * k);
-      EFFECTS['charge-static'].play(cp, dt, c, pulse);
+      EFFECTS[d.chain.effect]?.charge?.(cp, dt, c, pulse);
     }
     if (c >= 1 && tgt) {
       tw.charge = 0;
-      castChainLightning(cp.x, cp.y, cp.z, tgt, tw.stats.attackPower, d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
-      EFFECTS['impact-flash'].play(cp, tgt);
+      castChainLightning(cp, tgt, tw.stats.attackPower, d.jumps[lvl], d.chain, tw, d.slow[lvl], d.slowT[lvl]);
       sfx('zap', tw.x, tw.z, 1, lvl / 2);
     }
   },
@@ -13911,7 +14102,7 @@ registerMonster({
   stats: { maxHp:38, attackPower:0, moveSpeed:1.55 },
   rad: .27, mass: 1, bounty: 8, lives: 2, hitH: .75, top: 1.55, atkT: 1,
   eye: [3.6, 1.4, .2], eyePos: SKEL_EYE, scale: 1, death: 'bones', tint: [.95, .85, .75],
-  traits: [TRAIT.torchCarrier(1, 26, 'bomber-fire'), TRAIT.explodeOnDeath(1.7, 46, 30)],
+  traits: [TRAIT.torchCarrier(1, 26, 'bomber-fire'), TRAIT.explodeOnDeath(1.7, 46, 30, 'explosion')],
   model(m, rig = rigHumanoid) { m.keg = true; return rig(KIT.skel, SPEC.skel, m); },
 });
 
@@ -13923,10 +14114,7 @@ registerMonster({
   stats: { maxHp:1250, attackPower:60, moveSpeed:.7, physicalResist:.15, magicResist:.20, slowResist:.72 },
   rad: 1.05, mass: 60, bounty: 200, lives: 5, hitH: 2.2, top: 4.3, atkT: 2.0,
   eye: [4, 1.6, .3], eyePos: [.04, .1, .17, .05], scale: 3.0, metalBody: true, death: 'rock', cat: 'armor', tint: [1.5, .5, .26],
-  traits: [TRAIT.enrage(.3, 1.25)],
-  onDraw(m) {
-    if (rnd() < (m.rage ? .5 : .12)) fxPart(m.x + rr(-.7, .7), m.y + rr(.6, 3), m.z + rr(-.7, .7), rr(-.3, .3), rr(.6, 1.8), rr(-.3, .3), rr(.6, 1.2), rr(.05, .08), 2.6, .9, .15, { drag: .3, wob: 1, rise: .3 });
-  },
+  traits: [TRAIT.enrage(.3, 1.25, 'magma-rage')],
   model(m, rig = rigHumanoid) { return rig(KIT.golem, SPEC.golem, m); },
 });
 
@@ -13955,10 +14143,8 @@ registerMonster({
     m.stT -= dt;
     if (m.stT <= 0) {
       m.stT = 10; const r = 5.2, stun = 1.8;
-      ctx.shake(.8); ctx.sfx('bossStep', m.x, m.z, 1.2, 1); ctx.sfx('roar', m.x, m.z, .6, .4);
-      fxTimed(4, m.x, m.y + .08, m.z, r * 2, r * 2, .6, 1.2, 2.2, .8, .7, { ground: true });
-      fxDust(m.x, m.y + .1, m.z, 16, 1.8, { speed: 4, c: [.6, .7, .85] });
-      lightFlash(m.x, m.y + 1.5, m.z, 0x8fc8ff, 300, .5, 16);
+      ctx.sfx('bossStep', m.x, m.z, 1.2, 1); ctx.sfx('roar', m.x, m.z, .6, .4);
+      EFFECTS['frost-stomp'].play(m, r);
       ctx.stunTowers(m.x, m.z, r, stun);
     }
   },
@@ -13973,7 +14159,7 @@ registerMonster({
   stats: { maxHp:1250, attackPower:46, moveSpeed:.86, magicResist:.15, slowResist:.60 },
   rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.2, atkT: 1.7,
   eye: [.6, 3.0, 2.6], eyePos: [.058, .185, .152, .075], scale: 2.7, death: 'bones', blade: true, cat: 'armor', tint: [1.2, 1.0, .55],
-  traits: [TRAIT.summon('mummy', 1, 9, 99, .7, [.4, 1.5, 1.3])],
+  traits: [TRAIT.summon('mummy', 1, 9, 99, .7, [.4, 1.5, 1.3], 'monster-summon')],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.khopesh; m.wScale = 1.25; m.crown = true; m.wraps = true; return rig(KIT.giant, SPEC.skel, m); },
 });
 
@@ -13996,7 +14182,7 @@ registerMonster({
   stats: { maxHp:1150, attackPower:40, moveSpeed:.85, physicalResist:.08, slowResist:.60 },
   rad: 1.1, mass: 40, bounty: 200, lives: 5, hitH: 1.0, top: 2.0, atkT: 1.5,
   eye: [3.8, .3, .9], eyePos: [.05, .055, .19, .016], scale: 4.2, death: 'bug', cat: 'armor', tint: [.85, .55, 1.0],
-  traits: [TRAIT.summon('spider', 2, 8, 99, 1, [1.2, .5, 1.6])],
+  traits: [TRAIT.summon('spider', 2, 8, 99, 1, [1.2, .5, 1.6], 'monster-summon')],
   initKit: ensureSpiderKit,
   model: rigSpider,
 });
@@ -14037,7 +14223,7 @@ registerMonster({
   rad: .3, mass: 1.6, bounty: 14, lives: 1, hitH: .8, top: 2.35, atkT: 1,
   eye: [3.6, .6, .2], eyePos: SKEL_EYE, scale: 1.05, death: 'bones',
   retinueHaste: {radius:3.4, bonus:.3}, // The friendly version boosts only its own retinue.
-  traits: [TRAIT.auraHaste(3.4, .3)],
+  traits: [TRAIT.auraHaste(3.4, .3, 'war-drum')],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.stick; m.drum = true; m.standard = true; return rig(KIT.skel, SPEC.skel, m); },
 });
 
@@ -14131,7 +14317,7 @@ registerMonster({
   stats: { maxHp:105, attackPower:5, moveSpeed:.85, magicResist:.20 },
   rad: .3, mass: 1.6, bounty: 18, lives: 1, hitH: .8, top: 1.8, atkT: 1.2,
   eye: [.6, 3.4, 1.0], eyePos: SKEL_EYE, scale: 1.08, death: 'bones', tint: [.7, .74, .7],
-  traits: [TRAIT.summon('skel', 2, 7.5, 3, .6, [.4, 1.6, .6])],
+  traits: [TRAIT.summon('skel', 2, 7.5, 3, .6, [.4, 1.6, .6], 'monster-summon')],
   model(m, rig = rigHumanoid) { m.weapon = KIT.item.staff; m.hood = true; m.robe = true; return rig(KIT.skel, SPEC.skel, m); },
 });
 
@@ -14347,7 +14533,7 @@ registerMonster({
   stats: { maxHp:58, attackPower:0, moveSpeed:1.3 },
   rad: .28, mass: 1, bounty: 11, lives: 1, hitH: .8, top: 1.5, atkT: 1,
   eye: [.8, 2.4, 3.6], eyePos: [.045, 1.04, .17, .055], scale: 1, noBlock: true, death: 'ghost',
-  traits: [TRAIT.ghostPhase(1.7, 3.0)],
+  traits: [TRAIT.ghostPhase(1.7, 3.0, 'ghost-phase')],
   initKit() {
     if (KIT.wraith) return;
     KIT.wraith = {

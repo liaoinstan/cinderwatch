@@ -10,7 +10,8 @@ const HERO_TRAIT = {
       fire(h){return raiseRetinue(h,this);}, status(){return retinueStatus(this);}};
   },
   allyAura(cfg) {
-    return {...cfg, kind:'allyAura', tick(h){pulseAllyAura(h,this);}, onOwnerDeath(h){pulseAllyAura(h,this,true);}};
+    const effect = cfg.effect !== undefined ? cfg.effect : (cfg.glow && 'rally-glow');
+    return {...cfg, visual:effect ? EFFECTS[effect] : null, kind:'allyAura', tick(h){pulseAllyAura(h,this);}, onOwnerDeath(h){pulseAllyAura(h,this,true);}};
   },
   periodicWindow(cfg) {
     if (!cfg.clock || !(cfg.period>0 && cfg.duration>0 && cfg.duration<=cfg.period)) throw Error('Invalid periodic window');

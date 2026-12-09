@@ -4,7 +4,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
 const ctx = vm.createContext({ assert, HUMANOID: { guard:{}, classic:{}, bone:{} }, THREE: { Color: class {}, Vector3: class {} }, SKEL_EYE: null, BUG_EYE: null,
   TRAIT: { torchCarrier() {} }, ensureSpiderKit() {}, rigSpider() {} });
 const files = ['engine/core/math','engine/combat/stats','engine/combat/casting','engine/core/registry','engine/world/layout','engine/world/terrain',
-  'content/effects/hand-torch','content/monsters/skel','content/monsters/spider','content/monsters/wolf','content/soldiers/footman','content/soldiers/bowman','game/showcase/road-cast','content/showcases/west-bridge'];
+  'content/effects/prod_hand-torch','content/monsters/skel','content/monsters/spider','content/monsters/wolf','content/soldiers/footman','content/soldiers/bowman','game/showcase/road-cast','content/showcases/west-bridge'];
 const source = files.map(name => fs.readFileSync(path.join(__dirname, '../../src', name+'.js'), 'utf8')).join('\n');
 vm.runInContext(`(() => {
 ${source}

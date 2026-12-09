@@ -74,8 +74,13 @@ def source_paths(paths):
 
 
 def content_sources(groups=CONTENT_GROUPS):
-    return [p for group in groups for p in sorted(glob.glob(
-        os.path.join(ROOT, 'src', 'content', group, '*.js')))]
+    paths = []
+    for group in groups:
+        files = sorted(glob.glob(os.path.join(ROOT, 'src', 'content', group, '*.js')))
+        if group == 'effects':  # Bind product hooks once, after all their parts are available.
+            files.sort(key=lambda p: os.path.basename(p).startswith('prod_'))
+        paths.extend(files)
+    return paths
 
 
 def game_sources(extra_sources=()):

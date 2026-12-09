@@ -15,7 +15,7 @@ async function directoryMemory(handle) {
   } finally { db.close(); }
 }
 
-function initPreviewFiles(openSource, report) {
+function initPreviewFiles(openSource, report, routeDrop) {
   const $ = id => document.getElementById(id);
   const maps = $('local-maps'), menu = $('menu'), entries = $('entries'), info = $('dir-info'), change = $('change-dir');
   const input = $('file');
@@ -104,6 +104,7 @@ function initPreviewFiles(openSource, report) {
   window.addEventListener('drop', e => {
     e.preventDefault(); clearDrag(); collapse();
     const dt = e.dataTransfer;
+    if (routeDrop(dt)) return;
     const items = Array.from(dt?.items || []).filter(it => it.kind === 'file');
     const files = Array.from(dt?.files || []);
     if (Math.max(items.length, files.length) > 1) { report('请一次只拖入一张地图（一个 .js 文件）。'); return; }

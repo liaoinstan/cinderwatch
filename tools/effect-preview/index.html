@@ -2,8 +2,8 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#151a25;color:#eedfc4;font:15px system-ui}canvas{display:block;width:100vw;height:100vh}header{position:fixed;top:12px;left:12px;right:12px;width:fit-content;max-width:96vw;padding:10px 14px;border:1px solid #716746;border-radius:6px;background:#18202aee}label,button,select{margin:3px}button,select{font:inherit}small{display:block;color:#bfbcaa}output{display:block;color:#ffba80}</style>
 <canvas id="gl" aria-label="特效预览场景"></canvas><header><strong>界碑镇 · 特效预览</strong>
 <label>特效 <select id="catalog"></select></label><button id="replay">重播</button>
-<label><input id="loop" type="checkbox" checked>循环</label><label><input id="move" type="checkbox" checked>移动参照人</label>
-<label>打开文件 <input id="file" type="file" accept=".js"></label><small>可直接选择或拖入可信的 src/content/effects/*.js。地面网格间隔为 1；滚轮缩放。</small><output id="status" role="status"></output></header>
+<label><input id="parts" type="checkbox">显示零件</label><label><input id="loop" type="checkbox" checked>循环</label><label><input id="miss" type="checkbox">模拟落空</label><label><input id="move" type="checkbox" checked>移动参照人</label>
+<label>打开文件 <input id="file" type="file" accept=".js"></label><small>可直接选择或拖入可信的特效 JS；prod_ 开头的是成品。地面网格间隔为 1；滚轮缩放。</small><output id="status" role="status"></output></header>
 <script>var THREE=(function(){/**
  * @license
  * Copyright 2010-2024 Three.js Authors
@@ -963,11 +963,21 @@ function renderFrame(refreshFocus = true) {
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
-// A finished visual, not a live instance. Registration needs no renderer.
+// Effect definitions (building blocks and finished products), never live GPU resources.
 const EFFECTS = Object.create(null);
 function registerEffect(def) {
   if (!def.id || typeof def.play !== 'function' || EFFECTS[def.id]) throw Error('Invalid or duplicate effect: ' + def.id);
   EFFECTS[def.id] = def;
+}
+function registerProductEffect(def) {
+  def.product = true;
+  registerEffect(def);
+}
+// Resolve a component once at definition time, not once per visible tower per frame.
+function effectPartPlayer(id, kind, catalog = EFFECTS) {
+  const part = catalog[id];
+  if (!part || part.product || part.kind !== kind) throw Error(`缺少 ${kind} 类型的特效零件：${id}`);
+  return part.play.bind(part);
 }
 const PROP = {};
 const BIOMES = [];
@@ -1268,6 +1278,19 @@ void main(){
   vec3 L = uAmb; for (int i = 0; i < 12; i++) { vec3 d = uLightPos[i] - iPos; L += uLightCol[i] / (dot(d, d) + 3.0); }
   vCol.rgb *= L;
   #endif
+  #ifndef LIT
+  if (iMisc.x == 8.0) {
+    // Project the near half of an upright cylinder into one quad. The vertex depth
+    // follows world height so the ground doesn't cut through its skirt at oblique views.
+    float f = position.y * 0.5 + 0.5, radius = iSize.x * 0.5;
+    vec3 up = viewMatrix[1].xyz;
+    float rise = iSize.y * up.y, arc = radius * up.z;
+    vec4 mv = viewMatrix * vec4(iPos, 1.0);
+    mv.xyz += vec3(position.x * radius, f * (rise + arc) - arc, f * iSize.y * up.z + radius * up.y);
+    vMisc.w = arc / max(rise + arc, 0.001);
+    gl_Position = projectionMatrix * mv; return;
+  }
+  #endif
   if (iMisc.w > 0.5) { gl_Position = projectionMatrix * viewMatrix * vec4(iPos + vec3(q.x, 0.0, q.y), 1.0); }
   else { vec4 mv = viewMatrix * vec4(iPos, 1.0); mv.xy += q; gl_Position = projectionMatrix * mv; }
 }`;
@@ -1311,6 +1334,19 @@ void main(){
     float band = smoothstep(0.5, 0.74, r) * smoothstep(1.0, 0.9, r);
     float trail = smoothstep(front - 1.5, front, th) * step(th, front) * step(-1.6, th);
     a = band * trail * (1.0 - smoothstep(0.45, 1.0, age));
+  }
+  else if (type == 8) {
+    // Unroll just the visible face. A broad continuous veil, not a pair of bright rails.
+    float chord = sqrt(max(0.0, 1.0 - p.x * p.x));
+    float y = (p.y * 0.5 + 0.5 - vMisc.w * (1.0 - chord)) / max(1.0 - vMisc.w, 0.001);
+    float grain = noise(vec2(p.x * 4.8 + seed, y * 1.6 - age * 2.3));
+    float crown = 0.84 + grain * 0.12;
+    float face = smoothstep(0.0, 0.42, chord) * smoothstep(-0.008, 0.05, y);
+    float body = (1.0 - smoothstep(crown - 0.30, crown, y)) * (0.32 + 0.46 * grain + 0.42 * (1.0 - chord));
+    // A soft curved lip and a single rising band reveal the wrap without an opaque lid.
+    float lip = 1.0 - smoothstep(0.0, 0.085, abs(y - (crown - 0.13)));
+    float sweep = 1.0 - smoothstep(0.0, 0.13, abs(y - mix(-0.2, 1.1, age)));
+    a = face * (body * (0.90 - 0.30 * clamp(y, 0.0, 1.0) + 0.29 * sweep) + lip * 0.17);
   }
   gl_FragColor = vec4(col * a * vCol.a, 1.0);
 }`;
@@ -1488,16 +1524,6 @@ function fxTimed(type, x, y, z, w, h, r, g, b, a, life, o = {}) {
   if (typeof inView === 'function' && !inView(x, y, z, 8.0)) return;
   FX.timed.push({ type, x, y, z, w, h, r, g, b, a, life, max: life, rot: o.rot || 0, ground: o.ground ? 1 : 0, grow: o.grow || 0, seed: rnd() * 50, anchor: o.anchor || 0 });
 }
-function fxExplosion(x, y, z, sc = 1) {
-  lightFlash(x, y + 1.1, z, 0xffb060, 520 * sc * sc, .4, 20 + sc * 6);
-  fxTimed(3, x, y + .45 * sc, z, 2.6 * sc, 2.6 * sc, 5.0, 4.2, 3.2, 1, .42, { grow: 1.3 });
-  fxTimed(5, x, y + .4 * sc, z, 4.2 * sc, 4.2 * sc, 3.5, 2.4, 1.2, 1, .12);
-  fxTimed(4, x, y + .08, z, 5.4 * sc, 5.4 * sc, 1.6, 1.0, .5, .55, .4, { ground: true });
-  fxSparks(x, y + .2, z, Math.round(22 * sc), 7.5 * sc, 3.2, 1.7, .5, { size: .08 });
-  for (let i = 0; i < 9 * sc; i++) { const a = rnd() * TAU, s = rr(.4, 1.6) * sc; fxSmoke(x + Math.cos(a) * .3, y + rr(.2, .7), z + Math.sin(a) * .3, Math.cos(a) * s, rr(.6, 1.7), Math.sin(a) * s, rr(1.6, 3.4), rr(.7, 1.1) * sc, 1.5 * sc, .2, .19, .19, .62, { drag: 1.5, rise: .25 }); }
-  fxDust(x, y, z, 6, .9 * sc, { speed: 2.6 });
-  FX.shake = Math.min(1.2, FX.shake + .32 * sc);
-}
 function fxBolt(a, b, life = .22, col = [.55, .8, 1.6], width = .09) {
   FX.bolts.push({ a: a.slice(), b: b.slice(), life, max: life, col, width, seed: Math.floor(rnd() * 1000), re: 0, pts: null });
 }
@@ -1572,6 +1598,10 @@ function updateFX(dt, t) {
   FX.decals.update(dt);
   FX.shake = Math.max(0, FX.shake - dt * 2.6);
   const sh = FX.shake * FX.shake * FX.shakeK; FX.shakeX = n1(t * 31, 7) * sh * .22; FX.shakeY = n1(t * 37, 9) * sh * .22;
+}
+// Reusable additive sprite: world-space foot, radius and upright height; phase scrolls the grain.
+function pushLightColumn(x,y,z,radius,height,r,g,b,strength,seed,phase) {
+  FX.add.push(x,y,z,2*radius,height,0,0,r,g,b,strength,8,seed,phase,0);
 }
 // Only live effects hold an owner. Sample after movement, even on the activation frame.
 function attachFX(owner, life, bounds, draw) {
@@ -1680,22 +1710,450 @@ function drawPadMarkers(B, t, brightness) {
   }
 }
 
-registerEffect({
-  id: 'beacon-fire', name: '烽火台旺火', kind: 'emitter',
-  play(p, on = 1) {
-    return addFlame({ x:p.x, y:p.y-.12, z:p.z, size:2.3, layers:3, embers:2.6, glow:1.1, smoke:5, on });
-  },
-  setStrength(f, level, gutter) {
-    f.size = 2.35 * (.42 + .58 * level) * (1 - .32 * gutter);
-    f.embers = 1 + 2 * level + 6 * gutter;
-  },
-});
+// ============================================================================
+// engine/presentation/rigs.js — 分块实例化渲染池 (PartBatch)、物理碎块与通用角色骨架库
+//
+// 【动态角色渲染原理】
+// - 每个身体部件（头、胸、上下肢、盾、剑、蜘蛛腿等）对应一个 PartBatch；
+// - PartBatch 内部采用固定容量 InstancedMesh 块数组 (this.chunks) 链式扩容，超过上限时直接新增块而非翻倍拷贝数组；
+// - 每帧在 beginParts() 后，各单位通过 xf() 计算关节局部->世界矩阵并调用 part.put(mat, flash, tint)，帧末 endParts() 批量提交 GPU；
+// - 当单位死亡调用 shatter() 时，设置全局钩子 RIG_CAPTURE 拦截一次该单位的 put() 调用，即可自动将其全身零件原地转化为带抛物线弹跳的物理碎块 (DEBRIS)！
+// ============================================================================
 
-registerEffect({
-  id: 'bomber-fire', name: '爆破兵火焰', kind: 'emitter',
-  play(p, on = 1, size = .3) {
-    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.7, glow:.7});
-  },
+let RIG_CAPTURE = null;
+class PartBatch {
+  constructor(build, cap, o = {}) {
+    const S = new Soup(); build(S); this.geo = S.build();
+    this.cap = cap; this.n = 0; this.shadow = o.shadow !== false;
+    this.rad = o.rad || .1;
+    this.scene = R.scene; // All overflow chunks belong to the same scene as the first.
+    this.chunks = [];
+    this.addChunk();
+    this.mesh = this.chunks[0].mesh;
+    PartBatch.all.push(this);
+  }
+  addChunk() {
+    const cap = this.cap, first = this.chunks.length === 0;
+    const g = first ? this.geo : this.geo.clone();
+    const m = new THREE.InstancedMesh(g, MAT.inst, cap);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    const fl = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); fl.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aFlash', fl);
+    m.frustumCulled = false; m.castShadow = first ? this.shadow : this.mesh.castShadow; m.receiveShadow = true; m.count = 0;
+    this.scene.add(m);
+    const ch = { mesh: m, flash: fl };
+    this.chunks.push(ch);
+    return ch;
+  }
+  put(mat, flash = 0, tint = null) {
+    if (RIG_CAPTURE) {
+      if (this.shatterPart !== false || RIG_CAPTURE.allParts) RIG_CAPTURE(this, mat, tint);
+      return;
+    }
+    const ci = (this.n / this.cap) | 0, i = this.n - ci * this.cap;
+    this.n++;
+    const ch = ci < this.chunks.length ? this.chunks[ci] : this.addChunk(), m = ch.mesh;
+    mat.toArray(m.instanceMatrix.array, i * 16);
+    const c = m.instanceColor.array;
+    if (tint) { c[i * 3] = tint[0]; c[i * 3 + 1] = tint[1]; c[i * 3 + 2] = tint[2]; } else { c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = 1; }
+    ch.flash.array[i] = flash;
+  }
+  end() {
+    const cap = this.cap;
+    for (let ci = 0, len = this.chunks.length; ci < len; ci++) {
+      const ch = this.chunks[ci], m = ch.mesh, cnt = Math.max(0, Math.min(cap, this.n - ci * cap));
+      m.count = cnt; m.visible = cnt > 0;
+      if (cnt > 0) {
+        for (const a of [m.instanceMatrix, m.instanceColor, ch.flash]) { a.clearUpdateRanges(); a.addUpdateRange(0, cnt * a.itemSize); a.needsUpdate = true; }
+      }
+    }
+  }
+}
+PartBatch.all = [];
+function beginParts() { for (const b of PartBatch.all) b.n = 0; }
+function endParts() { for (const b of PartBatch.all) b.end(); }
+
+const _rq = new THREE.Quaternion(), _re = new THREE.Euler(), _rv = new THREE.Vector3(), _rs = new THREE.Vector3(), _rm = new THREE.Matrix4();
+const _M = []; for (let i = 0; i < 28; i++) _M.push(new THREE.Matrix4());
+function xf(out, parent, px, py, pz, rx, ry, rz, sx = 1, sy = 1, sz = 1) {
+  _rq.setFromEuler(_re.set(rx, ry, rz, 'XYZ')); _rm.compose(_rv.set(px, py, pz), _rq, _rs.set(sx, sy, sz));
+  if (parent) out.multiplyMatrices(parent, _rm); else out.copy(_rm); return out;
+}
+
+const SPEC = {
+  skel: { hip: .6, pelvisH: .12, torsoH: .46, shX: .21, shY: .42, uArm: .27, lArm: .29, hipX: .085, uLeg: .29, lLeg: .3, stride: .62, lean: .12, stoop: .1, eyeX: .058, eyeY: .185, eyeZ: .15, top: 1.42 },
+  foot: { hip: .59, pelvisH: .1, torsoH: .46, shX: .23, shY: .4, uArm: .27, lArm: .27, hipX: .09, uLeg: .29, lLeg: .29, stride: .55, lean: .06, stoop: 0, eyeX: 0, eyeY: 0, eyeZ: 0, top: 1.4 },
+  ogre: { hip: .43, pelvisH: .08, torsoH: .5, shX: .3, shY: .43, uArm: .25, lArm: .3, hipX: .12, uLeg: .21, lLeg: .21, stride: .5, lean: .1, stoop: .14, eyeX: .055, eyeY: .125, eyeZ: .15, top: 1.2 },
+  golem: { hip: .5, pelvisH: .1, torsoH: .56, shX: .36, shY: .44, uArm: .26, lArm: .38, hipX: .15, uLeg: .22, lLeg: .24, stride: .42, lean: .1, stoop: .16, eyeX: .04, eyeY: .1, eyeZ: .16, top: 1.35 },
+};
+const SKEL_EYE = [.058, .185, .152, .07], OGRE_EYE = [.055, .125, .15, .06], BUG_EYE = [.05, .055, .19, .035];
+
+// Four flush facets: the iris cannot flicker against an overlapping eye surface.
+function addInsetEye(S, x, y, z, halfWidth, halfHeight, sclera, iris) {
+  const side = Math.sign(x), p = (u,v) => [x+u*halfWidth, y+(v+side*u*.15)*halfHeight, z-side*u*halfWidth*.32];
+  const bl=p(-.36,-.73), br=p(.36,-.73), tr=p(.36,1), tl=p(-.36,1);
+  S.tri(p(-1,0),bl,tl,sclera,L_PLAIN,.8);
+  S.quad(bl,br,tr,tl,iris,L_PLAIN,.8);
+  S.tri(br,p(1,0),tr,sclera,L_PLAIN,.8);
+}
+
+// The chest meshes are authored in the old torso coordinate space. Rebase
+// geometry once, not per soldier. All biped kits use the same 14 body joints.
+function finishHumanoidKit(k, seam) {
+  k.waistHeight = seam;
+  k.torso.geo.translate(0,-seam,0);
+  k.waist.shatterPart = k.boot.shatterPart = false;
+  return k;
+}
+
+function humanKit(style, cap) {
+  const k = {}, limb = cap * 2;
+  if (style === 'skel' || style === 'giant') {
+    const G = style === 'giant', bone = G ? mulC(COL.bone, .82) : COL.bone, bd = G ? mulC(COL.boneD, .8) : COL.boneD, o = () => ({ l: L_BONE, jit: .05 });
+    k.pelvis = new PartBatch(S => { S.box(.27, .1, .15, 0, 0, 0, bd, o()); S.box(.08, .13, .08, 0, .09, -.01, bone, o()); if (G) { for (const s of [-1, 1]) S.box(.1, .16, .17, s * .14, -.02, 0, bone, o()); clothPanel(S, { x0: -.13, x1: .13, yTop: -.03, len: .3, z: .09, col: mulC(COL.clothD, 1.4), rng: makeRng(5), sway: 0, nx: 3, ny: 4 }); } }, cap, { rad: .1 });
+    k.waist = new PartBatch(S => { S.box(.07,.16,.07,0,.073,-.03,bd,o()); }, cap, {rad:.09,shadow:false});
+    k.torso = new PartBatch(S => {
+      S.box(.07,.31,.07,0,.275,-.03,bd,o());
+      const ribs = G ? [.1, .16, .22, .28, .34] : [.15, .24, .33];
+      for (const y of ribs) { S.box(.31 - (.34 - y) * .25, G ? .04 : .055, .21, 0, y, .01, bone, o()); }
+      S.box(.39, .07, .12, 0, .43, 0, bone, o()); S.box(.06, .25, .03, 0, .25, .11, bone, o());
+      if (G) { for (const s of [-1, 1]) { S.cone(.05, .16, s * .2, .52, 0, bone, { n: 4, l: L_BONE }); S.cone(.04, .12, s * .13, .5, -.04, bd, { n: 4, l: L_BONE }); } for (let v = 0; v < 4; v++) S.box(.05, .03, .06, 0, .1 + v * .09, -.08, bone, o()); }
+    }, cap, { rad: .16 });
+    k.head = new PartBatch(S => {
+      S.sph(.15, 0, .17, 0, bone, { sc: [1, .95, 1.08], l: L_BONE, w: 7, h: 5, smooth: false }); S.box(.17, .08, .14, 0, .04, .035, bd, o());
+      for (const s of [-1, 1]) S.box(.066, .062, .05, s * .058, .185, .132, COL.black, { jit: 0 });
+      S.box(.03, .04, .04, 0, .12, .152, COL.black, { jit: 0 });
+      if (G) { for (const s of [-1, 1]) { S.seg([s * .12, .24, 0], [s * .27, .36, .03], .05, .035, bd, { l: L_BONE, n: 5 }); S.seg([s * .27, .36, .03], [s * .3, .52, .1], .035, .008, bone, { l: L_BONE, n: 5 }); } for (let t = -2; t <= 2; t++) S.box(.022, .04, .02, t * .032, .005, .1, bone, { jit: 0 }); }
+    }, cap, { rad: .15 });
+    k.uArm = new PartBatch(S => { S.box(.062, .25, .062, 0, -.125, 0, bone, o()); S.box(.085, .06, .085, 0, -.26, 0, bd, o()); }, limb, { rad: .06, shadow: false });
+    k.lArm = new PartBatch(S => { S.box(.052, .25, .052, 0, -.125, 0, bone, o()); S.box(.08, .08, .08, 0, -.28, 0, bd, o()); }, limb, { rad: .06, shadow: false });
+    k.uLeg = new PartBatch(S => { S.box(.076, .27, .076, 0, -.135, 0, bone, o()); S.box(.09, .06, .09, 0, -.28, 0, bd, o()); }, limb, { rad: .07, shadow: false });
+    k.lLeg = new PartBatch(S => { S.box(.062, .28, .062, 0, -.14, 0, bone, o());  }, limb, { rad: .07, shadow: false });
+    k.boot = new PartBatch(S => { S.box(.09,.05,.19,0,.005,.05,bd,o()); },limb,{rad:.07,shadow:false});
+  } else if (style === 'foot') {
+    const mail = COL.steel, cloth = mulC(COL.clothB, 1.75), lea = COL.leather;
+    k.pelvis = new PartBatch(S => { S.box(.28, .14, .19, 0, 0, 0, mulC(COL.clothD, 1.6), { l: L_CLOTH }); S.box(.3, .05, .2, 0, .06, 0, lea, {}); }, cap, { rad: .12 });
+    const fabric = {l:L_CLOTH,jit:0}, stripe = mulC(cloth,.62);
+    k.waist = new PartBatch(S => { S.box(.293,.182,.192,0,.063,0,cloth,fabric); S.box(.094,.157,.2,0,.06,0,stripe,fabric); },cap,{rad:.14,shadow:false});
+    k.torso = new PartBatch(S => {
+      S.box(.34,.29,.22,0,.275,0,cloth,fabric); S.box(.12,.25,.229,0,.263,0,stripe,fabric);
+      S.box(.42, .1, .25, 0, .4, 0, mail, { l: L_METAL, rough: .5 }); S.box(.16, .08, .16, 0, .45, 0, COL.skin, {});
+    }, cap, { rad: .17 });
+    k.head = new PartBatch(S => {
+      S.box(.19, .2, .19, 0, .12, .0, COL.skin, { jit: .04 }); S.box(.2, .08, .1, 0, .06, -.06, mulC(COL.leather, .7), {});
+      S.add(gDome(8, 3), { s: [.155, .13, .155], p: [0, .19, 0], c: mail, l: L_METAL, rough: .42 }); S.cyl(.21, .03, 0, .19, 0, mulC(mail, .85), { n: 8, l: L_METAL, rough: .42 });
+      for (const s of [-1, 1]) S.box(.03, .03, .02, s * .05, .14, .098, COL.black, { jit: 0 });
+    }, cap, { rad: .14 });
+    k.uArm = new PartBatch(S => { S.box(.1, .26, .1, 0, -.13, 0, mail, { l: L_METAL, rough: .5 }); S.box(.13, .09, .13, 0, -.03, 0, mulC(mail, 1.1), { l: L_METAL, rough: .45 }); }, limb, { rad: .07, shadow: false });
+    k.lArm = new PartBatch(S => { S.box(.085, .24, .085, 0, -.12, 0, lea, {}); S.box(.09, .08, .09, 0, -.27, 0, COL.skin, {}); }, limb, { rad: .07, shadow: false });
+    k.uLeg = new PartBatch(S => { S.box(.115, .28, .115, 0, -.14, 0, mulC(COL.clothD, 1.5), { l: L_CLOTH }); }, limb, { rad: .08, shadow: false });
+    k.lLeg = new PartBatch(S => { S.box(.1,.268,.1,0,-.134,0,mulC(lea,.7),{}); }, limb, { rad: .08, shadow: false });
+    k.boot = new PartBatch(S => { const boot=mulC(lea,.6); S.box(.11,.07,.2,0,0,.045,boot,{jit:0}); S.box(.104,.069,.098,0,.034,-.002,boot,{jit:0}); },limb,{rad:.075,shadow:false});
+  } else {
+    const sk = COL.ogre, sdk = COL.ogreD;
+    k.pelvis = new PartBatch(S => { S.ico(.2, 0, 0, 0, sdk, { sc: [1.15, .6, .95], d: 1 }); clothPanel(S, { x0: -.15, x1: .15, yTop: .02, len: .3, z: .17, col: COL.leather, rng: makeRng(3), sway: 0, nx: 3, ny: 4 }); clothPanel(S, { x0: -.14, x1: .14, yTop: .02, len: .24, z: -.17, col: mulC(COL.leather, .7), rng: makeRng(4), sway: 0, nx: 3, ny: 3 }); S.box(.44, .05, .36, 0, .03, 0, mulC(COL.leather, .6), {}); }, cap, { rad: .2 });
+    k.waist = new PartBatch(S => { S.ico(.27,0,.17,.04,sk,{sc:[1.1,.9,1.05],d:1}); },cap,{rad:.22,shadow:false});
+    k.torso = new PartBatch(S => {
+      S.ico(.25, 0, .37, -.01, sk, { sc: [1.2, .75, .85], d: 1 });
+      for (const s of [-1, 1]) S.ico(.11, s * .27, .45, 0, sdk, { d: 1 });
+      S.sph(.1, -.27, .5, 0, COL.iron, { l: L_METAL, w: 6, h: 4, smooth: false }); for (let a = 0; a < 3; a++) S.cone(.03, .1, -.27 + Math.cos(a * 2.1) * .08, .6, Math.sin(a * 2.1) * .08, COL.ironL, { n: 4, l: L_METAL });
+      S.box(.07, .5, .03, .08, .25, .29, mulC(COL.leather, .7), { r: [0, 0, .5] });
+    }, cap, { rad: .28 });
+    k.head = new PartBatch(S => {
+      S.ico(.13, 0, .1, .02, sk, { sc: [1.05, .95, 1.0], d: 1 }); S.box(.19, .07, .13, 0, .03, .08, sdk, { jit: 0 }); S.box(.22, .04, .08, 0, .15, .09, sdk, { jit: 0 });
+      for (const s of [-1, 1]) { S.cone(.022, .09, s * .07, .08, .15, COL.bone, { n: 4, l: L_BONE }); S.box(.045, .03, .03, s * .055, .125, .125, COL.black, { jit: 0 }); S.box(.04, .09, .03, s * .15, .12, 0, sdk, { r: [0, 0, s * -.4] }); }
+    }, cap, { rad: .13 });
+    k.uArm = new PartBatch(S => { S.ico(.1, 0, -.12, 0, sk, { sc: [1, 1.5, 1], d: 1 }); }, limb, { rad: .1, shadow: false });
+    k.lArm = new PartBatch(S => { S.ico(.09, 0, -.12, 0, sk, { sc: [1, 1.5, 1], d: 1 }); S.ico(.085, 0, -.27, 0, sdk, { d: 1 }); S.box(.2, .06, .2, 0, -.18, 0, COL.leather, {}); }, limb, { rad: .1, shadow: false });
+    k.uLeg = new PartBatch(S => { S.ico(.11, 0, -.1, 0, sk, { sc: [1, 1.35, 1.05], d: 1 }); }, limb, { rad: .1, shadow: false });
+    k.lLeg = new PartBatch(S => { S.ico(.095, 0, -.1, 0, sk, { sc: [1, 1.3, 1], d: 1 }); }, limb, { rad: .1, shadow: false });
+    k.boot = new PartBatch(S => { S.box(.17,.07,.26,0,0,.05,sdk,{}); },limb,{rad:.1,shadow:false});
+  }
+  return finishHumanoidKit(k, style === 'ogre' ? .21 : .145);
+}
+
+function golemKit(cap) {
+  const k = {}, limb = cap * 2, c = [.34, .34, .37], cd = [.22, .22, .25], gl = [1, .9, .8], rk = () => ({ l: L_ROCK, jit: .08 });
+  k.pelvis = new PartBatch(S => { S.rock(.2, 0, 0, 0, cd, { sq: .7 }); }, cap, { rad: .2, shadow: false });
+  k.waist = new PartBatch(S => { S.rock(.3,0,.2,0,c,{sq:.9}); },cap,{rad:.26,shadow:false});
+  k.torso = new PartBatch(S => {
+    S.rock(.27, 0, .4, -.02, c, { sq: .7 }); S.rock(.13, -.1, .56, -.12, cd, { sq: .9 });
+    for (const s of [-1, 1]) S.rock(.19, s * .33, .44, 0, cd, { sq: .8 });
+    S.box(.035, .26, .03, .06, .26, .28, gl, { emis: .1, jit: 0, r: [0, 0, .35] }); S.box(.03, .18, .03, -.07, .3, .28, gl, { emis: .1, jit: 0, r: [0, 0, -.5] }); S.box(.03, .14, .03, 0, .14, .27, gl, { emis: .1, jit: 0, r: [0, 0, 1.2] });
+  }, cap, { rad: .3 });
+  k.head = new PartBatch(S => { S.rock(.14, 0, .1, .03, c, { sq: .85 }); S.box(.22, .05, .1, 0, .17, .1, cd, rk()); S.box(.15, .035, .03, 0, .1, .155, gl, { emis: .22, jit: 0 }); }, cap, { rad: .14, shadow: false });
+  k.uArm = new PartBatch(S => { S.rock(.13, 0, -.12, 0, c, { sq: 1.25 }); }, limb, { rad: .12, shadow: false });
+  k.lArm = new PartBatch(S => { S.rock(.17, 0, -.15, 0, c, { sq: 1.15 }); S.rock(.15, 0, -.36, .02, cd, { sq: .9 }); }, limb, { rad: .15, shadow: false });
+  k.uLeg = new PartBatch(S => { S.rock(.15, 0, -.1, 0, cd, { sq: 1.1 }); }, limb, { rad: .13, shadow: false });
+  k.lLeg = new PartBatch(S => { S.rock(.15, 0, -.12, 0, c, { sq: 1.1 }); }, limb, { rad: .13, shadow: false });
+  k.boot = new PartBatch(S => { S.box(.24,.1,.32,0,0,.04,cd,rk()); },limb,{rad:.14,shadow:false});
+  return finishHumanoidKit(k,.24);
+}
+
+// 按需惰性创建共享骨架（仅当存在使用该骨架的单位时才分配显存）
+function ensureInfantryRigs() {
+  if (!KIT.skel) KIT.skel = humanKit('skel', 96);
+  if (!KIT.foot) KIT.foot = humanKit('foot', 40);
+}
+function ensureHumanKits() {
+  ensureInfantryRigs();
+  if (!KIT.giant) { KIT.giant = humanKit('giant', 2); for (const k of ['uArm', 'lArm', 'uLeg', 'lLeg']) KIT.giant[k].mesh.castShadow = true; }
+  if (!KIT.ogre) KIT.ogre = humanKit('ogre', 30);
+  if (!KIT.golem) KIT.golem = golemKit(8);
+}
+function ensureSlimeKit() {
+  if (KIT.slime) return;
+  KIT.slime = { body: new PartBatch(S => {
+    S.add(gDome(10, 5), { s: [.5, .46, .5], p: [0, 0, 0], c: COL.slime, smooth: true, rough: .32, jit: 0, emis: .006, c2: [COL.slimeD[0], COL.slimeD[1], COL.slimeD[2], v => smooth(.3, .0, v.y)] });
+    S.cyl(.5, .05, 0, .0, 0, COL.slimeD, { n: 10, rough: .32, rt: .96 });
+    S.ico(.17, .04, .16, -.02, mulC(COL.slimeD, .6), { d: 1, rough: .4, sc: [1, .8, 1] });
+    for (const s of [-1, 1]) S.box(.07, .09, .03, s * .13, .2, .42, COL.black, { jit: 0, r: [-.35, 0, 0] });
+  }, 80, { rad: .3 }) };
+}
+function ensureBatKit() {
+  if (KIT.bat) return;
+  KIT.bat = {
+    body: new PartBatch(S => { S.ico(.11, 0, 0, 0, COL.bat, { sc: [.9, .9, 1.4], d: 1 }); for (const s of [-1, 1]) { S.cone(.03, .1, s * .05, .1, .1, COL.bat, { n: 4 }); S.box(.02, .02, .02, s * .04, .03, .15, COL.black, { jit: 0 }); } }, 50, { rad: .1 }),
+    wing: new PartBatch(S => {
+      const c = mulC(COL.bat, 1.25), c2 = mulC(COL.bat, .8), pts = [[0, 0, .1], [.2, .03, .14], [.46, .02, .06], [.4, 0, -.06], [.27, 0, -.02], [.2, 0, -.14], [.1, 0, -.06], [0, 0, -.12]];
+      for (let i = 1; i < pts.length - 1; i++) { S.tri(pts[0], pts[i + 1], pts[i], i & 1 ? c : c2, L_PLAIN, .9); S.tri(pts[0], pts[i], pts[i + 1], i & 1 ? c : c2, L_PLAIN, .9); }
+      S.seg([0, 0, .1], [.46, .02, .06], .014, .008, c2, { n: 3 });
+    }, 100, { rad: .1 }),
+  };
+}
+function ensureSpiderKit() {
+  if (KIT.spider) return;
+  KIT.spider = {
+    body: new PartBatch(S => {
+      const c = [.3, .27, .27], cd = [.19, .17, .18];
+      S.ico(.2, 0, .03, -.2, c, { sc: [.95, .8, 1.25], d: 1 }); S.ico(.13, 0, 0, .08, cd, { sc: [1, .72, 1.1], d: 1 });
+      S.box(.07, .02, .13, 0, .19, -.2, [1, .25, .12], { emis: .12, jit: 0 });
+      for (const s of [-1, 1]) { S.cone(.025, .1, s * .045, -.06, .2, C(0x1a1414), { n: 4, r: [PI - .5, 0, 0] }); for (const [ex, ey, ez] of [[.035, .06, .19], [.075, .05, .16]]) S.box(.022, .022, .02, s * ex, ey, ez, COL.black, { jit: 0 }); }
+    }, 70, { rad: .2 }),
+    leg: new PartBatch(S => { const c = [.2, .18, .19]; S.seg([0, 0, 0], [.2, .15, 0], .024, .02, c, { n: 4 }); S.seg([.2, .15, 0], [.4, -.17, 0], .02, .009, c, { n: 4 }); }, 560, { rad: .05, shadow: false }),
+  };
+}
+
+registerKit(ensureHumanKits);
+
+const RIGOUT = { headM: _M[3], torsoM: _M[17], handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), torch: new THREE.Vector3() };
+function rigSlime(e) {
+  const s = e.scale || 1, h = e.hop || 0, fl = e.flash || 0;
+  let sy = 1, y = 0;
+  if (h < .22) sy = 1 - .3 * easeOut(h / .22);
+  else if (h < .6) { const u = (h - .22) / .38; sy = .7 + .62 * Math.sin(Math.min(1, u * 1.6) * HPI) - .12 * u; y = Math.sin(u * PI) * .34; }
+  else if (h < .76) { const u = (h - .6) / .16; sy = 1.2 - .5 * Math.sin(u * PI) - .2 * u; }
+  else sy = 1 + .04 * Math.sin((h - .76) / .24 * TAU);
+  sy *= 1 - (e.flinch || 0) * .25; const sx = 1 / Math.sqrt(Math.max(.4, sy));
+  const M0 = xf(_M[0], null, e.x, e.y + y * s, e.z, 0, e.yaw, 0, s * sx, s * sy, s * sx);
+  KIT.slime.body.put(M0, fl, e.tint); return M0;
+}
+function rigBat(e, K = KIT.bat, wx = .06, wy = .02) {
+  const s = e.scale || 1, fl = e.flash || 0, f = Math.sin(e.ph), tint = e.tint || null;
+  const M0 = xf(_M[0], null, e.x, e.y + Math.sin(e.ph * .5) * .08, e.z, -.25 + (e.flinch || 0) * .8, e.yaw, Math.sin(e.ph * .25) * .15, s, s, s);
+  K.body.put(M0, fl, tint);
+  K.wing.put(xf(_M[1], M0, wx, wy, 0, 0, 0, f * .85 + .15), fl, tint);
+  K.wing.put(xf(_M[2], M0, -wx, wy, 0, 0, 0, -(f * .85 + .15), -1, 1, 1), fl, tint);
+  return M0;
+}
+function rigSpider(e) {
+  const K = KIT.spider, s = e.scale || 1, fl = e.flash || 0, ph = e.ph, mv = e.mv, Z = [.15, .08, 0, -.08], A = [1.0, .4, -.3, -.9];
+  const M0 = xf(_M[0], null, e.x, e.y + (.19 + Math.abs(Math.sin(ph * 2)) * .015 * mv) * s, e.z, -(e.flinch || 0) * .3, e.yaw, Math.sin(ph) * .04 * mv, s, s, s);
+  K.body.put(M0, fl, e.tint);
+  for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) {
+    const g = ((i + (sd > 0 ? 0 : 1)) & 1) ? PI : 0, a = A[i] + Math.sin(ph * 2 + g) * .32 * mv, lift = Math.max(0, Math.cos(ph * 2 + g)) * .3 * mv;
+    K.leg.put(xf(_M[1 + i * 2 + (sd > 0 ? 0 : 1)], M0, sd * .09, 0, Z[i], 0, sd > 0 ? -a : PI + a, lift), fl, e.tint);
+  }
+  return M0;
+}
+
+const DEB = [];
+const _dq = new THREE.Quaternion(), _ds = new THREE.Vector3(), _dm = new THREE.Matrix4();
+function addDebris(batch, mat, tint, vx, vy, vz, spin, life, o = {}, pool = DEB, range = rr) {
+  if (!batch || pool.length > 520) return null;
+  const d = { batch, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), vx, vy, vz, w: new THREE.Vector3(range(-1, 1), range(-1, 1), range(-1, 1)).normalize(), ws: spin, life, max: life, tint: tint ? tint.slice() : null, rad: o.rad || batch.rad, rest: false, coin: o.coin || 0, bounce: o.bounce === undefined ? .32 : o.bounce, flash: o.flash || 0, goo: o.goo || 0, hold: o.hold || 0 };
+  mat.decompose(d.p, d.q, d.s); d.rad *= Math.max(d.s.x, d.s.y); pool.push(d); return d;
+}
+function shatter(rigFn, e, impulse, o = {}) {
+  const ix = impulse[0], iy = impulse[1], iz = impulse[2], spread = o.spread === undefined ? 1.6 : o.spread;
+  const pool = o.pool ?? DEB, range = o.range ?? rr, limit = o.limit ?? 521;
+  if (pool.length >= limit) return;
+  RIG_CAPTURE = (batch, mat, tint) => {
+    if (pool.length >= limit) return;
+    addDebris(batch, mat, tint, ix + range(-spread, spread), iy + range(.4, 2.2) * (o.up || 1),
+      iz + range(-spread, spread), range(3, 11), range(3.2, 5.5) * (o.life || 1),
+      { hold: o.hold ? range(0, o.hold) : 0 }, pool, range);
+  };
+  try { rigFn(e); } finally { RIG_CAPTURE = null; }
+}
+// Reverse-shatter presentation: capture once on the first visible frame, including
+// boots and waist. Submit the same batches; no physics objects, extra meshes or lights.
+function captureAssembly(e) {
+  const parts=[], seed=(e.slot ?? 0)*.91, prev=RIG_CAPTURE;
+  const capture=(batch,mat,tint)=>{
+    const i=parts.length,a=i*2.39996+seed, p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+    mat.decompose(p,q,s);
+    // Lower bones emerge first; equipment and head settle last.
+    const height=clamp(p.y-e.y,0,1.8), spread=.32+.18*(i%4);
+    parts.push({batch,tint,p,q,s,dx:Math.sin(a)*spread,dz:Math.cos(a)*spread,
+      turn:new THREE.Quaternion().setFromAxisAngle(_ds.set(Math.cos(a),.32,Math.sin(a)).normalize(),(i%2?1:-1)*1.75), delay:height*.13+(i%3)*.025});
+  };
+  capture.allParts=true; RIG_CAPTURE=capture;
+  try {e.def.model(e);} finally {RIG_CAPTURE=prev;}
+  return parts;
+}
+function drawAssembly(e,phase) {
+  const parts=e.riseParts || (e.riseParts=captureAssembly(e));
+  for(const b of parts){
+    const t=smooth(b.delay,1,phase),back=1-t;
+    if(!t) continue; // In particular, do not show buried parts dangling under a bridge.
+    _ds.set(b.p.x+b.dx*back,lerp(e.y-.32,b.p.y,t)+.18*Math.sin(t*PI),b.p.z+b.dz*back);
+    _dq.identity().slerp(b.turn,back).multiply(b.q);
+    _rs.copy(b.s).multiplyScalar(lerp(.16,1,smooth(0,.26,t)));
+    b.batch.put(_dm.compose(_ds,_dq,_rs),0,b.tint);
+  }
+}
+function updateDebris(dt, groundAt, onCoin, visible = inView, pool = DEB) {
+  for (let i = pool.length - 1; i >= 0; i--) {
+    const d = pool[i]; d.life -= dt;
+    if (d.life <= 0) { swapRemove(pool, i); continue; }
+    if (d.hold > 0) { d.hold -= dt; }
+    else if (!d.rest) {
+      d.vy -= 13 * dt; d.p.x += d.vx * dt; d.p.y += d.vy * dt; d.p.z += d.vz * dt;
+      _dq.setFromAxisAngle(d.w, d.ws * dt); d.q.premultiply(_dq);
+      const gy = groundAt(d.p.x, d.p.z) + d.rad;
+      if (d.p.y < gy) {
+        d.p.y = gy;
+        if (d.goo) { d.life = 0; continue; }
+        if (Math.abs(d.vy) < 1.2) { d.rest = true; d.vy = 0; } else { d.vy = -d.vy * d.bounce; }
+        d.vx *= .55; d.vz *= .55; d.ws *= .5;
+      }
+    } else if (d.life < .9 && !d.coin) { d.p.y -= dt * .22; }
+    if (d.coin && d.max - d.life > d.coin) { onCoin(d); swapRemove(pool, i); continue; }
+    if (!visible(d.p.x, d.p.y, d.p.z, 1.8)) continue;
+    let sc = 1; if (!d.coin && d.life < .5) sc = Math.max(.01, d.life / .5);
+    _dm.compose(d.p, d.q, _ds.copy(d.s).multiplyScalar(sc));
+    d.batch.put(_dm, d.flash, d.tint);
+  }
+}
+function clearDebris() { DEB.length = 0; }
+
+// ============================================================================
+// engine/presentation/item-models.js — 公共武器、盾牌、铠甲、法器、弹药与战场碎块零件盒
+// ============================================================================
+
+// Infantry-only callers do not need siege weapons, boss gear or debris pools.
+function ensureInfantryItems() {
+  const E = KIT.item;
+  if (E.sword) return;
+  const iron = COL.iron, rust = mixC(COL.ironL, C(0x7a4a2a), .45);
+  E.sword = new PartBatch(S => { S.box(.035, .13, .035, 0, 0, 0, COL.woodD, {}); S.box(.17, .03, .05, 0, .075, 0, iron, { l: L_METAL }); S.box(.055, .5, .018, 0, .34, 0, rust, { l: L_METAL, rough: .5 }); S.cone(.03, .08, 0, .63, 0, rust, { n: 4, l: L_METAL, rough: .5, rz: .012 }); }, 100, { rad: .05, shadow: false });
+  E.blade = new PartBatch(S => { S.box(.04, .13, .04, 0, 0, 0, COL.leather, {}); S.box(.2, .035, .055, 0, .075, 0, COL.brass, { l: L_METAL, rough: .4 }); S.box(.06, .52, .02, 0, .35, 0, mulC(COL.steel, 1.15), { l: L_METAL, rough: .3 }); S.cone(.032, .09, 0, .655, 0, mulC(COL.steel, 1.15), { n: 4, l: L_METAL, rough: .3 }); }, 40, { rad: .05, shadow: false });
+  E.torch = new PartBatch(S => { S.box(.04, .42, .04, 0, .1, 0, COL.woodD, { l: L_WOOD }); S.cyl(.06, .1, 0, .34, 0, mulC(COL.black, 3), { n: 6 }); S.cyl(.05, .03, 0, .4, 0, COL.ember, { n: 6, emis: .5, jit: 0 }); }, 80, { rad: .05, shadow: false });
+  E.shieldH = new PartBatch(S => { const sc = mulC(COL.clothB, 1.6); S.box(.36, .3, .045, 0, .08, 0, sc, { l: L_WOOD, jit: 0 }); S.box(.26, .12, .045, 0, -.12, 0, sc, { l: L_WOOD, jit: 0 }); S.box(.14, .1, .045, 0, -.22, 0, sc, { l: L_WOOD, jit: 0 }); S.box(.07, .5, .05, 0, -.02, .004, mulC(COL.gold, .8), { l: L_METAL, rough: .45, jit: 0 }); S.box(.36, .06, .05, 0, .1, .004, mulC(COL.gold, .8), { l: L_METAL, rough: .45, jit: 0 }); }, 40, { rad: .2, shadow: false });
+  function stave(S) { let p=[0,-.36,-.12]; for(let i=1;i<=6;i++){const t=i/3-1,q=[0,t*.36,-t*t*.12]; S.seg(p,q,.016,.016,COL.woodL,{n:4,l:L_WOOD});p=q;} }
+  E.bow=new PartBatch(S=>{stave(S);S.seg([0,-.36,-.12],[0,.36,-.12],.005,.005,COL.bone,{n:3,jit:0});},40,{rad:.1,shadow:false});
+  E.bow.stave=new PartBatch(stave,40,{rad:.1,shadow:false});
+  E.bow.string=new PartBatch(S=>S.box(.008,1,.008,0,0,0,COL.bone,{jit:0}),80,{shadow:false});
+  KIT.arrow = makeArrowBatch(true);
+}
+function buildArrowMesh(S,flame) {
+  S.box(.022,.022,.5,0,0,0,COL.woodL,{jit:0});
+  S.cone(.035,.09,0,0,.29,flame?COL.ember:COL.steel,{n:4,r:[HPI,0,0],emis:flame ? .9 : 0,jit:0});
+  for(const r of [0,HPI]) S.box(.07,.006,.1,0,0,-.2,COL.bone,{r:[0,0,r],jit:0});
+}
+function buildShellMesh(S) {
+  S.sph(.12, 0, 0, 0, mulC(COL.iron, .8), { l: L_METAL, w: 7, h: 5, smooth: false, rough: .5 }); S.box(.04, .04, .04, 0, .12, 0, COL.ember, { emis: 1, jit: 0 });
+}
+function buildRubbleMesh(S) {
+  S.rock(.14, 0, 0, 0, COL.stone, {});
+}
+function makeArrowBatch(flame) {
+  return new PartBatch(S=>buildArrowMesh(S,flame),flame?120:12,{shadow:false});
+}
+// Only a unit using unlit field arrows requests this smaller pool.
+function ensureFieldArrows() {
+  if(KIT.fieldArrow?.scene!==R.scene) KIT.fieldArrow=makeArrowBatch(false);
+}
+
+registerKit(() => {
+  ensureInfantryItems();
+  const iron = COL.iron;
+  const cloth = C(0x3b3048), clothL = C(0x6a4a78), wrap = C(0xcdbf9a), N = { rad: .2, shadow: false };
+  const E = KIT.item;
+
+  // 基础刀剑、火把、盾牌、弓与巨型武器
+  E.shieldR = new PartBatch(S => { S.cyl(.27, .05, 0, 0, 0, COL.woodD, { n: 8, r: [HPI, 0, 0], l: L_WOOD }); S.add(gTorus(8, .13, 4), { s: .25, p: [0, 0, .01], c: iron, l: L_METAL }); S.sph(.075, 0, 0, .04, COL.ironL, { l: L_METAL, w: 6, h: 4, smooth: false }); for (let a = 0; a < 4; a++) S.box(.03, .42, .012, 0, 0, .03, iron, { l: L_METAL, r: [0, 0, a * PI / 4] }); }, 60, { rad: .2, shadow: false });
+  E.helm = new PartBatch(S => { S.add(gDome(8, 3), { s: [.18, .175, .195], p: [0, .16, 0], c: iron, l: L_METAL, rough: .5 }); S.box(.035, .13, .03, 0, .15, .185, COL.ironL, { l: L_METAL }); for (const s of [-1, 1]) S.box(.03, .14, .13, s * .165, .1, .03, iron, { l: L_METAL }); S.cone(.03, .16, 0, .4, 0, COL.ironL, { n: 4, l: L_METAL }); }, 60, { rad: .16, shadow: false });
+  E.plate = new PartBatch(S => { S.box(.35, .31, .25, 0, .27, 0, iron, { l: L_METAL, rough: .5 }); S.box(.2, .2, .26, 0, .29, .005, COL.ironL, { l: L_METAL, rough: .45 }); for (const s of [-1, 1]) S.sph(.1, s * .21, .44, 0, COL.ironL, { l: L_METAL, w: 6, h: 4, smooth: false, sc: [1, .8, 1.1] }); }, 60, { rad: .2, shadow: false });
+  E.club = new PartBatch(S => { S.seg([0, -.12, 0], [0, .62, 0], .045, .11, COL.wood, { l: L_WOOD, n: 6 }); S.cyl(.12, .1, 0, .6, 0, iron, { n: 6, l: L_METAL }); for (let a = 0; a < 6; a++) S.cone(.03, .12, Math.cos(a * 1.05) * .13, .45 + (a % 2) * .14, Math.sin(a * 1.05) * .13, COL.ironL, { n: 4, l: L_METAL, r: [Math.sin(a * 1.05) * 1.57, 0, -Math.cos(a * 1.05) * 1.57] }); }, 10, { rad: .1 });
+  E.greatsword = new PartBatch(S => {
+    const steel = mulC(mixC(COL.steel, C(0x7a4a2a), .22), 1.15), dark = mulC(iron, .85), fl = mulC(steel, .6);
+    S.box(.05, .24, .05, 0, -.02, 0, COL.leather, {}); S.ico(.055, 0, -.17, 0, COL.bone, { l: L_BONE, d: 1 });
+    S.box(.36, .05, .08, 0, .12, 0, dark, { l: L_METAL }); for (const sg of [-1, 1]) S.box(.05, .1, .08, sg * .17, .08, 0, dark, { l: L_METAL });
+    S.box(.12, .82, .026, 0, .555, 0, steel, { l: L_METAL, rough: .45 }); S.box(.035, .7, .034, 0, .52, 0, fl, { l: L_METAL, rough: .5 });
+    for (const z of [.013, -.013]) { const a = [-.06, .965, z], b = [.06, .965, z], c = [0, 1.14, 0]; if (z > 0) S.tri(a, b, c, steel, L_METAL, .45); else S.tri(a, c, b, steel, L_METAL, .45); }
+    for (const [y, sg] of [[.42, 1], [.7, -1], [.86, 1]]) S.box(.03, .05, .034, sg * .058, y, 0, COL.black, { jit: 0 });
+  }, 2, { rad: .1 });
+
+  // 法袍、法杖、战鼓、军旗、炸药桶、绷带、王冠与弯刀等特殊挂件
+  E.hood = new PartBatch(S => {
+    S.add(gDome(8, 4), { s: [.2, .17, .21], p: [0, .19, -.03], c: cloth, l: L_CLOTH });
+    S.box(.34, .24, .1, 0, .1, -.15, cloth, { l: L_CLOTH }); S.box(.3, .05, .05, 0, .2, .15, clothL, { l: L_CLOTH });
+    for (const s of [-1, 1]) S.box(.06, .26, .2, s * .18, .1, -.04, mulC(cloth, .8), { l: L_CLOTH });
+  }, 12, N);
+  E.robe = new PartBatch(S => {
+    S.add(gCyl(8, .5, true), { s: [.3, 1.12, .27], p: [0, -.12, 0], c: cloth, l: L_CLOTH, dbl: true, deform: v => { if (v.y < 0) { const j = .85 + .3 * vnoise(Math.atan2(v.z, v.x) * 2 + 3, 1, 7); v.x *= j; v.z *= j; v.y += (j - 1) * .25; } }, cf: v => .7 + .3 * sat(v.y / .56 + .5) });
+    S.box(.46, .1, .28, 0, .4, 0, clothL, { l: L_CLOTH }); S.cyl(.2, .05, 0, .02, 0, COL.rope, { n: 8 });
+  }, 12, N);
+  E.staff = new PartBatch(S => {
+    S.seg([0, -.55, 0], [0, .95, 0], .028, .024, COL.woodD, { l: L_WOOD, n: 5 });
+    for (let a = 0; a < 3; a++) S.seg([0, .9, 0], [Math.cos(a * 2.1) * .09, 1.08, Math.sin(a * 2.1) * .09], .02, .008, COL.bone, { l: L_BONE, n: 4 });
+    S.ico(.075, 0, 1.06, 0, [.35, 1, .5], { d: 1, emis: .2, jit: 0 });
+  }, 12, N);
+  E.drum = new PartBatch(S => {
+    const T = new Soup(); T.cyl(.2, .2, 0, 0, 0, C(0x7a2c24), { n: 10, l: L_WOOD }); T.cyl(.205, .03, 0, .1, 0, C(0xc9b28a), { n: 10 }); T.cyl(.212, .025, 0, -.09, 0, COL.brass, { n: 10, l: L_METAL }); T.cyl(.212, .025, 0, .08, 0, COL.brass, { n: 10, l: L_METAL });
+    S.merge(T, { p: [0, .1, .28], r: [.5, 0, 0], ao: null }); S.box(.05, .5, .03, .05, .26, .13, COL.leather, { r: [0, 0, .55] });
+  }, 8, N);
+  E.standard = new PartBatch(S => {
+    S.seg([0, .1, -.14], [0, 1.55, -.2], .022, .018, COL.woodD, { l: L_WOOD, n: 4 }); S.seg([-.2, 1.42, -.2], [.2, 1.42, -.2], .016, .016, COL.woodD, { l: L_WOOD, n: 4 });
+    clothPanel(S, { x0: -.18, x1: .18, yTop: 1.41, len: .56, z: -.2, col: COL.clothR, col2: mulC(COL.gold, .6), rng: makeRng(21), sway: 0, nx: 3, ny: 5 });
+    if (PROP.skull) PROP.skull(S, 0, 1.62, -.2, .07, 0);
+  }, 8, { rad: .3, shadow: false });
+  E.stick = new PartBatch(S => { S.seg([0, -.05, 0], [0, .3, 0], .02, .018, COL.bone, { l: L_BONE, n: 4 }); S.ico(.04, 0, .32, 0, COL.boneD, { d: 0, l: L_BONE }); }, 8, N);
+  E.keg = new PartBatch(S => {
+    const T = new Soup(); if (PROP.barrel) PROP.barrel(T, 0, 0, 0, .8, makeRng(3)); S.merge(T, { p: [.215, .26, -.24], r: [0, 0, HPI], ao: null });
+    S.seg([0, .4, -.24], [.05, .52, -.22], .012, .01, COL.rope, { n: 3 }); S.ico(.035, .05, .53, -.22, COL.ember, { d: 0, emis: .6, jit: 0 });
+    S.box(.05, .5, .03, 0, .22, .12, COL.leather, { r: [0, 0, .5] });
+  }, 12, N);
+  E.wraps = new PartBatch(S => {
+    let k = 0; for (const [y, w, rz] of [[.12, .3, .1], [.2, .33, -.12], [.29, .35, .08], [.37, .37, -.06]]) S.box(w, .05, .25, 0, y, 0, mulC(wrap, .8 + .1 * (k++ & 1) * 3), { l: L_CLOTH, r: [0, 0, rz] });
+    S.box(.05, .3, .02, .1, -.08, .12, wrap, { l: L_CLOTH, r: [0, 0, .15] });
+  }, 12, N);
+  E.wrapHead = new PartBatch(S => { S.cyl(.16, .07, 0, .26, 0, wrap, { n: 8, l: L_CLOTH }); S.cyl(.158, .05, 0, .09, .01, mulC(wrap, .85), { n: 8, l: L_CLOTH }); S.box(.04, .22, .02, .1, .06, -.15, wrap, { l: L_CLOTH, r: [.3, 0, .2] }); }, 12, N);
+  E.crown = new PartBatch(S => {
+    const g = mulC(COL.gold, .9);
+    S.cyl(.165, .07, 0, .3, 0, g, { n: 8, l: L_METAL, rough: .35, emis: .03 });
+    for (let a = 0; a < 6; a++) S.cone(.03, .12, Math.cos(a * 1.047) * .15, .39, Math.sin(a * 1.047) * .15, g, { n: 4, l: L_METAL, rough: .35, emis: .03 });
+    for (const s of [-1, 1]) S.box(.05, .3, .16, s * .17, .12, -.02, C(0x2a4a8a), { l: L_CLOTH });
+    S.ico(.03, 0, .31, .16, [.2, .9, .8], { d: 0, emis: .3, jit: 0 });
+  }, 2, N);
+  E.khopesh = new PartBatch(S => {
+    const g = mulC(COL.gold, .85); S.box(.04, .2, .04, 0, 0, 0, COL.leather, {}); S.box(.14, .03, .05, 0, .11, 0, g, { l: L_METAL });
+    let p = [.24, 0]; for (const [y, z] of [[.4, .03], [.52, .1], [.62, .2], [.66, .32]]) { const dy = y - p[0], dz = z - p[1], l = Math.hypot(dy, dz); S.box(.075, l + .02, .02, (z + p[1]) / 2, (y + p[0]) / 2, 0, g, { l: L_METAL, rough: .35, r: [0, 0, -Math.atan2(dz, dy)] }); p = [y, z]; }
+    S.box(.07, .14, .02, 0, .18, 0, g, { l: L_METAL, rough: .35 });
+  }, 2, N);
+  E.iceclub = new PartBatch(S => {
+    S.seg([0, -.12, 0], [0, .5, 0], .045, .06, COL.wood, { l: L_WOOD, n: 6 });
+    for (let a = 0; a < 5; a++) S.add(gOct(), { s: [.09, .25, .09], p: [Math.cos(a * 1.26) * .07, .6 + (a & 1) * .06, Math.sin(a * 1.26) * .07], r: [Math.sin(a * 1.26) * .5, a, -Math.cos(a * 1.26) * .5], c: COL.ice, rough: .15, emis: .05 });
+  }, 2, { rad: .1, shadow: false });
+
+  // 投射物、金币与物理碎块池
+  KIT.shell = new PartBatch(buildShellMesh, 24, {});
+  KIT.coin = new PartBatch(S => { S.cyl(.075, .022, 0, 0, 0, COL.gold, { n: 8, l: L_METAL, rough: .35, emis: .16, jit: 0 }); S.cyl(.05, .026, 0, 0, 0, mulC(COL.gold, 1.3), { n: 8, l: L_METAL, rough: .3, emis: .2, jit: 0 }); }, 160, { shadow: false, rad: .05 });
+  KIT.goo = new PartBatch(S => { S.ico(.08, 0, 0, 0, COL.slime, { d: 1, rough: .3, emis: .08 }); }, 200, { shadow: false, rad: .06 });
+  KIT.rubble = new PartBatch(buildRubbleMesh, 160, { rad: .1 });
+  KIT.plank = new PartBatch(S => { S.box(.12, .6, .05, 0, 0, 0, COL.wood, { l: L_WOOD }); }, 100, { rad: .08 });
 });
 
 registerEffect({
@@ -1728,13 +2186,130 @@ registerEffect({
 });
 
 registerEffect({
+  id: 'impact-flash', name: '双端放电闪光', kind: 'release',
+  play(p, target) {
+    lightFlash(target.x,target.y+1.2,target.z,0x9fd0ff,520,.22,16);
+    lightFlash(p.x,p.y,p.z,0x9fd0ff,300,.18,12);
+    FX.shake = Math.min(1, FX.shake+.08);
+  },
+});
+
+registerProductEffect({
+  id: 'beacon-fire', name: '烽火台旺火', kind: 'emitter',
+  play(p, on = 1) {
+    return addFlame({ x:p.x, y:p.y-.12, z:p.z, size:2.3, layers:3, embers:2.6, glow:1.1, smoke:5, on });
+  },
+  setStrength(f, level, gutter) {
+    f.size = 2.35 * (.42 + .58 * level) * (1 - .32 * gutter);
+    f.embers = 1 + 2 * level + 6 * gutter;
+  },
+});
+
+registerProductEffect({
+  id: 'bombard-shot', name: '重炮塔 · 开炮', kind: 'projectile',
+  model: 'shell', aimAt: 'ground',
+  launch(mz, dx, dz) {
+    lightFlash(mz.x, mz.y + .2, mz.z, 0xffc880, 420, .16, 15);
+    fxTimed(5, mz.x + dx * .2, mz.y + .1, mz.z + dz * .2, 1.9, 1.9, 4, 3, 1.6, 1, .1); fxTimed(3, mz.x + dx * .3, mz.y + .12, mz.z + dz * .3, .9, .9, 4, 3.2, 2.2, 1, .2, { grow: .8 });
+    for (let i = 0; i < 6; i++) fxSmoke(mz.x + dx * .3, mz.y + .1, mz.z + dz * .3, dx * rr(1, 3.4) + rr(-.5, .5), rr(.3, 1.2), dz * rr(1, 3.4) + rr(-.5, .5), rr(1.2, 2.4), rr(.35, .6), .9, .3, .29, .28, .5, { drag: 2.2, rise: .2 });
+    fxSparks(mz.x + dx * .2, mz.y, mz.z + dz * .2, 8, 5, 3, 1.8, .6, { lo: 0, hi: .6 });
+    FX.shake = Math.min(1, FX.shake + .12);
+  },
+  vent(mz) {
+    fxSmoke(mz.x, mz.y, mz.z, rr(-.1, .1), rr(.3, .6), rr(-.1, .1), 1.2, .18, .35, .3, .3, .3, .22, { drag: 1 });
+  },
+  flight(s, dt) {
+    FX.add.push(s.x, s.y + .1, s.z, .3, .3, 0, 0, 3.2, 1.5, .3, 1, 0, 0, 0, 0);
+    s.sm += dt * 30; while (s.sm > 1) { s.sm -= 1; fxSmoke(s.x, s.y, s.z, rr(-.1, .1), rr(0, .2), rr(-.1, .1), rr(.5, .9), .16, .3, .26, .25, .25, .32, { drag: 1 }); if (rnd() < .5) fxPart(s.x, s.y, s.z, rr(-.5, .5), rr(-.2, .5), rr(-.5, .5), .4, .05, 2.5, 1.1, .2, { grav: 2 }); }
+  },
+  play(s) {
+    EFFECTS['explosion'].play(s, s.splash / 1.7);
+    FX.decals.add(FX.groundAt, s.x, s.z, s.splash * 1.2, .016, .013, .011, .85, 45);
+  },
+  // After damage: keep debris random draws in the same order as the battle simulation.
+  aftermath({x,y,z}, batch = KIT.rubble, pool = DEB) {
+    for (let i = 0; i < 5; i++) {
+      _rm.compose(_rv.set(x+rr(-.3,.3),y+.2,z+rr(-.3,.3)),_rq.set(rr(-1,1),rr(-1,1),rr(-1,1),1).normalize(),_rs.set(.6,.6,.6));
+      addDebris(batch,_rm,[.5,.45,.4],rr(-3,3),rr(3,6),rr(-3,3),rr(4,10),rr(1.6,2.6),undefined,pool);
+    }
+  },
+});
+
+registerProductEffect({
+  id: 'bomber-fire', name: '爆破兵火焰', kind: 'emitter',
+  play(p, on = 1, size = .3) {
+    return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.7, glow:.7});
+  },
+});
+
+registerProductEffect({
   id: 'ember-vent', name: '余烬地热口', kind: 'emitter',
   play(p, on = 1, size = .5) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, layers:0, smoke:1.3, embers:1.1, glow:.55});
   },
 });
 
-registerEffect({
+registerProductEffect({
+  id: 'explosion', name: '爆炸 · 火光与冲击波', kind: 'burst',
+  play(p, sc = 1, height = 0) {
+    const x=p.x, y=p.y+height, z=p.z;
+    lightFlash(x, y + 1.1, z, 0xffb060, 520 * sc * sc, .4, 20 + sc * 6);
+    fxTimed(3, x, y + .45 * sc, z, 2.6 * sc, 2.6 * sc, 5.0, 4.2, 3.2, 1, .42, { grow: 1.3 });
+    fxTimed(5, x, y + .4 * sc, z, 4.2 * sc, 4.2 * sc, 3.5, 2.4, 1.2, 1, .12);
+    fxTimed(4, x, y + .08, z, 5.4 * sc, 5.4 * sc, 1.6, 1.0, .5, .55, .4, { ground: true });
+    fxSparks(x, y + .2, z, Math.round(22 * sc), 7.5 * sc, 3.2, 1.7, .5, { size: .08 });
+    for (let i = 0; i < 9 * sc; i++) { const a = rnd() * TAU, s = rr(.4, 1.6) * sc; fxSmoke(x + Math.cos(a) * .3, y + rr(.2, .7), z + Math.sin(a) * .3, Math.cos(a) * s, rr(.6, 1.7), Math.sin(a) * s, rr(1.6, 3.4), rr(.7, 1.1) * sc, 1.5 * sc, .2, .19, .19, .62, { drag: 1.5, rise: .25 }); }
+    fxDust(x, y, z, 6, .9 * sc, { speed: 2.6 });
+    FX.shake = Math.min(1.2, FX.shake + .32 * sc);
+  },
+});
+
+registerProductEffect({
+  id: 'fire-arrow', name: '火焰箭 · 飞行、命中与落空', kind: 'projectile',
+  model: 'arrow', lightColor: 0xff9040,
+  flight(a, dt) {
+    const hx = a.x + a.dx * .25, hy = a.y + a.dy * .25, hz = a.z + a.dz * .25;
+    FX.segs.push(hx, hy, hz, .055, hx - a.dx * .95, hy - a.dy * .95, hz - a.dz * .95, .0, 2.6, 1.05, .25, .85);
+    FX.add.push(hx, hy, hz, .3, .3, 0, 0, 3.6, 1.9, .5, 1, 0, 0, 0, 0); FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 1, .45, .12, .22, 2, 0, 0, 0);
+    a.ember += dt * a.ammo.emberRate; while (a.ember > 1) { a.ember -= 1; fxPart(hx, hy, hz, rr(-.4, .4), rr(-.1, .6), rr(-.4, .4), rr(.25, .6), .05, 2.6, 1.1, .2, { drag: 1.5, rise: .6 }); }
+  },
+  play(a) {
+    fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, .4, { size: .055, grav: 6 });
+    fxTimed(2, a.x, a.y, a.z, .9, .9, 1.6, .8, .25, .8, .12);
+  },
+  miss(a, gy) {
+    fxSparks(a.x, gy + .1, a.z, 3, 2, 3, 1.5, .4, { size: .05 });
+  },
+  rest(s, dt) {
+    if (s.life <= 1.4) return;
+    FX.add.push(s.x - s.dx * .25, s.y - s.dy * .25 + .04, s.z - s.dz * .25, .2, .2, 0, 0, 3, 1.4, .3, Math.min(1, (s.life - 1.4)), 0, 0, 0, 0);
+    if (rnd() < dt * 5) fxPart(s.x, s.y + .1, s.z, rr(-.1, .1), rr(.4, .9), rr(-.1, .1), .6, .045, 2.4, 1, .2, { drag: .5, wob: 1 });
+  },
+});
+
+registerProductEffect({
+  id: 'frost-stomp', name: '霜寒巨人 · 冰霜重踏', kind: 'area',
+  play(m, r) {
+    FX.shake = Math.min(1.2, FX.shake + .8);
+    fxTimed(4, m.x, m.y + .08, m.z, r * 2, r * 2, .6, 1.2, 2.2, .8, .7, { ground: true });
+    fxDust(m.x, m.y + .1, m.z, 16, 1.8, { speed: 4, c: [.6, .7, .85] });
+    lightFlash(m.x, m.y + 1.5, m.z, 0x8fc8ff, 300, .5, 16);
+  },
+});
+
+registerProductEffect({
+  id: 'ghost-phase', name: '幽灵 · 虚化', kind: 'state',
+  block(m) {
+    if (rnd() < .5) fxTimed(0, m.x + rr(-.2, .2), m.y + m.hitH + rr(-.2, .3), m.z + rr(-.2, .2), .5, .5, .5, .9, 1.8, .7, .18);
+  },
+  play(m, t, active) {
+    const sc = m.scale, a = active ? .5 + .2 * Math.sin(t * 23) : .16;
+    FX.add.push(m.x, m.y + .75 * sc, m.z, 2.3 * sc, 2.6 * sc, 0, 0, .25, .55, 1.2, a, 2, 0, 0, 0);
+    if (active && rnd() < .3) fxPart(m.x + rr(-.25, .25), m.y + rr(.1, 1.3), m.z + rr(-.25, .25), 0, rr(.3, .9), 0, rr(.3, .6), .05, .5, 1.0, 2.0, { drag: .5 });
+  },
+});
+
+registerProductEffect({
   id: 'hand-torch', name: '手持火焰', kind: 'emitter',
   play(p, on = 1, size = .36) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.45, glow:.8});
@@ -1746,30 +2321,70 @@ registerEffect({
   },
 });
 
-registerEffect({
-  id: 'impact-flash', name: '双端放电闪光', kind: 'release',
-  play(p, target) {
-    lightFlash(target.x,target.y+1.2,target.z,0x9fd0ff,520,.22,16);
-    lightFlash(p.x,p.y,p.z,0x9fd0ff,300,.18,12);
-    FX.shake = Math.min(1, FX.shake+.08);
-  },
-});
-
-registerEffect({
-  id: 'level-up', name: '升级 · 金色光锥', kind: 'attached',
-  play(owner) { attachFX(owner, .92, 4.6, this.draw); },
+registerProductEffect({
+  id: 'level-up', name: '升级 · 金色脉冲光柱', kind: 'attached',
+  play(owner) { attachFX(owner, 1.20, 4.5, this.draw); },
   draw(p, age, scale) {
-    const rise = Math.min(1, age/.23), ease = 1-(1-rise)**2;
-    const fade = Math.min(1, age/.08) * (1-smooth(.35,1,age));
-    const y = p.y+.08, base = (.68+.22*ease)*scale;
-    // Camera-facing tapered ribbon, not a cone mesh or a dynamic light.
-    FX.segs.push(p.x,y,p.z,base, p.x,y+(2.1+2.3*ease)*scale,p.z,.025*scale, 2.4,1.55,.32,.86*fade);
-    const ring = (1.85+.45*ease)*scale;
-    FX.add.push(p.x,y,p.z,ring,ring,0,0,2.4,1.65,.32,.85*fade,4,0,.32+.58*age,1);
+    const x=p.x, y=p.y+.08, z=p.z;
+    const rx=Math.cos(CAM.yaw), rz=-Math.sin(CAM.yaw);
+    // First a tall inner veil; a lower, wider front then opens around its base.
+    for (let i=0; i<2; i++) {
+      const u=(age-.29*i)/(i ? .71 : .84);
+      if (u<=0 || u>=1) continue;
+      const spread=u*(2-u), light=smooth(0,.14,u)*(1-smooth(.47,1,u));
+      const radius=(i ? .58+.84*spread : .47+.45*spread)*scale;
+      const h=(i ? .55+1.92*smooth(0,.52,u) : 1.26+3.37*smooth(0,.48,u))*scale;
+      // The ring's mask peaks at .625 of its quad radius. Negative height faces it up.
+      const diameter=3.2*radius;
+      FX.add.push(x,y,z,diameter,-diameter,0,0,2.9,1.65,.28,.68*light,4,0,.25,1);
+      if (i) pushLightColumn(x,y,z,radius,h,1.65,.76,.10,.32*light,7.4,u);
+      else pushLightColumn(x,y,z,radius,h,1.65,1.02,.25,.33*light,2.1,u);
+    }
+    // One rising arrow on the near face. Three short ribbons keep it legible as the camera turns.
+    const a=smooth(.07,.22,age)*(1-smooth(.69,.98,age));
+    if (!a) return;
+    const ax=x-rz*.50*scale, az=z+rx*.50*scale, tip=y+(1.40+2.38*smooth(.07,.91,age))*scale;
+    const arm=.34*scale, shoulder=tip-.30*scale, w=.09*scale;
+    FX.segs.push(ax,tip-.68*scale,az,w,ax,tip-.04*scale,az,w,2.15,1.22,.18,.58*a);
+    FX.segs.push(ax-rx*arm,shoulder,az-rz*arm,w,ax,tip,az,w,2.15,1.22,.18,.58*a);
+    FX.segs.push(ax+rx*arm,shoulder,az+rz*arm,w,ax,tip,az,w,2.15,1.22,.18,.58*a);
   },
 });
 
-registerEffect({
+registerProductEffect({
+  id: 'magma-rage', name: '熔岩巨像 · 狂暴', kind: 'state',
+  enter(m) {
+    fxEmbers(m.x, m.y + 2, m.z, 40, 1.2);
+    FX.shake = Math.min(1.2, FX.shake + .6);
+  },
+  play(m, t, active) {
+    if (rnd() < (active ? .5 : .12)) fxPart(m.x + rr(-.7, .7), m.y + rr(.6, 3), m.z + rr(-.7, .7), rr(-.3, .3), rr(.6, 1.8), rr(-.3, .3), rr(.6, 1.2), rr(.05, .08), 2.6, .9, .15, { drag: .3, wob: 1, rise: .3 });
+  },
+});
+
+registerProductEffect({
+  id: 'monster-summon', name: '怪物召唤 · 施法与出场', kind: 'summon',
+  play(q) {
+    fxTimed(4, q.x, q.y + .08, q.z, 1.8, 1.8, .4, 1.6, .7, .6, .5, { ground: true });
+    fxDust(q.x, q.y + .1, q.z, 4, .6, { a: .4, c: [.2, .34, .24] });
+  },
+  caster(m, strength, color = this.color) {
+    const size = 3.2 * strength * m.scale;
+    FX.add.push(m.x,m.y+m.hitH*1.6,m.z,size,size,0,0,color[0],color[1],color[2],.28*strength,2,0,0,0);
+  },
+  color: [.4,1.6,.6],
+});
+
+registerProductEffect({
+  id: 'rally-glow', name: '烽火领卫 · 鼓舞红光', kind: 'field',
+  color: [1.5,.08,.055,.26],
+  play(f, dt, strength, glow = this.color) {
+    const k = f.scale ?? 1;
+    FX.add.push(f.x,f.y+.65*k,f.z,1.7*k,2.05*k,0,0,glow[0],glow[1],glow[2],glow[3],2,0,0,0);
+  },
+});
+
+registerProductEffect({
   id: 'sconce-fire', name: '城镇壁火', kind: 'emitter',
   play(p, on = 1, size = .42) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.5, glow:.8});
@@ -1782,7 +2397,16 @@ registerEffect({
   },
 });
 
-registerEffect({
+registerProductEffect({
+  id: 'skeleton-rise', name: '维尔 · 骷髅出场', kind: 'summon',
+  play(f) {
+    fxTimed(4,f.x,f.y+.055,f.z,1.3,1.3,.4,1.7,1.15,.65,.46,{ground:true});
+    fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
+  },
+  forming(f, phase) { drawAssembly(f, phase); },
+});
+
+registerProductEffect({
   id: 'slow-static', name: '减速电弧', kind: 'field',
   play(p) {
     if (rnd() >= .2) return;
@@ -1791,7 +2415,31 @@ registerEffect({
   },
 });
 
-registerEffect({
+registerProductEffect({
+  id: 'soul-bolt', name: '维尔 · 魂火弹', kind: 'projectile',
+  flight(b, dt, dx, dy, dz, dist) {
+    const trail=Math.min(.72,dist)/(dist || 1);
+    FX.segs.push(b.x,b.y,b.z,.085,b.x-dx*trail,b.y-dy*trail,b.z-dz*trail,0,.35,1.9,1.25,.85);
+    FX.add.push(b.x,b.y,b.z,.32,.32,0,0,1.2,3.4,2.15,1,0,0,0,0);
+    FX.add.push(b.x,b.y,b.z,.78,.78,0,0,.28,.95,.75,.38,2,0,0,0);
+  },
+  play(b) { fxTimed(2,b.x,b.y,b.z,.8,.8,.4,1.8,1.2,.8,.14); },
+});
+
+registerProductEffect({
+  id: 'spire-chain', name: '水晶塔 · 蓄能连锁闪电', kind: 'chain',
+  charge: effectPartPlayer('charge-static', 'field'),
+  segment: effectPartPlayer('chain-lightning', 'arc'),
+  play: effectPartPlayer('impact-flash', 'release'),
+});
+
+registerProductEffect({
+  id: 'storm-chain', name: '风暴英雄 · 连锁闪电', kind: 'chain',
+  segment: effectPartPlayer('chain-lightning', 'arc'),
+  play: effectPartPlayer('cast-flash', 'release'),
+});
+
+registerProductEffect({
   id: 'stun-static', name: '瘫痪电场', kind: 'field',
   start(p) { fxTimed(5,p.x,p.y+2,p.z,3,3,.6,1.2,2.4,.9,.3); },
   play(p, dt, strength = 1) {
@@ -1805,98 +2453,283 @@ registerEffect({
   },
 });
 
-registerEffect({
+registerProductEffect({
   id: 'tower-fire', name: '塔上火盆', kind: 'emitter',
   play(p, on = 1, size = .6) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, layers:size>.7 ? 2 : 1});
   },
 });
 
-// A stage, not a second implementation of any recipe. No game, AI or map needed.
-const el = id => document.getElementById(id), catalog = el('catalog'), status = el('status');
-const recipes = new Map(Object.entries(EFFECTS));
-const actor = {x:0,y:0,z:0,scale:1,hitH:.95,rad:.4}, source = {x:-2,y:1,z:0};
-const points = [[-3,1.1,0],[-.9,1.2,.4],[1.1,1,-.35],[3,1.15,0]];
-const view = {bh:12}, kinds = new Set(['emitter','arc','attached','field','release']);
-let selected, emitter, figure, targets, elapsed=0, time=0, previous, request=0, fileRevision=0;
-function populate(id) {
-  catalog.replaceChildren();
-  for (const def of recipes.values()) catalog.add(new Option(`${def.name} · ${def.id}.js`,def.id));
-  catalog.value=id;
-}
-function makeStage() {
-  initRenderer(); resizeRenderer(); initLights(); initFX();
-  R.fade=1; R.shiftY=0; LT.beaconOn=0; LT.beaconPos={unlit:true};
-  CAM.y=1.7; CAM.yaw=.19; CAM.elev=.39; CAM.zoom=3.5;
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshLambertMaterial({color:0x343c49}));
-  floor.rotation.x=-Math.PI/2; R.scene.add(floor);
-  const grid=new THREE.GridHelper(30,30,0x575c64,0x454953); grid.position.y=.01; R.scene.add(grid);
-  const mat=new THREE.MeshLambertMaterial({color:0x8893a0});
-  figure=new THREE.Group(); R.scene.add(figure);
-  for (const [x,y,w,h] of [[0,1.55,.32,.34],[0,1.07,.48,.58],[-.15,.39,.2,.76],[.15,.39,.2,.76],[-.32,1,.14,.57],[.32,1,.14,.57]]) {
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.3),mat); m.position.set(x,y,0); figure.add(m);
+registerProductEffect({
+  id: 'war-drum', name: '战鼓骷髅 · 加速波纹', kind: 'area',
+  play(m, radius) {
+    fxTimed(4, m.x, m.y + .08, m.z, radius * 1.5, radius * 1.5, 1.4, .5, .2, .22, .5, { ground: true });
+  },
+});
+
+// Sample events and neutral props only. Products do the drawing; the studio never runs combat.
+function createEffectSamples(stage, figure) {
+  const material=new THREE.MeshLambertMaterial({vertexColors:true});
+  const debris=[], lights=[], models={}, up=new THREE.Vector3(0,0,1), dir=new THREE.Vector3();
+  const from={x:-2.4,y:1.3,z:0}, to={x:2,y:0,z:0}, child={x:1.6,y:0,z:0,slot:0};
+  const shot={ammo:{emberRate:26},splash:1.7}, pieces=[];
+  let prop, rubble, count, ended, entered, elapsedBeat;
+  function geometry(build) {
+    // Sample prop construction must not advance procedural map geometry's random stream.
+    const old=soupRng; soupRng=makeRng(47);
+    try { const soup=new Soup(); build(soup); return soup.build(); } finally {soupRng=old;}
   }
-  targets=new THREE.Group(); R.scene.add(targets);
-  for(const [x,y,z] of points) {
-    const m=new THREE.Mesh(new THREE.CylinderGeometry(.15,.22,y,8),mat); m.position.set(x,y/2,z); targets.add(m);
+  function meshFor(key) {
+    if(!models[key]) {
+      const builders={arrow:s=>buildArrowMesh(s,true),shell:buildShellMesh};
+      if(!builders[key]) return null;
+      const mesh=models[key]=new THREE.Mesh(geometry(builders[key]),material); stage.add(mesh);
+    }
+    return models[key];
   }
-  projectBoardCamera(view); updateViewBounds(); updateFocusMap(stamp=>stamp(0,0,9));
+  function rubbleBatch() {
+    if(!rubble) {
+      const mesh=new THREE.InstancedMesh(geometry(buildRubbleMesh),material,5);
+      mesh.frustumCulled=false; mesh.count=0; stage.add(mesh);
+      rubble={mesh,rad:.1,put(mat){if(count<5) mesh.setMatrixAt(count++,mat);}};
+    }
+    return rubble;
+  }
+  // Use the same assembly player with a neutral segmented subject, not a live summoned monster.
+  function assemblySubject() {
+    if(pieces.length) return;
+    for(const ref of figure.children) {
+      const mesh=new THREE.Mesh(ref.geometry,ref.material); mesh.matrixAutoUpdate=false; mesh.visible=false; stage.add(mesh);
+      const home=new THREE.Matrix4().makeTranslation(child.x+ref.position.x,ref.position.y,ref.position.z);
+      const batch={put(mat){mesh.visible=true;mesh.matrix.copy(mat);mesh.matrixWorldNeedsUpdate=true;}};
+      pieces.push({mesh,home,batch});
+    }
+    child.def={model(){for(const p of pieces) RIG_CAPTURE(p.batch,p.home,null);}};
+  }
+  function clear() {
+    if(prop) prop.visible=false; prop=null;
+    if(rubble) rubble.mesh.count=0; debris.length=0;
+    for(const p of pieces) p.mesh.visible=false;
+    lights.length=0; shot.alive=false;
+    for(const slot of LT.torches) if(slot.owner===shot) {
+      slot.owner=null; slot.cur=0; slot.l.intensity=0;
+    }
+    child.riseParts=null; ended=entered=false; elapsedBeat=0;
+  }
+  function start(def,actor) {
+    if(def.kind==='projectile') {
+      prop=def.model && meshFor(def.model); if(prop) prop.visible=false;
+      Object.assign(shot,from,{sm:0,ember:0,life:3.2,dx:1,dy:0,dz:0});
+      if(def.lightColor) {
+        Object.assign(shot,{alive:true,lI:22,lCol:def.lightColor,lseed:.5,lx:from.x,ly:from.y,lz:from.z});
+        lights.push(shot);
+      }
+      def.launch?.(from,1,0);
+    } else if(def.kind==='area') def.play(actor,3); // Sample world-space radius.
+    else if(def.kind==='burst') def.play(actor);
+    else if(def.kind==='summon') {
+      actor.x=-1.5; def.play(child);
+      if(def.forming) assemblySubject();
+    }
+  }
+  function draw(def,actor,dt,t,miss) {
+    if(def.kind==='state') {
+      const active=t>=.65;
+      if(!entered && active) {def.enter?.(actor);entered=true;}
+      const beat=Math.floor((t-.65)*4);
+      if(active && t<2.2 && beat>elapsedBeat) {elapsedBeat=beat;def.block?.(actor);}
+      def.play(actor,t,active);
+    } else if(def.kind==='summon') {
+      if(t<1) def.caster?.(actor,1-t);
+      if(def.forming && !ended) { def.forming(child,Math.min(1,t/1.1)); ended=t>=1.1; }
+    } else if(def.kind==='projectile') {
+      const duration=.85, u=Math.min(1,t/duration), yEnd=miss ? .12 : def.aimAt==='ground' ? .05 : 1;
+      if(!ended) {
+        shot.x=lerp(from.x,to.x,u);shot.y=lerp(from.y,yEnd,u)+(def.model?2.6:0)*u*(1-u);
+        dir.set(to.x-from.x,yEnd-from.y+(def.model?2.6:0)*(1-2*u),0);
+        const dist=dir.length();dir.multiplyScalar(1/dist);
+        shot.dx=dir.x;shot.dy=dir.y;shot.dz=0;
+        def.flight(shot,dt,dir.x*dist,dir.y*dist,0,dist);
+        shot.lx=shot.x; shot.ly=shot.y; shot.lz=shot.z;
+        if(u===1) {
+          if(miss) def.miss(shot,0); else def.play(shot);
+          if(def.aftermath) def.aftermath(shot,rubbleBatch(),debris);
+          ended=true; shot.alive=false; lights.length=0;
+        }
+      } else if(miss) {shot.life=Math.max(0,shot.life-dt);def.rest?.(shot,dt);}
+      if(prop) {
+        prop.visible=!ended || (miss && shot.life>0); prop.position.set(shot.x,shot.y,shot.z);
+        prop.quaternion.setFromUnitVectors(up,dir.set(shot.dx,shot.dy,shot.dz));
+      }
+      if(def.vent && t>.6 && t<1.4 && rnd()<dt*5) def.vent(from);
+      if(rubble) {
+        count=0; updateDebris(dt,FX.groundAt,null,inView,debris); rubble.mesh.count=count;
+        if(count) rubble.mesh.instanceMatrix.needsUpdate=true;
+      }
+    }
+  }
+  return {start,draw,clear,lights,inspect:()=>({landed:ended,entered,body:!!prop?.visible,
+    debris:debris.length,forming:pieces.filter(p=>p.mesh.visible).length,lights:lights.length})};
 }
-function restart() {
-  if(emitter) { removeFlame(emitter); emitter=null; }
-  clearFX(); elapsed=0;
-  FX.shake=FX.shakeX=FX.shakeY=0;
-  for(const f of LT.flashes){ f.t=1; f.l.intensity=0; }
-  selected=recipes.get(catalog.value);
-  const kind=selected.kind;
-  figure.visible=['attached','field','release'].includes(kind);
-  targets.visible=kind==='arc';
-  el('move').disabled=kind!=='attached'; el('loop').disabled=kind==='emitter'||kind==='field';
-  actor.x=kind==='release'?1.7:0;
-  if(kind==='emitter') {emitter=selected.play(actor); selected.setStrength?.(emitter,1,0);}
-  else if(kind==='arc') for(let i=1;i<points.length;i++) selected.play(points[i-1],points[i],i-1);
-  else if(kind==='field') selected.start?.(actor);
-  else if(kind==='attached') selected.play(actor);
-  else if(kind==='release') selected.play(source,actor);
-  status.textContent='';
-}
-function draw(now) {
-  request=0; const dt=previous===undefined?0:Math.min(.05,(now-previous)/1000); previous=now;
-  time+=dt; elapsed+=dt; SH.uTime.value=time;
-  if(!['emitter','field'].includes(selected.kind) && el('loop').checked && elapsed>1.45) restart();
-  if(selected.kind==='attached') actor.x=el('move').checked?Math.sin(elapsed*2.6)*1.8:0;
-  figure.position.set(actor.x,actor.y,actor.z);
-  projectBoardCamera(view); updateViewBounds(); updateFX(dt,time);
-  if(selected.kind==='field') selected.play(actor,dt,1);
-  endFX(dt); updateLights(dt,time,0,0); collectMistLights(); renderFrame(false);
-  if(!document.hidden) request=requestAnimationFrame(draw);
-}
-// Like the local map reader, this executes trusted project JS; it is not a sandbox.
-async function openFile(file) {
-  if(!file) return;
-  const revision=++fileRevision;
-  try {
-    const text=await file.text(); if(revision!==fileRevision) return;
-    const defs=[];
-    // Direct eval keeps the same engine helper scope as the packaged IIFE.
-    (function(registerEffect){eval(text);})(def=>defs.push(def));
-    const [def]=defs;
-    if(defs.length!==1 || !def.id || !def.name || typeof def.play!=='function' || !kinds.has(def.kind))
-      throw Error('文件必须调用一次 registerEffect，提供 id、name、kind 和 play。');
-    recipes.set(def.id,def); populate(def.id); restart();
-  } catch(e){ status.textContent='无法预览：'+e.message; }
-}
-function start() {
-  makeStage(); populate(recipes.has(location.hash.slice(1))?location.hash.slice(1):'level-up'); restart();
-  catalog.onchange=()=>{++fileRevision;restart();}; el('replay').onclick=restart;
+
+// Shared by both offline tools. The host owns the renderer, canvas events and animation loop.
+function createEffectStudio(el, initialId) {
+  const catalog=el('catalog'), status=el('status');
+  const recipes = Object.assign(Object.create(null), EFFECTS);
+  const actor = {x:0,y:0,z:0,scale:1,hitH:.95,rad:.4}, source = {x:-2,y:1,z:0};
+  const points = [[-3,1.1,0],[-.9,1.2,.4],[1.1,1,-.35],[3,1.15,0]];
+  // Neutral sample inputs, not combat stats: the first post emits, the rest are hit simultaneously.
+  const origin={x:points[0][0],y:points[0][1],z:points[0][2]}, first={x:points[1][0],y:0,z:points[1][2]};
+  const sampleChargeTime=1, view = {bh:12}, kinds = new Set(['emitter','arc','chain','attached','field','release','projectile','area','burst','state','summon']);
+  const stage = new THREE.Group();
+  let samples, selected, emitter, figure, targets, elapsed=0, time=0, active=false, discharged=false, fileRevision=0;
+  function populate(id) {
+    catalog.replaceChildren();
+    for (const def of Object.values(recipes)) {
+      if (def.product || el('parts').checked) catalog.add(new Option(`${def.name} · ${def.product?'prod_':''}${def.id}.js`,def.id));
+    }
+    catalog.value=id;
+    if(catalog.selectedIndex<0) catalog.selectedIndex=0;
+  }
+  function makeStage() {
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshLambertMaterial({color:0x343c49}));
+    floor.rotation.x=-Math.PI/2; stage.add(floor);
+    const grid=new THREE.GridHelper(30,30,0x575c64,0x454953); grid.position.y=.01; stage.add(grid);
+    const mat=new THREE.MeshLambertMaterial({color:0x8893a0});
+    figure=new THREE.Group(); stage.add(figure);
+    for (const [x,y,w,h] of [[0,1.55,.32,.34],[0,1.07,.48,.58],[-.15,.39,.2,.76],[.15,.39,.2,.76],[-.32,1,.14,.57],[.32,1,.14,.57]]) {
+      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.3),mat); m.position.set(x,y,0); figure.add(m);
+    }
+    targets=new THREE.Group(); stage.add(targets);
+    for(const [x,y,z] of points) {
+      const m=new THREE.Mesh(new THREE.CylinderGeometry(.15,.22,y,8),mat); m.position.set(x,y/2,z); targets.add(m);
+    }
+  }
+  // The stage owns a neutral look, never the last map's weather, edge fog or lighting.
+  // Keep map edge fog outside the studio even if a cancelled terrain slice updates the play mask.
+  const stageArea = new THREE.Vector3(0,0,1024), stageFog = new THREE.Vector4(1000,1001,0,0);
+  function enter() {
+    active=true; SH.uTime.value=time=0; status.textContent=''; R.scene.add(stage);
+    Object.assign(CAM,{x:0,y:1.7,z:0,dist:90,yaw:.19,elev:.39,zoom:3.5});
+    R.fade=1; R.shiftY=0; R.exposure=1;
+    LT.beaconOn=0; LT.beaconPos=null; LT.envSrc=[]; LT.shadowsAt=-1;
+    R.renderer.setClearColor(0x111520,1);
+    LT.hemi.color.setHex(0x6d83bd); LT.hemi.groundColor.setHex(0x1c1f2a); LT.hemi.intensity=1.15;
+    LT.moon.color.setHex(0xa9c0f6); LT.moon.intensity=1.55; LT.moon.position.set(-3,8,4);
+    LT.fill.color.setHex(0x4a5f96); LT.fill.intensity=.3;
+    const a=R.mats.atmo.uniforms, c=R.mats.comp.uniforms;
+    a.uPlayArea.value=stageArea; a.uFogP.value=stageFog;
+    a.uMistAmb.value.set(.05,.08,.14); a.uMist.value.set(-.3,.42,.75,.1);
+    a.uFogCol.value.set(.028,.07,.072); a.uFogDeep.value.set(.016,.042,.045);
+    c.uGrade.value.y=.92; c.uLift.value.set(.01,.016,.03);
+    FX.alpha.mesh.material.uniforms.uAmb.value.set(.05,.065,.1); FX.groundAt=()=>0;
+    projectBoardCamera(view); updateViewBounds(); updateFocusMap(stamp=>stamp(0,0,9));
+    restart();
+  }
+  function clearPlayback() {
+    samples.clear();
+    if(emitter) { removeFlame(emitter); emitter=null; }
+    clearFX(); elapsed=0;
+    FX.shake=FX.shakeX=FX.shakeY=0;
+    for(const f of LT.flashes){ f.t=1; f.l.intensity=0; }
+  }
+  function leave() {
+    active=false; ++fileRevision; clearPlayback(); stage.removeFromParent();
+    const a=R.mats.atmo.uniforms; a.uPlayArea.value=R.playOrigin; a.uFogP.value=R.fogParams;
+  }
+  function discharge() {
+    for(let i=1;i<points.length;i++) selected.segment(points[i-1],points[i],i-1);
+    selected.play(origin,first); discharged=true;
+  }
+  function restart() {
+    if(!active) return;
+    clearPlayback(); discharged=false; selected=recipes[catalog.value];
+    const kind=selected.kind;
+    figure.visible=['attached','field','release','state','summon','area','burst','projectile'].includes(kind);
+    const miss=el('miss'); miss.disabled=!selected.miss; miss.parentElement.hidden=miss.disabled;
+    if(kind==='projectile' && (selected.aimAt==='ground' || (!miss.disabled && miss.checked))) figure.visible=false;
+    targets.visible=kind==='arc'||kind==='chain';
+    el('move').disabled=kind!=='attached'; el('loop').disabled=kind==='emitter'||kind==='field';
+    actor.x=kind==='projectile'?2:kind==='release'?1.7:0;
+    samples.start(selected,actor);
+    if(kind==='emitter') {emitter=selected.play(actor); selected.setStrength?.(emitter,1,0);}
+    else if(kind==='arc') for(let i=1;i<points.length;i++) selected.play(points[i-1],points[i],i-1);
+    else if(kind==='chain' && !selected.charge) discharge();
+    else if(kind==='field') selected.start?.(actor);
+    else if(kind==='attached') selected.play(actor);
+    else if(kind==='release') selected.play(source,actor);
+  }
+  function draw(dt) {
+    time+=dt; elapsed+=dt; SH.uTime.value=time;
+    const charging=selected.kind==='chain' && selected.charge;
+    const cycle=selected.kind==='projectile'?4.2:selected.kind==='state'?2.6:1.45+(charging?sampleChargeTime:0);
+    if(!el('loop').disabled && el('loop').checked && elapsed>cycle) restart();
+    if(selected.kind==='attached') actor.x=el('move').checked?Math.sin(elapsed*2.6)*1.8:0;
+    figure.position.set(actor.x,actor.y,actor.z);
+    projectBoardCamera(view); updateViewBounds(); updateFX(dt,time);
+    if(selected.kind==='field') selected.play(actor,dt,1);
+    if(charging && !discharged) {
+      const charge=Math.min(1,elapsed/sampleChargeTime);
+      selected.charge(origin,dt,charge);
+      if(charge===1) discharge();
+    }
+    samples.draw(selected,actor,dt,elapsed,!el('miss').disabled && el('miss').checked);
+    endFX(dt); updateLights(dt,time,0,0); updateTorchLights(dt,samples.lights,0,0); collectMistLights(); renderFrame(false);
+  }
+  // Like the local map reader, this executes trusted project JS; it is not a sandbox.
+  async function openFile(file) {
+    if(!file || !active) return;
+    const revision=++fileRevision;
+    try {
+      const text=await file.text(); if(revision!==fileRevision) return;
+      const defs=[];
+      // Direct eval keeps the same engine helper scope as the packaged IIFE.
+      const wrongKind=()=>{throw Error('这是地图或关卡文件，请切到地图预览。');};
+      const localPart=(id,kind)=>effectPartPlayer(id,kind,recipes);
+      (function(registerEffect,registerProductEffect,registerMap,registerStage,effectPartPlayer,EFFECTS){eval(text);})(
+        def=>defs.push({...def,product:false}),def=>defs.push({...def,product:true}),wrongKind,wrongKind,localPart,recipes);
+      const [def]=defs;
+      if(defs.length!==1 || !def.id || !def.name || typeof def.play!=='function' || !kinds.has(def.kind))
+        throw Error('文件必须注册一份成品或零件，提供 id、name、kind 和 play。');
+      if(def.kind==='chain' && (typeof def.segment!=='function' || (def.charge!=null && typeof def.charge!=='function')))
+        throw Error('连锁成品需要 segment；可选的 charge 必须能播放蓄力。');
+      if(def.kind==='projectile' && typeof def.flight!=='function') throw Error('弹道成品需要 flight。');
+      if(!def.product) el('parts').checked=true;
+      recipes[def.id]=def; populate(def.id); replay();
+    } catch(e){ if(revision===fileRevision) status.textContent='无法预览：'+e.message; }
+  }
+  makeStage(); samples=createEffectSamples(stage,figure);
+  if(recipes[initialId] && !recipes[initialId].product) el('parts').checked=true;
+  populate(recipes[initialId]?initialId:'level-up');
+  function replay(){status.textContent=''; restart();}
+  el('miss').onchange=replay;
+  el('parts').onchange=()=>{++fileRevision;populate(catalog.value);replay();};
+  catalog.onchange=()=>{++fileRevision;replay();}; el('replay').onclick=replay;
   el('file').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
-  window.ondragover=e=>e.preventDefault(); window.ondrop=e=>{e.preventDefault();openFile(e.dataTransfer.files[0]);};
-  el('gl').addEventListener('wheel',e=>{e.preventDefault();CAM.zoom=clamp(CAM.zoom*Math.exp(-e.deltaY*.001),1.6,6);},{passive:false});
-  window.onresize=resizeRenderer;
-  document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(request);previous=undefined;if(!document.hidden) request=requestAnimationFrame(draw);});
-  el('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(request);status.textContent='WebGL 已断开，请刷新页面。';});
-  request=requestAnimationFrame(draw);
+  return {enter,leave,draw,openFile,scale(delta){ CAM.zoom=clamp(CAM.zoom*Math.exp(-delta*.001),1.6,6); },
+    inspect:()=>({id:selected?.id,active,elapsed,discharged,attached:FX.attached.length,flames:FX.flames.length,bolts:FX.bolts.length,sample:samples.inspect()})};
 }
-try {start();} catch(e){status.textContent='启动失败：'+e.message;throw e;}
+
+// Standalone host: the same studio is also mounted by the map/model preview.
+const el=id=>document.getElementById(id);
+function startEffectPreview() {
+  initRenderer(); resizeRenderer(); initLights(); initFX();
+  const studio=createEffectStudio(el,location.hash.slice(1)); studio.enter();
+  let request=0, previous, lost=false;
+  function draw(now) {
+    studio.draw(previous===undefined?0:Math.min(.05,(now-previous)/1000)); previous=now;
+    request=requestAnimationFrame(draw);
+  }
+  function schedule() {
+    cancelAnimationFrame(request); previous=undefined;
+    if(!document.hidden && !lost) request=requestAnimationFrame(draw);
+  }
+  window.ondragover=e=>e.preventDefault(); window.ondrop=e=>{e.preventDefault();studio.openFile(e.dataTransfer.files[0]);};
+  el('gl').addEventListener('wheel',e=>{e.preventDefault();studio.scale(e.deltaY);},{passive:false});
+  window.onresize=resizeRenderer; document.addEventListener('visibilitychange',schedule);
+  el('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;schedule();el('status').textContent='WebGL 已断开，请刷新页面。';});
+  schedule();
+}
+try {startEffectPreview();} catch(e){el('status').textContent='启动失败：'+e.message;throw e;}
 
 })();</script></html>

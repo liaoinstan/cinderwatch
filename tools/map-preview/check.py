@@ -216,6 +216,69 @@ def model_check(c):
     print('Standalone models and tower tiers, character actions, orbit/zoom/reset:',result['counts'],flush=True)
 
 
+def effect_check(c):
+    c.call('Page.navigate', url=(HERE / 'index.html').as_uri()+'#inspect=1&seed=4')
+    wait(c, '!!window.__mapPreview')
+    c.evaluate("window.glContexts=new Set(); const context=HTMLCanvasElement.prototype.getContext; "
+               "HTMLCanvasElement.prototype.getContext=function(...args){const gl=context.apply(this,args);if(gl && args[0]==='webgl2')glContexts.add(gl);return gl;}; "
+               "window.errors=[]; addEventListener('error',e=>errors.push(e.message)); "
+               "addEventListener('unhandledrejection',e=>errors.push(String(e.reason))); "
+               "window.$=id=>document.getElementById(id); window.tab=id=>$('show-'+id).click(); "
+               "window.select=(id,v)=>{const s=$(id); s.value=v; s.dispatchEvent(new Event('change'))}; tab('effect')")
+    wait(c, '__mapPreview.effect?.elapsed>0')
+    ids=c.evaluate("Array.from($('effect-catalog').options,o=>o.value)")
+    assert sorted(ids)==sorted(p.stem[5:] for p in (ROOT/'src/content/effects').glob('prod_*.js'))
+    assert c.evaluate("!__mapPreview.board && !__mapPreview.model && document.querySelectorAll('canvas').length===1")
+    c.evaluate("$('effect-loop').checked=false;select('effect-catalog','spire-chain')")
+    assert c.evaluate("$('effect-replay').click(); !__mapPreview.effect.discharged && !__mapPreview.effect.bolts")
+    wait(c, '__mapPreview.effect.discharged')
+    # Two frames only verify startup. Exercise the terminal events using simulation time.
+    for name,miss,check in [
+        ('fire-arrow',False,'s.landed && !s.body && !s.lights'),
+        ('fire-arrow',True,'s.landed && s.body && !s.lights'),
+        ('bombard-shot',False,'s.landed && !s.body && s.debris===5'),
+        ('soul-bolt',False,'s.landed && !s.body && !s.debris'),
+        ('skeleton-rise',False,'s.forming===6'),
+        ('monster-summon',False,'!s.forming && !s.debris'),
+        ('magma-rage',False,'s.entered'), ('ghost-phase',False,'s.entered')]:
+        c.evaluate("$('effect-miss').checked="+json.dumps(miss)+";select('effect-catalog',"+json.dumps(name)+")")
+        assert c.evaluate("$('effect-miss').parentElement.hidden==="+json.dumps(name!='fire-arrow'))
+        wait(c, '__mapPreview.effect.elapsed>1.12 || errors.length')
+        assert c.evaluate('(s=>!errors.length && ('+check+'))(__mapPreview.effect.sample)'), (name,miss,c.evaluate('[__mapPreview.effect,errors]'))
+    c.evaluate("select('effect-catalog','fire-arrow')")
+    assert c.evaluate("!__mapPreview.effect.sample.landed && __mapPreview.effect.sample.lights===1")
+    c.evaluate("tab('model')")
+    assert c.evaluate("!__mapPreview.effect.sample.body && !__mapPreview.effect.sample.lights && !__mapPreview.effect.sample.forming")
+    c.evaluate("tab('effect')")
+    for effect in ids:
+        c.evaluate("select('effect-catalog',"+json.dumps(effect)+")")
+        wait(c, '__mapPreview.effect.elapsed>0')
+    c.evaluate("$('effect-loop').checked=$('effect-move').checked=false; tab('model'); select('model-category','友方人物'); select('model-id','foot'); tab('effect')")
+    assert c.evaluate("$('effect-catalog').value==="+json.dumps(ids[-1])+" && !$('effect-move').checked && !$('effect-loop').checked")
+    # An imported recipe remains a studio-only selection, replays from zero on re-entry.
+    text=(ROOT/'src/content/effects/prod_level-up.js').read_text(encoding='utf8').replace("'level-up'", "'fixture-effect'")
+    drop(c,text); wait(c, "__mapPreview.effect.id==='fixture-effect'")
+    assert c.evaluate("tab('model'); const m=__mapPreview.model.id; tab('effect'); m==='foot' && __mapPreview.effect.elapsed===0 && __mapPreview.effect.attached===1")
+    drop(c, 'registerMap({id:"wrong-tab"})'); wait(c, "$('effect-status').textContent.includes('地图')")
+    assert c.evaluate("__mapPreview.effect.id==='fixture-effect' && !$('maps').querySelector('[value=wrong-tab]')")
+    # A late file read must not start a new effect after the user left the studio.
+    c.evaluate("const e=new Event('drop',{cancelable:true});e.dataTransfer={files:[{text:()=>new Promise(r=>window.finishRead=r)}]};window.dispatchEvent(e);tab('map');finishRead("+json.dumps(text.replace('fixture-effect','late-file'))+");")
+    # Interrupt after a real build slice, before the map/camera/lighting can be installed.
+    c.evaluate("""const observer=new MutationObserver(()=>{if($('status').dataset.state==='loading' &&
+        !$('status').textContent.includes('正在读取')){observer.disconnect(); tab('effect');select('effect-catalog','beacon-fire');}});
+        observer.observe($('status'),{childList:true});select('maps','lakevale_pass');""")
+    wait(c, "document.body.dataset.view==='effect' && __mapPreview.effect.elapsed>.12")
+    assert c.evaluate("!__mapPreview.board && __mapPreview.effect.flames===1 && !$('effect-catalog').querySelector('[value=late-file]')")
+    c.evaluate("tab('map')"); wait(c,"__mapPreview.board?.custom.id==='lakevale_pass' && $('status').dataset.state==='ready'")
+    assert c.evaluate("$('maps').value==='lakevale_pass' && __mapPreview.board.group.parent.isScene")
+    c.evaluate("window.mapGroup=__mapPreview.board.group;tab('effect');select('effect-catalog','storm-chain')")
+    assert c.evaluate("!mapGroup.parent && __mapPreview.effect.flames===0 && $('effect-loop').checked===false")
+    assert c.evaluate("$('effect-replay').click(); __mapPreview.effect.bolts===3")
+    c.evaluate("tab('model');tab('map')"); wait(c,'!!mapGroup.parent && __mapPreview.time>0')
+    assert c.evaluate("__mapPreview.board.group===mapGroup && __mapPreview.effect.bolts===0 && __mapPreview.effect.flames===__mapPreview.board.flames.length && glContexts.size===1 && !errors.length"), c.evaluate('errors')
+    print('Effects: all',len(ids),'recipes, import/replay, selections, interrupted map build and clean scene switches OK.', flush=True)
+
+
 def check(c):
     c.call('Emulation.setDeviceMetricsOverride', width=1280, height=720, deviceScaleFactor=1, mobile=False)
     stages = [('stonebound_forest', '01-stonebound-forest.js'), ('crescent_oasis', '02-crescent-oasis.js'),
@@ -307,4 +370,5 @@ def check(c):
 
 if __name__ == '__main__':
     with browser_profile() as temp, chromium_page(temp) as browser:
-        check(browser)
+        effect_check(browser)
+        if '--effects-only' not in sys.argv: check(browser)

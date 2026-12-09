@@ -21,11 +21,21 @@
 //    同一兵种可声明 variants: [{id, name, pose}]，pose 是区分外观的角色状态。
 // ============================================================================
 
-// A finished visual, not a live instance. Registration needs no renderer.
+// Effect definitions (building blocks and finished products), never live GPU resources.
 const EFFECTS = Object.create(null);
 function registerEffect(def) {
   if (!def.id || typeof def.play !== 'function' || EFFECTS[def.id]) throw Error('Invalid or duplicate effect: ' + def.id);
   EFFECTS[def.id] = def;
+}
+function registerProductEffect(def) {
+  def.product = true;
+  registerEffect(def);
+}
+// Resolve a component once at definition time, not once per visible tower per frame.
+function effectPartPlayer(id, kind, catalog = EFFECTS) {
+  const part = catalog[id];
+  if (!part || part.product || part.kind !== kind) throw Error(`缺少 ${kind} 类型的特效零件：${id}`);
+  return part.play.bind(part);
 }
 const PROP = {};
 const BIOMES = [];

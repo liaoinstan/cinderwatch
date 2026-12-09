@@ -35,17 +35,24 @@
 
 ## 成品特效与挂点
 
-[`content/effects/`](../src/content/effects/) 一份 JS 对应一个可单独播放的成品（文件名同 ID）。`registerEffect({id,name,kind,play})` 只登记，不创建 GPU 资源。火舌、粒子、折线和渐细光带的画法仍在 [`effects.js`](../src/engine/presentation/effects.js)。模型提供挂点；玩法只给事件、实际端点和目标，不由特效索敌、扣血或升级。
+[`content/effects/`](../src/content/effects/) 同时容纳成品与可复用零件。成品在 `prod_<id>.js` 内调用 `registerProductEffect`，零件在 `<id>.js` 内调用 `registerEffect`。两者共用 ID 空间。打包时先加载零件，再加载成品，各组按文件名排序。`effectPartPlayer(id, kind)` 在注册时校验零件类型并绑定播放方法。已有的火焰和升级金光直接注册为成品。两个预览入口默认只列成品，「显示零件」可单独试播零件。
+
+[英雄连锁闪电](../src/content/effects/prod_storm-chain.js)组合施法闪光与每跳的电弧，[水晶塔连锁闪电](../src/content/effects/prod_spire-chain.js)组合蓄电、双端闪光与同一段电弧。玩法提供充能进度、释放点和实际命中，决定跳数、减速、伤害及归属。塔模型按充能进度更新晶体转动与亮度。火舌、粒子、折线和渐细光带的绘制仍在[渲染引擎](../src/engine/presentation/effects.js)。
 
 | `kind` | 如何播放 |
 | --- | --- |
 | `emitter` | `play(位置, on=1, 尺寸?)` 返回火源句柄。拥有者更新位置/开关，拆除时 `removeFlame`；标题演出可使用同文件的轻量 `drawLite`。 |
+| `area` / `burst` | `play(挂点, 实际半径)` 绘制重踏和鼓点范围。爆炸用 `play(挂点, 视觉尺度=1, 高度偏移=0)`，爆破兵、首领死亡和炮弹共用。 |
+| `projectile` | 发射时为弹体确定成品，按可见性调用 `flight`，命中调用一次 `play`。火焰箭支持落空和插地余烬。重炮可在炮口调用 `launch` 和 `vent`，命中后依次播放爆炸、结算伤害、抛出碎块。弹道位置、伤害与减速仍由战斗模拟计算。 |
+| `state` | `play(单位, 时间, 状态是否生效)` 画持续表现。狂暴首次触发时调用 `enter`，幽灵挡下物理攻击时调用 `block`。 |
+| `summon` | 每个成功出场的位置调用一次 `play`。怪物召唤可在施法者处调用 `caster`，骷髅召唤可调用 `forming` 按实际出场进度拼装单位模型。 |
+| `chain` | 蓄力期间可调用 `charge(挂点, dt, 进度, 脉动?)`。释放时，每次实际命中调用 `segment(起点数组, 终点数组, 跳数索引)`，末尾调用一次 `play(释放点, 首目标)`。预览提供样例端点和蓄力进度，使用同一份成品。 |
 | `arc` | `play(起点数组, 终点数组, 跳数索引=0)`；连锁每次命中仅提交这一跳。有无表现不改变伤害与衰减。 |
 | `field` | 状态存在期间 `play(挂点, dt, 强度)` 写入现有批次；可选 `start(挂点)` 仅在施加时播放。 |
 | `release` | `play(起点对象, 目标对象)` 一次性释放；复用原灯池。 |
-| `attached` | `play(拥有者)` 挂一段限时表现。`attachFX` 只记录活跃实例，在移动结算后、提交批次前取 `x/y/z/scale`；离屏不画但继续计时，死亡、离场、到期或清场释放。升级使用一条下宽上尖的金色光带和一枚同挂点脚环，不建新灯、不投影。 |
+| `attached` | `play(拥有者)` 挂一段限时表现。`attachFX` 只记录活跃实例，在移动结算后、提交批次前取 `x/y/z/scale`；离屏不画但继续计时，死亡、离场、到期或清场释放。通用 `pushLightColumn` 用一张加法光片模拟柱面：输入脚下位置、半径、高度、颜色、亮度、纹理种子和局部进度。升级成品先画高窄内柱，再从脚边扩出较矮的外柱；脚环、柱面和上升箭头跟随同一挂点。每个可见单位最多提交 4 张加法光片（2 柱面、2 脚环）、3 段短线，不新增动态灯、阴影或粒子。 |
 
-[特效预览](../tools/effect-preview/index.html)只提供参照人、挂点和假目标，可选文件直接预览，无需开战。它不参与正式游戏。改配方或共享渲染时按 [AGENTS.md](../AGENTS.md) 重建；`node tools/checks/effects-check.js` 验证挂点、清理、共存与批次。
+[预览工具](../tools/map-preview/index.html)的「特效预览」与[独立特效页](../tools/effect-preview/index.html)共用 `tools/effect-preview/studio.js` 和 `samples.js`，提供参照人、样例弹道、命中或落空以及状态变化，可选文件直接预览，无需开战。它不参与正式游戏。改配方或共享渲染时按 [AGENTS.md](../AGENTS.md) 重建；`node tools/checks/effects-check.js` 验证挂点、清理、共存与批次。
 
 迁移前后用同一 Chrome、1280×720、首图 seed 4 的 `dense` 200 人夹具对照（基线 `ae4e6f8`；旧→新→新→旧，每轮预热 30 帧、采样 120 帧）。四轮绘制调用的中位数/P95 均为 189/303，帧间隔 P95 均 16.8 ms；CPU 更新 P95 旧版 3.3/3.5 ms，新版 3.3/4.1 ms，有轮间波动。这是迁移的同屏短测，不是全队同时升级或移动端的最坏帧预算。
 

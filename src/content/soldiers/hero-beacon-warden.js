@@ -167,7 +167,7 @@ registerSoldier({
   stats: { maxHp:420, attackPower:24, moveSpeed:3.25, physicalResist:.20, magicResist:.12, slowResist:.20, regenFlat:67.2 },
   atkT: .60, reach: .34, rad: .34, mass: 10, hitH: .98, scale: 1.12,
   basicAttack:{kind:'melee'},
-  passive: HERO_TRAIT.allyAura({ radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2, glow:[1.5,.08,.055,.26] }),
+  passive: HERO_TRAIT.allyAura({ radius:5, health:1.25, damage:1.25, attackRate:1.2, move:1.2, effect:'rally-glow' }),
   initKit() { beaconWardenKit = buildBeaconWardenKit(); },
   model(e, rig = rigHumanoid) {
     const k = beaconWardenKit, fl = e.flash || 0, mv = e.mv || 0, ph = e.ph || 0;

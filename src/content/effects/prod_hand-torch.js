@@ -1,4 +1,4 @@
-registerEffect({
+registerProductEffect({
   id: 'hand-torch', name: '手持火焰', kind: 'emitter',
   play(p, on = 1, size = .36) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.45, glow:.8});

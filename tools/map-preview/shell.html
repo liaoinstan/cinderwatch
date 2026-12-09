@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>界碑镇 · 地图与模型预览</title>
+<title>界碑镇 · 地图、模型与特效预览</title>
 <style>
 /*__FONT__*/
 *{box-sizing:border-box}html,body{margin:0;height:100%}body{background:#141b21;color:#f2e6d1;font:15px/1.5 system-ui,sans-serif}#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#gl:active{cursor:grabbing}
@@ -8,9 +8,10 @@ header{position:absolute;top:12px;left:12px;max-width:calc(100% - 24px);backgrou
 #catalog{position:relative}#menu{position:absolute;z-index:1;top:100%;left:0;background:#182127;padding:8px;border:1px solid #788279;border-radius:4px;width:max-content;max-width:min(88vw,36em)}#entries{display:grid;max-height:45vh;overflow:auto}#entries button{text-align:left;overflow-wrap:anywhere}#dir-info{display:block;margin-bottom:4px}
 [hidden]{display:none!important}select{font:inherit;color:inherit;background:#303e42;border:1px solid #788279;border-radius:4px;padding:3px;max-width:100%}button[aria-pressed=true]{background:#655235;border-color:#e5bf7d}.modes{margin-bottom:8px}.modes button{font-weight:bold}#model-actions{margin:6px 0}#model-panel{max-height:48vh;overflow:auto}
 @media (min-width:720px){body[data-view=model] header{width:clamp(225px,25vw,310px);max-height:calc(100% - 24px);overflow:auto}#model-panel{max-height:none;overflow:visible}#model-panel label{display:grid;grid-template-columns:3em minmax(0,1fr);align-items:center;width:100%}#model-info{margin-top:8px;border-top:1px solid #465151;padding-top:5px}}
+body[data-view=effect].drag::after{content:'松开以打开特效 JS'}
 </style></head><body>
 <canvas id="gl" aria-label="三维预览"></canvas>
-<header><h1>界碑镇 · 地图与模型预览</h1><nav class="bar modes" aria-label="预览模式"><button id="show-map" aria-pressed="true" aria-controls="map-panel">地图预览</button><button id="show-model" aria-pressed="false" aria-controls="model-panel">模型预览</button></nav>
+<header><h1>界碑镇 · 地图、模型与特效预览</h1><nav class="bar modes" aria-label="预览模式"><button id="show-map" aria-pressed="true" aria-controls="map-panel">地图预览</button><button id="show-model" aria-pressed="false" aria-controls="model-panel">模型预览</button><button id="show-effect" aria-pressed="false" aria-controls="effect-panel">特效预览</button></nav>
 <section id="map-panel"><div class="bar">
 <label>内置地图 <select id="maps"><option value="" disabled selected>请选择地图…</option></select></label>
 <div id="catalog"><button id="local-maps" aria-expanded="false" aria-controls="menu">本地目录…</button>
@@ -31,7 +32,11 @@ header{position:absolute;top:12px;left:12px;max-width:calc(100% - 24px);backgrou
 <small id="audit-note"></small><p><small>换人保留动作与进度。拖动进度可定格；试装只在这里生效。</small></p></section>
 <div id="model-actions" class="bar" aria-label="模型动作"></div><div class="bar"><button id="model-fit">复位视角</button><button id="model-motion" aria-pressed="false">暂停动画</button></div>
 <p><small>拖动可 360° 环视，滚轮缩放。动作按钮可重复播放；这里只演示模型，不模拟战斗。</small></p>
-<output id="model-info" role="status"></output></section></header>
+<output id="model-info" role="status"></output></section>
+<section id="effect-panel" hidden><div class="bar"><label>特效 <select id="effect-catalog"></select></label><button id="effect-replay">重播</button>
+<label><input id="effect-parts" type="checkbox">显示零件</label><label><input id="effect-loop" type="checkbox" checked>循环</label><label><input id="effect-miss" type="checkbox">模拟落空</label><label><input id="effect-move" type="checkbox" checked>移动参照人</label>
+<button id="effect-open">打开特效 JS…</button><input id="effect-file" type="file" accept=".js" hidden></div>
+<p><small>可选择或拖入可信的特效 JS；prod_ 开头的是成品。地面每格为 1；滚轮缩放。</small></p><output id="effect-status" role="status"></output></section></header>
 <script>/*__THREE__*/</script>
 <script>/*__GAME__*/</script>
 </body></html>

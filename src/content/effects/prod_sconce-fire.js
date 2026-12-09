@@ -1,4 +1,4 @@
-registerEffect({
+registerProductEffect({
   id: 'sconce-fire', name: '城镇壁火', kind: 'emitter',
   play(p, on = 1, size = .42) {
     return addFlame({x:p.x, y:p.y, z:p.z, size, on, embers:.5, glow:.8});

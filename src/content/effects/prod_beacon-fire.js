@@ -1,4 +1,4 @@
-registerEffect({
+registerProductEffect({
   id: 'beacon-fire', name: '烽火台旺火', kind: 'emitter',
   play(p, on = 1) {
     return addFlame({ x:p.x, y:p.y-.12, z:p.z, size:2.3, layers:3, embers:2.6, glow:1.1, smoke:5, on });

@@ -6,7 +6,7 @@ const run=s=>vm.runInContext(s,ctx);
 for(const file of ['engine/core/math','engine/combat/stats','engine/combat/casting','engine/core/registry','engine/world/navigation','engine/combat/spatial-index',
   'game/rules/state','game/rules/allies','game/traits/hero-traits','game/behaviors/hero','game/behaviors/ally-aura',
   'game/behaviors/retinue-spawn','game/behaviors/summon-retinue','game/behaviors/ally-combat',
-  'content/soldiers/bowman','content/soldiers/footman'])run(fs.readFileSync(path.resolve(__dirname,'../../src',file+'.js'),'utf8'));
+  'content/effects/prod_rally-glow','content/soldiers/bowman','content/soldiers/footman'])run(fs.readFileSync(path.resolve(__dirname,'../../src',file+'.js'),'utf8'));
 run(`
 const UI={},ROAD_HALF=1.2,stageBattle=()=>null, sounds=[],hits=[],arrows=[],glows=[],FX={add:{push(...p){glows.push(p);}}};
 function sfx(name){sounds.push(name);} function shootArrow(x,y,z,m,d){arrows.push([m,d]);} function strike(f,m,d){hits.push(m);}

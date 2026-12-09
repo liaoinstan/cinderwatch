@@ -68,11 +68,6 @@ function buildGraveKeeperKit() {
   },.29);
   return {rig,staff};
 }
-function graveKeeperRise(f) {
-  if(!inView(f.x,f.y,f.z,3)) return;
-  fxTimed(4,f.x,f.y+.055,f.z,1.3,1.3,.4,1.7,1.15,.65,.46,{ground:true});
-  fxSparks(f.x,f.y+.12,f.z,5,1.2,.55,1.9,1.25,{grav:1.4,size:.06});
-}
 registerSoldier({
   armorTraining:['cloth','light'],
   id:'hero-grave-keeper', hero:true, heroOrder:3, name:'维尔 · 死者', enName:'Vael · The Dead One',
@@ -92,10 +87,10 @@ registerSoldier({
   growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
   stats: { maxHp:240, attackPower:16, moveSpeed:3.05, magicResist:.15, regenFlat:38.4 },
   scale:1.08,rad:.30,mass:6,hitH:.98,
-  basicAttack:{kind:'spell',castTime:.35,cooldown:.85,range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9);}},
+  basicAttack:{kind:'spell',castTime:.35,cooldown:.85,range:5.8,air:true,fire(h,m){const p=heroSpellOrigin(h); shootSpiritBolt(p.x,p.y,p.z,m,h.dmg,9,EFFECTS['soul-bolt']);}},
   passive:HERO_TRAIT.retinue({source:'monster',attack:'melee',castTime:.7,memberStats:(def,hp)=>({moveSpeed:2.6,regenFlat:hp*.08}),riseTime:1.1,label:'raiseRetinue',batch:4,cap:8,cooldown:30,hpMul:2,leash:6,roster:['skel','knight','drummer'],
-    tint:[.57,1.16,.91],eyeGlow:[.65,3.1,1.9],onAppear:graveKeeperRise,
-    drawForming(f,phase){drawAssembly(f,phase);},onSummon(h){sfx('boneRattle',h.x,h.z,.8);}}),
+    tint:[.57,1.16,.91],eyeGlow:[.65,3.1,1.9],onAppear(f){if(inView(f.x,f.y,f.z,3)) EFFECTS['skeleton-rise'].play(f); },
+    drawForming(f,phase){EFFECTS['skeleton-rise'].forming(f,phase);},onSummon(h){sfx('boneRattle',h.x,h.z,.8);}}),
   initKit(){graveKeeperKit=buildGraveKeeperKit();},
   model(e,rig=rigHumanoid){e.weapon=graveKeeperKit.staff; return rig(graveKeeperKit.rig,GRAVE_KEEPER_RIG,e);},
 });

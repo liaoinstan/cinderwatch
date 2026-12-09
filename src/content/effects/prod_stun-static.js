@@ -1,4 +1,4 @@
-registerEffect({
+registerProductEffect({
   id: 'stun-static', name: '瘫痪电场', kind: 'field',
   start(p) { fxTimed(5,p.x,p.y+2,p.z,3,3,.6,1.2,2.4,.9,.3); },
   play(p, dt, strength = 1) {

@@ -11,6 +11,8 @@ const ROAD_HALF=1.2, inView=()=>false,sfx=()=>{},fxTimed=()=>{},fxDust=()=>{},sh
 const hits=[]; function hitMonster(m,damage,kind){m.hp-=damage;hits.push(kind)}function strike(f,m,d){hitMonster(m,d,'sword')}
 G.B={wbh:60,gateWalk:[],roadSegs:[],pads:[],playSdfAt:()=>-2,dRoadAt:()=>10,heightAt:()=>0,yRoadAt:()=>0,waterSurfaceAt:()=>-2};`);
 for(const f of ['skel','knight','drummer'])load('content/monsters/'+f);
+run(`const EFFECTS={};function registerProductEffect(def){EFFECTS[def.id]=def;}`);
+for(const id of ['soul-bolt','skeleton-rise']) load('content/effects/prod_'+id);
 load('content/soldiers/hero-grave-keeper');
 run(`const def=SOLDIER['hero-grave-keeper'],cfg=def.passive; const h=G.hero={isHero:true,x:0,y:0,z:0,yaw:0,def,stats:def.stats,rad:def.rad,scale:1,atk:-1,scan:0,cd:0,mv:0,ph:0};
 MON.testBoss={...MON.knight,boss:true};cfg.roster.push('testBoss');
@@ -92,7 +94,7 @@ assert.equal(cfg.fire(newOwner),0);G.t=readyAt;assert.equal(cfg.fire(newOwner),4
 assert.equal(G.retinue.owner,newOwner);assert(G.retinue.members.filter(Boolean).every(f=>!lastSquad.includes(f)));
 // Single target needs flight time, follows a moving target, never hits a bystander or redirects on death.
 const target={x:5,y:0,z:0,hitH:1,hp:50},other={...target};G.mons=[target,other];
-shootSpiritBolt(0,1,0,target,16,9);updateSpiritBolts(.1);assert.equal(target.hp,50);assert(G.spellBolts[0].x>0);
+shootSpiritBolt(0,1,0,target,16,9,EFFECTS['soul-bolt']);updateSpiritBolts(.1);assert.equal(target.hp,50);assert(G.spellBolts[0].x>0);
 target.z=1;for(let i=0;i<24;i++)updateSpiritBolts(.05);assert.equal(target.hp,34);assert.equal(other.hp,50);assert.equal(G.spellBolts.length,0);
-shootSpiritBolt(0,1,0,target,16,9);target.dead=true;updateSpiritBolts(1);assert.equal(G.spellBolts.length,0);assert.equal(other.hp,50);
+shootSpiritBolt(0,1,0,target,16,9);assert.equal(G.spellBolts[0].visual,EFFECTS['soul-bolt']);target.dead=true;updateSpiritBolts(1);assert.equal(G.spellBolts.length,0);assert.equal(other.hp,50);
 console.log('Gravekeeper: auto-raise, untargetable assembly, double HP/cap/CD, marching cadence, idle ring, squad assist/retreat, corners, respawn and projectile OK');`);

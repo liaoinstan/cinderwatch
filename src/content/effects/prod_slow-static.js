@@ -1,4 +1,4 @@
-registerEffect({
+registerProductEffect({
   id: 'slow-static', name: '减速电弧', kind: 'field',
   play(p) {
     if (rnd() >= .2) return;

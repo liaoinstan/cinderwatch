@@ -2,6 +2,6 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#151a25;color:#eedfc4;font:15px system-ui}canvas{display:block;width:100vw;height:100vh}header{position:fixed;top:12px;left:12px;right:12px;width:fit-content;max-width:96vw;padding:10px 14px;border:1px solid #716746;border-radius:6px;background:#18202aee}label,button,select{margin:3px}button,select{font:inherit}small{display:block;color:#bfbcaa}output{display:block;color:#ffba80}</style>
 <canvas id="gl" aria-label="特效预览场景"></canvas><header><strong>界碑镇 · 特效预览</strong>
 <label>特效 <select id="catalog"></select></label><button id="replay">重播</button>
-<label><input id="loop" type="checkbox" checked>循环</label><label><input id="move" type="checkbox" checked>移动参照人</label>
-<label>打开文件 <input id="file" type="file" accept=".js"></label><small>可直接选择或拖入可信的 src/content/effects/*.js。地面网格间隔为 1；滚轮缩放。</small><output id="status" role="status"></output></header>
+<label><input id="parts" type="checkbox">显示零件</label><label><input id="loop" type="checkbox" checked>循环</label><label><input id="miss" type="checkbox">模拟落空</label><label><input id="move" type="checkbox" checked>移动参照人</label>
+<label>打开文件 <input id="file" type="file" accept=".js"></label><small>可直接选择或拖入可信的特效 JS；prod_ 开头的是成品。地面网格间隔为 1；滚轮缩放。</small><output id="status" role="status"></output></header>
 <script>/*__THREE__*/</script><script>/*__GAME__*/</script></html>

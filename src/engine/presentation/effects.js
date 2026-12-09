@@ -167,6 +167,19 @@ void main(){
   vec3 L = uAmb; for (int i = 0; i < 12; i++) { vec3 d = uLightPos[i] - iPos; L += uLightCol[i] / (dot(d, d) + 3.0); }
   vCol.rgb *= L;
   #endif
+  #ifndef LIT
+  if (iMisc.x == 8.0) {
+    // Project the near half of an upright cylinder into one quad. The vertex depth
+    // follows world height so the ground doesn't cut through its skirt at oblique views.
+    float f = position.y * 0.5 + 0.5, radius = iSize.x * 0.5;
+    vec3 up = viewMatrix[1].xyz;
+    float rise = iSize.y * up.y, arc = radius * up.z;
+    vec4 mv = viewMatrix * vec4(iPos, 1.0);
+    mv.xyz += vec3(position.x * radius, f * (rise + arc) - arc, f * iSize.y * up.z + radius * up.y);
+    vMisc.w = arc / max(rise + arc, 0.001);
+    gl_Position = projectionMatrix * mv; return;
+  }
+  #endif
   if (iMisc.w > 0.5) { gl_Position = projectionMatrix * viewMatrix * vec4(iPos + vec3(q.x, 0.0, q.y), 1.0); }
   else { vec4 mv = viewMatrix * vec4(iPos, 1.0); mv.xy += q; gl_Position = projectionMatrix * mv; }
 }`;
@@ -210,6 +223,19 @@ void main(){
     float band = smoothstep(0.5, 0.74, r) * smoothstep(1.0, 0.9, r);
     float trail = smoothstep(front - 1.5, front, th) * step(th, front) * step(-1.6, th);
     a = band * trail * (1.0 - smoothstep(0.45, 1.0, age));
+  }
+  else if (type == 8) {
+    // Unroll just the visible face. A broad continuous veil, not a pair of bright rails.
+    float chord = sqrt(max(0.0, 1.0 - p.x * p.x));
+    float y = (p.y * 0.5 + 0.5 - vMisc.w * (1.0 - chord)) / max(1.0 - vMisc.w, 0.001);
+    float grain = noise(vec2(p.x * 4.8 + seed, y * 1.6 - age * 2.3));
+    float crown = 0.84 + grain * 0.12;
+    float face = smoothstep(0.0, 0.42, chord) * smoothstep(-0.008, 0.05, y);
+    float body = (1.0 - smoothstep(crown - 0.30, crown, y)) * (0.32 + 0.46 * grain + 0.42 * (1.0 - chord));
+    // A soft curved lip and a single rising band reveal the wrap without an opaque lid.
+    float lip = 1.0 - smoothstep(0.0, 0.085, abs(y - (crown - 0.13)));
+    float sweep = 1.0 - smoothstep(0.0, 0.13, abs(y - mix(-0.2, 1.1, age)));
+    a = face * (body * (0.90 - 0.30 * clamp(y, 0.0, 1.0) + 0.29 * sweep) + lip * 0.17);
   }
   gl_FragColor = vec4(col * a * vCol.a, 1.0);
 }`;
@@ -387,16 +413,6 @@ function fxTimed(type, x, y, z, w, h, r, g, b, a, life, o = {}) {
   if (typeof inView === 'function' && !inView(x, y, z, 8.0)) return;
   FX.timed.push({ type, x, y, z, w, h, r, g, b, a, life, max: life, rot: o.rot || 0, ground: o.ground ? 1 : 0, grow: o.grow || 0, seed: rnd() * 50, anchor: o.anchor || 0 });
 }
-function fxExplosion(x, y, z, sc = 1) {
-  lightFlash(x, y + 1.1, z, 0xffb060, 520 * sc * sc, .4, 20 + sc * 6);
-  fxTimed(3, x, y + .45 * sc, z, 2.6 * sc, 2.6 * sc, 5.0, 4.2, 3.2, 1, .42, { grow: 1.3 });
-  fxTimed(5, x, y + .4 * sc, z, 4.2 * sc, 4.2 * sc, 3.5, 2.4, 1.2, 1, .12);
-  fxTimed(4, x, y + .08, z, 5.4 * sc, 5.4 * sc, 1.6, 1.0, .5, .55, .4, { ground: true });
-  fxSparks(x, y + .2, z, Math.round(22 * sc), 7.5 * sc, 3.2, 1.7, .5, { size: .08 });
-  for (let i = 0; i < 9 * sc; i++) { const a = rnd() * TAU, s = rr(.4, 1.6) * sc; fxSmoke(x + Math.cos(a) * .3, y + rr(.2, .7), z + Math.sin(a) * .3, Math.cos(a) * s, rr(.6, 1.7), Math.sin(a) * s, rr(1.6, 3.4), rr(.7, 1.1) * sc, 1.5 * sc, .2, .19, .19, .62, { drag: 1.5, rise: .25 }); }
-  fxDust(x, y, z, 6, .9 * sc, { speed: 2.6 });
-  FX.shake = Math.min(1.2, FX.shake + .32 * sc);
-}
 function fxBolt(a, b, life = .22, col = [.55, .8, 1.6], width = .09) {
   FX.bolts.push({ a: a.slice(), b: b.slice(), life, max: life, col, width, seed: Math.floor(rnd() * 1000), re: 0, pts: null });
 }
@@ -471,6 +487,10 @@ function updateFX(dt, t) {
   FX.decals.update(dt);
   FX.shake = Math.max(0, FX.shake - dt * 2.6);
   const sh = FX.shake * FX.shake * FX.shakeK; FX.shakeX = n1(t * 31, 7) * sh * .22; FX.shakeY = n1(t * 37, 9) * sh * .22;
+}
+// Reusable additive sprite: world-space foot, radius and upright height; phase scrolls the grain.
+function pushLightColumn(x,y,z,radius,height,r,g,b,strength,seed,phase) {
+  FX.add.push(x,y,z,2*radius,height,0,0,r,g,b,strength,8,seed,phase,0);
 }
 // Only live effects hold an owner. Sample after movement, even on the activation frame.
 function attachFX(owner, life, bounds, draw) {
