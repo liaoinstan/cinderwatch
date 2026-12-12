@@ -136,9 +136,11 @@ function recoverParty() {
   return true;
 }
 function drawTownPosts() {
-  for(const npc of G.party.posts) if(inView(npc.x,npc.y+1,npc.z,2.3)) {
+  for(const npc of G.party.posts) {
+    npc.drawn=inView(npc.x,npc.y+1,npc.z,2.3);
+    if(!npc.drawn) continue;
     if(npc.def.hero) ensureHeroKit(npc.def);
-    npc.def.model(npc);
+    drawFocusableModel(npc);
   }
 }
 function drawFormingRetinue(s) {

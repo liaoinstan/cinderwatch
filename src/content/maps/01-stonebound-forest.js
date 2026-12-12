@@ -13,7 +13,8 @@ registerMap({
   bh: 36,
   chunk: 9,
   // 镇区只叠在北侧陆地上；湖岸、河口和攻城路网仍由本图独立生成。
-  district: {mapId:'stonebound_town', x:0, z:-43, scale:1},
+  district: {mapId:'stonebound_town', x:0, z:-43, scale:1,
+    access:{via:[2,-20], outside:[9.5,-27.4], inside:[9.5,-33.2]}},
   foliageSeed: 2026,
   autoFoliage: true,
   foliageMul: 3.0,

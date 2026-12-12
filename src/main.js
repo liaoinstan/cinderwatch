@@ -9,8 +9,8 @@
 // - boot()                     : 按序初始化渲染器 -> 材质 -> 灯光 -> 特效 -> 骨骼库 (initKits) -> 首关战场 -> 暴露 window.__cw。
 // ============================================================================
 
-function applyCamera() { projectBoardCamera(G.B); }
-function updateCamera(dt) {
+function applyCamera() { projectBoardCamera(G.B); UI.updateHover(); }
+function updateCamera(dt, hudDt = dt) {
   const B = G.B, curBH = B && B.bh ? B.bh : 18; let wx = 0, wz = 0, ws = 7, boss = false;
   if (G.phase === 'play' || G.phase === 'defeat') {
     for (const m of G.mons) {
@@ -43,6 +43,7 @@ function updateCamera(dt) {
     CAM.zoom = damp(CAM.zoom, zt, zt < CAM.zoom ? 1.1 : .7, dt);
   }
   CAM.y = damp(CAM.y, .4, 1, dt);
+  if (hudDt) UI.updateCameraKeys(hudDt);
   const lk = window.__cw && window.__cw.lock; if (lk) { CAM.x = lk[0]; CAM.z = lk[1]; CAM.zoom = lk[2] || 1; }
 }
 
@@ -119,7 +120,7 @@ function sfx(name, x, z, gain = 1, p = 0) {
 }
 
 const _torch = [];
-function step(rdt, hudDt = rdt, revealing = false) {
+function step(rdt, hudDt = rdt, revealing = false, present = false) {
   G.slowmo = Math.max(0, G.slowmo - rdt);
   const dt = rdt * (G.slowmo > 0 ? lerp(1, .32, sat(G.slowmo / .35)) : 1);
   G.t += dt; SH.uTime.value = G.t;
@@ -140,6 +141,14 @@ function step(rdt, hudDt = rdt, revealing = false) {
     rebuildMonGrid();
     updateProjectiles(dt);
     if(G.party?.pending && !revealing) PARTY_PANEL.checkArrival();
+  }
+  // Only the last simulation step is presented. Pick against its camera and
+  // updated positions before any selectable rig submits its instances.
+  const projectEarly = present && G.phase === 'play';
+  if (projectEarly) {
+    updateCamera(dt, hudDt);
+    projectBoardCamera(B);
+    UI.updateHover(true);
   }
   // The old battlefield is still visible as the fog closes, but combat is frozen.
   const closing = G.phase === 'fogOut' && R.fogCover < FULL_FOG;
@@ -165,7 +174,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     const hero = G.hero;
     if (G.phase==='play' && hero) regenerateUnit(hero,dt,G.t);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
-      hero.def.model(hero);
+      drawFocusableModel(hero);
       if (hero.casting?.projectileEffect) drawProjectileCharge(hero, live ? dt : 0);
       if(hero.aura) drawAllyAura(hero);
       if (live) {
@@ -181,7 +190,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
   R.drawnMons = drawnMons;
   updateDebris(dt, FX.groundAt, d => { UI.coinFrom(d.p.x, d.p.y, d.p.z, d.value || 0); fxTimed(5, d.p.x, d.p.y, d.p.z, .5, .5, 2.4, 1.8, .6, .8, .12); });
   updatePhase(dt);
-  updateCamera(dt);
+  if (!projectEarly) updateCamera(dt, revealing ? 0 : hudDt);
   updateLights(dt, G.t, CAM.x, CAM.z);
   _torch.length = 0;
   for (const m of G.mons) {
@@ -197,6 +206,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
   if (revealing) return;
   DIRECTOR.update(rdt);
   UI.update(rdt, hudDt);
+  if (present && !projectEarly) applyCamera();
   if (AU.ready) { let lit = 0; for (const t of G.towers) if (t.alive && t.em.on > .5 && t.def.spot !== false) lit++; AU.setAmbience(sat((.3 + lit * .06) * LT.beaconOn + .05), sat((G.phase === 'play' ? .5 : .85) * B.bio.wind), G.bossAlive && G.phase === 'play' ? 1 : 0); AU.update(rdt); }
 }
 
@@ -222,14 +232,15 @@ function runFrame(now) {
   if (!document.hidden) { const ms = Math.round(raw * 1000); if (ms > maxFrameMs) maxFrameMs = ms; if (ms > 100) slowFrames++; }
   if (G.paused) {
     if (!BATTLE_SETTINGS.active && !PARTY_PANEL.active) { updateCamera(rdt); UI.update(rdt); }
+    applyCamera();
   } else {
     const nSteps = (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn') ? 1 : G.speed;
-    for (let i = 0; i < nSteps && !G.paused; i++) step(rdt, rdt / nSteps);
+    for (let i = 0; i < nSteps && !G.paused; i++) step(rdt, rdt / nSteps, false, i === nSteps - 1);
   }
   R.fade = Math.min(1, R.fade + rdt * 1.6);
   framePart = 'render';
   if (firstBattleDraw) CWDiag.checkpoint('first-render.begin');
-  applyCamera(); renderFrame();
+  renderFrame();
   if (!document.hidden && raw <= .25) {
     _fAcc += raw; _fCnt++;
     if (R.fps === undefined) { R.fps = Math.round(1 / raw); R.frameMs = +(raw * 1000).toFixed(1); }
@@ -326,7 +337,7 @@ function enableBattle() {
   document.addEventListener('visibilitychange', () => { UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
-  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerSoldier, registerMap, registerStage, step(dt, hudDt, revealing) { if (!graphics.blocked) step(dt, hudDt, revealing); }, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor: groundFloor, planHeroPath: planGroundPath, camPan, camZoomAt, MAT, tick(dt, render) { if (graphics.blocked) return; R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
+  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerSoldier, registerMap, registerStage, step(dt, hudDt, revealing) { if (!graphics.blocked) step(dt, hudDt, revealing); }, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor: groundFloor, planHeroPath: planGroundPath, camPan, camZoomAt, MAT, tick(dt, render) { if (graphics.blocked) return; R.frameDt = dt; step(dt, dt, false, true); R.fade = 1; if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
   if (HASH.k) G.k = clamp(Math.trunc(+HASH.k) || 0, 0, stageWaveLimit() - 1);
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);
@@ -416,6 +427,7 @@ async function deployFromMenu(heroId, hideMenu) {
   }
 }
 
+installGameCursors();
 BATTLE_SETTINGS.init();
 AU.setScore(BEACON_VIGIL);
 AU.setPaused(document.hidden);

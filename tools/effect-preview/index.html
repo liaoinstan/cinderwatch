@@ -1725,6 +1725,58 @@ function drawPadMarkers(B, t, brightness) {
 // ============================================================================
 
 let RIG_CAPTURE = null;
+// Only the focused rig needs undo slots, in case the next frame is paused.
+// The next beginParts rewrites the live instances from their real hit flashes.
+const focusAttrs = [], focusSlots = [], focusValues = [];
+let focusCount = 0, focusTarget = null, focusAmount = 0, writingFocus = false;
+function prepareModelFocus(model, amount) {
+  focusTarget = model; focusAmount = amount;
+}
+function drawFocusableModel(model, rig) {
+  if (model !== focusTarget) return rig ? rig(model) : model.def.model(model);
+  writingFocus = true;
+  try { return rig ? rig(model) : model.def.model(model); }
+  finally { writingFocus = false; }
+}
+function brightenPart(attr, slot) {
+  focusAttrs[focusCount] = attr; focusSlots[focusCount] = slot;
+  focusValues[focusCount++] = attr.array[slot];
+  attr.array[slot] += focusAmount;
+}
+// A frozen frame has no submissions. Only on a target change, sample that one
+// rig and locate its exact Float32 transforms in the already submitted batches.
+// No simulation, onDraw effects, or new GPU instances are needed.
+function findFrozenPart(batch, mat) {
+  const e = mat.elements, x = Math.fround(e[12]), z = Math.fround(e[14]);
+  for (const {mesh, flash} of batch.chunks) {
+    const a = mesh.instanceMatrix.array;
+    for (let i = 0; i < mesh.count; i++) {
+      const offset = i * 16;
+      if (a[offset + 12] !== x || a[offset + 14] !== z) continue;
+      let k = 0;
+      while (k < 16 && a[offset + k] === Math.fround(e[k])) k++;
+      if (k !== 16) continue;
+      brightenPart(flash, i); flash.needsUpdate = true;
+      return;
+    }
+  }
+}
+findFrozenPart.allParts = true;
+findFrozenPart.preservePose = true;
+function focusFrozenModel(model, amount) {
+  if (model === focusTarget) return;
+  while (focusCount) {
+    const i = --focusCount, attr = focusAttrs[i];
+    attr.array[focusSlots[i]] = focusValues[i];
+    attr.needsUpdate = true;
+  }
+  prepareModelFocus(model, amount);
+  if (!model) return;
+  const prev = RIG_CAPTURE;
+  RIG_CAPTURE = findFrozenPart;
+  try { model.def.model(model); }
+  finally { RIG_CAPTURE = prev; }
+}
 class PartBatch {
   constructor(build, cap, o = {}) {
     const S = new Soup(); build(S); this.geo = S.build();
@@ -1761,6 +1813,7 @@ class PartBatch {
     const c = m.instanceColor.array;
     if (tint) { c[i * 3] = tint[0]; c[i * 3 + 1] = tint[1]; c[i * 3 + 2] = tint[2]; } else { c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = 1; }
     ch.flash.array[i] = flash;
+    if (writingFocus) brightenPart(ch.flash, i);
   }
   end() {
     const cap = this.cap;
@@ -1774,7 +1827,10 @@ class PartBatch {
   }
 }
 PartBatch.all = [];
-function beginParts() { for (const b of PartBatch.all) b.n = 0; }
+function beginParts() {
+  focusCount = 0; focusTarget = null;
+  for (const b of PartBatch.all) b.n = 0;
+}
 function endParts() { for (const b of PartBatch.all) b.end(); }
 
 const _rq = new THREE.Quaternion(), _re = new THREE.Euler(), _rv = new THREE.Vector3(), _rs = new THREE.Vector3(), _rm = new THREE.Matrix4();

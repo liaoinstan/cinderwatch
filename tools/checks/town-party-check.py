@@ -55,6 +55,13 @@ def check(c, screenshots=None):
         for event in ('mousePressed','mouseReleased'):
             c.call('Input.dispatchMouseEvent', type=event, x=xy[0], y=xy[1], button=button, clickCount=1)
 
+    def hover(xy, expected):
+        c.call('Input.dispatchMouseEvent', type='mouseMoved', x=xy[0], y=xy[1])
+        assert js(f'''(()=>{{const {{UI,R}}=__cw; UI.updateHover();
+          const css=getComputedStyle(R.canvas).cursor;
+          return UI.hoverActor==={expected} && css.includes('data:image/png') && css.endsWith('pointer');
+        }})()'''), (xy,expected,js('[__cw.UI.cursor,__cw.UI.hoverActor?.id,entryErrors]'))
+
     def key(value, code):
         for event in ('keyDown','keyUp'):
             c.call('Input.dispatchKeyEvent', type=event, key=value, code=code)
@@ -65,6 +72,8 @@ def check(c, screenshots=None):
             (screenshots / (name+'.png')).write_bytes(base64.b64decode(image))
 
     def click_post(id):
+        target=js('''(id=>{const n=post(id);return Math.hypot(n.x-captain.x,n.z-captain.z)>5?[n.x,n.z]:null})('''+json.dumps(id)+')')
+        if target: order(*target)
         xy=js("""(id=>{const n=post(id);view(n.x,n.z,1.8);return [n.sx/__cw.R.dpr,n.sy/__cw.R.dpr]})("""+json.dumps(id)+')')
         click(xy)
         start=js("""(()=>({pending:game.party.pending?.npc.id, order:captain.order?.path,deny:__cw.UI.heroDeny,
@@ -87,7 +96,31 @@ def check(c, screenshots=None):
           const r=e.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]})("""+json.dumps(selector)+')')
         click(xy)
 
-    # Approach from the battlefield through the east gate, and recruit a caster and two shields.
+    # A remote speech marker must not issue an order. A ground click should traverse the gate.
+    xy=js('''(()=>{const n=post('hero-grave-keeper');view(n.x,n.z,1.8);return [n.sx/__cw.R.dpr,n.sy/__cw.R.dpr]})()''')
+    hover(xy, '''post('hero-grave-keeper')''')
+    click(xy)
+    assert js('!game.party.pending && !captain.order')
+    failed=js('game.party.posts.filter(n=>!__cw.planHeroPath(game.B,captain,n.x,n.z)).map(n=>n.id)')
+    assert not failed,failed
+    order(8.8,-40)
+    # Use the actual click ray and timed walk in both directions, including the
+    # reported detour. Small changes in the moving start must not require a retry.
+    lengths=js("""(()=>{const {planHeroPath,heroFloor}=__cw,b=game.B,rad=captain.rad;
+      return [[8,-3],[8.07,-3],[7.95,-3],[-9,-5],[-8.93,-5],[-6,-21],[-5.93,-21],
+              [-15,3],[-14.93,3],[-18,7],[-17.93,7]].map(([x,z])=>{
+        const start={x,z,rad,y:heroFloor(b,x,z,rad)},path=planHeroPath(b,start,-2.8,-45);
+        if(!path || path.at(-1).x!==-2.8 || path.at(-1).z!==-45)return null;
+        let a=start,len=0;
+        for(const p of path){len+=Math.hypot(p.x-a.x,p.z-a.z);a=p;}
+        return len;
+      });})()""")
+    assert all(lengths) and max(lengths[:3])<51, lengths
+    print('Long orders to (-2.8,-45):',lengths,flush=True)
+    order(8,-3)
+    order(-2.8,-45)
+    order(8.8,-40)
+    # Approach from within the market and recruit a caster and two shields.
     click_post('hero-grave-keeper')
     assert js("captain.z < -30 && game.party.roster.length===1")
     control('#party-recruit')
@@ -135,9 +168,18 @@ def check(c, screenshots=None):
     assert all(row[-1]<5 for row in walk),walk
     assert js("""(()=>{view(captain.x,captain.z);ticks(1);const f=game.party.roster[1].actor;
       f.hp=f.maxHp;captain.hp=captain.maxHp;ticks(1);
-      const bars=()=>game.hbars.filter(b=>b.man&&b.x===f.x&&b.z===f.z&&!b.hero).length;
+      const bars=()=>game.hbars.filter(b=>b.member&&b.man&&b.x===f.x&&b.z===f.z&&!b.hero).length;
       if(!game.hbars.some(b=>b.hero&&b.x===captain.x&&b.z===captain.z)||bars())return false;
       __cw.hitAlly(f,10,0,0,{def:{}});ticks(1);return bars()===1})()""")
+    xy=js('''(()=>{const f=game.party.roster[1].actor;view(f.x,f.z,2.5);
+      return point(f.x,f.y+.775*f.scale,f.z)})()''')
+    hover(xy, 'game.party.roster[1].actor')
+    click(xy)
+    assert js('''(()=>{const {UI}=__cw; ticks(1,0); return UI.inspected===game.party.roster[1].actor &&
+      UI.inspectRect && UI.inspectRing.visible && !UI.heroSelected && !UI.heroRing.visible})()''')
+    key('Escape','Escape')
+    assert js('ticks(1,0); !__cw.UI.inspected && !__cw.UI.inspectRing.visible && !!__cw.UI.heroRect')
+    js('view(captain.x,captain.z)')
     # Use real casualties, first-clear award, actor sheets and level-up sprite submission.
     assert js("""(()=>{const p=game.party, {DIRECTOR,FX,spawnMonster,hitMonster}=__cw;
       if(p.level!==1) return false;
@@ -154,13 +196,16 @@ def check(c, screenshots=None):
     # Move during the ~1s effect and read the GPU-bound batch data, not just its owner ID.
     xy=js("""(()=>{__cw.UI.heroSelected=captain;return point(9.5,__cw.heroFloor(game.B,9.5,-24.4,captain.rad),-24.4)})()""")
     click(xy,'right')
+    assert js('!!captain.order'), js('[captain.z,__cw.UI.heroDeny,entryErrors]')
     assert js("""(()=>{const z0=captain.z,{segs,add}=__cw.FX;
       for(let k=0;k<4;k++) {ticks(1);const at=(a,i)=>Math.abs(a[i]-captain.x)<1e-4 &&
         Math.abs(a[i+1]-captain.y-.08)<1e-4 && Math.abs(a[i+2]-captain.z)<1e-4;
-        let cone=false,ring=false;
-        for(let i=0;i<segs.n;i++)if(at(segs.aA.array,4*i) && segs.aA.array[4*i+3]>segs.aB.array[4*i+3]) cone=true;
-        for(let i=0;i<add.n;i++)if(at(add.aPos.array,3*i) && add.aMisc.array[4*i]===4) ring=true;
-        if(!cone || !ring)return false;
+        let column=false,ring=false;
+        for(let i=0;i<add.n;i++)if(at(add.aPos.array,3*i)) {
+          column ||= add.aMisc.array[4*i]===8;
+          ring ||= add.aMisc.array[4*i]===4;
+        }
+        if(!column || !ring)return false;
       }return Math.abs(captain.z-z0)>.05})()""")
     order(9.5,-25.2)
     combat=js("""(()=>{const G=game, f=G.party.roster[1].actor,b=G.B, r=b.routes.find(t=>t.gate.id==='east');
@@ -207,6 +252,71 @@ def check(c, screenshots=None):
         p.items.length===count && gear.wearer===p.roster[2] && p.roster[2].equipment.armor===gear &&
         p.roster.every(r=>r.actor?.alive) && !p.posts.length && !entryErrors.length})()""")
     print('Recruitment, slot limit, melee and spell combat, withdrawal, gear ownership, health bars and revival passed')
+
+    # Exercise selection through the packaged page, without dispatching simulation orders.
+    xy=js('''(()=>{const {G,AI,spawnMonster}=__cw;
+      G.nextIn=AI.think=1e6;G.gateSupport=null;
+      const m=window.subject=spawnMonster('skel',{s:G.B.routes[0].L*.5,level:3,lat:0});
+      m.vis=true;m.spdMul=0;m.flash=.35;view(m.x,m.z,2);ticks(1,0);
+      return point(m.x,m.y+.7,m.z)})()''')
+    # A frozen frame must brighten just the hovered model and restore its previous
+    # instance attributes on exit, without affecting damage flash or selection.
+    c.call('Input.dispatchMouseEvent', type='mouseMoved', x=30, y=25)
+    js('''__cw.UI.updateHover();window.flashes=()=>{let sum=0;
+      for(const obj of __cw.R.scene.children){const a=obj.geometry?.attributes.aFlash?.array;
+        if(a)for(let i=0;i<obj.count;i++)sum+=a[i];}return sum};
+      window.baseLight=flashes();window.hitFlash=subject.flash;''')
+    hover(xy, 'subject')
+    assert js('window.lit=flashes(); lit>baseLight && subject.flash===hitFlash && hitFlash>0 && !__cw.UI.inspected')
+    # Live submissions and frozen hover must agree, even over a nonzero hit flash.
+    assert js('''ticks(2,0); __cw.UI.updateHover(); flashes()===lit &&
+      __cw.UI.hoverActor===subject && subject.flash===hitFlash''')
+    c.call('Input.dispatchMouseEvent', type='mouseMoved', x=30, y=25)
+    assert js('''__cw.UI.updateHover(); flashes()===baseLight && !__cw.UI.hoverActor &&
+      getComputedStyle(__cw.R.canvas).cursor.endsWith('default')''')
+    assert js('ticks(1,0); flashes()===baseLight && subject.flash===hitFlash')
+    click(xy)
+    assert js('''(()=>{const {UI,PX}=__cw, seen=[],old=PX.text;
+      PX.text=(c,t,...a)=>{seen.push(t);return old(c,t,...a)};
+      try {ticks(1,0);return UI.inspected===subject && UI.inspectRect && !UI.heroSelected && UI.inspectRing.visible &&
+        !UI.heroRing.visible && !UI.heroRing.material.color.equals(UI.inspectRing.material.color) &&
+        seen.includes('Lv.3') && seen.includes('Skeleton') && seen.some(s=>String(s).startsWith('HP '));}
+      finally {PX.text=old;}})()'''), js('entryErrors')
+    click([670,390],'right')
+    assert js('!game.hero.order && __cw.UI.inspected===subject')
+    for event,delta in [('mousePressed',-20),('mouseMoved',20),('mouseReleased',20)]:
+        c.call('Input.dispatchMouseEvent',type=event,x=xy[0]+delta,y=xy[1]+delta,
+               button='left',buttons=0 if event=='mouseReleased' else 1,clickCount=1)
+        if event=='mouseMoved':
+            assert js('''ticks(1,0); !__cw.UI.hoverActor && getComputedStyle(__cw.R.canvas).cursor.endsWith('crosshair')''')
+    assert js('ticks(1,0); !__cw.UI.inspected && !__cw.UI.heroSelected && !__cw.UI.menu')
+    click(xy)
+    assert js('''__cw.UI.inspected===subject && (()=>{__cw.hitMonster(subject,1e6,'sword',0,0,null);
+      ticks(1,0);return !__cw.UI.inspected && !__cw.UI.inspectRing.visible})()''')
+    xy=js('''(()=>{const {G,build,TOWER_KINDS}=__cw;
+      const i=G.B.pads.findIndex(p=>!p.tower);build(i,TOWER_KINDS[0]);
+      const t=window.towerSubject=G.B.pads[i].tower;view(t.x,t.z,1.6);
+      return point(t.x,t.y+1,t.z)})()''')
+    hover(xy, 'null')
+    assert js('__cw.UI.hover.tower===towerSubject && __cw.UI.rangeMesh.visible')
+    click(xy)
+    assert js('''(()=>{ticks(5);const {UI,R}=__cw;
+      return UI.menu?.tower===towerSubject && UI.padMesh.visible && !UI.heroSelected && !UI.inspected &&
+        UI.menuRect.y>R.dh*.5 && UI.btns.length===2 && !entryErrors.length})()'''), js('entryErrors')
+    key('h','KeyH')
+    assert js('ticks(1,0); __cw.UI.heroSelected===game.hero && !__cw.UI.menu && __cw.UI.heroRing.visible')
+    xy=js('''(()=>{const h=game.hero; view(h.x,h.z,2.5); ticks(1,0);
+      return point(h.x,h.y+.8*h.scale,h.z)})()''')
+    hover(xy, 'game.hero')
+    for button,mask in [('right',2),('middle',4)]:
+        for event,delta in [('mousePressed',16),('mouseMoved',0),('mouseReleased',0)]:
+            c.call('Input.dispatchMouseEvent',type=event,x=xy[0]+delta,y=xy[1],button=button,
+                   buttons=0 if event=='mouseReleased' else mask,clickCount=1)
+            if event=='mouseMoved':
+                assert js('''ticks(1,0); !__cw.UI.hoverActor && !__cw.UI.hover &&
+                  getComputedStyle(__cw.R.canvas).cursor.endsWith('grabbing')''')
+        assert js('ticks(1,0); !__cw.UI.panning && !game.hero.order')
+    print('Hover lighting, cursors, camera gestures, inspection, box exclusion, tower panel and captain selection passed')
 
 
 if __name__=='__main__':

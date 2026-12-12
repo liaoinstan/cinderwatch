@@ -58,12 +58,16 @@ function cancelHeroAttack(h) {
   }
   h.atk = -1; h.struck = false;
 }
-function heroMoveTo(x, z) {
+function heroMoveTo(x, z, maxWalk=Infinity) {
   const h = G.hero;
   if (!h || h.dead || G.phase !== 'play') return null;
   const diag=globalThis.CWDiag, start=diag ? performance.now() : 0;
   const path = planGroundOrder(G.B, h, x, z);
   if (!path) { diag?.mark('hero.move-denied',Math.round(x),Math.round(z),Math.round(performance.now()-start)); return null; }
+  if(Number.isFinite(maxWalk)) {
+    let a=h;
+    for(const b of path){maxWalk-=Math.hypot(b.x-a.x,b.z-a.z);if(maxWalk<0)return null;a=b;}
+  }
   cancelHeroAttack(h); h.castReleasedAt=undefined;
   const ranged = h.def.basicAttack;
   if (ranged?.sidearm) { h.weaponMode = 'melee'; h.meleeGoal = null; h.threatScanAt = 0; }
@@ -106,9 +110,9 @@ function advanceHeroMelee(h, m, p, dt) {
     h.atk += dt * h.stats.meleeSpeed / h.def.atkT;
     if (h.atk >= .5 && !h.struck) { h.struck = true; if (heroContact(h, m, p.reach + .16)) strike(h, m, h.dmg, true); }
     if (h.atk >= 1) { h.atk = -1; h.cd = .28/h.stats.meleeSpeed; }
-  } else if (dist2(h.x,h.z,m.x,m.z) > p.reach*p.reach) return heroWalk(h, p.x, p.z, dt);
-  else if (h.cd <= 0) { h.atk = 0; h.struck = false; }
-  return 0;
+  } else if (h.cd <= 0 && dist2(h.x,h.z,m.x,m.z)<=p.reach*p.reach) { h.atk = 0; h.struck = false; }
+  // Follow a receding target through the swing, not only between attacks.
+  return heroWalk(h,p.x,p.z,dt);
 }
 function returnHeroToPost(h, dt) {
   if (dist2(h.x, h.z, h.holdX, h.holdZ) <= .05 ** 2) return 0;
@@ -214,7 +218,16 @@ function updateSidearmHero(h, weapon, dt) {
   }
   if (h.meleeGoal) {
     h.weaponMode = 'melee'; h.draw = h.release = 0;
-    return advanceHeroMelee(h,h.target,h.meleeGoal,dt);
+    const p=h.meleeGoal;
+    // Keep defending at contact even when a target crosses the post's leash.
+    if(dist2(h.x,h.z,h.target.x,h.target.z)<=p.reach*p.reach){
+      p.x=h.x;p.z=h.z;
+    } else {
+      const approach=heroApproach(h,h.target);
+      if(!approach){cancelHeroAttack(h);h.meleeGoal=null;h.target=null;return 0;}
+      p.x=approach.x;p.z=approach.z;
+    }
+    return advanceHeroMelee(h,h.target,p,dt);
   }
   updateRangedHero(h,weapon,dt);
   const bow = !!h.target || h.atk >= 0;

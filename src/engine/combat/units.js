@@ -111,16 +111,17 @@ function finishBoss(m) {
 function rigMonster(m) { return RIGS[m.type](m); }
 
 const _hbarPool = [];
-function pushHbar(x, y, z, f, boss, man, name, hero = false, cast = -1) {
+function pushHbar(x, y, z, f, boss, man, name, hero = false, cast = -1, member = false) {
   const i = G.hbars.length;
   let b = _hbarPool[i];
   if (!b) b = _hbarPool[i] = { x: 0, y: 0, z: 0, f: 0, boss: false, man: false, name: null, hero: false };
   b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name; b.hero = hero; b.cast = cast;
+  b.member = member;
   G.hbars.push(b);
 }
 
 function drawMonster(m, t, showHbar) {
-  const M = rigMonster(m), ey = EYES[m.type], c = m.def.eye, sc = m.scale, tw = .8 + .2 * Math.sin(t * 9 + m.lseed * 7);
+  const M = drawFocusableModel(m, rigMonster), ey = EYES[m.type], c = m.def.eye, sc = m.scale, tw = .8 + .2 * Math.sin(t * 9 + m.lseed * 7);
   if (ey && c) {
     for (const sg of [-1, 1]) { _tv.set(sg * ey[0], ey[1], ey[2]).applyMatrix4(M); FX.add.push(_tv.x, _tv.y, _tv.z, ey[3] * sc * 1.5, ey[3] * sc * 1.5, 0, 0, c[0], c[1], c[2], tw, 0, 0, 0, 0); }
     _tv.set(0, ey[1], ey[2]).applyMatrix4(M); FX.add.push(_tv.x, _tv.y, _tv.z, ey[3] * sc * 9, ey[3] * sc * 9, 0, 0, c[0] * .3, c[1] * .3, c[2] * .3, .5 * tw, 2, 0, 0, 0);
@@ -152,7 +153,7 @@ function strike(a, b, dmg, byMan) {
   }
 }
 function drawFootman(f, showHbar) {
-  const head = f.def.model(f);
+  const head = drawFocusableModel(f);
   if (f.eyeGlow && head) {
     const eye=f.def.eyePos;
     if(eye) for(let side=-1;side<=1;side+=2){
@@ -161,5 +162,5 @@ function drawFootman(f, showHbar) {
     }
   }
   if (f.torch && f.flame) { const p = RIGOUT.torch; f.flame.x = p.x; f.flame.y = p.y; f.flame.z = p.z; f.lx = p.x; f.ly = p.y + .2; f.lz = p.z; }
-  if (showHbar && f.hp < f.maxHp) pushHbar(f.x, f.y + 1.55 * f.scale, f.z, sat(f.hp / f.maxHp), false, true, null);
+  if (showHbar && f.hp < f.maxHp) pushHbar(f.x, f.y + (f.partyRecord ? 1.84 : 1.55) * f.scale, f.z, sat(f.hp / f.maxHp), false, true, null, false, -1, !!f.partyRecord);
 }

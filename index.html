@@ -18,6 +18,8 @@
 html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;width:100%;height:100%;background:#020308;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:'CinderPixel',monospace}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+html, body, dialog, dialog::backdrop, button:disabled { cursor: var(--cursor-default, default); }
+button:enabled, select:enabled, .settings-option, .settings-option input, .settings-range input { cursor: var(--cursor-pointer, pointer); }
 #hud{pointer-events:none}
 #battle-portrait{position:fixed;pointer-events:none;image-rendering:pixelated;background:var(--hud-bg2);aspect-ratio:1}
 [hidden]{display:none!important}
@@ -78,7 +80,6 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   min-height: 44px;
   padding: 6px 12px;
   font: inherit;
-  cursor: pointer;
 }
 .hud-button:is(:hover:not(:disabled), :focus-visible, [aria-selected=true], [aria-pressed=true]), .hud-primary {
   --plate-bg: var(--hud-bg2);
@@ -90,7 +91,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   outline-offset: 2px;
 }
 .hud-button:active:not(:disabled) { transform: translateY(2px); }
-.hud-button:disabled { opacity: .5; cursor: default; }
+.hud-button:disabled { opacity: .5; }
 #battle-settings-button {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
@@ -152,12 +153,11 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   height: 22px;
   border: 2px solid var(--hud-bd);
   background: var(--hud-dark);
-  cursor: pointer;
 }
 #battle-settings input[type=checkbox]:checked { border-color: var(--hud-bdHi); box-shadow: inset 0 0 0 4px var(--hud-dark); background: var(--hud-amber); }
 .settings-range label { display: flex; justify-content: space-between; gap: 8px; }
 .settings-range output { color: var(--hud-amber); }
-.settings-range input { appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; touch-action: none; cursor: pointer; }
+.settings-range input { appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; touch-action: none; }
 .settings-range input::-webkit-slider-runnable-track { height: 8px; background: var(--hud-dark); border: 2px solid var(--hud-bd); }
 .settings-range input::-moz-range-track { height: 4px; background: var(--hud-dark); border: 2px solid var(--hud-bd); }
 .settings-range input::-webkit-slider-thumb { appearance: none; width: 12px; height: 16px; margin-top: -6px; border: 2px solid var(--hud-dark); background: var(--hud-amber); }
@@ -415,7 +415,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <script>// Independent of THREE and the game IIFE: also runs if either script cannot be evaluated.
 (() => {
   'use strict';
-  const edition = 'game', build = 'e6edb58672713316', spans = [[570,641,"src/engine/core/math.js"],[642,1072,"src/engine/presentation/graphics.js"],[1073,1497,"src/engine/presentation/post.js"],[1498,1544,"src/engine/combat/stats.js"],[1545,1713,"src/engine/core/registry.js"],[1714,1757,"src/engine/world/biomes.js"],[1758,2178,"src/engine/world/layout.js"],[2179,3270,"src/engine/world/terrain.js"],[3271,3784,"src/engine/presentation/effects.js"],[3785,3833,"src/engine/presentation/weather.js"],[3834,3924,"src/engine/presentation/board-view.js"],[3925,3945,"src/engine/presentation/tower-blueprint.js"],[3946,3956,"src/engine/presentation/context-recovery.js"],[3957,4778,"src/game/ui/i18n.js"],[4779,4784,"src/game/rules/state.js"],[4785,4997,"src/engine/world/navigation.js"],[4998,5016,"src/engine/combat/casting.js"],[5017,5085,"src/engine/combat/spatial-index.js"],[5086,5207,"src/engine/combat/towers.js"],[5208,5298,"src/engine/combat/projectiles.js"],[5299,5464,"src/engine/combat/units.js"],[5465,5496,"src/game/rules/campaign.js"],[5497,5885,"src/game/rules/battle.js"],[5886,5907,"src/game/rules/battle-diagnostics.js"],[5908,5957,"src/game/rules/allies.js"],[5958,5994,"src/game/behaviors/ally-aura.js"],[5995,6062,"src/game/behaviors/garrison.js"],[6063,6201,"src/game/behaviors/road-pursuit.js"],[6202,6409,"src/game/behaviors/unit-step.js"],[6410,6440,"src/game/behaviors/chain-lightning.js"],[6441,6726,"src/game/behaviors/hero.js"],[6727,7023,"src/game/behaviors/summon-retinue.js"],[7024,7103,"src/game/behaviors/retinue-spawn.js"],[7104,7123,"src/game/behaviors/ally-combat.js"],[7124,7280,"src/game/behaviors/gate-support.js"],[7281,7431,"src/game/rules/director.js"],[7432,7738,"src/engine/presentation/pixel-font.js"],[7739,7904,"src/game/ui/settings.js"],[7905,7946,"src/game/ui/graphics-recovery.js"],[7947,7995,"src/game/ui/hero-portrait.js"],[7996,8762,"src/game/ui/hud.js"],[8763,9412,"src/engine/presentation/audio.js"],[9413,9509,"src/engine/presentation/entry-fog.js"],[9510,9631,"src/game/ui/main-menu.js"],[9632,9779,"src/game/rules/party.js"],[9780,9829,"src/game/rules/progression.js"],[9830,10003,"src/game/ui/party-panel.js"],[10004,10203,"src/game/showcase/road-cast.js"],[10204,10331,"src/game/showcase/menu-scene.js"],[10332,10659,"src/engine/presentation/rigs.js"],[10660,10850,"src/engine/presentation/rigid-motion.js"],[10851,10895,"src/engine/presentation/humanoid-procedural.js"],[10896,11013,"src/engine/presentation/item-models.js"],[11014,11196,"src/game/traits/monster-traits.js"],[11197,11236,"src/game/traits/hero-traits.js"],[11237,11243,"src/content/effects/cast-flash.js"],[11244,11253,"src/content/effects/chain-lightning.js"],[11254,11265,"src/content/effects/charge-static.js"],[11266,11274,"src/content/effects/impact-flash.js"],[11275,11285,"src/content/effects/prod_beacon-fire.js"],[11286,11315,"src/content/effects/prod_bombard-shot.js"],[11316,11322,"src/content/effects/prod_bomber-fire.js"],[11323,11382,"src/content/effects/prod_buff-aura-code.js"],[11383,11462,"src/content/effects/prod_buff-aura-textured.js"],[11463,11469,"src/content/effects/prod_ember-vent.js"],[11470,11484,"src/content/effects/prod_explosion.js"],[11485,11507,"src/content/effects/prod_fire-arrow.js"],[11508,11541,"src/content/effects/prod_fire-missile.js"],[11542,11551,"src/content/effects/prod_frost-stomp.js"],[11552,11563,"src/content/effects/prod_ghost-phase.js"],[11564,11575,"src/content/effects/prod_hand-torch.js"],[11576,11605,"src/content/effects/prod_level-up.js"],[11606,11616,"src/content/effects/prod_magma-rage.js"],[11617,11629,"src/content/effects/prod_monster-summon.js"],[11630,11638,"src/content/effects/prod_rally-glow.js"],[11639,11651,"src/content/effects/prod_sconce-fire.js"],[11652,11660,"src/content/effects/prod_skeleton-rise.js"],[11661,11669,"src/content/effects/prod_slow-static.js"],[11670,11680,"src/content/effects/prod_soul-bolt.js"],[11681,11687,"src/content/effects/prod_spire-chain.js"],[11688,11693,"src/content/effects/prod_storm-chain.js"],[11694,11707,"src/content/effects/prod_stun-static.js"],[11708,11714,"src/content/effects/prod_tower-fire.js"],[11715,11721,"src/content/effects/prod_war-drum.js"],[11722,11741,"src/content/animations/clips-battle.js"],[11742,11749,"src/content/animations/clips-shield.js"],[11750,11762,"src/content/animations/clips-storm.js"],[11763,11772,"src/content/animations/clips-undead.js"],[11773,11801,"src/content/animations/procedural.js"],[11802,11816,"src/content/animations/profiles.js"],[11817,12186,"src/content/props/10-town.js"],[12187,12312,"src/content/props/20-ruins.js"],[12313,12724,"src/content/props/30-flora.js"],[12725,12911,"src/content/props/40-lakevale.js"],[12912,13064,"src/content/props/41-lakevale-landmarks.js"],[13065,13095,"src/content/biomes/01-forest.js"],[13096,13110,"src/content/biomes/02-ashen.js"],[13111,13133,"src/content/biomes/03-frost.js"],[13134,13164,"src/content/biomes/04-fen.js"],[13165,13188,"src/content/biomes/05-ember.js"],[13189,13218,"src/content/biomes/06-dunes.js"],[13219,13230,"src/content/soldiers/bowman.js"],[13231,13247,"src/content/soldiers/footman.js"],[13248,13431,"src/content/soldiers/hero-beacon-warden.js"],[13432,13528,"src/content/soldiers/hero-grave-keeper.js"],[13529,13620,"src/content/soldiers/hero-ranger.js"],[13621,13760,"src/content/soldiers/hero-storm-caller.js"],[13761,13838,"src/content/soldiers/hero-veteran.js"],[13839,13972,"src/content/towers/01-archer.js"],[13973,14077,"src/content/towers/02-bombard.js"],[14078,14165,"src/content/towers/03-spire.js"],[14166,14249,"src/content/towers/04-guard.js"],[14250,14262,"src/content/monsters/bat.js"],[14263,14275,"src/content/monsters/bomber.js"],[14276,14287,"src/content/monsters/boss-colossus.js"],[14288,14298,"src/content/monsters/boss-giant.js"],[14299,14320,"src/content/monsters/boss-jotun.js"],[14321,14332,"src/content/monsters/boss-king.js"],[14333,14343,"src/content/monsters/boss-ogre.js"],[14344,14356,"src/content/monsters/boss-queen.js"],[14357,14370,"src/content/monsters/brood.js"],[14371,14382,"src/content/monsters/brute.js"],[14383,14396,"src/content/monsters/drummer.js"],[14397,14427,"src/content/monsters/gargoyle.js"],[14428,14440,"src/content/monsters/ghoul.js"],[14441,14452,"src/content/monsters/golem.js"],[14453,14464,"src/content/monsters/knight.js"],[14465,14477,"src/content/monsters/mummy.js"],[14478,14490,"src/content/monsters/necro.js"],[14491,14525,"src/content/monsters/rat.js"],[14526,14538,"src/content/monsters/scarab.js"],[14539,14555,"src/content/monsters/skel.js"],[14556,14569,"src/content/monsters/slime.js"],[14570,14582,"src/content/monsters/slimelet.js"],[14583,14595,"src/content/monsters/spider.js"],[14596,14633,"src/content/monsters/toad.js"],[14634,14659,"src/content/monsters/wisp.js"],[14660,14693,"src/content/monsters/wolf.js"],[14694,14726,"src/content/monsters/wraith.js"],[14727,14737,"src/content/equipment/field-kit.js"],[14738,14981,"src/content/maps/01-stonebound-forest.js"],[14982,15012,"src/content/maps/02-crescent-oasis.js"],[15013,15140,"src/content/maps/03-lakevale-pass.js"],[15141,15181,"src/content/maps/04-stonebound-town.js"],[15182,15184,"src/content/stages/00-defaults.js"],[15185,15220,"src/content/stages/01-stonebound-forest.js"],[15221,15227,"src/content/stages/02-crescent-oasis.js"],[15228,15235,"src/content/stages/03-lakevale-pass.js"],[15236,15300,"src/content/showcases/west-bridge.js"],[15301,15325,"src/content/music/01-beacon-vigil.js"],[15326,15780,"src/main.js"]];
+  const edition = 'game', build = '83e13c32259d6604', spans = [[570,641,"src/engine/core/math.js"],[642,1072,"src/engine/presentation/graphics.js"],[1073,1497,"src/engine/presentation/post.js"],[1498,1544,"src/engine/combat/stats.js"],[1545,1713,"src/engine/core/registry.js"],[1714,1757,"src/engine/world/biomes.js"],[1758,2178,"src/engine/world/layout.js"],[2179,3270,"src/engine/world/terrain.js"],[3271,3784,"src/engine/presentation/effects.js"],[3785,3833,"src/engine/presentation/weather.js"],[3834,3924,"src/engine/presentation/board-view.js"],[3925,3945,"src/engine/presentation/tower-blueprint.js"],[3946,3956,"src/engine/presentation/context-recovery.js"],[3957,4778,"src/game/ui/i18n.js"],[4779,4784,"src/game/rules/state.js"],[4785,5104,"src/engine/world/navigation.js"],[5105,5123,"src/engine/combat/casting.js"],[5124,5192,"src/engine/combat/spatial-index.js"],[5193,5314,"src/engine/combat/towers.js"],[5315,5405,"src/engine/combat/projectiles.js"],[5406,5572,"src/engine/combat/units.js"],[5573,5604,"src/game/rules/campaign.js"],[5605,5993,"src/game/rules/battle.js"],[5994,6015,"src/game/rules/battle-diagnostics.js"],[6016,6065,"src/game/rules/allies.js"],[6066,6102,"src/game/behaviors/ally-aura.js"],[6103,6170,"src/game/behaviors/garrison.js"],[6171,6309,"src/game/behaviors/road-pursuit.js"],[6310,6517,"src/game/behaviors/unit-step.js"],[6518,6548,"src/game/behaviors/chain-lightning.js"],[6549,6847,"src/game/behaviors/hero.js"],[6848,7172,"src/game/behaviors/summon-retinue.js"],[7173,7252,"src/game/behaviors/retinue-spawn.js"],[7253,7272,"src/game/behaviors/ally-combat.js"],[7273,7429,"src/game/behaviors/gate-support.js"],[7430,7580,"src/game/rules/director.js"],[7581,7889,"src/engine/presentation/pixel-font.js"],[7890,7978,"src/game/ui/cursors.js"],[7979,8144,"src/game/ui/settings.js"],[8145,8186,"src/game/ui/graphics-recovery.js"],[8187,8235,"src/game/ui/hero-portrait.js"],[8236,9179,"src/game/ui/hud.js"],[9180,9829,"src/engine/presentation/audio.js"],[9830,9926,"src/engine/presentation/entry-fog.js"],[9927,10048,"src/game/ui/main-menu.js"],[10049,10198,"src/game/rules/party.js"],[10199,10248,"src/game/rules/progression.js"],[10249,10417,"src/game/ui/party-panel.js"],[10418,10617,"src/game/showcase/road-cast.js"],[10618,10745,"src/game/showcase/menu-scene.js"],[10746,11129,"src/engine/presentation/rigs.js"],[11130,11320,"src/engine/presentation/rigid-motion.js"],[11321,11365,"src/engine/presentation/humanoid-procedural.js"],[11366,11483,"src/engine/presentation/item-models.js"],[11484,11666,"src/game/traits/monster-traits.js"],[11667,11706,"src/game/traits/hero-traits.js"],[11707,11713,"src/content/effects/cast-flash.js"],[11714,11723,"src/content/effects/chain-lightning.js"],[11724,11735,"src/content/effects/charge-static.js"],[11736,11744,"src/content/effects/impact-flash.js"],[11745,11755,"src/content/effects/prod_beacon-fire.js"],[11756,11785,"src/content/effects/prod_bombard-shot.js"],[11786,11792,"src/content/effects/prod_bomber-fire.js"],[11793,11852,"src/content/effects/prod_buff-aura-code.js"],[11853,11932,"src/content/effects/prod_buff-aura-textured.js"],[11933,11939,"src/content/effects/prod_ember-vent.js"],[11940,11954,"src/content/effects/prod_explosion.js"],[11955,11977,"src/content/effects/prod_fire-arrow.js"],[11978,12011,"src/content/effects/prod_fire-missile.js"],[12012,12021,"src/content/effects/prod_frost-stomp.js"],[12022,12033,"src/content/effects/prod_ghost-phase.js"],[12034,12045,"src/content/effects/prod_hand-torch.js"],[12046,12075,"src/content/effects/prod_level-up.js"],[12076,12086,"src/content/effects/prod_magma-rage.js"],[12087,12099,"src/content/effects/prod_monster-summon.js"],[12100,12108,"src/content/effects/prod_rally-glow.js"],[12109,12121,"src/content/effects/prod_sconce-fire.js"],[12122,12130,"src/content/effects/prod_skeleton-rise.js"],[12131,12139,"src/content/effects/prod_slow-static.js"],[12140,12150,"src/content/effects/prod_soul-bolt.js"],[12151,12157,"src/content/effects/prod_spire-chain.js"],[12158,12163,"src/content/effects/prod_storm-chain.js"],[12164,12177,"src/content/effects/prod_stun-static.js"],[12178,12184,"src/content/effects/prod_tower-fire.js"],[12185,12191,"src/content/effects/prod_war-drum.js"],[12192,12211,"src/content/animations/clips-battle.js"],[12212,12219,"src/content/animations/clips-shield.js"],[12220,12232,"src/content/animations/clips-storm.js"],[12233,12242,"src/content/animations/clips-undead.js"],[12243,12271,"src/content/animations/procedural.js"],[12272,12286,"src/content/animations/profiles.js"],[12287,12656,"src/content/props/10-town.js"],[12657,12782,"src/content/props/20-ruins.js"],[12783,13194,"src/content/props/30-flora.js"],[13195,13381,"src/content/props/40-lakevale.js"],[13382,13534,"src/content/props/41-lakevale-landmarks.js"],[13535,13565,"src/content/biomes/01-forest.js"],[13566,13580,"src/content/biomes/02-ashen.js"],[13581,13603,"src/content/biomes/03-frost.js"],[13604,13634,"src/content/biomes/04-fen.js"],[13635,13658,"src/content/biomes/05-ember.js"],[13659,13688,"src/content/biomes/06-dunes.js"],[13689,13700,"src/content/soldiers/bowman.js"],[13701,13717,"src/content/soldiers/footman.js"],[13718,13901,"src/content/soldiers/hero-beacon-warden.js"],[13902,13998,"src/content/soldiers/hero-grave-keeper.js"],[13999,14090,"src/content/soldiers/hero-ranger.js"],[14091,14230,"src/content/soldiers/hero-storm-caller.js"],[14231,14308,"src/content/soldiers/hero-veteran.js"],[14309,14442,"src/content/towers/01-archer.js"],[14443,14547,"src/content/towers/02-bombard.js"],[14548,14635,"src/content/towers/03-spire.js"],[14636,14719,"src/content/towers/04-guard.js"],[14720,14732,"src/content/monsters/bat.js"],[14733,14745,"src/content/monsters/bomber.js"],[14746,14757,"src/content/monsters/boss-colossus.js"],[14758,14768,"src/content/monsters/boss-giant.js"],[14769,14790,"src/content/monsters/boss-jotun.js"],[14791,14802,"src/content/monsters/boss-king.js"],[14803,14813,"src/content/monsters/boss-ogre.js"],[14814,14826,"src/content/monsters/boss-queen.js"],[14827,14840,"src/content/monsters/brood.js"],[14841,14852,"src/content/monsters/brute.js"],[14853,14866,"src/content/monsters/drummer.js"],[14867,14897,"src/content/monsters/gargoyle.js"],[14898,14910,"src/content/monsters/ghoul.js"],[14911,14922,"src/content/monsters/golem.js"],[14923,14934,"src/content/monsters/knight.js"],[14935,14947,"src/content/monsters/mummy.js"],[14948,14960,"src/content/monsters/necro.js"],[14961,14995,"src/content/monsters/rat.js"],[14996,15008,"src/content/monsters/scarab.js"],[15009,15025,"src/content/monsters/skel.js"],[15026,15039,"src/content/monsters/slime.js"],[15040,15052,"src/content/monsters/slimelet.js"],[15053,15065,"src/content/monsters/spider.js"],[15066,15103,"src/content/monsters/toad.js"],[15104,15129,"src/content/monsters/wisp.js"],[15130,15163,"src/content/monsters/wolf.js"],[15164,15196,"src/content/monsters/wraith.js"],[15197,15207,"src/content/equipment/field-kit.js"],[15208,15452,"src/content/maps/01-stonebound-forest.js"],[15453,15483,"src/content/maps/02-crescent-oasis.js"],[15484,15611,"src/content/maps/03-lakevale-pass.js"],[15612,15652,"src/content/maps/04-stonebound-town.js"],[15653,15655,"src/content/stages/00-defaults.js"],[15656,15690,"src/content/stages/01-stonebound-forest.js"],[15691,15697,"src/content/stages/02-crescent-oasis.js"],[15698,15705,"src/content/stages/03-lakevale-pass.js"],[15706,15770,"src/content/showcases/west-bridge.js"],[15771,15795,"src/content/music/01-beacon-vigil.js"],[15796,16262,"src/main.js"]];
   const prefix = 'cinderwatch.diag.v1.' + edition + '.', started = Date.now();
   const nonce = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(performance.now() * 1000);
   const session = started + '-' + nonce.toString(36);
@@ -4894,19 +4894,101 @@ function groundRouteClear(B,a,b,rad,avoid) {
   }
   return groundLineClear(B,a.x,a.z,b.x,b.z,rad,a.y,null,.045);
 }
-function planGroundPath(B, from, x, z, avoid=null) {
-  if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(groundFloor(B, x, z, from.rad))) return null;
-  const goal = { x, z };
-  if (groundRouteClear(B,from,goal,from.rad,avoid)) return [goal];
-  return searchGroundPath(B, from, x, z, [goal], 0, 780, avoid);
+// Map passages are hints for detours outside the search corridor. Try a
+// continuous route before imposing any stops, in either direction.
+function planGroundLeg(B,from,x,z,avoid,goals=null,retry=false) {
+  if(!goals && !Number.isFinite(groundFloor(B,x,z,from.rad))) return null;
+  const targets=goals || [{x,z}], radius=goals ? NAV_ADJUST : 0;
+  if(!goals && groundRouteClear(B,from,targets[0],from.rad,avoid)) return targets;
+  const distance=Math.hypot(x-from.x,z-from.z);
+  const budget=Math.min(2048,780+Math.floor(Math.max(0,distance-22)*32));
+  const path=searchGroundPath(B,from,x,z,targets,radius,budget,avoid);
+  if(path || !retry || distance<=8) return path;
+  // Only refine failed player orders. A narrow gap can fall entirely between
+  // grid lines. Squad detours never invoke this second search.
+  return searchGroundPath(B,from,x,z,targets,radius,Math.min(2304,2*budget),avoid,true);
 }
-function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=null) {
+function planGroundPath(B,from,x,z,avoid=null,goals=null) {
+  if(!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const access=B.custom?.district?.access;
+  const inside=access && B.district && polySdf(from.x,from.z,B.district.boundary)<=0;
+  const crossing=access && B.district && inside!==(polySdf(x,z,B.district.boundary)<=0);
+  const direct=planGroundLeg(B,from,x,z,avoid,goals,!crossing);
+  if(direct || !crossing || (!goals && !Number.isFinite(groundFloor(B,x,z,from.rad)))) return direct;
+  const {via,outside,inside:door}=access;
+  const path=[];
+  let start=from;
+  function append(px,pz,targets=null){
+    if(!targets && dist2(start.x,start.z,px,pz)<1e-10) return true;
+    const leg=planGroundLeg(B,start,px,pz,start===from ? avoid : null,targets,true);
+    if(!leg) return false;
+    path.push(...leg);
+    start={x:px,z:pz,y:groundFloor(B,px,pz,from.rad),rad:from.rad};
+    return true;
+  }
+  function outdoor(px,pz,targets=null){
+    return append(px,pz,targets) || (via && append(...via) && append(px,pz,targets));
+  }
+  const ok=inside ? append(...door) && append(...outside) && outdoor(x,z,goals)
+                  : outdoor(...outside) && append(...door) && append(x,z,goals);
+  return ok && path.length ? shortenGroundPath(B,from,path,avoid) : null;
+}
+// On a long bend, pulling from the start can hug a different corner than
+// pulling from the goal. Compare actual distances, testing in travel direction
+// both ways so a repair cannot revert to the failed initial bearing.
+function shortenGroundPath(B,from,path,avoid) {
+  const points=[from,...path], end=path.length, forward=[], backward=[];
+  function pull(step,out){
+    let length=0, i=step>0 ? 0 : end;
+    const stop=step>0 ? end : 0;
+    while(i!==stop){
+      let best=i+step;
+      // Probe in strides on straight stretches instead of resampling the
+      // entire clear prefix for every grid cell. Back off at corners.
+      while(best!==stop){
+        const reach=Math.min(6,Math.abs(stop-best));
+        let j=best+step*reach;
+        for(;j!==best;j-=step){
+          const a=points[Math.min(i,j)], b=points[Math.max(i,j)];
+          if(groundRouteClear(B,a,b,from.rad,a===from && avoid)) break;
+        }
+        if(j===best) break;
+        best=j;
+      }
+      const a=points[i],b=points[best];
+      out.push(step>0 ? b : a);
+      length+=Math.hypot(b.x-a.x,b.z-a.z);
+      i=best;
+    }
+    return length;
+  }
+  const length=pull(1,forward);
+  return forward.length>1 && pull(-1,backward)<length ? backward.reverse() : forward;
+}
+// Only long orders share sampled terrain. Keys are in world cells, not relative
+// to the moving start. No route, actor or search state survives in the cache.
+function groundCommandGrid(B,rad,fine){
+  const nav=groundNav(B);
+  if(nav.gridRad!==rad){nav.gridRad=rad;nav.coarse=nav.fine=null;}
+  const key=fine ? 'fine' : 'coarse';
+  if(!nav[key] || nav[key].size>6144) nav[key]=new Map();
+  return nav[key];
+}
+function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=null, fine=false) {
   const reach2 = (radius + 1.5) ** 2;
   // Only the start of a tight route needs a finer lattice. A full .65 step can be
   // blocked in all eight directions even though two short steps lead into open ground.
   const scale=avoid || !Number.isFinite(groundFloor(B,from.x,from.z,from.rad+.38)) ? 2 : 1;
-  const cell=NAV_CELL/scale, dx=(x-from.x)/cell,dz=(z-from.z)/cell;
-  const extra=scale*(maxNodes>64 ? Math.min(20,8+Math.floor(Math.hypot(x-from.x,z-from.z)/4)) : 8);
+  const distance=Math.hypot(x-from.x,z-from.z), pitch=fine ? .35 : NAV_CELL, cell=pitch/scale;
+  // Keep the distant graph independent of the captain's sub-cell movement.
+  // Squad searches retain their small, start-relative grid and 64-node budget.
+  const world=maxNodes>64 && distance>8;
+  const grid=world ? groundCommandGrid(B,from.rad,fine) : null;
+  const cx=Math.round(from.x/pitch), cz=Math.round(from.z/pitch);
+  const ox=world ? cx*pitch : from.x, oz=world ? cz*pitch : from.z;
+  const dx=(x-ox)/cell,dz=(z-oz)/cell;
+  const extra=scale*(maxNodes>64 ? Math.ceil(Math.min(40,8+distance/3)*NAV_CELL/pitch) : 8);
+
   const xmin=Math.floor(Math.min(0,dx))-extra,xmax=Math.ceil(Math.max(0,dx))+extra;
   const zmin=Math.floor(Math.min(0,dz))-extra,zmax=Math.ceil(Math.max(0,dz))+extra;
   const octile=(ax,az)=>Math.max(ax,az)+(Math.SQRT2-1)*Math.min(ax,az);
@@ -4922,6 +5004,7 @@ function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=nu
       const way = [goal];
       for (let q = p; q.parent; q = q.parent) way.push({ x: q.x, z: q.z, y:q.y });
       way.reverse();
+      if(world) return shortenGroundPath(B,from,way,avoid);
       // Skip adjacent grid turns where the real swept segment is clear.
       const path = []; let a = from;
       for (let i = 0; i < way.length; i++) {
@@ -4937,14 +5020,37 @@ function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=nu
       if(scale===2 && ((ix|iz)&1) && Math.max(Math.abs(ix),Math.abs(iz))>4) continue;
       if (ix < xmin || ix > xmax || iz < zmin || iz > zmax) continue;
       let q = nodes.get(key);
-      const g = p.g + stride*(i && j ? Math.SQRT2 : 1);
-      if (q && (!Number.isFinite(q.y) || q.closed || g >= q.g)) continue;
+      if(q && (!Number.isFinite(q.y) || q.closed)) continue;
       if (!q) {
-        const qx = from.x + ix * cell, qz = from.z + iz * cell;
-        q = { x: qx, z: qz, y: groundFloor(B, qx, qz, from.rad), ix, iz, g: Infinity, f: Infinity };
+        // Preserve the half-step escape around an exact, wall-adjacent start.
+        const local=!world || (scale===2 && Math.max(Math.abs(ix),Math.abs(iz))<=4);
+        let tile=null, qx=from.x+ix*cell, qz=from.z+iz*cell;
+        if(world && local){
+          // Join the fixed lattice smoothly: a half-cell offset at the seam
+          // must not leave a gap larger than the regular grid step.
+          const blend=Math.max(Math.abs(ix),Math.abs(iz))/4;
+          qx+=(ox-from.x)*blend; qz+=(oz-from.z)*blend;
+        } else if(!local){
+          const wx=cx+ix/scale,wz=cz+iz/scale,id=wx+65536*wz;
+          qx=wx*pitch;qz=wz*pitch;
+          tile=grid.get(id);
+          if(!tile){tile={y:groundFloor(B,qx,qz,from.rad),known:0,clear:0};grid.set(id,tile);}
+        }
+        q = { x: qx, z: qz, y: tile ? tile.y : groundFloor(B,qx,qz,from.rad), tile, ix, iz, g: Infinity, f: Infinity };
         nodes.set(key, q);
       }
-      if (!Number.isFinite(q.y) || !groundRouteClear(B,p,q,from.rad,p===root && avoid)) continue;
+      if(!Number.isFinite(q.y)) continue;
+      const regular=p.tile && q.tile && stride===scale;
+      const g=p.g+(world && !regular ? Math.hypot(q.x-p.x,q.z-p.z)/cell : stride*(i && j ? Math.SQRT2 : 1));
+      if(g>=q.g) continue;
+      if(regular){
+        const bit=1<<(4+i+3*j);
+        if(!(p.tile.known & bit)){
+          p.tile.known|=bit;
+          if(groundRouteClear(B,p,q,from.rad)) p.tile.clear|=bit;
+        }
+        if(!(p.tile.clear & bit)) continue;
+      } else if(!groundRouteClear(B,p,q,from.rad,p===root && avoid)) continue;
       if (!Number.isFinite(q.g)) open.push(q);
       q.parent = p; q.g = g; q.f = g + octile(Math.abs(ix-dx),Math.abs(iz-dz));
     }
@@ -4969,7 +5075,8 @@ function planGroundOrder(B, from, x, z) {
       goals.push(q);
     }
   }
-  return goals.length ? searchGroundPath(B, from, x, z, goals, NAV_ADJUST) : null;
+  if(!goals.length) return null;
+  return planGroundPath(B,from,x,z,null,goals);
 }
 
 // Project an orthographic view ray to the visible terrain/deck/water surface.
@@ -5409,16 +5516,17 @@ function finishBoss(m) {
 function rigMonster(m) { return RIGS[m.type](m); }
 
 const _hbarPool = [];
-function pushHbar(x, y, z, f, boss, man, name, hero = false, cast = -1) {
+function pushHbar(x, y, z, f, boss, man, name, hero = false, cast = -1, member = false) {
   const i = G.hbars.length;
   let b = _hbarPool[i];
   if (!b) b = _hbarPool[i] = { x: 0, y: 0, z: 0, f: 0, boss: false, man: false, name: null, hero: false };
   b.x = x; b.y = y; b.z = z; b.f = f; b.boss = boss; b.man = man; b.name = name; b.hero = hero; b.cast = cast;
+  b.member = member;
   G.hbars.push(b);
 }
 
 function drawMonster(m, t, showHbar) {
-  const M = rigMonster(m), ey = EYES[m.type], c = m.def.eye, sc = m.scale, tw = .8 + .2 * Math.sin(t * 9 + m.lseed * 7);
+  const M = drawFocusableModel(m, rigMonster), ey = EYES[m.type], c = m.def.eye, sc = m.scale, tw = .8 + .2 * Math.sin(t * 9 + m.lseed * 7);
   if (ey && c) {
     for (const sg of [-1, 1]) { _tv.set(sg * ey[0], ey[1], ey[2]).applyMatrix4(M); FX.add.push(_tv.x, _tv.y, _tv.z, ey[3] * sc * 1.5, ey[3] * sc * 1.5, 0, 0, c[0], c[1], c[2], tw, 0, 0, 0, 0); }
     _tv.set(0, ey[1], ey[2]).applyMatrix4(M); FX.add.push(_tv.x, _tv.y, _tv.z, ey[3] * sc * 9, ey[3] * sc * 9, 0, 0, c[0] * .3, c[1] * .3, c[2] * .3, .5 * tw, 2, 0, 0, 0);
@@ -5450,7 +5558,7 @@ function strike(a, b, dmg, byMan) {
   }
 }
 function drawFootman(f, showHbar) {
-  const head = f.def.model(f);
+  const head = drawFocusableModel(f);
   if (f.eyeGlow && head) {
     const eye=f.def.eyePos;
     if(eye) for(let side=-1;side<=1;side+=2){
@@ -5459,7 +5567,7 @@ function drawFootman(f, showHbar) {
     }
   }
   if (f.torch && f.flame) { const p = RIGOUT.torch; f.flame.x = p.x; f.flame.y = p.y; f.flame.z = p.z; f.lx = p.x; f.ly = p.y + .2; f.lz = p.z; }
-  if (showHbar && f.hp < f.maxHp) pushHbar(f.x, f.y + 1.55 * f.scale, f.z, sat(f.hp / f.maxHp), false, true, null);
+  if (showHbar && f.hp < f.maxHp) pushHbar(f.x, f.y + (f.partyRecord ? 1.84 : 1.55) * f.scale, f.z, sat(f.hp / f.maxHp), false, true, null, false, -1, !!f.partyRecord);
 }
 
 // Maps contain geometry; a stage selects a map and supplies the rules/story for one battle.
@@ -6498,12 +6606,16 @@ function cancelHeroAttack(h) {
   }
   h.atk = -1; h.struck = false;
 }
-function heroMoveTo(x, z) {
+function heroMoveTo(x, z, maxWalk=Infinity) {
   const h = G.hero;
   if (!h || h.dead || G.phase !== 'play') return null;
   const diag=globalThis.CWDiag, start=diag ? performance.now() : 0;
   const path = planGroundOrder(G.B, h, x, z);
   if (!path) { diag?.mark('hero.move-denied',Math.round(x),Math.round(z),Math.round(performance.now()-start)); return null; }
+  if(Number.isFinite(maxWalk)) {
+    let a=h;
+    for(const b of path){maxWalk-=Math.hypot(b.x-a.x,b.z-a.z);if(maxWalk<0)return null;a=b;}
+  }
   cancelHeroAttack(h); h.castReleasedAt=undefined;
   const ranged = h.def.basicAttack;
   if (ranged?.sidearm) { h.weaponMode = 'melee'; h.meleeGoal = null; h.threatScanAt = 0; }
@@ -6546,9 +6658,9 @@ function advanceHeroMelee(h, m, p, dt) {
     h.atk += dt * h.stats.meleeSpeed / h.def.atkT;
     if (h.atk >= .5 && !h.struck) { h.struck = true; if (heroContact(h, m, p.reach + .16)) strike(h, m, h.dmg, true); }
     if (h.atk >= 1) { h.atk = -1; h.cd = .28/h.stats.meleeSpeed; }
-  } else if (dist2(h.x,h.z,m.x,m.z) > p.reach*p.reach) return heroWalk(h, p.x, p.z, dt);
-  else if (h.cd <= 0) { h.atk = 0; h.struck = false; }
-  return 0;
+  } else if (h.cd <= 0 && dist2(h.x,h.z,m.x,m.z)<=p.reach*p.reach) { h.atk = 0; h.struck = false; }
+  // Follow a receding target through the swing, not only between attacks.
+  return heroWalk(h,p.x,p.z,dt);
 }
 function returnHeroToPost(h, dt) {
   if (dist2(h.x, h.z, h.holdX, h.holdZ) <= .05 ** 2) return 0;
@@ -6654,7 +6766,16 @@ function updateSidearmHero(h, weapon, dt) {
   }
   if (h.meleeGoal) {
     h.weaponMode = 'melee'; h.draw = h.release = 0;
-    return advanceHeroMelee(h,h.target,h.meleeGoal,dt);
+    const p=h.meleeGoal;
+    // Keep defending at contact even when a target crosses the post's leash.
+    if(dist2(h.x,h.z,h.target.x,h.target.z)<=p.reach*p.reach){
+      p.x=h.x;p.z=h.z;
+    } else {
+      const approach=heroApproach(h,h.target);
+      if(!approach){cancelHeroAttack(h);h.meleeGoal=null;h.target=null;return 0;}
+      p.x=approach.x;p.z=approach.z;
+    }
+    return advanceHeroMelee(h,h.target,p,dt);
   }
   updateRangedHero(h,weapon,dt);
   const bow = !!h.target || h.atk >= 0;
@@ -6845,7 +6966,7 @@ function planRetinueFollow(f,h) {
     if(s.moving){
       const r=s.rows[f.slot>>1],side=(f.slot%2?1:-1)*.43;
       const x=r.x+side*r.tz,z=r.z-side*r.tx;
-      if(retinueGoal(f,x,z)){f.liveSlot=1;return true;}
+      if(G.t>=(f.foldUntil ?? 0) && retinueGoal(f,x,z)){f.liveSlot=1;return true;}
       if(retinueGoal(f,r.x,r.z)){f.liveSlot=2;return true;} // Fold to single file at a parapet.
     } else {
       if(f.anchorX!==h.x || f.anchorZ!==h.z){
@@ -6860,7 +6981,8 @@ function planRetinueFollow(f,h) {
   let probes=0, nearest=null, near2=Infinity, nearIndex=-1;
   for(let i=s.seq;i>=Math.max(0,s.seq-RETINUE_TRAIL+1,f.trailAt);i--){
     const p=s.trail[i%RETINUE_TRAIL],ds=dist2(f.x,f.z,p.x,p.z);
-    if(ds<.08**2) continue;
+    // Never turn around to re-use a breadcrumb consumed on the previous tick.
+    if(ds<.08**2){f.trailAt=i+1;break;}
     if(ds<near2){near2=ds;nearest=p;nearIndex=i;}
     // The newest points can all be on the far side of the same corner. Reserve
     // the last visibility probe for the closest breadcrumb on our side of it.
@@ -6940,7 +7062,8 @@ function summonThink(f,dt) {
   } else if(f.rejoining && hd<2.35**2 && !h.order){f.rejoining=false; f.scan=0;}
   if(f.target && !retinueCanFight(f,f.target,h)){dropRetinueTarget(f);f.scan=0;}
   f.scan-=dt;
-  if(f.scan<=0){
+  const scan=f.scan<=0;
+  if(scan){
     f.scan=.30+f.slot*.007;
     if(f.def.retinueHaste){
       const aura=f.def.retinueHaste;
@@ -6956,9 +7079,18 @@ function summonThink(f,dt) {
       // caller/target is outside this member's own detection radius.
       f.target=target || (retinueSees(f,s.alert)?s.alert:retinueSees(f,s.assist)?s.assist:null);
     }
+  }
+  // Local steering may need the next breadcrumb before another enemy scan is due.
+  if(scan || f.nextLeg){
+    f.nextLeg=false;
+    f.chasing=null;
     if(f.target){
       f.liveSlot=false;
-      if(!(f.ranged ? bowRetinueGoal(f,f.target) : meleeRetinueGoal(f,f.target)) && !retinueAssistPath(f,f.target)){
+      const direct=f.ranged ? bowRetinueGoal(f,f.target) : meleeRetinueGoal(f,f.target);
+      if(direct && !f.ranged){
+        f.chasing=f.target;
+        f.chaseX=f.target.x; f.chaseZ=f.target.z;
+      } else if(!direct && !retinueAssistPath(f,f.target)){
         planRetinueFollow(f,h); // close on the owner/trail, retry the approach next scan
       }
     }
@@ -6978,6 +7110,17 @@ function summonThink(f,dt) {
   const m=f.target,reach=m ? f.rad+m.rad+.28 : 0;
   const bowDistance=m && f.ranged ? Math.hypot(m.x-f.x,m.z-f.z) : Infinity;
   const contact=m && (f.ranged ? bowDistance<=(f.def.basicAttack?.range ?? ALLY_BOW_RANGE) : alliedGroundContact(f,m,reach) && (f.atk>=0 || heroContact(f,m,reach)));
+  // Translate only a confirmed direct approach. Detour vertices stay fixed.
+  // Once in reach, match outward motion rather than stopping until the next scan.
+  if(m && f.chasing===m){
+    f.gx+=m.x-f.chaseX; f.gz+=m.z-f.chaseZ;
+    f.chaseX=m.x; f.chaseZ=m.z;
+    const tx=m.x-f.x,tz=m.z-f.z,dist=Math.hypot(tx,tz);
+    if(contact || dist<reach+.5){
+      const k=Math.max(0,1-(reach-.12)/Math.max(dist,.001));
+      f.gx=f.x+tx*k; f.gz=f.z+tz*k;
+    }
+  }
   if(f.liveSlot && s.moving && !m){
     const row=s.rows[f.slot>>1],side=f.liveSlot===1?(f.slot%2?1:-1)*.43:0;
     f.gx=f.liveSlot===3?h.x:row.x+side*row.tz;f.gz=f.liveSlot===3?h.z:row.z-side*row.tx;
@@ -6988,11 +7131,17 @@ function summonThink(f,dt) {
   // Apply only to unobstructed live formation slots, never to combat or detour legs.
   const yieldRow=f.liveSlot && s.moving && !m && hd<7**2 &&
     Math.abs((f.x-h.x)*s.dirZ-(f.z-h.z)*s.dirX)<2.1 && dx*s.dirX+dz*s.dirZ<-.015;
-  let step=!yieldRow && !contact && d>.0001 ? Math.min(d,(f.rejoining?1.77:m?1:1.44)*(f.hasteUntil>G.t?1+f.haste:1)*unitMoveSpeed(f)*dt) : 0;
+  const canWalk=!yieldRow && (!contact || f.chasing===m);
+  let step=canWalk && d>.0001 ? Math.min(d,(f.rejoining?1.77:m?1:1.44)*(f.hasteUntil>G.t?1+f.haste:1)*unitMoveSpeed(f)*dt) : 0;
   if(step){
     const x=f.x+dx/d*step,z=f.z+dz/d*step,y=groundFloor(G.B,x,z,f.rad);
     if(Number.isFinite(y) && Math.abs(y-f.y)<=.24+step*.4 && (step<=.23 || groundLineClear(G.B,f.x,f.z,x,z,f.rad,f.y))){f.x=x;f.z=z;f.y=y;f.ph+=step*5.6;f.blockedStep=null;}
-    else {f.blockedStep={x:dx/d,z:dz/d};f.gx=f.x;f.gz=f.z;f.liveSlot=false;step=0;}
+    else {
+      if(f.liveSlot===1) f.foldUntil=G.t+.6;
+      f.blockedStep={x:dx/d,z:dz/d}; f.gx=f.x; f.gz=f.z; f.liveSlot=false; f.chasing=null;
+      f.nextLeg=!scan; step=0;
+    }
+    if(step && d-step<.001 && !f.liveSlot && !f.chasing && !contact && (m || hd>2.35**2)) f.nextLeg=true;
   }
   f.mv=damp(f.mv,step?1:0,12,dt);
   if(contact || step) f.yaw=angDamp(f.yaw,contact?Math.atan2(m.x-f.x,m.z-f.z):Math.atan2(dx,dz),13,dt);
@@ -7542,6 +7691,8 @@ const PX = (() => {
     S: '#9aa3b0', s: '#5b6472', k: '#353b49',
     W: '#8a6a48', w: '#5a4330',
     F: '#84985e', f: '#41593d',
+    M: '#a8e8cd', m: '#4eae9d',
+    R: '#ffab7c', r: '#e5553c',
     o: '#0b0d14',
   };
 
@@ -7735,6 +7886,95 @@ const PX = (() => {
 
   return { LINE, CAP, measure, text, icon, iconSize, registerIcon, clearCache, get icons() { return Object.keys(ICONS); }, palette: PAL };
 })();
+
+// Native cursors: rasterize once, not at the HUD frame rate. Hotspots are CSS pixels.
+function installGameCursors() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const c = canvas.getContext('2d');
+  if (!c) return;
+  function cursor(name, x, y, rows) {
+    c.clearRect(0, 0, 32, 32);
+    for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+      const color = PX.palette[rows[j][i]];
+      if (!color) continue;
+      c.fillStyle = color;
+      c.fillRect(i * 2, j * 2, 2, 2);
+    }
+    document.documentElement.style.setProperty('--cursor-' + name, `url(${canvas.toDataURL()}) ${x} ${y}, ${name}`);
+  }
+  // Ivory arrowhead, brass socket and a jade inset.
+  cursor('default', 2, 2, [
+    'oo..............',
+    'oYoo............',
+    'oYBYoo..........',
+    '.oYBBYoo........',
+    '.oYBBSBYoo......',
+    '..oYBSSBBYoo....',
+    '..oYBSssSBBYoo..',
+    '...oYBSkkssbbgo.',
+    '...oYBSkGooooo..',
+    '....oYBSooYGo...',
+    '....oYBSooGMMo..',
+    '.....oYbo.oMmgo.',
+    '.....oYbo..ogo..',
+    '......ogo...o...',
+    '.......o........',
+  ]);
+  cursor('pointer', 11, 2, [
+    '....ooo.........',
+    '...oYBBo........',
+    '...oBBSo........',
+    '...oBBSo........',
+    '...oYGGooo......',
+    '...oBBSoBBooo...',
+    '.oooBBSoBSoBBo..',
+    'oYBoBBSoBSoBSoo.',
+    'oBBsBBBSBSBSBSo.',
+    '.oBSBBBBBBSSSso.',
+    '..oSBBBBBSSSso..',
+    '...oSSSSSSsso...',
+    '....oooooooo....',
+    '....oYGGMMGo....',
+    '....oGGGmmgo....',
+    '....oooooooo....',
+  ]);
+  cursor('grabbing', 15, 15, [
+    '................',
+    '................',
+    '.....oooo.......',
+    '...ooYBoYBooo...',
+    '..oYBoBBoBBoYBo.',
+    '..oBSoBSoBSoBSo.',
+    '.oooooSSoSSoSso.',
+    'oYBBBBoooooooo..',
+    'oBBBssSBBBBSSo..',
+    '.oSSBBBBBBSSso..',
+    '..oSBBBBSSSso...',
+    '...oSSSSSsso....',
+    '....oooooooo....',
+    '....oYGGMMGo....',
+    '....oGGGmmgo....',
+    '....oooooooo....',
+  ]);
+  cursor('crosshair', 15, 15, [
+    '......ooo......',
+    '......oYo......',
+    '......oGo......',
+    '...oo.ogo.oo...',
+    '...o...o...o...',
+    '...............',
+    'oooo..ooo..oooo',
+    'oYGgo.oMo.ogGYo',
+    'oooo..ooo..oooo',
+    '...............',
+    '...o...o...o...',
+    '...oo.ogo.oo...',
+    '......oGo......',
+    '......oYo......',
+    '......ooo......',
+  ]);
+}
 
 // Shared settings for the title screen and the paused battlefield.
 const BATTLE_SETTINGS = (() => {
@@ -8001,7 +8241,7 @@ const UI = (() => {
     ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, mx: -1, my: -1, inside: false,
     btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, titleT: 0, rangeMesh: null, padMesh: null, manual: false,
     touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, statusRect: null, menuRect: null, showFps: false, wake: null, panning: false,
-    heroSelected: null, heroRect: null, heroDeny: 0, heroMark: null,
+    heroSelected: null, inspected: null, heroRect: null, inspectRect: null, heroDeny: 0, heroMark: null,
     hud: [], tips: [], tip: null, keys: new Set(), vvT: 0, vvN: 0,
   };
   const COLR = HUD_COLORS;
@@ -8013,7 +8253,7 @@ const UI = (() => {
   U.setManual = on => { U.manual = !!on; if (!on) { U.menu = null; U.armed = null; } };
   U.banner = (text, dur, big) => { U.msg = { text, t: 0, dur, big }; };
   U.ping = (x, y, z, byPlayer) => { fxTimed(4, x, y + .12, z, 5, 5, byPlayer ? 1.0 : 1.5, byPlayer ? 1.4 : 1.1, byPlayer ? 1.8 : .5, .7, .55, { ground: true }); };
-  U.closeMenu = () => { U.menu = null; U.armed = null; };
+  U.closeMenu = () => { U.menu = null; U.armed = null; U.inspected = null; };
   U.heroBlocked = (at = null) => { U.heroMark = at; U.heroDeny = 1.3; sfx('uiDeny', CAM.x, CAM.z, .5); };
   U.coinFrom = (x, y, z, value) => {
     if (U.coins.length > 70) { U.goldShown += value; return; }
@@ -8041,6 +8281,7 @@ const UI = (() => {
     };
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.heroRing = mk(32, new THREE.Color(.63, 1.85, 1.32));
+    U.inspectRing = mk(32, new THREE.Color(2.4, 1.2, .28));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
     // The HUD is painted over the canvas (pointer-events:none). Native DOM controls
@@ -8067,8 +8308,11 @@ const UI = (() => {
     }, { capture: true, passive: false });
     window.addEventListener('pointermove', e => {
       const [x, y] = pos(e), p = U.ptrs.get(e.pointerId);
-      if (BATTLE_SETTINGS.active) return;
-      if (e.pointerType === 'mouse' || p) { U.mx = x; U.my = y; U.inside = !!p || e.target === surface; U.gp.active = false; }
+      if (BATTLE_SETTINGS.active || PARTY_PANEL.active) return;
+      if (e.pointerType === 'mouse' || p) {
+        U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y;
+        U.inside = !!p || e.target === surface; U.gp.active = false;
+      }
       if (!p) return;
       // A mouseup can be lost outside the window. Hover must never resume a drag.
       if (e.pointerType === 'mouse' && e.buttons === 0) { finishPointer(e, false); return; }
@@ -8104,7 +8348,7 @@ const UI = (() => {
           else if (g.mode === 'right' && !dragged && !g.hud && !btnAt(x, y) && !hudAt(x, y)) orderHeroAt(x, y);
           else if (g.mode === 'box') selectHeroBox(p.x0, p.y0, x, y);
         }
-        U.gest = null; U.press = null; if (U.touch) U.inside = false;
+        U.gest = null; U.press = null; U.inside = !U.touch && allowTap && !PARTY_PANEL.active && !BATTLE_SETTINGS.active;
       }
       else if (g && g.mode === 'pinch') U.gest = { mode: 'pan' };
     };
@@ -8138,7 +8382,7 @@ const UI = (() => {
       G.best = +localStorage.getItem('cinderwatch.best') || 0;
     } catch (e) {}
     window.addEventListener('keyup', e => { U.keys.delete(e.code); });
-    window.addEventListener('blur', () => U.keys.clear());
+    window.addEventListener('blur', () => { U.keys.clear(); U.inside = false; });
     surface.addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
     window.addEventListener('keydown', e => {
       if (surface.inert || BATTLE_SETTINGS.active || PARTY_PANEL.active || e.defaultPrevented) return;
@@ -8153,7 +8397,7 @@ const UI = (() => {
       if (k >= '1' && k <= '9' && +k <= TOWER_KINDS.length) { pickKind(TOWER_KINDS[+k - 1]); e.preventDefault(); }
       else if (k === ' ' || k === 'Enter') { callWave(); e.preventDefault(); }
       else if (k === 'Escape') {
-        if (U.menu || U.armed || U.heroSelected) { U.closeMenu(); U.heroSelected = null; }
+        if (U.menu || U.armed || U.heroSelected || U.inspected) selectHero(null);
         else BATTLE_SETTINGS.open();
       }
       else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey && selectedHero()?.def.ability) { activateSelectedAbility(); e.preventDefault(); }
@@ -8184,7 +8428,8 @@ const UI = (() => {
   U.suspendInput = () => {
     U.dropTouches(); U.keys.clear(); U.lastTap.t = -9;
     U.closeMenu(); U.hover = null; U.hotBtn = null; U.inside = false;
-    U.padMesh.visible = U.rangeMesh.visible = false;
+    U.hoverActor = null; focusFrozenModel(null); setCursor('default');
+    U.padMesh.visible = U.rangeMesh.visible = U.inspectRing.visible = false;
     U.gp.active = false; U.gp.waitNeutral = true; CAM.za = null;
   };
   function fixPageZoom() {
@@ -8207,7 +8452,7 @@ const UI = (() => {
     return x >= r.x - mw && x <= r.x + r.w + mw && y >= r.y - mh && y <= r.y + r.h + mh;
   }
   function btnAt(x, y) { const m = U.touch ? 44 : 0; for (const b of U.btns) if (inRect(b, x, y, m)) return b; for (const b of U.hud) if (inRect(b, x, y, m)) return b; return null; }
-  function hudAt(x, y) { return inRect(U.menuRect, x, y, 0) || inRect(U.statusRect, x, y, 0) || inRect(U.waveRect, x, y, 0) || inRect(U.heroRect, x, y, 0); }
+  function hudAt(x, y) { return inRect(U.menuRect, x, y) || inRect(U.statusRect, x, y) || inRect(U.waveRect, x, y) || inRect(U.heroRect, x, y) || inRect(U.inspectRect, x, y); }
   function liveHero() { return G.phase === 'play' && G.hero && !G.hero.dead ? G.hero : null; }
   function selectedHero() { const h = liveHero(); return h && U.heroSelected === h ? h : null; }
   function activateSelectedAbility() {
@@ -8228,11 +8473,42 @@ const UI = (() => {
     const box = heroBounds(), left = Math.min(x0, x1), right = Math.max(x0, x1), top = Math.min(y0, y1), bottom = Math.max(y0, y1);
     selectHero(box && box.x < right && box.x + box.w > left && box.y < bottom && box.y + box.h > top ? liveHero() : null);
   }
-  function orderHeroAt(x, y) {
-    const h = selectedHero(); if (!h) return;
+  function inspectable(u) {
+    return !u.dead && !u.gone && u.hp > 0 && (u.isMan || u.vis);
+  }
+  // Click and hover share the same body test. The orthographic camera has no
+  // roll: reject by screen X before looking up height or projecting screen Y.
+  function pickActor(x, y) {
+    if (G.phase !== 'play') return null;
+    const matrix = R.cam.projectionMatrix.elements, view = R.cam.matrixWorldInverse.elements;
+    const px = matrix[0] * R.dw * .5, py = matrix[5] * R.dh * .5;
+    const cx = x - R.dw * .5 - px * view[12], cy = y - R.dh * .5 + py * view[13];
+    const slop = (U.touch ? 13 : 5) * (R.dpr || 1);
+    const h = liveHero();
+    let best = null, score = Infinity;
+    function test(u) {
+      const dx = Math.abs(cx - px * (u.x * view[0] + u.z * view[8]));
+      if (dx > Math.max(slop, px * u.rad * 1.4)) return;
+      const height = (u === h ? 1.6 : u.def.top ? u.def.top / u.def.scale : 1.55) * u.scale;
+      const half = height * py * view[5] * .5;
+      const dy = Math.abs(cy + py * (u.x * view[1] + u.y * view[5] + u.z * view[9]) + half);
+      if (dy > half + slop) return;
+      const d = dx * dx + dy * dy * .25 + Math.max(0, dy - half) ** 2;
+      if (d < score) { best = u; score = d; }
+    }
+    if (h) test(h);
+    for (const f of G.men) if (inspectable(f)) test(f);
+    for (const m of G.mons) if (inspectable(m)) test(m);
+    return best;
+  }
+  function groundAtScreen(x, y) {
     const cam = R.cam;
     _o.set(x / R.dw * 2 - 1, 1 - y / R.dh * 2, -1).unproject(cam); cam.getWorldDirection(_d);
-    const p = pickGroundSurface(G.B, _o, _d);
+    return pickGroundSurface(G.B, _o, _d);
+  }
+  function orderHeroAt(x, y) {
+    const h = selectedHero(); if (!h) return;
+    const p = groundAtScreen(x, y);
     const goal = p && heroMoveTo(p.x, p.z);
     if (!goal) { U.heroBlocked({ h, goal: null, at: p, x, y, t: HERO_MARK_TIME }); return; }
     const order = h.order, route = previewHeroRoute(G.B, h, order, goal);
@@ -8260,12 +8536,59 @@ const UI = (() => {
       const seg = { x: start.x, z: start.z, dx, dz, len2, points }; start = end; return seg;
     });
   }
-  function drawHeroMark(c) {
+  PX.registerIcon('moveTrail', [
+    '.oo.',
+    'oMMo',
+    'ommo',
+    '.oo.',
+  ]);
+  // Two hand-pixelled headings; quarter turns keep the other six on the same grid.
+  PX.registerIcon('moveArrow', [
+    '.....o.....',
+    '....oMo....',
+    '....oMMo...',
+    '.ooooMMMo..',
+    'oMMMMMMMMo.',
+    'oMMMMMMMMMo',
+    'ommmmmMMmo.',
+    '.oooomMmo..',
+    '....ommo...',
+    '....omo....',
+    '.....o.....',
+  ]);
+  PX.registerIcon('moveDiagonal', [
+    '..o........',
+    '.oMo.......',
+    'oMMMo...o..',
+    '.omMMo.oMo.',
+    '..omMMoMMo.',
+    '...omMMMMo.',
+    '....oMMMMo.',
+    '...oMMMMMo.',
+    '..ommmmmmo.',
+    '...oooooo..',
+    '...........',
+  ]);
+  PX.registerIcon('moveBlocked', [
+    '.oo.....oo.',
+    'oRRo...oRRo',
+    'oRRro.oRRro',
+    '.oRRroRRro.',
+    '..oRRrrro..',
+    '...orrro...',
+    '..oRrrrro..',
+    '.oRrrorrro.',
+    'oRrro.orrro',
+    'orro...orro',
+    '.oo.....oo.',
+  ]);
+  function drawHeroMark(c, pix) {
     const m = U.heroMark;
     if (!m || m.h !== liveHero()) return;
-    const d = R.dpr || 1, alpha = sat(m.t / .3), color = m.goal ? '#9ff2bc' : '#ff796c';
+    const alpha = sat(m.t / .3);
     const project = p => proj(p.x, p.y + .05, p.z);
-    c.save(); c.lineCap = c.lineJoin = 'round';
+    const at = m.goal || m.at, p = at ? project(at) : { x: m.x, y: m.y };
+    c.save();
     // HUD projection intentionally shows the route through roofs, arches and props.
     // Use only the exact order associated with this marker.
     if (m.goal && m.h.order === m.order) {
@@ -8276,35 +8599,50 @@ const UI = (() => {
       }
       const h = m.h, i0 = m.order.at, seg = m.route[i0];
       const passed = seg.len2 ? ((h.x - seg.x) * seg.dx + (h.z - seg.z) * seg.dz) / seg.len2 : 0;
-      const start = project(h); c.beginPath(); c.moveTo(start.x, start.y);
-      for (let i = i0; i < m.route.length; i++) for (const p of m.route[i].points) {
-        if (i === i0 && p.t <= passed) continue;
-        const v = project(p); c.lineTo(v.x, v.y);
+      // Measure back from the destination so the dots stay put as the hero walks.
+      const feet = project(h), step = 5.5 * pix, pad = 2 * pix;
+      let a = p, next = 14 * pix;
+      c.globalAlpha = alpha * .66;
+      function trailTo(b) {
+        const dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy);
+        for (; next <= len; next += step) {
+          const t = next / len, x = a.x + dx * t, y = a.y + dy * t;
+          if (x < -pad || x > R.dw + pad || y < -pad || y > R.dh + pad) continue;
+          if ((x - feet.x) ** 2 + (y - feet.y) ** 2 < step * step) continue;
+          PX.icon(c, 'moveTrail', x - pad, y - pad, pix);
+        }
+        next -= len; a = b;
       }
-      c.setLineDash([4 * d, 5 * d]);
-      c.globalAlpha = alpha * .78; c.strokeStyle = COLR.dark; c.lineWidth = 3.8 * d; c.stroke();
-      c.strokeStyle = color; c.lineWidth = 1.6 * d; c.stroke();
-      c.setLineDash([]);
+      for (let i = m.route.length - 1; i >= i0; i--) {
+        const points = m.route[i].points;
+        for (let j = points.length - 1; j >= 0; j--) {
+          if (i === i0 && points[j].t <= passed) break;
+          trailTo(project(points[j]));
+        }
+      }
+      trailTo(feet);
     }
-    const at = m.goal ? m.goal : m.at, p = at ? project(at) : { x: m.x, y: m.y };
     const pulse = sat((m.t - (HERO_MARK_TIME - .32)) / .32);
-    const r = (10 + 4 * pulse * pulse) * d;
-    c.globalAlpha = alpha;
-    const stroke = () => {
-      c.strokeStyle = COLR.dark; c.lineWidth = 4 * d; c.stroke();
-      c.strokeStyle = color; c.lineWidth = 1.8 * d; c.stroke();
-    };
-    c.beginPath(); c.ellipse(p.x, p.y, r, r * .66, 0, 0, TAU);
-    c.fillStyle = 'rgba(11,13,20,.65)'; c.fill(); stroke();
-    c.translate(p.x, p.y);
-    c.beginPath();
+    const r = (8 + Math.round(3 * pulse * pulse)) * pix;
+    c.translate(Math.round(p.x), Math.round(p.y));
+    c.globalAlpha = alpha * .72;
+    c.fillStyle = m.goal ? PX.palette.M : PX.palette.r;
+    for (const side of [-1, 1]) {
+      const x = side * r - Math.floor(pix / 2);
+      c.fillRect(x, -2 * pix, pix, 4 * pix);
+      c.fillRect(x - side * pix, -3 * pix, pix, pix);
+      c.fillRect(x - side * pix, 2 * pix, pix, pix);
+    }
+    let icon = 'moveBlocked';
     if (m.goal) {
       const end = proj(at.x + m.dx, at.y + .05, at.z + m.dz);
-      c.rotate(Math.atan2(end.y - p.y, end.x - p.x));
-      c.moveTo(-4.5 * d, 0); c.lineTo(4.5 * d, 0);
-      c.moveTo(d, -3.2 * d); c.lineTo(4.5 * d, 0); c.lineTo(d, 3.2 * d);
-    } else { c.moveTo(-4 * d, 0); c.lineTo(4 * d, 0); }
-    stroke(); c.restore();
+      const heading = Math.round(Math.atan2(end.y - p.y, end.x - p.x) * 4 / Math.PI);
+      icon = heading & 1 ? 'moveDiagonal' : 'moveArrow';
+      c.rotate(Math.floor(heading / 2) * Math.PI / 2);
+    }
+    c.globalAlpha = alpha * .92;
+    PX.icon(c, icon, -5.5 * pix, -5.5 * pix, pix);
+    c.restore();
   }
   function callWave() { touchInput(); if (callWaveEarly()) { sfx('uiClick', CAM.x, CAM.z, .8); buzz(10); } else sfx('uiDeny', CAM.x, CAM.z, .5); }
   function audioGesture() { if (!AU.ready) AU.unlock(); }
@@ -8316,6 +8654,7 @@ const UI = (() => {
   function doSell(t) { if (sellTower(t)) { U.menu = null; return true; } return false; }
   function pickKind(kind) {
     touchInput();
+    U.inspected = null;
     if (U.menu && U.menu.pad && !U.menu.pad.tower) { doBuild(U.menu.pad, kind); return; }
     if (U.hover && !U.hover.tower) { doBuild(U.hover.pad, kind); return; }
     if (U.gp.active && U.gp.sel >= 0 && !G.B.pads[U.gp.sel].tower) { doBuild(G.B.pads[U.gp.sel], kind); return; }
@@ -8338,11 +8677,20 @@ const UI = (() => {
     const now = performance.now();
     const b = held && inRect(held, x, y, U.touch ? 44 : 8) ? held : btnAt(x, y); if (b) { if (!b.hud) touchInput(); b.fn(); return; }
     if (hudAt(x, y)) return;
-    if (G.party && PARTY_PANEL.pickPost(x,y)) return;
-    if (inRect(heroBounds(), x, y, 0)) { selectHero(liveHero()); return; }
+    const post = PARTY_PANEL.postAt(x, y);
+    if (post) { PARTY_PANEL.approach(post); return; }
+    const actor = pickActor(x, y);
+    if (actor) {
+      if (actor === G.hero) selectHero(actor);
+      else {
+        selectHero(null); U.inspected = actor;
+        sfx('uiClick', actor.x, actor.z, .45);
+      }
+      return;
+    }
     const h = pickPad(x, y);
     if (U.touch && selectedHero() && !h && !U.menu && !U.armed) { orderHeroAt(x,y); return; }
-    U.heroSelected = null;
+    U.heroSelected = U.inspected = null;
     if (h) {
       touchInput(); U.lastTap.t = -9;
       if (!h.tower && U.armed) { doBuild(h.pad, U.armed); return; }
@@ -8380,20 +8728,16 @@ const UI = (() => {
       }
     }
     if (!ax && !ay) st.t = 0;
-    if (hit(0)) { touchInput(); audioGesture(); st.active = true; if (st.sel < 0) st.sel = 0; if (U.menu) { const bt = U.btns[U.menu.focus]; if (bt) bt.fn(); } else { const pad = G.B.pads[st.sel]; U.menu = { pad, tower: pad.tower, t: 0, focus: 0, sel: null, sellArm: false }; sfx('uiHover', pad.x, pad.z, .9); } }
+    if (hit(0)) { touchInput(); audioGesture(); st.active = true; if (st.sel < 0) st.sel = 0; if (U.menu) { const bt = U.btns[U.menu.focus]; if (bt) bt.fn(); } else { selectHero(null); const pad = G.B.pads[st.sel]; U.menu = { pad, tower: pad.tower, t: 0, focus: 0, sel: null, sellArm: false }; sfx('uiHover', pad.x, pad.z, .9); } }
     if (hit(1)) { U.closeMenu(); touchInput(); }
     if (hit(2)) { const pad = st.sel >= 0 ? G.B.pads[st.sel] : null; if (pad && pad.tower) { touchInput(); doUpgrade(pad.tower); } }
     if (hit(3) || hit(9)) callWave();
     for (let i = 0; i < 16; i++) st.prev[i] = b(i);
   }
 
-  function update(dt, hudDt = dt) {
+  // Apply keyboard rotation before projecting the camera used for picking.
+  U.updateCameraKeys = hudDt => {
     if (BATTLE_SETTINGS.active || PARTY_PANEL.active) return;
-    U.hurt = Math.max(0, U.hurt - dt * 1.6); U.goldBump = Math.max(0, U.goldBump - dt * 5);
-    U.deny = Math.max(0, U.deny - dt * 3); U.titleT += dt;
-    const dpr = R.dpr || 1;
-    U.s = Math.max(2, Math.round(clamp(Math.min(R.cssH / 430, R.cssW / 225), 1.6, 4) * dpr));
-    U.panning = !!(U.gest && (U.gest.mode === 'pan' || U.gest.mode === 'orbit'));
     if (U.keys.size) {
       let kx = 0, ky = 0, kr = 0;
       for (const k of U.keys) {
@@ -8406,14 +8750,53 @@ const UI = (() => {
       }
       if (kr) { CAM.za = null; camOrbit(kr * 1.8 * hudDt * BATTLE_SETTINGS.camera.yaw, 0); }
     }
+  };
+
+  function update(dt, hudDt = dt) {
+    if (BATTLE_SETTINGS.active || PARTY_PANEL.active) return;
+    U.hurt = Math.max(0, U.hurt - dt * 1.6); U.goldBump = Math.max(0, U.goldBump - dt * 5);
+    U.deny = Math.max(0, U.deny - dt * 3); U.titleT += dt;
+    const dpr = R.dpr || 1;
+    U.s = Math.max(2, Math.round(clamp(Math.min(R.cssH / 430, R.cssW / 225), 1.6, 4) * dpr));
     if (U.tip) { U.tip.t += dt; if (U.tip.t > 5.2) U.tip = null; } else if (U.tips.length && U.titleT > 7.5) U.tip = { type: U.tips.shift(), t: 0 };
     if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > .02) fixPageZoom();
     pollGamepad(dt);
     if (U.menu) { U.menu.t += dt; if ((U.menu.tower && !U.menu.tower.alive) || G.phase !== 'play') U.menu = null; else if (U.menu.pad.tower !== U.menu.tower) U.menu.tower = U.menu.pad.tower; }
-    if (G.phase !== 'play') { U.armed = null; U.hover = null; }
-    else U.hover = (U.inside && !U.touch && !U.hotBtn && !U.panning) ? pickPad(U.mx, U.my) : null;
+    if (G.phase !== 'play') U.armed = null;
     if (U.goldShown > G.gold) U.goldShown = G.gold;
     if (!U.coins.length && U.goldShown < G.gold) U.goldShown = Math.min(G.gold, U.goldShown + Math.max(1, (G.gold - U.goldShown) * 6 * dt));
+    const hero = selectedHero();
+    if (!liveHero()) U.heroSelected = null;
+    if (hero) setRing(U.heroRing, hero.x, hero.z, .47, .065, hero.y);
+    else U.heroRing.visible = false;
+    const u = U.inspected;
+    if (u && (hero || G.phase !== 'play' || !inspectable(u))) U.inspected = null;
+    if (U.inspected) setRing(U.inspectRing, u.x, u.z, Math.max(.37, u.rad + .12), .07, u.y);
+    else U.inspectRing.visible = false;
+    U.heroDeny = Math.max(0, U.heroDeny - hudDt);
+    if (U.heroMark && (U.heroMark.h !== liveHero() || (U.heroMark.t -= hudDt) <= 0)) U.heroMark = null;
+  }
+
+  function setCursor(name) {
+    if (U.cursor === name) return;
+    U.cursor = name;
+    R.canvas.style.cursor = `var(--cursor-${name}, ${name})`;
+  }
+  // Run once after camera projection, even at 3x speed or while paused.
+  U.updateHover = (submitting = false) => {
+    if (BATTLE_SETTINGS.active || PARTY_PANEL.active) return;
+    U.panning = U.gest?.mode === 'pan' || U.gest?.mode === 'orbit';
+    const box = U.gest?.mode === 'box';
+    const mouse = U.inside && !U.touch && !U.gp.active && !U.panning && !box;
+    const btn = mouse && btnAt(U.mx, U.my);
+    const world = mouse && !btn && !hudAt(U.mx, U.my) && G.phase === 'play';
+    const post = world && PARTY_PANEL.postAt(U.mx, U.my, !submitting);
+    U.hoverActor = world ? post || pickActor(U.mx, U.my) : null;
+    U.hover = world && !U.hoverActor ? pickPad(U.mx, U.my) : null;
+    if (submitting) prepareModelFocus(U.hoverActor, .22);
+    else focusFrozenModel(U.hoverActor, .22);
+    setCursor(U.panning ? 'grabbing' : box ? 'crosshair' : btn || U.hoverActor || U.hover ? 'pointer' : 'default');
+
     const tgt = U.menu ? U.menu : (U.gp.active && U.gp.sel >= 0 && G.phase === 'play' ? { pad: G.B.pads[U.gp.sel], tower: G.B.pads[U.gp.sel].tower } : U.hover);
     if (tgt && G.B && G.phase === 'play') {
       const pad = tgt.pad, pulse = .5 + .5 * Math.sin(G.t * 5);
@@ -8421,14 +8804,7 @@ const UI = (() => {
       let range = 0; if (tgt.tower) range = tgt.tower.range; else { const kind = (U.menu && (U.menu.sel || (U.hotBtn && U.hotBtn.kind))) || U.armed || (U.menu && U.btns[U.menu.focus] && U.gp.active && U.btns[U.menu.focus].kind) || TOWER_KINDS[0]; range = kind && TOWER[kind] ? TOWER[kind].range[0] : 0; }
       setRing(U.rangeMesh, pad.x, pad.z, range, .07); U.rangeMesh.material.opacity = .34;
     } else { U.padMesh.visible = false; U.rangeMesh.visible = false; }
-    const hero = selectedHero();
-    if (!liveHero()) U.heroSelected = null;
-    if (hero) setRing(U.heroRing, hero.x, hero.z, .47, .065, hero.y);
-    else U.heroRing.visible = false;
-    U.heroDeny = Math.max(0, U.heroDeny - hudDt);
-    if (U.heroMark && (U.heroMark.h !== liveHero() || (U.heroMark.t -= hudDt) <= 0)) U.heroMark = null;
-    R.canvas.style.cursor = U.panning ? 'grabbing' : U.gest?.mode === 'box' ? 'crosshair' : (U.hotBtn || U.hover || U.hudHot || inRect(heroBounds(), U.mx, U.my, 0)) ? 'pointer' : 'default';
-  }
+  };
 
   function drawHeroHbar(c, p, f, pix, cast) {
     c.save(); c.globalAlpha = .96;
@@ -8459,10 +8835,37 @@ const UI = (() => {
     c.restore();
   }
 
+  function hpLabel(u) {
+    return `HP ${Math.max(0,Math.ceil(u.hp-1e-8))}/${Math.ceil(u.maxHp-1e-8)}`;
+  }
+  function drawInspection(u, left, right, bottom) {
+    const c = U.ctx, s = U.s, pad = 5*s, line = PX.LINE*s;
+    const d = u.def, level = 'Lv.' + u.level, hp = hpLabel(u);
+    const name = u.partyRecord ? PARTY_PANEL.unitName(u.partyRecord) : MON[d.id] === d ? I18N.mon(d.id).name :
+      (I18N.lang === 'en' && d.enName) || d.name || d.id;
+    const stats = PARTY_PANEL.stat('attackPower', u.stats.attackPower) + ' · ' + PARTY_PANEL.stat('moveSpeed', u.stats.moveSpeed);
+    const w = Math.min(right-left-8*s, Math.max(tw(name)+pad+tw(level), tw(hp)+pad, tw(stats))+2*pad);
+    const h = 3*line + 4*pad, x = Math.round((left+right-w)/2), y = bottom-h;
+    plate(x,y,w,h,{bd:COLR.amber,bg:COLR.bg2});
+    c.save(); c.beginPath(); c.rect(x+pad,y+pad,w-2*pad,h-2*pad); c.clip();
+    const lx = x+w-pad-tw(level), by = y+2*pad+line;
+    text(level,lx,y+pad,COLR.tx);
+    c.save(); c.beginPath(); c.rect(x+pad,y+pad,lx-x-pad-2*s,line); c.clip();
+    text(name,x+pad,y+pad,COLR.amber); c.restore();
+    c.fillStyle = COLR.dark; c.fillRect(x+pad,by,w-2*pad,line+2*s);
+    c.fillStyle = u.isMan ? '#37668c' : '#963f42';
+    c.fillRect(x+pad,by,Math.round((w-2*pad)*sat(u.hp/u.maxHp)),line+2*s);
+    text(hp,x+w/2,by+s,'#fff',{align:'c'});
+    text(stats,x+w/2,y+h-pad-line,COLR.tx,{align:'c'});
+    c.restore();
+    U.inspectRect = {x,y,w,h};
+    return y;
+  }
   function draw() {
     const c = U.ctx, s = U.s, W = R.dw, H = R.dh, pad = 5 * s, LH = PX.LINE * s;
     c.clearRect(0, 0, W, H); U.btns.length = 0; U.heroRect = null; let hot = null;
-    drawHeroMark(c);
+    const pix = Math.max(1, Math.round(R.dh / R.ih));
+    drawHeroMark(c, pix);
     if(G.phase==='play' && G.party) PARTY_PANEL.drawPosts(c);
     const g = U.gest;
     if (g?.mode === 'box' && G.phase === 'play') {
@@ -8470,7 +8873,6 @@ const UI = (() => {
       c.fillStyle = 'rgba(92,220,174,.14)'; c.fillRect(x, y, w, h);
       c.strokeStyle = '#9fd8bb'; c.lineWidth = Math.max(1, R.dpr || 1); c.strokeRect(x, y, w, h);
     }
-    const pix = Math.max(1, Math.round(R.dh / R.ih));
     for (const b of G.hbars) {
       const p = proj(b.x, b.y, b.z);
       if (b.hero) {
@@ -8478,7 +8880,7 @@ const UI = (() => {
         if (p.x > -margin && p.x < W + margin && p.y > -margin && p.y < H + margin) drawHeroHbar(c, p, b.f, pix, b.cast);
         continue;
       }
-      const w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
+      const w = (b.boss ? 34 : b.member ? 14 : b.man ? 8 : 9) * pix, h = (b.boss || b.member ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
       if (x < -w || x > W || y < 0 || y > H) continue;
       c.globalAlpha = b.f >= .999 ? .4 : .95;
       c.fillStyle = COLR.dark; c.fillRect(x - pix, y - pix, w + 2 * pix, h + 2 * pix);
@@ -8511,13 +8913,23 @@ const UI = (() => {
     const wW = Math.min(Wr - iL - 10 * s, Math.max(bw + 3 * s + tw(wn), tw(sub),
       tw(T('nextWaveIn', { sec: 0 })), tw(T('tapToCall', { gold: '00' }))) + pad * 2 + 4 * s);
     const middle = (iL + Wr) / 2, xw = Math.round(middle - wW / 2);
-    const yw = xw >= x0 + wS + g3 && xw + wW + g3 <= gearLeft ? y0 : Math.max(y0 + hS, gearBottom) + g3;
-    R.hudTop = Math.max(y0 + hS, yw + hW, gearBottom);
-    U.hud.length = 0; U.hudHot = false;
+    let leftBottom = y0 + hS, leftWidth = wS;
+    if (U.showFps) {
+      const fps = R.fps ?? 60, small = Math.max(1, s - 1), line = PX.LINE * small + s;
+      const unit = U.menu?.tower || U.inspected || selectedHero();
+      const p = unit || (G.B && U.inside && !tch && groundAtScreen(U.mx, U.my));
+      const coords = p ? `X ${p.x.toFixed(2)}  Z ${p.z.toFixed(2)}` : 'X --  Z --';
+      PX.text(c, `${fps} FPS`, x0, leftBottom + 2*s, small, fps >= 34 ? COLR.ok : COLR.red, { outline: COLR.dark });
+      PX.text(c, coords, x0, leftBottom + 2*s + line, small, unit ? COLR.amber : COLR.cold, { outline: COLR.dark });
+      leftBottom += 2*s + 2*line;
+      leftWidth = Math.max(wS, PX.measure('X -000.00  Z -000.00') * small);
+    }
+    const yw = xw >= x0 + leftWidth + g3 && xw + wW + g3 <= gearLeft ? y0 : Math.max(leftBottom, gearBottom) + g3;
+    R.hudTop = Math.max(leftBottom, yw + hW, gearBottom);
+    U.hud.length = 0;
     const hotW = callable && over(xw, yw, wW, hW);
     U.waveRect = { id: 'wave', x: xw, y: yw, w: wW, h: hW, fn: callWave, hud: true };
     if (callable) U.hud.push(U.waveRect);
-    if (hotW) U.hudHot = true;
     plate(xw, yw, wW, hW, hotW ? { bd: COLR.bdHi, bg: COLR.bg2 } : callable && tch ? { bd: '#8a6a3a' } : {});
     const tx0 = Math.round(middle - (bw + 3 * s + tw(wn)) / 2);
     c.save(); c.beginPath(); c.rect(xw + s, yw, wW - 2 * s, hW); c.clip();
@@ -8525,10 +8937,6 @@ const UI = (() => {
     text(wn, tx0 + bw + 3 * s, yw + pad, COLR.amber);
     text(sub, middle, yw + pad + LH + s, callable && (tch || hotW) ? COLR.tx : COLR.dim, { align: 'c' });
     c.restore();
-    if (U.showFps) {
-      const fps = R.fps ?? 60, small = Math.max(1, s - 1);
-      PX.text(c, `${fps} FPS`, Wr - 5 * s, R.hudTop + s, small, fps >= 34 ? COLR.ok : COLR.red, { align: 'r', outline: COLR.dark });
-    }
     if (frac >= 0) { c.fillStyle = '#2a2620'; c.fillRect(xw + 3 * s, yw + hW - 3 * s, wW - 6 * s, s); c.fillStyle = COLR.amber; c.fillRect(xw + 3 * s, yw + hW - 3 * s, Math.round((wW - 6 * s) * sat(frac)), s); }
     const hB = LH + pad * 2, zb = tch ? Math.max(22 * s, Math.round(44 * dpr)) : hB;
     const yB = Hb - zb - 5 * s;
@@ -8537,7 +8945,7 @@ const UI = (() => {
       const r = { id, x, y: row, w, h: zb, fn, hud: true };
       const hot = over(x, row, w, zb), down = U.press === id, dy = down ? s : 0;
       U.hud.push(r);
-      if (hot) { U.hudHot = true; if (tip) tipB = { x: x + w / 2, tip }; }
+      if (hot && tip) tipB = { x: x + w / 2, tip };
       plate(x, row + dy, w, zb, hot || down ? { bd: COLR.bdHi, bg: COLR.bg2 } : on ? { bd: '#8a6a3a' } : {});
       icon(x, row + dy);
     };
@@ -8590,14 +8998,21 @@ const UI = (() => {
       plate(x, y, w, hB, hot ? { bd: COLR.bdHi, bg: COLR.bg2 } : { bd: '#8a6a3a' });
       text(lbl, x + pad, y + Math.round((hB - LH) / 2), COLR.tx);
       U.hud.push({ id: 'follow', x, y, w, h: hB, fn: () => { camReset(); sfx('uiClick', CAM.x, CAM.z, .6); }, hud: true });
-      if (hot) U.hudHot = true;
       if (!fits) yUp = y - g3;
     }
     const hero = liveHero();
-    if (hero) {
+    U.inspectRect = null;
+    const towerBottom = yUp;
+    if (U.menu?.tower) {
+      portrait.select(null);
+      yUp -= 3*LH + (18 + (tch ? 24 : 15))*s + g3;
+    } else if (U.inspected) {
+      portrait.select(null);
+      yUp = drawInspection(U.inspected, iL, Wr, yUp) - g3;
+    } else if (hero) {
       const name = I18N.lang === 'zh' || I18N.lang === 'zh-TW' ? hero.def.name : hero.def.enName;
       const p=G.party, level='Lv.'+(p?.level ?? 1);
-      const hp=`HP ${Math.max(0,Math.ceil(hero.hp-1e-8))}/${Math.ceil(hero.maxHp-1e-8)}`;
+      const hp=hpLabel(hero);
       const xp=`XP ${p?.xp ?? 0}/${p?.nextXp ?? partyLevelCost(1)}`;
       const [pw, ph] = PX.iconSize(hero.def.id), k = Math.max(2, s), bodyW = Math.max(tw(name),tw(level));
       const side = HERO_PORTRAITS[hero.def.id] ? Math.round(Math.min(28*s,68*dpr)) : 0;
@@ -8716,9 +9131,11 @@ const UI = (() => {
         const ul = maxed ? T('maxLevel') : T('upgradeCost', { cost: upc }), sl = m.sellArm ? T('confirmSell', { gold: refund }) : T('sellRefund', { gold: refund }), iw9 = 9 * s, bw3 = Math.max(tw(ul), tw(sl), tw(T('confirmSell', { gold: refund }))) + iw9 + 11 * s, bh = (tch ? 24 : 15) * s, by0 = Math.round((bh - LH) / 2), iy0 = Math.round((bh - 9 * s) / 2);
         const st = d.isGuard ? T('guardStat', { n: d.n[t.lvl], hp: d.garrisonStats[t.lvl].maxHp }) : T('towerStat', { range: d.range[t.lvl].toFixed(1), dmg: d.levelStats[t.lvl].attackPower });
         const nx = maxed ? T('killsStat', { kills: t.kills }) : (d.isGuard ? T('nextGuardStat', { n: d.n[L1], hp: d.garrisonStats[L1].maxHp }) : T('nextTowerStat', { range: d.range[L1].toFixed(1), dmg: d.levelStats[L1].attackPower }));
-        const wP = Math.max(bw3 * 2 + 3 * s, tw(td.name) + 26 * s, tw(st), tw(nx)) + mp * 2, hP = mp * 2 + LH * 3 + 6 * s + bh, [px, py] = place(wP, hP);
+        const title = td.name + '  Lv.' + L1;
+        const wP = Math.min(Wr-iL-8*s, Math.max(bw3 * 2 + 3 * s, tw(title) + 26 * s, tw(st), tw(nx)) + mp * 2);
+        const hP = mp * 2 + LH * 3 + 6 * s + bh, px = Math.round((iL+Wr-wP)/2), py = towerBottom-hP;
         U.menuRect = { x: px, y: py, w: wP, h: hP };
-        plate(px, py, wP, hP); text(td.name, px + mp, py + mp, COLR.amber);
+        plate(px, py, wP, hP, {bd:COLR.amber,bg:COLR.bg2}); text(title, px + mp, py + mp, COLR.amber);
         for (let i = 0; i < 3; i++) PX.icon(c, i <= t.lvl ? 'star' : 'starEmpty', px + wP - mp - (3 - i) * 6 * s, py + mp + Math.round((LH - 5 * s) / 2), s);
         text(st, px + mp, py + mp + LH + s, COLR.tx); text(nx, px + mp, py + mp + LH * 2 + 2 * s, maxed ? COLR.dim : COLR.ok);
         const by = py + mp + LH * 3 + 6 * s, bwf = Math.floor((wP - mp * 2 - 3 * s) / 2);
@@ -8732,7 +9149,7 @@ const UI = (() => {
     if (hot !== U.hotBtn && hot) sfx('uiHover', CAM.x, CAM.z, .5);
     U.hotBtn = hot;
     if (U.armed && mouse && G.phase === 'play') { const l = T('armedTip', { name: I18N.tower(U.armed).name }), w = tw(l) + pad * 2, hA = LH + pad * 2; const xx = clamp(U.mx + 10 * s, 2 * s, W - w - 2 * s), yy = clamp(U.my + 10 * s, 2 * s, H - hA - 2 * s); plate(xx, yy, w, hA, { bd: COLR.bdHi }); text(l, xx + pad, yy + pad, COLR.tx); }
-    if (U.titleT < 7 && !U.menu && !hero) {
+    if (U.titleT < 7 && !U.menu && !hero && !U.inspected) {
       const a = sat(Math.min((U.titleT - .4) * 1.5, (6.6 - U.titleT) * 1.2));
       if (a > 0) {
         const bName = I18N.biome(G.B.bio), sc = s * 2, t1 = T('gameTitle'), t2 = [bName]; if (G.best > 5) t2.push(T('bestRun', { n: G.best }));
@@ -9767,9 +10184,11 @@ function recoverParty() {
   return true;
 }
 function drawTownPosts() {
-  for(const npc of G.party.posts) if(inView(npc.x,npc.y+1,npc.z,2.3)) {
+  for(const npc of G.party.posts) {
+    npc.drawn=inView(npc.x,npc.y+1,npc.z,2.3);
+    if(!npc.drawn) continue;
     if(npc.def.hero) ensureHeroKit(npc.def);
-    npc.def.model(npc);
+    drawFocusableModel(npc);
   }
 }
 function drawFormingRetinue(s) {
@@ -9894,7 +10313,7 @@ const PARTY_PANEL=(()=>{
     node(top,'span',tr('编制 ','Slots ')+partySlotsUsed()/2+' / '+PARTY_HALF_SLOTS/2,'pack-hint');
     if(p.infirmary) button(top,tr('查看招募处','Find recruits'),()=>{
       close();camGrab();CAM.za=null;CAM.mzoom=1.65;clampCamPos(p.infirmary.x,p.infirmary.z+2,CAM.mzoom);
-      UI.heroSelected=G.hero;UI.banner(tr('点击金色交谈标记，队长会走过去。','Click a gold speech marker to approach.'),3);
+      UI.heroSelected=G.hero;UI.banner(tr('靠近后点击交谈标记。','Move closer, then click a speech marker.'),3);
     },'party-locate');
     const stats=member.down?equippedStats(member):member.actor?.stats || equippedStats(member);
     node(body,'p',[tr('精通 ','Training ')+(member.def.armorTraining || []).map(label).join(' / '),
@@ -9933,25 +10352,17 @@ const PARTY_PANEL=(()=>{
       if(recruitNearby(n)){close(); UI.banner(unitName(n)+tr(' 已加入小队',' joined the company'),2);}
     },'party-recruit').disabled=full;
   }
-  function nextLeg(pending) {
-    const p=G.party,h=G.hero, goal=pending.legs.shift();
-    if(goal && heroMoveTo(goal[0],goal[1])) {pending.order=h.order;p.pending=pending;return;}
-    p.pending=null; UI.heroBlocked();
-  }
+  const APPROACH_RANGE=6;
   function approach(n) {
     const h=G.hero,p=G.party;
     if(!h || h.dead || G.phase!=='play') return;
+    if(dist2(h.x,h.z,n.x,n.z)>APPROACH_RANGE**2){
+      UI.banner(tr('距离太远，请先靠近。','Too far away. Move closer first.'),2);return;
+    }
     UI.heroSelected=h;UI.closeMenu();p.pending=null;
     if(nearTownPost(n)) {dialogue(n);return;}
-    const legs=[];
-    const gate=G.B.gates.find(g=>g.id===G.stage.recruitment.gate);
-    if(gate && h.x<gate.x+4 && h.z>gate.z-1) {
-      const via=G.stage.recruitment.approachVia;
-      if(via && dist2(h.x,h.z,...via)<dist2(h.x,h.z,gate.x,gate.z)) legs.push(via);
-      legs.push([gate.x,gate.z+1],[gate.x,gate.z-4.8]);
-    }
-    legs.push([n.x,n.z]);
-    nextLeg({npc:n,legs,hero:h});
+    if(heroMoveTo(n.x,n.z,APPROACH_RANGE)) p.pending={npc:n,hero:h,order:h.order};
+    else UI.heroBlocked();
   }
   function checkArrival() {
     const p=G.party,q=p.pending,h=G.hero;
@@ -9959,7 +10370,7 @@ const PARTY_PANEL=(()=>{
     if(nearTownPost(q.npc)) {
       p.pending=null; h.order=null;h.holdX=h.x;h.holdZ=h.z;
       dialogue(q.npc);
-    } else if(!h.order) nextLeg(q);
+    } else if(!h.order) {p.pending=null;UI.heroBlocked();}
   }
   function talkNearest() {
     if(!G.hero || G.hero.dead) return;
@@ -9985,20 +10396,23 @@ const PARTY_PANEL=(()=>{
     }
     c.restore();
   }
-  function pickPost(x,y) {
-    if(G.phase!=='play') return false;
+  function postAt(x,y,submittedOnly=false) {
+    if(G.phase!=='play' || !G.party) return null;
     const d=R.dpr || 1; let found,best=Infinity;
-    for(const n of G.party.posts) if(n.visible) {
+    for(const n of G.party.posts) if((!submittedOnly || n.drawn) && inView(n.x,n.y+1,n.z,2)) {
+      const at=UI.proj(n.x,n.y+1.95*n.scale,n.z);
+      if(Math.abs(at.x-x)>(UI.touch?15:10)*d) continue;
       const foot=UI.proj(n.x,n.y,n.z);
-      const dx=(n.sx-x)/d,dy=(y-clamp(y,n.sy,Math.max(foot.y,n.sy)))/d,score=dx*dx+dy*dy;
+      const dx=(at.x-x)/d,dy=(y-clamp(y,at.y,Math.max(foot.y,at.y)))/d,score=dx*dx+dy*dy;
       if(score<(UI.touch?15:10)**2 && score<best){best=score;found=n;}
     }
-    if(found) approach(found); return !!found;
+    return found || null;
   }
   trigger.onclick=()=>pack();by('party-close').onclick=close;
   panel.addEventListener('cancel',e=>{e.preventDefault();close();});
   panel.addEventListener('keydown',e=>{if(e.code==='KeyI' && !e.repeat){e.preventDefault();close();}});
-  return {get active(){return panel.open;},enable(){enabled=true;sync();},sync,pack,talkNearest,drawPosts,pickPost,checkArrival};
+  return {get active(){return panel.open;},enable(){enabled=true;sync();},sync,pack,talkNearest,drawPosts,postAt,approach,checkArrival,unitName,
+    stat(key,value){return label(key)+' '+amount(key,value);}};
 })();
 
 // Private, bounded cast. Road distance and lane are sufficient for this shot;
@@ -10340,6 +10754,58 @@ function startMenuShowcase(menu, shot, ensureRenderer, feedback) {
 // ============================================================================
 
 let RIG_CAPTURE = null;
+// Only the focused rig needs undo slots, in case the next frame is paused.
+// The next beginParts rewrites the live instances from their real hit flashes.
+const focusAttrs = [], focusSlots = [], focusValues = [];
+let focusCount = 0, focusTarget = null, focusAmount = 0, writingFocus = false;
+function prepareModelFocus(model, amount) {
+  focusTarget = model; focusAmount = amount;
+}
+function drawFocusableModel(model, rig) {
+  if (model !== focusTarget) return rig ? rig(model) : model.def.model(model);
+  writingFocus = true;
+  try { return rig ? rig(model) : model.def.model(model); }
+  finally { writingFocus = false; }
+}
+function brightenPart(attr, slot) {
+  focusAttrs[focusCount] = attr; focusSlots[focusCount] = slot;
+  focusValues[focusCount++] = attr.array[slot];
+  attr.array[slot] += focusAmount;
+}
+// A frozen frame has no submissions. Only on a target change, sample that one
+// rig and locate its exact Float32 transforms in the already submitted batches.
+// No simulation, onDraw effects, or new GPU instances are needed.
+function findFrozenPart(batch, mat) {
+  const e = mat.elements, x = Math.fround(e[12]), z = Math.fround(e[14]);
+  for (const {mesh, flash} of batch.chunks) {
+    const a = mesh.instanceMatrix.array;
+    for (let i = 0; i < mesh.count; i++) {
+      const offset = i * 16;
+      if (a[offset + 12] !== x || a[offset + 14] !== z) continue;
+      let k = 0;
+      while (k < 16 && a[offset + k] === Math.fround(e[k])) k++;
+      if (k !== 16) continue;
+      brightenPart(flash, i); flash.needsUpdate = true;
+      return;
+    }
+  }
+}
+findFrozenPart.allParts = true;
+findFrozenPart.preservePose = true;
+function focusFrozenModel(model, amount) {
+  if (model === focusTarget) return;
+  while (focusCount) {
+    const i = --focusCount, attr = focusAttrs[i];
+    attr.array[focusSlots[i]] = focusValues[i];
+    attr.needsUpdate = true;
+  }
+  prepareModelFocus(model, amount);
+  if (!model) return;
+  const prev = RIG_CAPTURE;
+  RIG_CAPTURE = findFrozenPart;
+  try { model.def.model(model); }
+  finally { RIG_CAPTURE = prev; }
+}
 class PartBatch {
   constructor(build, cap, o = {}) {
     const S = new Soup(); build(S); this.geo = S.build();
@@ -10376,6 +10842,7 @@ class PartBatch {
     const c = m.instanceColor.array;
     if (tint) { c[i * 3] = tint[0]; c[i * 3 + 1] = tint[1]; c[i * 3 + 2] = tint[2]; } else { c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = 1; }
     ch.flash.array[i] = flash;
+    if (writingFocus) brightenPart(ch.flash, i);
   }
   end() {
     const cap = this.cap;
@@ -10389,7 +10856,10 @@ class PartBatch {
   }
 }
 PartBatch.all = [];
-function beginParts() { for (const b of PartBatch.all) b.n = 0; }
+function beginParts() {
+  focusCount = 0; focusTarget = null;
+  for (const b of PartBatch.all) b.n = 0;
+}
 function endParts() { for (const b of PartBatch.all) b.end(); }
 
 const _rq = new THREE.Quaternion(), _re = new THREE.Euler(), _rv = new THREE.Vector3(), _rs = new THREE.Vector3(), _rm = new THREE.Matrix4();
@@ -10800,7 +11270,7 @@ function bowSegment(batch,a,b,s){
 }
 function submitBow(e,root){
   const bow=KIT.item.bow,s=e.scale||1,m=xf(_M[9],root,0,0,0,-(e.pitch||0),0,0);m.setPosition(RIGOUT.handL);
-  if(RIG_CAPTURE || !(e.draw>.012) || e.release>0){bow.put(m,e.flash||0);return;}
+  if((RIG_CAPTURE && !RIG_CAPTURE.preservePose) || !(e.draw>.012) || e.release>0){bow.put(m,e.flash||0);return;}
   bow.stave.put(m,e.flash||0);_nock.copy(RIGOUT.handR);
   bowSegment(bow.string,_bowEnd.set(0,.36,-.12).applyMatrix4(m),_nock,s);
   bowSegment(bow.string,_bowEnd.set(0,-.36,-.12).applyMatrix4(m),_nock,s);
@@ -13221,7 +13691,7 @@ registerSoldier({
   growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
   stats: { maxHp:31, attackPower:4.8, moveSpeed:2.2, regenFlat:2.48 },
   attack: 'bow',
-  id: 'bowman', motion: HUMANOID.bowman, name: '驻塔弓手', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
+  id: 'bowman', motion: HUMANOID.bowman, name: '驻塔弓手', enName: 'Archer', attackPose: 'bow', scale: .82, tint: [1, .9, .7],
   model(e, rig = rigHumanoid) {
     e.bow = true;
     return rig(KIT.foot, SPEC.foot, e);
@@ -13233,7 +13703,7 @@ registerSoldier({
   growth: {maxHp:.10, attackPower:.07, regenFlat:.07},
   stats: { maxHp:44, attackPower:6.2, moveSpeed:2.1, physicalResist:.10, regenFlat:3.52 },
   attack: 'melee',
-  id: 'footman', attackPose: 'melee', motion: HUMANOID.guard,
+  id: 'footman', name: '步兵', enName: 'Footman', attackPose: 'melee', motion: HUMANOID.guard,
   variants: [
     { id: 'foot', name: '持盾步兵', pose: { torch: false } },
     { id: 'torchbearer', name: '火把步兵', pose: { torch: true } },
@@ -14750,7 +15220,8 @@ registerMap({
   bh: 36,
   chunk: 9,
   // 镇区只叠在北侧陆地上；湖岸、河口和攻城路网仍由本图独立生成。
-  district: {mapId:'stonebound_town', x:0, z:-43, scale:1},
+  district: {mapId:'stonebound_town', x:0, z:-43, scale:1,
+    access:{via:[2,-20], outside:[9.5,-27.4], inside:[9.5,-33.2]}},
   foliageSeed: 2026,
   autoFoliage: true,
   foliageMul: 3.0,
@@ -15188,7 +15659,6 @@ registerStage({
   progression: {monsterLevel:1, safeDistrict:true, firstClear:{id:'west-defense-test',xp:200}},
   // Floor positions in the attached district's local coordinates.
   recruitment:{
-    gate:'east', approachVia:[2,-20],
     infirmary:[-15.2,0],
     heroPosts:[[9.5,6.2],[8.8,3],[6.5,.5],[2,-1],[-4,-2]],
     contracts:[
@@ -15334,8 +15804,8 @@ const BEACON_VIGIL = {
 // - boot()                     : 按序初始化渲染器 -> 材质 -> 灯光 -> 特效 -> 骨骼库 (initKits) -> 首关战场 -> 暴露 window.__cw。
 // ============================================================================
 
-function applyCamera() { projectBoardCamera(G.B); }
-function updateCamera(dt) {
+function applyCamera() { projectBoardCamera(G.B); UI.updateHover(); }
+function updateCamera(dt, hudDt = dt) {
   const B = G.B, curBH = B && B.bh ? B.bh : 18; let wx = 0, wz = 0, ws = 7, boss = false;
   if (G.phase === 'play' || G.phase === 'defeat') {
     for (const m of G.mons) {
@@ -15368,6 +15838,7 @@ function updateCamera(dt) {
     CAM.zoom = damp(CAM.zoom, zt, zt < CAM.zoom ? 1.1 : .7, dt);
   }
   CAM.y = damp(CAM.y, .4, 1, dt);
+  if (hudDt) UI.updateCameraKeys(hudDt);
   const lk = window.__cw && window.__cw.lock; if (lk) { CAM.x = lk[0]; CAM.z = lk[1]; CAM.zoom = lk[2] || 1; }
 }
 
@@ -15444,7 +15915,7 @@ function sfx(name, x, z, gain = 1, p = 0) {
 }
 
 const _torch = [];
-function step(rdt, hudDt = rdt, revealing = false) {
+function step(rdt, hudDt = rdt, revealing = false, present = false) {
   G.slowmo = Math.max(0, G.slowmo - rdt);
   const dt = rdt * (G.slowmo > 0 ? lerp(1, .32, sat(G.slowmo / .35)) : 1);
   G.t += dt; SH.uTime.value = G.t;
@@ -15465,6 +15936,14 @@ function step(rdt, hudDt = rdt, revealing = false) {
     rebuildMonGrid();
     updateProjectiles(dt);
     if(G.party?.pending && !revealing) PARTY_PANEL.checkArrival();
+  }
+  // Only the last simulation step is presented. Pick against its camera and
+  // updated positions before any selectable rig submits its instances.
+  const projectEarly = present && G.phase === 'play';
+  if (projectEarly) {
+    updateCamera(dt, hudDt);
+    projectBoardCamera(B);
+    UI.updateHover(true);
   }
   // The old battlefield is still visible as the fog closes, but combat is frozen.
   const closing = G.phase === 'fogOut' && R.fogCover < FULL_FOG;
@@ -15490,7 +15969,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
     const hero = G.hero;
     if (G.phase==='play' && hero) regenerateUnit(hero,dt,G.t);
     if (hero && !hero.dead && inView(hero.x, hero.y + .85, hero.z, 2.5)) {
-      hero.def.model(hero);
+      drawFocusableModel(hero);
       if (hero.casting?.projectileEffect) drawProjectileCharge(hero, live ? dt : 0);
       if(hero.aura) drawAllyAura(hero);
       if (live) {
@@ -15506,7 +15985,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
   R.drawnMons = drawnMons;
   updateDebris(dt, FX.groundAt, d => { UI.coinFrom(d.p.x, d.p.y, d.p.z, d.value || 0); fxTimed(5, d.p.x, d.p.y, d.p.z, .5, .5, 2.4, 1.8, .6, .8, .12); });
   updatePhase(dt);
-  updateCamera(dt);
+  if (!projectEarly) updateCamera(dt, revealing ? 0 : hudDt);
   updateLights(dt, G.t, CAM.x, CAM.z);
   _torch.length = 0;
   for (const m of G.mons) {
@@ -15522,6 +16001,7 @@ function step(rdt, hudDt = rdt, revealing = false) {
   if (revealing) return;
   DIRECTOR.update(rdt);
   UI.update(rdt, hudDt);
+  if (present && !projectEarly) applyCamera();
   if (AU.ready) { let lit = 0; for (const t of G.towers) if (t.alive && t.em.on > .5 && t.def.spot !== false) lit++; AU.setAmbience(sat((.3 + lit * .06) * LT.beaconOn + .05), sat((G.phase === 'play' ? .5 : .85) * B.bio.wind), G.bossAlive && G.phase === 'play' ? 1 : 0); AU.update(rdt); }
 }
 
@@ -15547,14 +16027,15 @@ function runFrame(now) {
   if (!document.hidden) { const ms = Math.round(raw * 1000); if (ms > maxFrameMs) maxFrameMs = ms; if (ms > 100) slowFrames++; }
   if (G.paused) {
     if (!BATTLE_SETTINGS.active && !PARTY_PANEL.active) { updateCamera(rdt); UI.update(rdt); }
+    applyCamera();
   } else {
     const nSteps = (G.phase === 'fogOut' || G.phase === 'fogBuild' || G.phase === 'fogIn') ? 1 : G.speed;
-    for (let i = 0; i < nSteps && !G.paused; i++) step(rdt, rdt / nSteps);
+    for (let i = 0; i < nSteps && !G.paused; i++) step(rdt, rdt / nSteps, false, i === nSteps - 1);
   }
   R.fade = Math.min(1, R.fade + rdt * 1.6);
   framePart = 'render';
   if (firstBattleDraw) CWDiag.checkpoint('first-render.begin');
-  applyCamera(); renderFrame();
+  renderFrame();
   if (!document.hidden && raw <= .25) {
     _fAcc += raw; _fCnt++;
     if (R.fps === undefined) { R.fps = Math.round(1 / raw); R.frameMs = +(raw * 1000).toFixed(1); }
@@ -15651,7 +16132,7 @@ function enableBattle() {
   document.addEventListener('visibilitychange', () => { UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
-  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerSoldier, registerMap, registerStage, step(dt, hudDt, revealing) { if (!graphics.blocked) step(dt, hudDt, revealing); }, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor: groundFloor, planHeroPath: planGroundPath, camPan, camZoomAt, MAT, tick(dt, render) { if (graphics.blocked) return; R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
+  window.__cw = { G, R, CAM, UI, LT, FX, AI, PX, MON, ROSTER, TOWER, TOWER_KINDS, BIOMES, CUSTOM_MAPS, TRAIT, DIRECTOR, CTX, I18N, registerMonster, registerTower, registerSoldier, registerMap, registerStage, step(dt, hudDt, revealing) { if (!graphics.blocked) step(dt, hudDt, revealing); }, setPhase, spawnMonster, hitMonster, hitAlly, heroFloor: groundFloor, planHeroPath: planGroundPath, camPan, camZoomAt, MAT, tick(dt, render) { if (graphics.blocked) return; R.frameDt = dt; step(dt, dt, false, true); R.fade = 1; if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
   if (HASH.k) G.k = clamp(Math.trunc(+HASH.k) || 0, 0, stageWaveLimit() - 1);
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);
@@ -15741,6 +16222,7 @@ async function deployFromMenu(heroId, hideMenu) {
   }
 }
 
+installGameCursors();
 BATTLE_SETTINGS.init();
 AU.setScore(BEACON_VIGIL);
 AU.setPaused(document.hidden);

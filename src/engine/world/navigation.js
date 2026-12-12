@@ -110,19 +110,101 @@ function groundRouteClear(B,a,b,rad,avoid) {
   }
   return groundLineClear(B,a.x,a.z,b.x,b.z,rad,a.y,null,.045);
 }
-function planGroundPath(B, from, x, z, avoid=null) {
-  if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(groundFloor(B, x, z, from.rad))) return null;
-  const goal = { x, z };
-  if (groundRouteClear(B,from,goal,from.rad,avoid)) return [goal];
-  return searchGroundPath(B, from, x, z, [goal], 0, 780, avoid);
+// Map passages are hints for detours outside the search corridor. Try a
+// continuous route before imposing any stops, in either direction.
+function planGroundLeg(B,from,x,z,avoid,goals=null,retry=false) {
+  if(!goals && !Number.isFinite(groundFloor(B,x,z,from.rad))) return null;
+  const targets=goals || [{x,z}], radius=goals ? NAV_ADJUST : 0;
+  if(!goals && groundRouteClear(B,from,targets[0],from.rad,avoid)) return targets;
+  const distance=Math.hypot(x-from.x,z-from.z);
+  const budget=Math.min(2048,780+Math.floor(Math.max(0,distance-22)*32));
+  const path=searchGroundPath(B,from,x,z,targets,radius,budget,avoid);
+  if(path || !retry || distance<=8) return path;
+  // Only refine failed player orders. A narrow gap can fall entirely between
+  // grid lines. Squad detours never invoke this second search.
+  return searchGroundPath(B,from,x,z,targets,radius,Math.min(2304,2*budget),avoid,true);
 }
-function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=null) {
+function planGroundPath(B,from,x,z,avoid=null,goals=null) {
+  if(!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const access=B.custom?.district?.access;
+  const inside=access && B.district && polySdf(from.x,from.z,B.district.boundary)<=0;
+  const crossing=access && B.district && inside!==(polySdf(x,z,B.district.boundary)<=0);
+  const direct=planGroundLeg(B,from,x,z,avoid,goals,!crossing);
+  if(direct || !crossing || (!goals && !Number.isFinite(groundFloor(B,x,z,from.rad)))) return direct;
+  const {via,outside,inside:door}=access;
+  const path=[];
+  let start=from;
+  function append(px,pz,targets=null){
+    if(!targets && dist2(start.x,start.z,px,pz)<1e-10) return true;
+    const leg=planGroundLeg(B,start,px,pz,start===from ? avoid : null,targets,true);
+    if(!leg) return false;
+    path.push(...leg);
+    start={x:px,z:pz,y:groundFloor(B,px,pz,from.rad),rad:from.rad};
+    return true;
+  }
+  function outdoor(px,pz,targets=null){
+    return append(px,pz,targets) || (via && append(...via) && append(px,pz,targets));
+  }
+  const ok=inside ? append(...door) && append(...outside) && outdoor(x,z,goals)
+                  : outdoor(...outside) && append(...door) && append(x,z,goals);
+  return ok && path.length ? shortenGroundPath(B,from,path,avoid) : null;
+}
+// On a long bend, pulling from the start can hug a different corner than
+// pulling from the goal. Compare actual distances, testing in travel direction
+// both ways so a repair cannot revert to the failed initial bearing.
+function shortenGroundPath(B,from,path,avoid) {
+  const points=[from,...path], end=path.length, forward=[], backward=[];
+  function pull(step,out){
+    let length=0, i=step>0 ? 0 : end;
+    const stop=step>0 ? end : 0;
+    while(i!==stop){
+      let best=i+step;
+      // Probe in strides on straight stretches instead of resampling the
+      // entire clear prefix for every grid cell. Back off at corners.
+      while(best!==stop){
+        const reach=Math.min(6,Math.abs(stop-best));
+        let j=best+step*reach;
+        for(;j!==best;j-=step){
+          const a=points[Math.min(i,j)], b=points[Math.max(i,j)];
+          if(groundRouteClear(B,a,b,from.rad,a===from && avoid)) break;
+        }
+        if(j===best) break;
+        best=j;
+      }
+      const a=points[i],b=points[best];
+      out.push(step>0 ? b : a);
+      length+=Math.hypot(b.x-a.x,b.z-a.z);
+      i=best;
+    }
+    return length;
+  }
+  const length=pull(1,forward);
+  return forward.length>1 && pull(-1,backward)<length ? backward.reverse() : forward;
+}
+// Only long orders share sampled terrain. Keys are in world cells, not relative
+// to the moving start. No route, actor or search state survives in the cache.
+function groundCommandGrid(B,rad,fine){
+  const nav=groundNav(B);
+  if(nav.gridRad!==rad){nav.gridRad=rad;nav.coarse=nav.fine=null;}
+  const key=fine ? 'fine' : 'coarse';
+  if(!nav[key] || nav[key].size>6144) nav[key]=new Map();
+  return nav[key];
+}
+function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=null, fine=false) {
   const reach2 = (radius + 1.5) ** 2;
   // Only the start of a tight route needs a finer lattice. A full .65 step can be
   // blocked in all eight directions even though two short steps lead into open ground.
   const scale=avoid || !Number.isFinite(groundFloor(B,from.x,from.z,from.rad+.38)) ? 2 : 1;
-  const cell=NAV_CELL/scale, dx=(x-from.x)/cell,dz=(z-from.z)/cell;
-  const extra=scale*(maxNodes>64 ? Math.min(20,8+Math.floor(Math.hypot(x-from.x,z-from.z)/4)) : 8);
+  const distance=Math.hypot(x-from.x,z-from.z), pitch=fine ? .35 : NAV_CELL, cell=pitch/scale;
+  // Keep the distant graph independent of the captain's sub-cell movement.
+  // Squad searches retain their small, start-relative grid and 64-node budget.
+  const world=maxNodes>64 && distance>8;
+  const grid=world ? groundCommandGrid(B,from.rad,fine) : null;
+  const cx=Math.round(from.x/pitch), cz=Math.round(from.z/pitch);
+  const ox=world ? cx*pitch : from.x, oz=world ? cz*pitch : from.z;
+  const dx=(x-ox)/cell,dz=(z-oz)/cell;
+  const extra=scale*(maxNodes>64 ? Math.ceil(Math.min(40,8+distance/3)*NAV_CELL/pitch) : 8);
+
   const xmin=Math.floor(Math.min(0,dx))-extra,xmax=Math.ceil(Math.max(0,dx))+extra;
   const zmin=Math.floor(Math.min(0,dz))-extra,zmax=Math.ceil(Math.max(0,dz))+extra;
   const octile=(ax,az)=>Math.max(ax,az)+(Math.SQRT2-1)*Math.min(ax,az);
@@ -138,6 +220,7 @@ function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=nu
       const way = [goal];
       for (let q = p; q.parent; q = q.parent) way.push({ x: q.x, z: q.z, y:q.y });
       way.reverse();
+      if(world) return shortenGroundPath(B,from,way,avoid);
       // Skip adjacent grid turns where the real swept segment is clear.
       const path = []; let a = from;
       for (let i = 0; i < way.length; i++) {
@@ -153,14 +236,37 @@ function searchGroundPath(B, from, x, z, goals, radius, maxNodes = 780, avoid=nu
       if(scale===2 && ((ix|iz)&1) && Math.max(Math.abs(ix),Math.abs(iz))>4) continue;
       if (ix < xmin || ix > xmax || iz < zmin || iz > zmax) continue;
       let q = nodes.get(key);
-      const g = p.g + stride*(i && j ? Math.SQRT2 : 1);
-      if (q && (!Number.isFinite(q.y) || q.closed || g >= q.g)) continue;
+      if(q && (!Number.isFinite(q.y) || q.closed)) continue;
       if (!q) {
-        const qx = from.x + ix * cell, qz = from.z + iz * cell;
-        q = { x: qx, z: qz, y: groundFloor(B, qx, qz, from.rad), ix, iz, g: Infinity, f: Infinity };
+        // Preserve the half-step escape around an exact, wall-adjacent start.
+        const local=!world || (scale===2 && Math.max(Math.abs(ix),Math.abs(iz))<=4);
+        let tile=null, qx=from.x+ix*cell, qz=from.z+iz*cell;
+        if(world && local){
+          // Join the fixed lattice smoothly: a half-cell offset at the seam
+          // must not leave a gap larger than the regular grid step.
+          const blend=Math.max(Math.abs(ix),Math.abs(iz))/4;
+          qx+=(ox-from.x)*blend; qz+=(oz-from.z)*blend;
+        } else if(!local){
+          const wx=cx+ix/scale,wz=cz+iz/scale,id=wx+65536*wz;
+          qx=wx*pitch;qz=wz*pitch;
+          tile=grid.get(id);
+          if(!tile){tile={y:groundFloor(B,qx,qz,from.rad),known:0,clear:0};grid.set(id,tile);}
+        }
+        q = { x: qx, z: qz, y: tile ? tile.y : groundFloor(B,qx,qz,from.rad), tile, ix, iz, g: Infinity, f: Infinity };
         nodes.set(key, q);
       }
-      if (!Number.isFinite(q.y) || !groundRouteClear(B,p,q,from.rad,p===root && avoid)) continue;
+      if(!Number.isFinite(q.y)) continue;
+      const regular=p.tile && q.tile && stride===scale;
+      const g=p.g+(world && !regular ? Math.hypot(q.x-p.x,q.z-p.z)/cell : stride*(i && j ? Math.SQRT2 : 1));
+      if(g>=q.g) continue;
+      if(regular){
+        const bit=1<<(4+i+3*j);
+        if(!(p.tile.known & bit)){
+          p.tile.known|=bit;
+          if(groundRouteClear(B,p,q,from.rad)) p.tile.clear|=bit;
+        }
+        if(!(p.tile.clear & bit)) continue;
+      } else if(!groundRouteClear(B,p,q,from.rad,p===root && avoid)) continue;
       if (!Number.isFinite(q.g)) open.push(q);
       q.parent = p; q.g = g; q.f = g + octile(Math.abs(ix-dx),Math.abs(iz-dz));
     }
@@ -185,7 +291,8 @@ function planGroundOrder(B, from, x, z) {
       goals.push(q);
     }
   }
-  return goals.length ? searchGroundPath(B, from, x, z, goals, NAV_ADJUST) : null;
+  if(!goals.length) return null;
+  return planGroundPath(B,from,x,z,null,goals);
 }
 
 // Project an orthographic view ray to the visible terrain/deck/water surface.

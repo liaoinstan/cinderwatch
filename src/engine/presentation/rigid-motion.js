@@ -141,7 +141,7 @@ function bowSegment(batch,a,b,s){
 }
 function submitBow(e,root){
   const bow=KIT.item.bow,s=e.scale||1,m=xf(_M[9],root,0,0,0,-(e.pitch||0),0,0);m.setPosition(RIGOUT.handL);
-  if(RIG_CAPTURE || !(e.draw>.012) || e.release>0){bow.put(m,e.flash||0);return;}
+  if((RIG_CAPTURE && !RIG_CAPTURE.preservePose) || !(e.draw>.012) || e.release>0){bow.put(m,e.flash||0);return;}
   bow.stave.put(m,e.flash||0);_nock.copy(RIGOUT.handR);
   bowSegment(bow.string,_bowEnd.set(0,.36,-.12).applyMatrix4(m),_nock,s);
   bowSegment(bow.string,_bowEnd.set(0,-.36,-.12).applyMatrix4(m),_nock,s);

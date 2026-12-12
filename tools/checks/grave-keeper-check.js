@@ -56,6 +56,15 @@ const switched=enemy(h.x+5.7,0);G.mons=[flyer,switched];h.target=switched;frames
 assert.equal(s.alert,switched);assert(s.members.every(f=>f.target===switched));
 hitAlly(h,1,0,0,flyer);assert.equal(s.alert,switched,'incoming attacks should not replace the current hero target');
 h.target=null;flyer.dead=switched.dead=true;G.mons=[];frames(100);
+// A moving enemy stays in reach throughout windup/recovery. Count actual steps.
+{
+ const f=s.members[1],runner=enemy(f.x+.9,f.z);G.mons=[runner];f.target=runner;f.scan=0;
+ for(let i=0;i<100;i++){
+   const x=f.x;runner.x+=.012;tick(1/60);
+   if(i>40)assert(Math.abs(f.x-x-.012)<.001,'melee stopped while target kept moving');
+ }
+ runner.dead=true;G.mons=[];frames(100);
+}
 // Long straight: actual per-frame displacement, not just a nonzero gait or the final position.
 // After forming up, every guard stays behind the hero and advances every single 60Hz tick.
 h.order={};for(let i=0;i<240;i++){h.x+=.05;const old=s.members.map(f=>f.x);tick(1/60);

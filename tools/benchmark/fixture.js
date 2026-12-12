@@ -153,12 +153,12 @@ baseline.run=async (mode,speed,n,warm,total=200) => {
     const t=performance.now();unitMs=0;
     for(let k=0;k<speed;k++){
       if(reinforce)reinforce(events);
-      step(dt);
+      step(dt,dt,false,k===speed-1 && mode!=='overview');
       if(combat && i>=0){
         events.peakArrows=Math.max(events.peakArrows,G.arrows.length);events.peakShells=Math.max(events.peakShells,G.shells.length);
       }
     }
-    const t1=performance.now(); camera(); renderFrame(); UI.draw(); const t2=performance.now();
+    const t1=performance.now(); if(mode==='overview') camera(); renderFrame(); UI.draw(); const t2=performance.now();
     if(i>=0){
       let visible=0;enemyCount=allyCount=0;
       function count(u){v.set(u.x,u.y+.6,u.z).project(R.cam);if(Math.max(Math.abs(v.x),Math.abs(v.y),Math.abs(v.z))<=1) visible++;}

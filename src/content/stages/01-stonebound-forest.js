@@ -4,7 +4,6 @@ registerStage({
   progression: {monsterLevel:1, safeDistrict:true, firstClear:{id:'west-defense-test',xp:200}},
   // Floor positions in the attached district's local coordinates.
   recruitment:{
-    gate:'east', approachVia:[2,-20],
     infirmary:[-15.2,0],
     heroPosts:[[9.5,6.2],[8.8,3],[6.5,.5],[2,-1],[-4,-2]],
     contracts:[

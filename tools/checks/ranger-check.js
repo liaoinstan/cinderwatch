@@ -10,6 +10,7 @@ const registerSoldier=d=>{d.stats=combatStats(d.stats);SOLDIER[d.id]=d;},sfx=()=
 function hitMonster(m,d,kind){assert.equal(kind,'arrow');m.hp-=d;}
 function strike(){throw Error('Ranger must not melee even at contact');}
 `);
+run('const EFFECTS={};');
 load('content/soldiers/hero-ranger');
 run(`const def=SOLDIER['hero-ranger'];assert(!def.ability && def.heroOrder===5);
 function fresh(){return G.hero={def,stats:def.stats,dmg:def.stats.attackPower,scale:def.scale,rad:def.rad,x:0,y:0,z:0,yaw:0,holdX:0,holdZ:0,cd:0,atk:-1,scan:0,flash:0,flinch:0,mv:0,ph:0};}

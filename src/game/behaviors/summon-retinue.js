@@ -119,7 +119,7 @@ function planRetinueFollow(f,h) {
     if(s.moving){
       const r=s.rows[f.slot>>1],side=(f.slot%2?1:-1)*.43;
       const x=r.x+side*r.tz,z=r.z-side*r.tx;
-      if(retinueGoal(f,x,z)){f.liveSlot=1;return true;}
+      if(G.t>=(f.foldUntil ?? 0) && retinueGoal(f,x,z)){f.liveSlot=1;return true;}
       if(retinueGoal(f,r.x,r.z)){f.liveSlot=2;return true;} // Fold to single file at a parapet.
     } else {
       if(f.anchorX!==h.x || f.anchorZ!==h.z){
@@ -134,7 +134,8 @@ function planRetinueFollow(f,h) {
   let probes=0, nearest=null, near2=Infinity, nearIndex=-1;
   for(let i=s.seq;i>=Math.max(0,s.seq-RETINUE_TRAIL+1,f.trailAt);i--){
     const p=s.trail[i%RETINUE_TRAIL],ds=dist2(f.x,f.z,p.x,p.z);
-    if(ds<.08**2) continue;
+    // Never turn around to re-use a breadcrumb consumed on the previous tick.
+    if(ds<.08**2){f.trailAt=i+1;break;}
     if(ds<near2){near2=ds;nearest=p;nearIndex=i;}
     // The newest points can all be on the far side of the same corner. Reserve
     // the last visibility probe for the closest breadcrumb on our side of it.
@@ -214,7 +215,8 @@ function summonThink(f,dt) {
   } else if(f.rejoining && hd<2.35**2 && !h.order){f.rejoining=false; f.scan=0;}
   if(f.target && !retinueCanFight(f,f.target,h)){dropRetinueTarget(f);f.scan=0;}
   f.scan-=dt;
-  if(f.scan<=0){
+  const scan=f.scan<=0;
+  if(scan){
     f.scan=.30+f.slot*.007;
     if(f.def.retinueHaste){
       const aura=f.def.retinueHaste;
@@ -230,9 +232,18 @@ function summonThink(f,dt) {
       // caller/target is outside this member's own detection radius.
       f.target=target || (retinueSees(f,s.alert)?s.alert:retinueSees(f,s.assist)?s.assist:null);
     }
+  }
+  // Local steering may need the next breadcrumb before another enemy scan is due.
+  if(scan || f.nextLeg){
+    f.nextLeg=false;
+    f.chasing=null;
     if(f.target){
       f.liveSlot=false;
-      if(!(f.ranged ? bowRetinueGoal(f,f.target) : meleeRetinueGoal(f,f.target)) && !retinueAssistPath(f,f.target)){
+      const direct=f.ranged ? bowRetinueGoal(f,f.target) : meleeRetinueGoal(f,f.target);
+      if(direct && !f.ranged){
+        f.chasing=f.target;
+        f.chaseX=f.target.x; f.chaseZ=f.target.z;
+      } else if(!direct && !retinueAssistPath(f,f.target)){
         planRetinueFollow(f,h); // close on the owner/trail, retry the approach next scan
       }
     }
@@ -252,6 +263,17 @@ function summonThink(f,dt) {
   const m=f.target,reach=m ? f.rad+m.rad+.28 : 0;
   const bowDistance=m && f.ranged ? Math.hypot(m.x-f.x,m.z-f.z) : Infinity;
   const contact=m && (f.ranged ? bowDistance<=(f.def.basicAttack?.range ?? ALLY_BOW_RANGE) : alliedGroundContact(f,m,reach) && (f.atk>=0 || heroContact(f,m,reach)));
+  // Translate only a confirmed direct approach. Detour vertices stay fixed.
+  // Once in reach, match outward motion rather than stopping until the next scan.
+  if(m && f.chasing===m){
+    f.gx+=m.x-f.chaseX; f.gz+=m.z-f.chaseZ;
+    f.chaseX=m.x; f.chaseZ=m.z;
+    const tx=m.x-f.x,tz=m.z-f.z,dist=Math.hypot(tx,tz);
+    if(contact || dist<reach+.5){
+      const k=Math.max(0,1-(reach-.12)/Math.max(dist,.001));
+      f.gx=f.x+tx*k; f.gz=f.z+tz*k;
+    }
+  }
   if(f.liveSlot && s.moving && !m){
     const row=s.rows[f.slot>>1],side=f.liveSlot===1?(f.slot%2?1:-1)*.43:0;
     f.gx=f.liveSlot===3?h.x:row.x+side*row.tz;f.gz=f.liveSlot===3?h.z:row.z-side*row.tx;
@@ -262,11 +284,17 @@ function summonThink(f,dt) {
   // Apply only to unobstructed live formation slots, never to combat or detour legs.
   const yieldRow=f.liveSlot && s.moving && !m && hd<7**2 &&
     Math.abs((f.x-h.x)*s.dirZ-(f.z-h.z)*s.dirX)<2.1 && dx*s.dirX+dz*s.dirZ<-.015;
-  let step=!yieldRow && !contact && d>.0001 ? Math.min(d,(f.rejoining?1.77:m?1:1.44)*(f.hasteUntil>G.t?1+f.haste:1)*unitMoveSpeed(f)*dt) : 0;
+  const canWalk=!yieldRow && (!contact || f.chasing===m);
+  let step=canWalk && d>.0001 ? Math.min(d,(f.rejoining?1.77:m?1:1.44)*(f.hasteUntil>G.t?1+f.haste:1)*unitMoveSpeed(f)*dt) : 0;
   if(step){
     const x=f.x+dx/d*step,z=f.z+dz/d*step,y=groundFloor(G.B,x,z,f.rad);
     if(Number.isFinite(y) && Math.abs(y-f.y)<=.24+step*.4 && (step<=.23 || groundLineClear(G.B,f.x,f.z,x,z,f.rad,f.y))){f.x=x;f.z=z;f.y=y;f.ph+=step*5.6;f.blockedStep=null;}
-    else {f.blockedStep={x:dx/d,z:dz/d};f.gx=f.x;f.gz=f.z;f.liveSlot=false;step=0;}
+    else {
+      if(f.liveSlot===1) f.foldUntil=G.t+.6;
+      f.blockedStep={x:dx/d,z:dz/d}; f.gx=f.x; f.gz=f.z; f.liveSlot=false; f.chasing=null;
+      f.nextLeg=!scan; step=0;
+    }
+    if(step && d-step<.001 && !f.liveSlot && !f.chasing && !contact && (m || hd>2.35**2)) f.nextLeg=true;
   }
   f.mv=damp(f.mv,step?1:0,12,dt);
   if(contact || step) f.yaw=angDamp(f.yaw,contact?Math.atan2(m.x-f.x,m.z-f.z):Math.atan2(dx,dz),13,dt);

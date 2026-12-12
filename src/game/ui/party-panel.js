@@ -65,7 +65,7 @@ const PARTY_PANEL=(()=>{
     node(top,'span',tr('编制 ','Slots ')+partySlotsUsed()/2+' / '+PARTY_HALF_SLOTS/2,'pack-hint');
     if(p.infirmary) button(top,tr('查看招募处','Find recruits'),()=>{
       close();camGrab();CAM.za=null;CAM.mzoom=1.65;clampCamPos(p.infirmary.x,p.infirmary.z+2,CAM.mzoom);
-      UI.heroSelected=G.hero;UI.banner(tr('点击金色交谈标记，队长会走过去。','Click a gold speech marker to approach.'),3);
+      UI.heroSelected=G.hero;UI.banner(tr('靠近后点击交谈标记。','Move closer, then click a speech marker.'),3);
     },'party-locate');
     const stats=member.down?equippedStats(member):member.actor?.stats || equippedStats(member);
     node(body,'p',[tr('精通 ','Training ')+(member.def.armorTraining || []).map(label).join(' / '),
@@ -104,25 +104,17 @@ const PARTY_PANEL=(()=>{
       if(recruitNearby(n)){close(); UI.banner(unitName(n)+tr(' 已加入小队',' joined the company'),2);}
     },'party-recruit').disabled=full;
   }
-  function nextLeg(pending) {
-    const p=G.party,h=G.hero, goal=pending.legs.shift();
-    if(goal && heroMoveTo(goal[0],goal[1])) {pending.order=h.order;p.pending=pending;return;}
-    p.pending=null; UI.heroBlocked();
-  }
+  const APPROACH_RANGE=6;
   function approach(n) {
     const h=G.hero,p=G.party;
     if(!h || h.dead || G.phase!=='play') return;
+    if(dist2(h.x,h.z,n.x,n.z)>APPROACH_RANGE**2){
+      UI.banner(tr('距离太远，请先靠近。','Too far away. Move closer first.'),2);return;
+    }
     UI.heroSelected=h;UI.closeMenu();p.pending=null;
     if(nearTownPost(n)) {dialogue(n);return;}
-    const legs=[];
-    const gate=G.B.gates.find(g=>g.id===G.stage.recruitment.gate);
-    if(gate && h.x<gate.x+4 && h.z>gate.z-1) {
-      const via=G.stage.recruitment.approachVia;
-      if(via && dist2(h.x,h.z,...via)<dist2(h.x,h.z,gate.x,gate.z)) legs.push(via);
-      legs.push([gate.x,gate.z+1],[gate.x,gate.z-4.8]);
-    }
-    legs.push([n.x,n.z]);
-    nextLeg({npc:n,legs,hero:h});
+    if(heroMoveTo(n.x,n.z,APPROACH_RANGE)) p.pending={npc:n,hero:h,order:h.order};
+    else UI.heroBlocked();
   }
   function checkArrival() {
     const p=G.party,q=p.pending,h=G.hero;
@@ -130,7 +122,7 @@ const PARTY_PANEL=(()=>{
     if(nearTownPost(q.npc)) {
       p.pending=null; h.order=null;h.holdX=h.x;h.holdZ=h.z;
       dialogue(q.npc);
-    } else if(!h.order) nextLeg(q);
+    } else if(!h.order) {p.pending=null;UI.heroBlocked();}
   }
   function talkNearest() {
     if(!G.hero || G.hero.dead) return;
@@ -156,18 +148,21 @@ const PARTY_PANEL=(()=>{
     }
     c.restore();
   }
-  function pickPost(x,y) {
-    if(G.phase!=='play') return false;
+  function postAt(x,y,submittedOnly=false) {
+    if(G.phase!=='play' || !G.party) return null;
     const d=R.dpr || 1; let found,best=Infinity;
-    for(const n of G.party.posts) if(n.visible) {
+    for(const n of G.party.posts) if((!submittedOnly || n.drawn) && inView(n.x,n.y+1,n.z,2)) {
+      const at=UI.proj(n.x,n.y+1.95*n.scale,n.z);
+      if(Math.abs(at.x-x)>(UI.touch?15:10)*d) continue;
       const foot=UI.proj(n.x,n.y,n.z);
-      const dx=(n.sx-x)/d,dy=(y-clamp(y,n.sy,Math.max(foot.y,n.sy)))/d,score=dx*dx+dy*dy;
+      const dx=(at.x-x)/d,dy=(y-clamp(y,at.y,Math.max(foot.y,at.y)))/d,score=dx*dx+dy*dy;
       if(score<(UI.touch?15:10)**2 && score<best){best=score;found=n;}
     }
-    if(found) approach(found); return !!found;
+    return found || null;
   }
   trigger.onclick=()=>pack();by('party-close').onclick=close;
   panel.addEventListener('cancel',e=>{e.preventDefault();close();});
   panel.addEventListener('keydown',e=>{if(e.code==='KeyI' && !e.repeat){e.preventDefault();close();}});
-  return {get active(){return panel.open;},enable(){enabled=true;sync();},sync,pack,talkNearest,drawPosts,pickPost,checkArrival};
+  return {get active(){return panel.open;},enable(){enabled=true;sync();},sync,pack,talkNearest,drawPosts,postAt,approach,checkArrival,unitName,
+    stat(key,value){return label(key)+' '+amount(key,value);}};
 })();
