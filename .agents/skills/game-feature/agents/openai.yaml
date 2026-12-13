@@ -1,0 +1,4 @@
+interface:
+  display_name: "界碑镇 · 复杂任务"
+  short_description: "先向制作人汇报方案，明确获批后再组织开发、独立审查与游戏测试"
+  default_prompt: "请用 $game-feature 为这项需求制定方案，先向我汇报，等我明确批准后再实施。"
