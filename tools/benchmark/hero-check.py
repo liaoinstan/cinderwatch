@@ -67,18 +67,22 @@ def quiet(c):
 
 def hud_overlay(c):
     # Observe the real canvas drawing, not just the UI command state.
-    return c.evaluate('''(() => {const {UI}=__cw,ctx=UI.ctx,events={rings:[], dashed:[], routeStarts:[], arrow:0, bar:null}, saved={};
-      let start=null;
-      const hook=(key,fn)=>{saved[key]=ctx[key];ctx[key]=function(...args){fn(...args);return saved[key].apply(this,args);};};
+    return c.evaluate('''(() => {const {UI,PX}=__cw,ctx=UI.ctx,events={arrows:[],trail:[],swords:[],attackTrail:[],blocked:0,bar:null};
+      const icon=PX.icon,fill=ctx.fillRect;
       try {
-        hook('ellipse',(x,y,rx,ry)=>events.rings.push([x,y,rx,ry]));
-        hook('beginPath',()=>{start=null;});
-        hook('moveTo',(x,y)=>{start??=[x,y];});
-        hook('stroke',()=>{if(ctx.getLineDash().length){events.dashed.push(ctx.strokeStyle);events.routeStarts.push(start);}});
-        hook('rotate',()=>events.arrow++);
-        hook('fillRect',(x,y,w,h)=>{if(ctx.fillStyle==='#4eae9d')events.bar=[w,h];});
+        PX.icon=function(c,name,x,y,s){
+          if(name==='moveTrail')events.trail.push([x+2*s,y+2*s]);
+          if(name==='attackTrail')events.attackTrail.push([x+2*s,y+2*s]);
+          if(name==='attackSword'){const t=c.getTransform();events.swords.push([t.e,t.f]);}
+          if(name==='moveBlocked')events.blocked++;
+          if(name==='moveArrow'||name==='moveDiagonal'){
+            const t=c.getTransform();events.arrows.push([t.e,t.f]);
+          }
+          return icon(...arguments);
+        };
+        ctx.fillRect=function(x,y,w,h){if(ctx.fillStyle==='#4eae9d')events.bar=[w,h];return fill.call(this,x,y,w,h);};
         UI.draw();
-      } finally {for(const key in saved)delete ctx[key];}
+      } finally {PX.icon=icon;delete ctx.fillRect;}
       return events;
     })()''')
 
@@ -145,6 +149,29 @@ def controls_and_battle(c):
     advance(c, 300)
     assert math.dist(hero_point(c)[::2], offroad[::2]) < .14
     assert c.evaluate('!foe.foe && !__cw.G.hero.order && !__cw.G.hero.target && __cw.G.phase===\'play\'')
+    # Right-clicking an enemy replaces the move preview and lands a real melee hit.
+    hp = c.evaluate('foe.hp')
+    point = screen(c, c.evaluate('[foe.x,foe.y+.7,foe.z]'))
+    click(c, screen(c, offroad), 'right')
+    assert hud_overlay(c)['arrows']
+    click(c, point, 'right')
+    overlay = hud_overlay(c)
+    assert not overlay['arrows'] and not overlay['trail'] and not overlay['blocked']
+    assert len(overlay['swords']) == 1 and overlay['attackTrail']
+    advance(c, 1)
+    assert c.evaluate('__cw.UI.heroMark.path===__cw.G.hero.order.path')
+    # Even between path updates the marker and the start of the dotted line track the feet.
+    before = hud_overlay(c)
+    expected = c.evaluate('foe.x+=1.25;__cw.UI.proj(foe.x,foe.y+.05,foe.z)')
+    moved = hud_overlay(c)
+    c.evaluate('foe.x-=1.25')
+    assert moved['swords'] != before['swords'] and moved['attackTrail'] != before['attackTrail']
+    assert math.dist(moved['swords'][0], [expected['x'],expected['y']]) < .71
+    assert abs(math.dist(moved['swords'][0], moved['attackTrail'][0]) - 14*pix) < .71
+    advance(c, 300)
+    assert c.evaluate('!__cw.UI.heroMark')
+    assert c.evaluate('''__cw.UI.heroSelected===__cw.G.hero && __cw.G.hero.attackOrder?.target===foe &&
+        __cw.G.hero.target===foe && !__cw.G.hero.order && foe.foe===__cw.G.hero''') and 0 < c.evaluate('foe.hp') < hp
     c.evaluate('''(() => {const h=__cw.G.hero;window.fallen=h;Object.assign(h,{x:foe.x,y:foe.y,z:foe.z+.25,hp:1e-3,hitAt:__cw.G.t,scan:0,atk:-1,cd:10});
       Object.assign(foe,{atk:-1,cd:0,foe:null});})()''')
     advance(c, 105)
@@ -266,21 +293,24 @@ def detour(c):
       return pts.some(p=>Math.abs((b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x))>.18);
     })()''')
     initial_hud = hud_overlay(c)
-    assert len(initial_hud['rings']) == 1 and initial_hud['arrow'] == 1 and '#9ff2bc' in initial_hud['dashed']
-    # Once moving, only the pending portion is drawn, starting at the hero, not the original click origin.
+    assert len(initial_hud['arrows']) == 1 and initial_hud['trail'] and not initial_hud['blocked']
+    # Dots are anchored at the destination. Only the tail near the moving hero disappears.
     advance(c, 45)
     during = hud_overlay(c)
     here = c.evaluate('(()=>{const h=__cw.G.hero;return __cw.UI.proj(h.x,h.y+.05,h.z)})()')
-    assert len(during['dashed']) == 2 and during['dashed'] == initial_hud['dashed']
-    assert all(math.dist(xy, [here['x'], here['y']]) < .01 for xy in during['routeStarts'])
-    assert math.dist(during['routeStarts'][0], initial_hud['routeStarts'][0]) > 1
+    assert 0 < len(during['trail']) < len(initial_hud['trail']) and len(during['arrows']) == 1
+    # The camera can follow the hero. Compare dots relative to the pixel-snapped arrow.
+    dx,dy = (b-a for a,b in zip(initial_hud['arrows'][0],during['arrows'][0]))
+    assert all(math.dist((x+dx,y+dy),p)<1.42 for (x,y),p in zip(initial_hud['trail'],during['trail']))
+    step = c.evaluate('5.5*Math.max(1,Math.round(__cw.R.dh/__cw.R.ih))')
+    assert step <= math.dist(during['trail'][-1], [here['x'], here['y']]) <= 2.1*step
     # The destination marker and its bent route expire together while the order is still moving.
     advance(c, 31)
     assert c.evaluate('Boolean(__cw.G.hero.order && __cw.UI.heroMark)')
     advance(c, 12)
     assert c.evaluate('Boolean(__cw.G.hero.order && !__cw.UI.heroMark)')
     faded_hud = hud_overlay(c)
-    assert not faded_hud['rings'] and not faded_hud['dashed']
+    assert not faded_hud['arrows'] and not faded_hud['trail'] and not faded_hud['blocked']
     advance(c, 400)
     assert math.dist(hero_point(c)[::2], end[::2]) < .15
     # Clicking the solid pad redirects to a nearby legal ground point and shows only its adjusted destination.
@@ -294,13 +324,19 @@ def detour(c):
     assert 1.36 < math.dist(fallback, pad[::2]) < 3.6
     expected = c.evaluate('(()=>{const m=__cw.UI.heroMark.goal;return __cw.UI.proj(m.x,m.y+.05,m.z)})()')
     adjusted_hud = hud_overlay(c)
-    assert len(adjusted_hud['rings']) == 1 and adjusted_hud['arrow'] == 1 and adjusted_hud['dashed'] == initial_hud['dashed']
-    assert math.dist(adjusted_hud['rings'][0][:2], [expected['x'], expected['y']]) < .01
+    assert len(adjusted_hud['arrows']) == 1 and not adjusted_hud['blocked']
+    # Very short adjustments leave no room between the arrow and the hero for a dot.
+    feet = c.evaluate('(()=>{const h=__cw.G.hero;return __cw.UI.proj(h.x,h.y+.05,h.z)})()')
+    if not adjusted_hud['trail']:
+        assert math.dist([feet['x'],feet['y']],[expected['x'],expected['y']]) < (14+5.5)*step/5.5
+    assert math.dist(adjusted_hud['arrows'][0], [expected['x'], expected['y']]) < .71  # rounded to the pixel
     # Hold the HUD clock to observe arrival before the marker expires.
     assert c.evaluate('''(() => {const {G,UI,step}=__cw;for(let i=0;i<180 && G.hero.order;i++)step(1/60,0);
       return !G.hero.order && Boolean(UI.heroMark);})()''')
     completed = hud_overlay(c)
-    assert len(completed['rings']) == 1 and completed['arrow'] == 1 and not completed['dashed']
+    assert len(completed['arrows']) == 1 and not completed['trail'] and not completed['blocked']
+    feet = c.evaluate('(()=>{const h=__cw.G.hero;return __cw.UI.proj(h.x,h.y+.05,h.z)})()')
+    assert math.dist(completed['arrows'][0], [feet['x'],feet['y']]) < .71
     assert math.dist(hero_point(c)[::2], fallback) < .05
 
 
@@ -347,7 +383,7 @@ def crossings(c):
     click(c, screen(c, [0,y,0]), 'right')
     assert c.evaluate('__cw.UI.heroDeny > 0 && __cw.UI.heroMark && !__cw.UI.heroMark.goal && __cw.UI.heroMark.at && !__cw.G.hero.order')
     rejected_hud = hud_overlay(c)
-    assert len(rejected_hud['rings']) == 1 and rejected_hud['arrow'] == 0 and not rejected_hud['dashed']
+    assert rejected_hud['blocked'] == 1 and not rejected_hud['arrows'] and not rejected_hud['trail']
 
 
 def settings_and_camera(c):

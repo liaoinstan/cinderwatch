@@ -34,7 +34,7 @@ function spawnStageHero(B) {
     if (!Number.isFinite(y)) continue;
     return installAllyStats({ def, isHero: true, alive: true, gone: false, dead: false, x, z, y, yaw, holdX: x, holdZ: z,
       scale: def.scale, rad: def.rad, mass: def.mass,
-      ph: 0, mv: 0, atk: -1, cd: 0, flash: 0, flinch: 0, foes: 0, hitAt: -Infinity, scan: 0, target: null, order: null },def.stats);
+      ph: 0, mv: 0, atk: -1, cd: 0, flash: 0, flinch: 0, foes: 0, hitAt: -Infinity, scan: 0, target: null, order: null, attackOrder: null },def.stats);
   }
   return null;
 }
@@ -58,6 +58,13 @@ function cancelHeroAttack(h) {
   }
   h.atk = -1; h.struck = false;
 }
+function disengageHero(h) {
+  cancelHeroAttack(h); h.castReleasedAt=undefined;
+  const ranged = h.def.basicAttack;
+  if (ranged?.sidearm) { h.weaponMode = 'melee'; h.meleeGoal = null; h.threatScanAt = 0; }
+  if (ranged?.sidearm || ranged?.continuousBow) h.draw = h.release = 0;
+  h.target = null; h.scan = 0;
+}
 function heroMoveTo(x, z, maxWalk=Infinity) {
   const h = G.hero;
   if (!h || h.dead || G.phase !== 'play') return null;
@@ -68,11 +75,7 @@ function heroMoveTo(x, z, maxWalk=Infinity) {
     let a=h;
     for(const b of path){maxWalk-=Math.hypot(b.x-a.x,b.z-a.z);if(maxWalk<0)return null;a=b;}
   }
-  cancelHeroAttack(h); h.castReleasedAt=undefined;
-  const ranged = h.def.basicAttack;
-  if (ranged?.sidearm) { h.weaponMode = 'melee'; h.meleeGoal = null; h.threatScanAt = 0; }
-  if (ranged?.sidearm || ranged?.continuousBow) h.draw = h.release = 0;
-  h.target = null; h.scan = 0;
+  disengageHero(h); h.attackOrder = null;
   const goal = path[path.length - 1];
   diag?.mark('hero.move',Math.round(goal.x),Math.round(goal.z),path.length,Math.round(performance.now()-start),goal.x!==x || goal.z!==z);
   h.holdX = goal.x; h.holdZ = goal.z; h.order = { path, at: 0 };
@@ -136,9 +139,74 @@ function advanceContinuousBow(h,weapon,m,dt) {
 }
 // The same target rules apply to acquisition, validation and replacement. Use the
 // existing spatial grid on loss once; an uninterrupted cast never scans for a better foe.
+function rangedTargetAllowed(m,weapon) {
+  return m && !m.dead && m.vis && m.hp>0 && !m.dying && (m.fly ? weapon.air : weapon.ground!==false);
+}
 function rangedTargetDistance(h,m,weapon) {
-  return m && !m.dead && m.vis && m.hp>0 && !m.dying && (m.fly ? weapon.air : weapon.ground!==false)
-    ? dist2(h.x,h.z,m.x,m.z) : Infinity;
+  return rangedTargetAllowed(m,weapon) ? dist2(h.x,h.z,m.x,m.z) : Infinity;
+}
+// Picking also returns friendly actors. Share weapon eligibility with combat, but
+// never search for a path (or another target) just to show the attack cursor.
+function canOrderHeroAttack(h, m) {
+  if (!h || h.dead || !m || m.isMan || m.isHero || m.gone) return false;
+  const weapon = h.def.basicAttack;
+  return weapon && weapon.kind !== 'melee' ? rangedTargetAllowed(m,weapon) : heroSees(m);
+}
+function heroAttackEnemy(m) {
+  const h = G.hero;
+  if (G.phase !== 'play' || !canOrderHeroAttack(h,m)) return false;
+  if (h.attackOrder?.target === m) return true;
+  if (h.target !== m) disengageHero(h);
+  h.order = null;
+  h.attackOrder = { target: m };
+  if (G.party) G.party.pending = null;
+  return true;
+}
+function heroAttackPath(h, m, distance2, range) {
+  if (range) {
+    // Aim slightly inside firing range, not at a flyer's potentially unwalkable tile.
+    const t = 1 - Math.max(0, range - .5) / Math.sqrt(distance2);
+    const goal = { x: lerp(h.x,m.x,t), z: lerp(h.z,m.z,t) };
+    if (groundRouteClear(G.B,h,goal,h.rad)) return [goal];
+  }
+  return planGroundOrder(G.B,h,m.x,m.z);
+}
+// The attack order survives individual walks. Only publish a combat target to
+// the squad once the hero can engage; the ordinary weapon cycles own all damage.
+function trackHeroAttack(h) {
+  const a = h.attackOrder, m = a.target;
+  h.holdX = h.x; h.holdZ = h.z;
+  if (!canOrderHeroAttack(h,m)) {
+    h.attackOrder = h.order = null;
+    return; // Normal target loss also handles redirecting a spell in progress.
+  }
+  const weapon = h.def.basicAttack, range = weapon?.kind === 'melee' ? 0 : weapon?.range;
+  const d2 = dist2(h.x,h.z,m.x,m.z);
+  const approach = !range && heroApproach(h,m);
+  const stopRange = h.order ? a.stopRange ?? range : range;
+  if (approach || (range && d2 <= stopRange * stopRange)) {
+    h.order = null; h.target = m; a.stopRange = a.lastX = undefined;
+    return approach;
+  }
+  if (h.target) {
+    // On losing range, leave room for the enemy to move during the next wind-up.
+    if (range) {
+      const windup = weapon.kind === 'spell' ? weapon.castTime / h.stats.castSpeed : h.def.atkT * .5 / h.stats.rangedSpeed;
+      a.stopRange = Math.max(range * .2, range - (m.spdNow ?? 0) * windup - .5);
+    }
+    disengageHero(h);
+  }
+  // Reuse the current detour until the target has moved appreciably. Distant
+  // targets need much coarser updates than the final approach.
+  const drift2 = a.lastX === undefined ? Infinity : dist2(a.lastX,a.lastZ,m.x,m.z);
+  if (h.order && (G.t < a.repathAt || drift2 < Math.max(1, d2 * .04))) return;
+  // If an adjusted destination still gives no contact, don't search it again.
+  const path = drift2 >= .25**2 && heroAttackPath(h,m,d2,a.stopRange ?? range);
+  if (!path) {
+    h.attackOrder = h.order = null; UI.heroBlocked(); return;
+  }
+  a.lastX = m.x; a.lastZ = m.z; a.repathAt = G.t + .5;
+  h.order = { path, at: 0 };
 }
 function nearestRangedTarget(h,weapon) {
   let target=null, best=weapon.range*weapon.range;
@@ -155,7 +223,7 @@ function updateRangedHero(h, spell, dt) {
   if (!m && spell.kind!=='spell' && h.atk>=0 && !h.struck) { h.atk=-1; h.cd=.18; }
   h.scan-=dt;
   const ready=h.cd<=0 && (!h.nextDrawAt || G.t>=h.nextDrawAt);
-  if (redirect || ((!m || (spell.sidearm && ready)) && h.atk<0 && h.scan<=0)) {
+  if (redirect || ((!m || (spell.sidearm && ready && !h.attackOrder)) && h.atk<0 && h.scan<=0)) {
     h.scan=.18; h.target=m=nearestRangedTarget(h,spell);
   }
   if (!m && spell.kind==='spell') { if (redirect) resetUnitCast(h); h.castCarry=0; }
@@ -197,7 +265,7 @@ function updateSidearmHero(h, weapon, dt) {
   if (lost || ((!old || h.atk < 0) && (G.t >= (h.threatScanAt ?? 0) || releasing))) {
     h.threatScanAt = G.t + .12;
     let nearest = null, goal = null, best = radius*radius;
-    forNearMons(h.x, h.z, radius, q => {
+    const consider = q => {
       if (!heroSees(q) || Math.abs(h.y-q.y) > .72) return;
       const d = dist2(h.x,h.z,q.x,q.z);
       if (d > best) return;
@@ -205,7 +273,9 @@ function updateSidearmHero(h, weapon, dt) {
       const reach = h.rad + q.rad + h.def.reach;
       const p = d > reach*reach ? heroApproach(h,q) : heroContact(h,q,reach) ? {x:h.x,z:h.z,reach} : null;
       if (p) { nearest = q; best = d; goal = p; }
-    });
+    };
+    if (h.attackOrder) consider(h.attackOrder.target);
+    else forNearMons(h.x, h.z, radius, consider);
     if (goal || old) {
       if (!old || nearest !== h.target) {
         cancelHeroAttack(h);
@@ -213,7 +283,7 @@ function updateSidearmHero(h, weapon, dt) {
         // delay, not the slow bow recovery, should delay the first sword strike.
         if (!old && goal && weapon.interval) h.cd=Math.min(h.cd,.18);
       }
-      h.target = nearest; h.meleeGoal = goal; h.scan = 0;
+      h.target = h.attackOrder?.target ?? nearest; h.meleeGoal = goal; h.scan = 0;
     }
   }
   if (h.meleeGoal) {
@@ -246,6 +316,7 @@ function updateHero(dt, allowPassive=true, h=G.hero, following=false) {
     passive?.tick?.(h,dt);
     return;
   }
+  const orderedApproach = h.attackOrder && trackHeroAttack(h);
   const alert=h===G.hero && G.party?.formation?.alert;
   if (alert && !h.target && !h.order && !G.party.formation.retreat && retinueEnemy(alert)) {
     if (h.def.basicAttack?.range ? rangedTargetDistance(h,alert,h.def.basicAttack)<=h.def.basicAttack.range**2 : heroApproach(h,alert)) h.target=alert;
@@ -265,7 +336,7 @@ function updateHero(dt, allowPassive=true, h=G.hero, following=false) {
       const path=(o.repairs || 0)<2 && planGroundPath(G.B,h,goal.x,goal.z,{x:(p.x-h.x)/d,z:(p.z-h.z)/d});
       globalThis.CWDiag?.mark('hero.route-repair',(o.repairs || 0)+1,path?.length || 0);
       if(path){o.path=path;o.at=0;o.repairs=(o.repairs || 0)+1;}
-      else {h.order=null;h.holdX=h.x;h.holdZ=h.z;UI.heroBlocked();}
+      else {h.attackOrder=h.order=null;h.holdX=h.x;h.holdZ=h.z;UI.heroBlocked();}
     }
   } else if (utility) {
     h.castCarry=0;
@@ -278,7 +349,7 @@ function updateHero(dt, allowPassive=true, h=G.hero, following=false) {
   } else if (h.def.basicAttack && h.def.basicAttack.kind !== 'melee') {
     updateRangedHero(h, h.def.basicAttack, dt);
   } else {
-    let m = h.target, p = m && heroApproach(h, m);
+    let m = h.target, p = orderedApproach || (m && heroApproach(h, m));
     if (!p) { h.target = m = null; if (h.atk >= 0) { h.atk = -1; h.cd = .18; } }
     h.scan -= dt;
     if (!m && h.scan <= 0) {

@@ -55,11 +55,13 @@ def check(c, screenshots=None):
         for event in ('mousePressed','mouseReleased'):
             c.call('Input.dispatchMouseEvent', type=event, x=xy[0], y=xy[1], button=button, clickCount=1)
 
-    def hover(xy, expected):
+    def hover(xy, expected, cursor='pointer'):
+        fallback = 'crosshair' if cursor=='attack' else cursor
         c.call('Input.dispatchMouseEvent', type='mouseMoved', x=xy[0], y=xy[1])
         assert js(f'''(()=>{{const {{UI,R}}=__cw; UI.updateHover();
           const css=getComputedStyle(R.canvas).cursor;
-          return UI.hoverActor==={expected} && css.includes('data:image/png') && css.endsWith('pointer');
+          return UI.hoverActor==={expected} && UI.cursor==='{cursor}' && css.includes('data:image/png') &&
+            css.endsWith('{fallback}');
         }})()'''), (xy,expected,js('[__cw.UI.cursor,__cw.UI.hoverActor?.id,entryErrors]'))
 
     def key(value, code):
@@ -253,7 +255,7 @@ def check(c, screenshots=None):
         p.roster.every(r=>r.actor?.alive) && !p.posts.length && !entryErrors.length})()""")
     print('Recruitment, slot limit, melee and spell combat, withdrawal, gear ownership, health bars and revival passed')
 
-    # Exercise selection through the packaged page, without dispatching simulation orders.
+    # The new stage starts with the captain selected. Check attack and inspection separately.
     xy=js('''(()=>{const {G,AI,spawnMonster}=__cw;
       G.nextIn=AI.think=1e6;G.gateSupport=null;
       const m=window.subject=spawnMonster('skel',{s:G.B.routes[0].L*.5,level:3,lat:0});
@@ -266,7 +268,7 @@ def check(c, screenshots=None):
       for(const obj of __cw.R.scene.children){const a=obj.geometry?.attributes.aFlash?.array;
         if(a)for(let i=0;i<obj.count;i++)sum+=a[i];}return sum};
       window.baseLight=flashes();window.hitFlash=subject.flash;''')
-    hover(xy, 'subject')
+    hover(xy, 'subject', 'attack')
     assert js('window.lit=flashes(); lit>baseLight && subject.flash===hitFlash && hitFlash>0 && !__cw.UI.inspected')
     # Live submissions and frozen hover must agree, even over a nonzero hit flash.
     assert js('''ticks(2,0); __cw.UI.updateHover(); flashes()===lit &&
@@ -275,7 +277,27 @@ def check(c, screenshots=None):
     assert js('''__cw.UI.updateHover(); flashes()===baseLight && !__cw.UI.hoverActor &&
       getComputedStyle(__cw.R.canvas).cursor.endsWith('default')''')
     assert js('ticks(1,0); flashes()===baseLight && subject.flash===hitFlash')
+    # Starting a camera pan on an enemy must not issue either kind of order.
+    for event,delta in [('mousePressed',0),('mouseMoved',20),('mouseReleased',20)]:
+        c.call('Input.dispatchMouseEvent',type=event,x=xy[0]+delta,y=xy[1],button='right',
+               buttons=0 if event=='mouseReleased' else 2,clickCount=1)
+    assert js('!game.hero.attackOrder && !game.hero.order && __cw.UI.heroSelected===game.hero')
+    xy=js('view(subject.x,subject.z,2);point(subject.x,subject.y+.7,subject.z)')
+    # Moving between press and release must not make us lose the clicked enemy.
+    c.call('Input.dispatchMouseEvent',type='mousePressed',x=xy[0],y=xy[1],button='right',buttons=2,clickCount=1)
+    js('subject.x+=3')
+    c.call('Input.dispatchMouseEvent',type='mouseReleased',x=xy[0],y=xy[1],button='right',buttons=0,clickCount=1)
+    assert js('''(()=>{subject.x-=3;const {UI,G}=__cw,h=G.hero,x=h.x,z=h.z;ticks(3);
+      return h.attackOrder?.target===subject && (x!==h.x || z!==h.z) && UI.heroSelected===h &&
+        UI.heroRing.visible && UI.inspectRing.visible && !UI.inspected && !UI.inspectRect})()'''), js('entryErrors')
+    here=js('''(()=>{const h=game.hero;view(h.x,h.z,2);return point(h.x,h.y,h.z)})()''')
+    click(here,'right')
+    assert js('ticks(4); !game.hero.attackOrder && !game.hero.order && __cw.UI.heroSelected===game.hero')
+    xy=js('view(subject.x,subject.z,2);point(subject.x,subject.y+.7,subject.z)')
+    hover(xy, 'subject', 'attack')
     click(xy)
+    hover(xy, 'subject')
+    assert js('!game.hero.attackOrder && !game.hero.order')
     assert js('''(()=>{const {UI,PX}=__cw, seen=[],old=PX.text;
       PX.text=(c,t,...a)=>{seen.push(t);return old(c,t,...a)};
       try {ticks(1,0);return UI.inspected===subject && UI.inspectRect && !UI.heroSelected && UI.inspectRing.visible &&
@@ -284,12 +306,14 @@ def check(c, screenshots=None):
       finally {PX.text=old;}})()'''), js('entryErrors')
     click([670,390],'right')
     assert js('!game.hero.order && __cw.UI.inspected===subject')
-    for event,delta in [('mousePressed',-20),('mouseMoved',20),('mouseReleased',20)]:
+    key('h','KeyH')
+    js('view(subject.x,subject.z,2)')
+    for event,delta in [('mousePressed',0),('mouseMoved',20),('mouseReleased',20)]:
         c.call('Input.dispatchMouseEvent',type=event,x=xy[0]+delta,y=xy[1]+delta,
                button='left',buttons=0 if event=='mouseReleased' else 1,clickCount=1)
         if event=='mouseMoved':
             assert js('''ticks(1,0); !__cw.UI.hoverActor && getComputedStyle(__cw.R.canvas).cursor.endsWith('crosshair')''')
-    assert js('ticks(1,0); !__cw.UI.inspected && !__cw.UI.heroSelected && !__cw.UI.menu')
+    assert js('ticks(1,0); !game.hero.attackOrder && !__cw.UI.inspected && !__cw.UI.heroSelected && !__cw.UI.menu')
     click(xy)
     assert js('''__cw.UI.inspected===subject && (()=>{__cw.hitMonster(subject,1e6,'sword',0,0,null);
       ticks(1,0);return !__cw.UI.inspected && !__cw.UI.inspectRing.visible})()''')
@@ -316,7 +340,7 @@ def check(c, screenshots=None):
                 assert js('''ticks(1,0); !__cw.UI.hoverActor && !__cw.UI.hover &&
                   getComputedStyle(__cw.R.canvas).cursor.endsWith('grabbing')''')
         assert js('ticks(1,0); !__cw.UI.panning && !game.hero.order')
-    print('Hover lighting, cursors, camera gestures, inspection, box exclusion, tower panel and captain selection passed')
+    print('Hover lighting, attack orders, cursors, camera gestures, inspection, box exclusion, tower panel and captain selection passed')
 
 
 if __name__=='__main__':

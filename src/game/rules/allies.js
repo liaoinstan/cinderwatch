@@ -20,7 +20,7 @@ function killFootman(f, dx, dz, source) {
   if (f.target && !f.target.dead) { if (f.tower) f.target.men = Math.max(0, f.target.men - 1); if (f.target.foe === f) f.target.foe = null; }
   if ((f.isSummon || f.partyRecord) && f.squad?.members[f.slot] === f) { f.squad.members[f.slot] = null; f.squad.count--; }
   if (f.partyRecord) { f.partyRecord.down=true; f.partyRecord.summonReadyAt=f.ownedRetinue?.readyAt ?? 0; }
-  if (f.isHero) { resetUnitCast(f); f.target = f.order = null; }
+  if (f.isHero) { resetUnitCast(f); f.target = f.order = f.attackOrder = null; }
   const clips=f.def.motion?.deaths;
   if(clips && !source?.def?.boss){
     if(inView(f.x,f.y+.6,f.z,2.5)){

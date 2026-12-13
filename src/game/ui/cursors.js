@@ -4,7 +4,7 @@ function installGameCursors() {
   canvas.width = canvas.height = 32;
   const c = canvas.getContext('2d');
   if (!c) return;
-  function cursor(name, x, y, rows) {
+  function cursor(name, x, y, rows, fallback = name) {
     c.clearRect(0, 0, 32, 32);
     for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
       const color = PX.palette[rows[j][i]];
@@ -12,7 +12,7 @@ function installGameCursors() {
       c.fillStyle = color;
       c.fillRect(i * 2, j * 2, 2, 2);
     }
-    document.documentElement.style.setProperty('--cursor-' + name, `url(${canvas.toDataURL()}) ${x} ${y}, ${name}`);
+    document.documentElement.style.setProperty('--cursor-' + name, `url(${canvas.toDataURL()}) ${x} ${y}, ${fallback}`);
   }
   // Ivory arrowhead, brass socket and a jade inset.
   cursor('default', 2, 2, [
@@ -50,6 +50,25 @@ function installGameCursors() {
     '....oGGGmmgo....',
     '....oooooooo....',
   ]);
+  // Ember-edged blade. The tip, not the guard, marks the selected enemy.
+  cursor('attack', 2, 2, [
+    'oooo............',
+    'oYYRoo..........',
+    'oYBBRro.........',
+    'oRBSBRro........',
+    '.orBSBRro.......',
+    '..orBSBRro..oo..',
+    '...orBSBRrooGo..',
+    '....orBSBroYGo..',
+    '.....orBSoYgo...',
+    '......oroYgo....',
+    '.......oYGroo...',
+    '......oYgorrro..',
+    '.....oGgo.ordoo.',
+    '.....ooo...ooYGo',
+    '............oGgo',
+    '.............oo.',
+  ], 'crosshair');
   cursor('grabbing', 15, 15, [
     '................',
     '................',

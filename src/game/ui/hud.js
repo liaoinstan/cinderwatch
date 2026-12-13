@@ -60,14 +60,24 @@ const UI = (() => {
       audioGesture();
       CAM.za = null;
       if (e.pointerType === 'mouse' && e.button === 2) {
-        U.gest = { mode: 'right', hud: !!btnAt(x, y) || hudAt(x, y) }; U.press = null;
+        const g = U.gest = { mode: 'right', hud: !!btnAt(x, y) || hudAt(x, y) }; U.press = null;
+        // Lock the enemy on press, but issue no order if this becomes a camera pan.
+        const hero = selectedHero();
+        if (hero && !g.hud && !PARTY_PANEL.postAt(x, y)) {
+          const actor = pickActor(x, y);
+          if (canOrderHeroAttack(hero, actor)) g.attack = actor;
+        }
         e.preventDefault(); e.stopImmediatePropagation(); return;
       }
       if (e.pointerType === 'mouse' && e.button === 1) {
         U.gest = { mode: btnAt(x, y) || hudAt(x, y) ? 'blocked' : 'orbit' };
         U.press = null; e.preventDefault(); e.stopImmediatePropagation(); return;
       }
-      if (U.ptrs.size === 1) { const b = btnAt(x, y); U.gest = { mode: 'tap', hud: !!b || hudAt(x, y), btn: b }; U.press = b ? b.id : null; }
+      if (U.ptrs.size === 1) {
+        const b = btnAt(x, y);
+        U.gest = { mode: 'tap', hud: !!b || hudAt(x, y), btn: b };
+        U.press = b ? b.id : null;
+      }
       else if (U.ptrs.size === 2) { const [a, b] = [...U.ptrs.values()]; U.gest = { mode: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; U.press = null; }
       e.preventDefault();
     }, { capture: true, passive: false });
@@ -110,7 +120,7 @@ const UI = (() => {
         const [x, y] = pos(e), dragged = Math.hypot(x - p.x0, y - p.y0) > 6 * D();
         if (allowTap && g && !BATTLE_SETTINGS.active) {
           if (g.mode === 'tap') onTap(x, y, g.btn);
-          else if (g.mode === 'right' && !dragged && !g.hud && !btnAt(x, y) && !hudAt(x, y)) orderHeroAt(x, y);
+          else if (g.mode === 'right' && !dragged && !g.hud && !btnAt(x, y) && !hudAt(x, y)) orderHeroAt(x, y, g.attack);
           else if (g.mode === 'box') selectHeroBox(p.x0, p.y0, x, y);
         }
         U.gest = null; U.press = null; U.inside = !U.touch && allowTap && !PARTY_PANEL.active && !BATTLE_SETTINGS.active;
@@ -271,25 +281,34 @@ const UI = (() => {
     _o.set(x / R.dw * 2 - 1, 1 - y / R.dh * 2, -1).unproject(cam); cam.getWorldDirection(_d);
     return pickGroundSurface(G.B, _o, _d);
   }
-  function orderHeroAt(x, y) {
+  function orderHeroAt(x, y, attack) {
     const h = selectedHero(); if (!h) return;
+    if (attack) {
+      if (!heroAttackEnemy(attack)) return;
+      U.closeMenu(); U.heroDeny = 0; U.lastTap.t = -9;
+      U.heroMark = { h, attack: h.attackOrder, t: HERO_MARK_TIME };
+      sfx('uiClick', attack.x, attack.z, .55);
+      return;
+    }
     const p = groundAtScreen(x, y);
     const goal = p && heroMoveTo(p.x, p.z);
     if (!goal) { U.heroBlocked({ h, goal: null, at: p, x, y, t: HERO_MARK_TIME }); return; }
-    const order = h.order, route = previewHeroRoute(G.B, h, order, goal);
-    const last = route[route.length - 1], len = Math.hypot(last.dx, last.dz);
-    const dx = len > 1e-4 ? last.dx / len : Math.sin(h.yaw), dz = len > 1e-4 ? last.dz / len : Math.cos(h.yaw);
-    U.heroMark = { h, goal, order, path:order.path, route, dx, dz, t: HERO_MARK_TIME }; U.heroDeny = 0;
+    U.heroMark = { h, goal, order: h.order, t: HERO_MARK_TIME }; U.heroDeny = 0;
+    cacheHeroRoute(U.heroMark, h.order);
     sfx('uiClick', goal.x, goal.z, .55);
   }
-  function previewHeroRoute(B, h, order, goal) {
+  function cacheHeroRoute(mark, order) {
     // Follow the movement waypoints, sampling the floor once per order for slopes,
     // bridges and stone steps. Never run another search just to draw the preview.
+    // For attacks join the last bend to the live target, not its old position.
+    const { h, goal } = mark, B = G.B;
+    mark.path = order.path;
+    const path = goal ? order.path : order.path.slice(0, -1);
     let total = 0, a = h;
-    for (const p of order.path) { total += Math.hypot(p.x - a.x, p.z - a.z); a = p; }
+    for (const p of path) { total += Math.hypot(p.x - a.x, p.z - a.z); a = p; }
     const spacing = Math.max(.65, total / 280);
     let start = { x: h.x, y: h.y, z: h.z };
-    return order.path.map((p, i) => {
+    mark.route = path.map((p, i) => {
       const dx = p.x - start.x, dz = p.z - start.z, len2 = dx * dx + dz * dz;
       const end = i === order.path.length - 1 ? goal : { ...p, y: groundFloor(B, p.x, p.z, h.rad) };
       const points = [], n = Math.ceil(Math.sqrt(len2) / spacing);
@@ -300,12 +319,36 @@ const UI = (() => {
       points.push({ x: end.x, y: end.y, z: end.z, t: 1 });
       const seg = { x: start.x, z: start.z, dx, dz, len2, points }; start = end; return seg;
     });
+    if (goal) {
+      const last = mark.route[mark.route.length - 1], len = Math.sqrt(last.len2);
+      mark.dx = len > 1e-4 ? last.dx / len : Math.sin(h.yaw);
+      mark.dz = len > 1e-4 ? last.dz / len : Math.cos(h.yaw);
+    }
   }
   PX.registerIcon('moveTrail', [
     '.oo.',
     'oMMo',
     'ommo',
     '.oo.',
+  ]);
+  PX.registerIcon('attackTrail', [
+    '.oo.',
+    'oEEo',
+    'orro',
+    '.oo.',
+  ]);
+  PX.registerIcon('attackSword', [
+    '.......oooo',
+    '......oYBRo',
+    '.....oYBRro',
+    '....oYBRro.',
+    '..ooYBRro..',
+    '.oEoBRro...',
+    '..oEoro....',
+    '..oGYoo....',
+    '.ogooEo....',
+    'oGo..o.....',
+    '.o.........',
   ]);
   // Two hand-pixelled headings; quarter turns keep the other six on the same grid.
   PX.registerIcon('moveArrow', [
@@ -352,18 +395,14 @@ const UI = (() => {
     if (!m || m.h !== liveHero()) return;
     const alpha = sat(m.t / .3);
     const project = p => proj(p.x, p.y + .05, p.z);
-    const at = m.goal || m.at, p = at ? project(at) : { x: m.x, y: m.y };
+    const target = m.attack?.target, at = target || m.goal || m.at;
+    const p = target?.fly ? proj(at.x, visibleGroundHeight(G.B, at.x, at.z) + .05, at.z)
+      : at ? project(at) : { x: m.x, y: m.y };
     c.save();
     // HUD projection intentionally shows the route through roofs, arches and props.
-    // Use only the exact order associated with this marker.
-    if (m.goal && m.h.order === m.order) {
-      if(m.path!==m.order.path){ // Only redraw a repaired path while its marker is visible.
-        m.path=m.order.path; m.route=previewHeroRoute(G.B,m.h,m.order,m.goal);
-        const last=m.route[m.route.length-1],len=Math.hypot(last.dx,last.dz);
-        if(len>.0001){m.dx=last.dx/len;m.dz=last.dz/len;}
-      }
-      const h = m.h, i0 = m.order.at, seg = m.route[i0];
-      const passed = seg.len2 ? ((h.x - seg.x) * seg.dx + (h.z - seg.z) * seg.dz) / seg.len2 : 0;
+    const h = m.h, order = h.order;
+    if (target || (m.goal && order === m.order)) {
+      const trail = target ? 'attackTrail' : 'moveTrail';
       // Measure back from the destination so the dots stay put as the hero walks.
       const feet = project(h), step = 5.5 * pix, pad = 2 * pix;
       let a = p, next = 14 * pix;
@@ -374,15 +413,21 @@ const UI = (() => {
           const t = next / len, x = a.x + dx * t, y = a.y + dy * t;
           if (x < -pad || x > R.dw + pad || y < -pad || y > R.dh + pad) continue;
           if ((x - feet.x) ** 2 + (y - feet.y) ** 2 < step * step) continue;
-          PX.icon(c, 'moveTrail', x - pad, y - pad, pix);
+          PX.icon(c, trail, x - pad, y - pad, pix);
         }
         next -= len; a = b;
       }
-      for (let i = m.route.length - 1; i >= i0; i--) {
-        const points = m.route[i].points;
-        for (let j = points.length - 1; j >= 0; j--) {
-          if (i === i0 && points[j].t <= passed) break;
-          trailTo(project(points[j]));
+      // A pursuit can replace its path or enter direct combat while the mark is up.
+      if (order) {
+        if (m.path !== order.path) cacheHeroRoute(m, order);
+        const i0 = order.at, seg = m.route[i0];
+        const passed = seg?.len2 ? ((h.x - seg.x) * seg.dx + (h.z - seg.z) * seg.dz) / seg.len2 : 0;
+        for (let i = m.route.length - 1; i >= i0; i--) {
+          const points = m.route[i].points;
+          for (let j = points.length - 1; j >= 0; j--) {
+            if (i === i0 && points[j].t <= passed) break;
+            trailTo(project(points[j]));
+          }
         }
       }
       trailTo(feet);
@@ -391,14 +436,14 @@ const UI = (() => {
     const r = (8 + Math.round(3 * pulse * pulse)) * pix;
     c.translate(Math.round(p.x), Math.round(p.y));
     c.globalAlpha = alpha * .72;
-    c.fillStyle = m.goal ? PX.palette.M : PX.palette.r;
+    c.fillStyle = target ? PX.palette.E : m.goal ? PX.palette.M : PX.palette.r;
     for (const side of [-1, 1]) {
       const x = side * r - Math.floor(pix / 2);
       c.fillRect(x, -2 * pix, pix, 4 * pix);
       c.fillRect(x - side * pix, -3 * pix, pix, pix);
       c.fillRect(x - side * pix, 2 * pix, pix, pix);
     }
-    let icon = 'moveBlocked';
+    let icon = target ? 'attackSword' : 'moveBlocked';
     if (m.goal) {
       const end = proj(at.x + m.dx, at.y + .05, at.z + m.dz);
       const heading = Math.round(Math.atan2(end.y - p.y, end.x - p.x) * 4 / Math.PI);
@@ -536,16 +581,19 @@ const UI = (() => {
     else U.heroRing.visible = false;
     const u = U.inspected;
     if (u && (hero || G.phase !== 'play' || !inspectable(u))) U.inspected = null;
-    if (U.inspected) setRing(U.inspectRing, u.x, u.z, Math.max(.37, u.rad + .12), .07, u.y);
+    const marked = U.inspected || hero?.attackOrder?.target;
+    if (marked && inspectable(marked)) setRing(U.inspectRing, marked.x, marked.z, Math.max(.37, marked.rad + .12), .07, marked.y);
     else U.inspectRing.visible = false;
     U.heroDeny = Math.max(0, U.heroDeny - hudDt);
-    if (U.heroMark && (U.heroMark.h !== liveHero() || (U.heroMark.t -= hudDt) <= 0)) U.heroMark = null;
+    const mark = U.heroMark;
+    if (mark && (mark.h !== liveHero() || (mark.t -= hudDt) <= 0 ||
+      (mark.attack && (mark.attack !== mark.h.attackOrder || !canOrderHeroAttack(mark.h, mark.attack.target))))) U.heroMark = null;
   }
 
   function setCursor(name) {
     if (U.cursor === name) return;
     U.cursor = name;
-    R.canvas.style.cursor = `var(--cursor-${name}, ${name})`;
+    R.canvas.style.cursor = `var(--cursor-${name}, ${name === 'attack' ? 'crosshair' : name})`;
   }
   // Run once after camera projection, even at 3x speed or while paused.
   U.updateHover = (submitting = false) => {
@@ -560,7 +608,8 @@ const UI = (() => {
     U.hover = world && !U.hoverActor ? pickPad(U.mx, U.my) : null;
     if (submitting) prepareModelFocus(U.hoverActor, .22);
     else focusFrozenModel(U.hoverActor, .22);
-    setCursor(U.panning ? 'grabbing' : box ? 'crosshair' : btn || U.hoverActor || U.hover ? 'pointer' : 'default');
+    const attack = U.hoverActor && !post && canOrderHeroAttack(selectedHero(), U.hoverActor);
+    setCursor(U.panning ? 'grabbing' : box ? 'crosshair' : attack ? 'attack' : btn || U.hoverActor || U.hover ? 'pointer' : 'default');
 
     const tgt = U.menu ? U.menu : (U.gp.active && U.gp.sel >= 0 && G.phase === 'play' ? { pad: G.B.pads[U.gp.sel], tower: G.B.pads[U.gp.sel].tower } : U.hover);
     if (tgt && G.B && G.phase === 'play') {

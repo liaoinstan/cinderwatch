@@ -295,16 +295,16 @@ function planGroundOrder(B, from, x, z) {
   return planGroundPath(B,from,x,z,null,goals);
 }
 
+function visibleGroundHeight(B, x, z) {
+  const deck = groundDeck(B, x, z, 0);
+  const floor = deck === null ? Math.max(dryGroundSurface(B, x, z), gateGroundSurface(B, x, z, 0, false) ?? -Infinity) : deck;
+  return Math.max(floor, B.waterSurfaceAt(x, z, 0));
+}
 // Project an orthographic view ray to the visible terrain/deck/water surface.
 // Water is included in picking so a pond click cannot silently fall through to the far shore.
 function pickGroundSurface(B, o, d) {
   if (d.y >= -.01) return null;
-  const surface = t => {
-    const x = o.x + d.x * t, z = o.z + d.z * t;
-    const deck = groundDeck(B, x, z, 0);
-    const floor = deck === null ? Math.max(dryGroundSurface(B, x, z), gateGroundSurface(B, x, z, 0, false) ?? -Infinity) : deck;
-    return Math.max(floor, B.waterSurfaceAt(x, z, 0));
-  };
+  const surface = t => visibleGroundHeight(B, o.x + d.x * t, o.z + d.z * t);
   let t = Math.max(0, (o.y - 12) / -d.y), last = t;
   const end = (o.y + 16) / -d.y;
   for (; t <= end; t += .42) {
