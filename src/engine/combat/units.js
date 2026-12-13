@@ -120,6 +120,7 @@ function pushHbar(x, y, z, f, boss, man, name, hero = false, cast = -1, member =
   G.hbars.push(b);
 }
 
+function monsterBarY(m) { return m.y + m.def.top * m.scale / m.def.scale + .22; }
 function drawMonster(m, t, showHbar) {
   const M = drawFocusableModel(m, rigMonster), ey = EYES[m.type], c = m.def.eye, sc = m.scale, tw = .8 + .2 * Math.sin(t * 9 + m.lseed * 7);
   if (ey && c) {
@@ -129,7 +130,7 @@ function drawMonster(m, t, showHbar) {
   for (const fn of m.def._hooks.onDraw) fn(m, t, tw, M, CTX);
   if (m.torch && m.flame) { const p = RIGOUT.torch; m.flame.x = p.x; m.flame.y = p.y; m.flame.z = p.z; m.lx = p.x; m.ly = p.y + .2; m.lz = p.z; }
   if (m.slowT > 0) EFFECTS['slow-static'].play(m);
-  if (showHbar && m.vis) pushHbar(m.x, m.y + m.def.top * sc / m.def.scale + .22, m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
+  if (showHbar && m.vis) pushHbar(m.x, monsterBarY(m), m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
 }
 
 function strike(a, b, dmg, byMan) {

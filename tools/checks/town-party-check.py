@@ -289,7 +289,8 @@ def check(c, screenshots=None):
     c.call('Input.dispatchMouseEvent',type='mouseReleased',x=xy[0],y=xy[1],button='right',buttons=0,clickCount=1)
     assert js('''(()=>{subject.x-=3;const {UI,G}=__cw,h=G.hero,x=h.x,z=h.z;ticks(3);
       return h.attackOrder?.target===subject && (x!==h.x || z!==h.z) && UI.heroSelected===h &&
-        UI.heroRing.visible && UI.inspectRing.visible && !UI.inspected && !UI.inspectRect})()'''), js('entryErrors')
+        UI.heroRing.visible && UI.heroMark?.attack===h.attackOrder && !UI.inspectRing.visible &&
+        !UI.inspected && !UI.inspectRect})()'''), js('entryErrors')
     here=js('''(()=>{const h=game.hero;view(h.x,h.z,2);return point(h.x,h.y,h.z)})()''')
     click(here,'right')
     assert js('ticks(4); !game.hero.attackOrder && !game.hero.order && __cw.UI.heroSelected===game.hero')
@@ -317,6 +318,19 @@ def check(c, screenshots=None):
     click(xy)
     assert js('''__cw.UI.inspected===subject && (()=>{__cw.hitMonster(subject,1e6,'sword',0,0,null);
       ticks(1,0);return !__cw.UI.inspected && !__cw.UI.inspectRing.visible})()''')
+    # A lethal hit during pursuit converts the attack to a silent walk.
+    key('h','KeyH')
+    xy=js('''(()=>{const m=window.victim=__cw.spawnMonster('skel',{s:game.B.routes[0].L*.5,lat:0});
+      m.vis=true;m.spdMul=0;view(m.x,m.z,2);return point(m.x,m.y+.7,m.z)})()''')
+    click(xy,'right')
+    assert js('''(()=>{const {UI,G}=__cw,h=G.hero;ticks(2);
+      if(UI.heroMark?.attack?.target!==victim || !h.order)return false;
+      const x=h.x,z=h.z;__cw.hitMonster(victim,1e6,'sword',0,0,null);ticks(2);
+      return !h.attackOrder && !h.target && h.order && (h.x!==x || h.z!==z) &&
+        !UI.heroMark && !UI.inspectRing.visible && !UI.heroDeny})()''')
+    here=js('''(()=>{const h=game.hero;view(h.x,h.z,2);return point(h.x,h.y,h.z)})()''')
+    click(here,'right')
+    js('ticks(4)')
     xy=js('''(()=>{const {G,build,TOWER_KINDS}=__cw;
       const i=G.B.pads.findIndex(p=>!p.tower);build(i,TOWER_KINDS[0]);
       const t=window.towerSubject=G.B.pads[i].tower;view(t.x,t.z,1.6);

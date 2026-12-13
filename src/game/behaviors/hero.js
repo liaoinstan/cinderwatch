@@ -65,6 +65,12 @@ function disengageHero(h) {
   if (ranged?.sidearm || ranged?.continuousBow) h.draw = h.release = 0;
   h.target = null; h.scan = 0;
 }
+function setHeroMoveOrder(h, order) {
+  const goal = order.path[order.path.length - 1];
+  disengageHero(h); h.attackOrder = null;
+  h.holdX = goal.x; h.holdZ = goal.z; h.order = order;
+  return goal;
+}
 function heroMoveTo(x, z, maxWalk=Infinity) {
   const h = G.hero;
   if (!h || h.dead || G.phase !== 'play') return null;
@@ -75,10 +81,8 @@ function heroMoveTo(x, z, maxWalk=Infinity) {
     let a=h;
     for(const b of path){maxWalk-=Math.hypot(b.x-a.x,b.z-a.z);if(maxWalk<0)return null;a=b;}
   }
-  disengageHero(h); h.attackOrder = null;
-  const goal = path[path.length - 1];
+  const goal = setHeroMoveOrder(h, { path, at: 0 });
   diag?.mark('hero.move',Math.round(goal.x),Math.round(goal.z),path.length,Math.round(performance.now()-start),goal.x!==x || goal.z!==z);
-  h.holdX = goal.x; h.holdZ = goal.z; h.order = { path, at: 0 };
   return { ...goal, y: groundFloor(G.B, goal.x, goal.z, h.rad), adjusted: goal.x !== x || goal.z !== z };
 }
 function heroWalk(h, x, z, dt) {
@@ -175,12 +179,23 @@ function heroAttackPath(h, m, distance2, range) {
 // the squad once the hero can engage; the ordinary weapon cycles own all damage.
 function trackHeroAttack(h) {
   const a = h.attackOrder, m = a.target;
+  const weapon = h.def.basicAttack, range = weapon?.kind === 'melee' ? 0 : weapon?.range;
   h.holdX = h.x; h.holdZ = h.z;
   if (!canOrderHeroAttack(h,m)) {
+    const walk = h.order;
     h.attackOrder = h.order = null;
+    // A kill en route leaves a move, not a new click. The final melee approach
+    // walks without an order, so check reach as well as the navigation path.
+    const reach = h.meleeGoal?.reach ?? (range || h.rad + m.rad + h.def.reach);
+    if ((m.dead || m.dying || m.hp <= 0) && (walk || dist2(h.x,h.z,m.x,m.z) > reach * reach)) {
+      // Keep a valid detour and its progress. A moving target or a ranged
+      // firing position may leave the old endpoint short of the death site.
+      const end = walk?.path[walk.path.length - 1];
+      const path = end && dist2(end.x,end.z,m.x,m.z) <= .05 ** 2 ? null : planGroundOrder(G.B,h,m.x,m.z);
+      if (path || walk) setHeroMoveOrder(h, path ? { path, at: 0 } : walk);
+    }
     return; // Normal target loss also handles redirecting a spell in progress.
   }
-  const weapon = h.def.basicAttack, range = weapon?.kind === 'melee' ? 0 : weapon?.range;
   const d2 = dist2(h.x,h.z,m.x,m.z);
   const approach = !range && heroApproach(h,m);
   const stopRange = h.order ? a.stopRange ?? range : range;

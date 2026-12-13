@@ -415,7 +415,7 @@ button:enabled, select:enabled, .settings-option, .settings-option input, .setti
 <script>// Independent of THREE and the game IIFE: also runs if either script cannot be evaluated.
 (() => {
   'use strict';
-  const edition = 'benchmark', build = '7b90cb13554f34a7', spans = [[587,658,"src/engine/core/math.js"],[659,1089,"src/engine/presentation/graphics.js"],[1090,1514,"src/engine/presentation/post.js"],[1515,1561,"src/engine/combat/stats.js"],[1562,1730,"src/engine/core/registry.js"],[1731,1774,"src/engine/world/biomes.js"],[1775,2195,"src/engine/world/layout.js"],[2196,3287,"src/engine/world/terrain.js"],[3288,3801,"src/engine/presentation/effects.js"],[3802,3850,"src/engine/presentation/weather.js"],[3851,3941,"src/engine/presentation/board-view.js"],[3942,3962,"src/engine/presentation/tower-blueprint.js"],[3963,3973,"src/engine/presentation/context-recovery.js"],[3974,4795,"src/game/ui/i18n.js"],[4796,4801,"src/game/rules/state.js"],[4802,5121,"src/engine/world/navigation.js"],[5122,5140,"src/engine/combat/casting.js"],[5141,5209,"src/engine/combat/spatial-index.js"],[5210,5331,"src/engine/combat/towers.js"],[5332,5422,"src/engine/combat/projectiles.js"],[5423,5589,"src/engine/combat/units.js"],[5590,5621,"src/game/rules/campaign.js"],[5622,6010,"src/game/rules/battle.js"],[6011,6032,"src/game/rules/battle-diagnostics.js"],[6033,6082,"src/game/rules/allies.js"],[6083,6119,"src/game/behaviors/ally-aura.js"],[6120,6187,"src/game/behaviors/garrison.js"],[6188,6326,"src/game/behaviors/road-pursuit.js"],[6327,6534,"src/game/behaviors/unit-step.js"],[6535,6565,"src/game/behaviors/chain-lightning.js"],[6566,6935,"src/game/behaviors/hero.js"],[6936,7260,"src/game/behaviors/summon-retinue.js"],[7261,7340,"src/game/behaviors/retinue-spawn.js"],[7341,7360,"src/game/behaviors/ally-combat.js"],[7361,7517,"src/game/behaviors/gate-support.js"],[7518,7668,"src/game/rules/director.js"],[7669,7977,"src/engine/presentation/pixel-font.js"],[7978,8085,"src/game/ui/cursors.js"],[8086,8251,"src/game/ui/settings.js"],[8252,8293,"src/game/ui/graphics-recovery.js"],[8294,8342,"src/game/ui/hero-portrait.js"],[8343,9335,"src/game/ui/hud.js"],[9336,9985,"src/engine/presentation/audio.js"],[9986,10082,"src/engine/presentation/entry-fog.js"],[10083,10204,"src/game/ui/main-menu.js"],[10205,10354,"src/game/rules/party.js"],[10355,10404,"src/game/rules/progression.js"],[10405,10573,"src/game/ui/party-panel.js"],[10574,10773,"src/game/showcase/road-cast.js"],[10774,10901,"src/game/showcase/menu-scene.js"],[10902,11285,"src/engine/presentation/rigs.js"],[11286,11476,"src/engine/presentation/rigid-motion.js"],[11477,11521,"src/engine/presentation/humanoid-procedural.js"],[11522,11639,"src/engine/presentation/item-models.js"],[11640,11822,"src/game/traits/monster-traits.js"],[11823,11862,"src/game/traits/hero-traits.js"],[11863,11869,"src/content/effects/cast-flash.js"],[11870,11879,"src/content/effects/chain-lightning.js"],[11880,11891,"src/content/effects/charge-static.js"],[11892,11900,"src/content/effects/impact-flash.js"],[11901,11911,"src/content/effects/prod_beacon-fire.js"],[11912,11941,"src/content/effects/prod_bombard-shot.js"],[11942,11948,"src/content/effects/prod_bomber-fire.js"],[11949,12008,"src/content/effects/prod_buff-aura-code.js"],[12009,12088,"src/content/effects/prod_buff-aura-textured.js"],[12089,12095,"src/content/effects/prod_ember-vent.js"],[12096,12110,"src/content/effects/prod_explosion.js"],[12111,12133,"src/content/effects/prod_fire-arrow.js"],[12134,12167,"src/content/effects/prod_fire-missile.js"],[12168,12177,"src/content/effects/prod_frost-stomp.js"],[12178,12189,"src/content/effects/prod_ghost-phase.js"],[12190,12201,"src/content/effects/prod_hand-torch.js"],[12202,12231,"src/content/effects/prod_level-up.js"],[12232,12242,"src/content/effects/prod_magma-rage.js"],[12243,12255,"src/content/effects/prod_monster-summon.js"],[12256,12264,"src/content/effects/prod_rally-glow.js"],[12265,12277,"src/content/effects/prod_sconce-fire.js"],[12278,12286,"src/content/effects/prod_skeleton-rise.js"],[12287,12295,"src/content/effects/prod_slow-static.js"],[12296,12306,"src/content/effects/prod_soul-bolt.js"],[12307,12313,"src/content/effects/prod_spire-chain.js"],[12314,12319,"src/content/effects/prod_storm-chain.js"],[12320,12333,"src/content/effects/prod_stun-static.js"],[12334,12340,"src/content/effects/prod_tower-fire.js"],[12341,12347,"src/content/effects/prod_war-drum.js"],[12348,12367,"src/content/animations/clips-battle.js"],[12368,12375,"src/content/animations/clips-shield.js"],[12376,12388,"src/content/animations/clips-storm.js"],[12389,12398,"src/content/animations/clips-undead.js"],[12399,12427,"src/content/animations/procedural.js"],[12428,12442,"src/content/animations/profiles.js"],[12443,12812,"src/content/props/10-town.js"],[12813,12938,"src/content/props/20-ruins.js"],[12939,13350,"src/content/props/30-flora.js"],[13351,13537,"src/content/props/40-lakevale.js"],[13538,13690,"src/content/props/41-lakevale-landmarks.js"],[13691,13721,"src/content/biomes/01-forest.js"],[13722,13736,"src/content/biomes/02-ashen.js"],[13737,13759,"src/content/biomes/03-frost.js"],[13760,13790,"src/content/biomes/04-fen.js"],[13791,13814,"src/content/biomes/05-ember.js"],[13815,13844,"src/content/biomes/06-dunes.js"],[13845,13856,"src/content/soldiers/bowman.js"],[13857,13873,"src/content/soldiers/footman.js"],[13874,14057,"src/content/soldiers/hero-beacon-warden.js"],[14058,14154,"src/content/soldiers/hero-grave-keeper.js"],[14155,14246,"src/content/soldiers/hero-ranger.js"],[14247,14386,"src/content/soldiers/hero-storm-caller.js"],[14387,14464,"src/content/soldiers/hero-veteran.js"],[14465,14598,"src/content/towers/01-archer.js"],[14599,14703,"src/content/towers/02-bombard.js"],[14704,14791,"src/content/towers/03-spire.js"],[14792,14875,"src/content/towers/04-guard.js"],[14876,14888,"src/content/monsters/bat.js"],[14889,14901,"src/content/monsters/bomber.js"],[14902,14913,"src/content/monsters/boss-colossus.js"],[14914,14924,"src/content/monsters/boss-giant.js"],[14925,14946,"src/content/monsters/boss-jotun.js"],[14947,14958,"src/content/monsters/boss-king.js"],[14959,14969,"src/content/monsters/boss-ogre.js"],[14970,14982,"src/content/monsters/boss-queen.js"],[14983,14996,"src/content/monsters/brood.js"],[14997,15008,"src/content/monsters/brute.js"],[15009,15022,"src/content/monsters/drummer.js"],[15023,15053,"src/content/monsters/gargoyle.js"],[15054,15066,"src/content/monsters/ghoul.js"],[15067,15078,"src/content/monsters/golem.js"],[15079,15090,"src/content/monsters/knight.js"],[15091,15103,"src/content/monsters/mummy.js"],[15104,15116,"src/content/monsters/necro.js"],[15117,15151,"src/content/monsters/rat.js"],[15152,15164,"src/content/monsters/scarab.js"],[15165,15181,"src/content/monsters/skel.js"],[15182,15195,"src/content/monsters/slime.js"],[15196,15208,"src/content/monsters/slimelet.js"],[15209,15221,"src/content/monsters/spider.js"],[15222,15259,"src/content/monsters/toad.js"],[15260,15285,"src/content/monsters/wisp.js"],[15286,15319,"src/content/monsters/wolf.js"],[15320,15352,"src/content/monsters/wraith.js"],[15353,15363,"src/content/equipment/field-kit.js"],[15364,15608,"src/content/maps/01-stonebound-forest.js"],[15609,15639,"src/content/maps/02-crescent-oasis.js"],[15640,15767,"src/content/maps/03-lakevale-pass.js"],[15768,15808,"src/content/maps/04-stonebound-town.js"],[15809,15811,"src/content/stages/00-defaults.js"],[15812,15846,"src/content/stages/01-stonebound-forest.js"],[15847,15853,"src/content/stages/02-crescent-oasis.js"],[15854,15861,"src/content/stages/03-lakevale-pass.js"],[15862,15926,"src/content/showcases/west-bridge.js"],[15927,15951,"src/content/music/01-beacon-vigil.js"],[15952,15966,"tools/benchmark/map.js"],[15967,16205,"tools/benchmark/fixture.js"],[16206,16256,"tools/benchmark/guard-check.js"],[16257,16332,"tools/benchmark/panel.js"],[16333,16799,"src/main.js"]];
+  const edition = 'benchmark', build = 'cc0346fae3cd4e84', spans = [[587,658,"src/engine/core/math.js"],[659,1089,"src/engine/presentation/graphics.js"],[1090,1514,"src/engine/presentation/post.js"],[1515,1561,"src/engine/combat/stats.js"],[1562,1730,"src/engine/core/registry.js"],[1731,1774,"src/engine/world/biomes.js"],[1775,2195,"src/engine/world/layout.js"],[2196,3287,"src/engine/world/terrain.js"],[3288,3801,"src/engine/presentation/effects.js"],[3802,3850,"src/engine/presentation/weather.js"],[3851,3941,"src/engine/presentation/board-view.js"],[3942,3962,"src/engine/presentation/tower-blueprint.js"],[3963,3973,"src/engine/presentation/context-recovery.js"],[3974,4795,"src/game/ui/i18n.js"],[4796,4801,"src/game/rules/state.js"],[4802,5121,"src/engine/world/navigation.js"],[5122,5140,"src/engine/combat/casting.js"],[5141,5209,"src/engine/combat/spatial-index.js"],[5210,5331,"src/engine/combat/towers.js"],[5332,5422,"src/engine/combat/projectiles.js"],[5423,5590,"src/engine/combat/units.js"],[5591,5622,"src/game/rules/campaign.js"],[5623,6011,"src/game/rules/battle.js"],[6012,6033,"src/game/rules/battle-diagnostics.js"],[6034,6083,"src/game/rules/allies.js"],[6084,6120,"src/game/behaviors/ally-aura.js"],[6121,6188,"src/game/behaviors/garrison.js"],[6189,6327,"src/game/behaviors/road-pursuit.js"],[6328,6535,"src/game/behaviors/unit-step.js"],[6536,6566,"src/game/behaviors/chain-lightning.js"],[6567,6951,"src/game/behaviors/hero.js"],[6952,7276,"src/game/behaviors/summon-retinue.js"],[7277,7356,"src/game/behaviors/retinue-spawn.js"],[7357,7376,"src/game/behaviors/ally-combat.js"],[7377,7533,"src/game/behaviors/gate-support.js"],[7534,7684,"src/game/rules/director.js"],[7685,7993,"src/engine/presentation/pixel-font.js"],[7994,8101,"src/game/ui/cursors.js"],[8102,8267,"src/game/ui/settings.js"],[8268,8309,"src/game/ui/graphics-recovery.js"],[8310,8358,"src/game/ui/hero-portrait.js"],[8359,9368,"src/game/ui/hud.js"],[9369,10018,"src/engine/presentation/audio.js"],[10019,10115,"src/engine/presentation/entry-fog.js"],[10116,10237,"src/game/ui/main-menu.js"],[10238,10387,"src/game/rules/party.js"],[10388,10437,"src/game/rules/progression.js"],[10438,10606,"src/game/ui/party-panel.js"],[10607,10806,"src/game/showcase/road-cast.js"],[10807,10934,"src/game/showcase/menu-scene.js"],[10935,11318,"src/engine/presentation/rigs.js"],[11319,11509,"src/engine/presentation/rigid-motion.js"],[11510,11554,"src/engine/presentation/humanoid-procedural.js"],[11555,11672,"src/engine/presentation/item-models.js"],[11673,11855,"src/game/traits/monster-traits.js"],[11856,11895,"src/game/traits/hero-traits.js"],[11896,11902,"src/content/effects/cast-flash.js"],[11903,11912,"src/content/effects/chain-lightning.js"],[11913,11924,"src/content/effects/charge-static.js"],[11925,11933,"src/content/effects/impact-flash.js"],[11934,11944,"src/content/effects/prod_beacon-fire.js"],[11945,11974,"src/content/effects/prod_bombard-shot.js"],[11975,11981,"src/content/effects/prod_bomber-fire.js"],[11982,12041,"src/content/effects/prod_buff-aura-code.js"],[12042,12121,"src/content/effects/prod_buff-aura-textured.js"],[12122,12128,"src/content/effects/prod_ember-vent.js"],[12129,12143,"src/content/effects/prod_explosion.js"],[12144,12166,"src/content/effects/prod_fire-arrow.js"],[12167,12200,"src/content/effects/prod_fire-missile.js"],[12201,12210,"src/content/effects/prod_frost-stomp.js"],[12211,12222,"src/content/effects/prod_ghost-phase.js"],[12223,12234,"src/content/effects/prod_hand-torch.js"],[12235,12264,"src/content/effects/prod_level-up.js"],[12265,12275,"src/content/effects/prod_magma-rage.js"],[12276,12288,"src/content/effects/prod_monster-summon.js"],[12289,12297,"src/content/effects/prod_rally-glow.js"],[12298,12310,"src/content/effects/prod_sconce-fire.js"],[12311,12319,"src/content/effects/prod_skeleton-rise.js"],[12320,12328,"src/content/effects/prod_slow-static.js"],[12329,12339,"src/content/effects/prod_soul-bolt.js"],[12340,12346,"src/content/effects/prod_spire-chain.js"],[12347,12352,"src/content/effects/prod_storm-chain.js"],[12353,12366,"src/content/effects/prod_stun-static.js"],[12367,12373,"src/content/effects/prod_tower-fire.js"],[12374,12380,"src/content/effects/prod_war-drum.js"],[12381,12400,"src/content/animations/clips-battle.js"],[12401,12408,"src/content/animations/clips-shield.js"],[12409,12421,"src/content/animations/clips-storm.js"],[12422,12431,"src/content/animations/clips-undead.js"],[12432,12460,"src/content/animations/procedural.js"],[12461,12475,"src/content/animations/profiles.js"],[12476,12845,"src/content/props/10-town.js"],[12846,12971,"src/content/props/20-ruins.js"],[12972,13383,"src/content/props/30-flora.js"],[13384,13570,"src/content/props/40-lakevale.js"],[13571,13723,"src/content/props/41-lakevale-landmarks.js"],[13724,13754,"src/content/biomes/01-forest.js"],[13755,13769,"src/content/biomes/02-ashen.js"],[13770,13792,"src/content/biomes/03-frost.js"],[13793,13823,"src/content/biomes/04-fen.js"],[13824,13847,"src/content/biomes/05-ember.js"],[13848,13877,"src/content/biomes/06-dunes.js"],[13878,13889,"src/content/soldiers/bowman.js"],[13890,13906,"src/content/soldiers/footman.js"],[13907,14090,"src/content/soldiers/hero-beacon-warden.js"],[14091,14187,"src/content/soldiers/hero-grave-keeper.js"],[14188,14279,"src/content/soldiers/hero-ranger.js"],[14280,14419,"src/content/soldiers/hero-storm-caller.js"],[14420,14497,"src/content/soldiers/hero-veteran.js"],[14498,14631,"src/content/towers/01-archer.js"],[14632,14736,"src/content/towers/02-bombard.js"],[14737,14824,"src/content/towers/03-spire.js"],[14825,14908,"src/content/towers/04-guard.js"],[14909,14921,"src/content/monsters/bat.js"],[14922,14934,"src/content/monsters/bomber.js"],[14935,14946,"src/content/monsters/boss-colossus.js"],[14947,14957,"src/content/monsters/boss-giant.js"],[14958,14979,"src/content/monsters/boss-jotun.js"],[14980,14991,"src/content/monsters/boss-king.js"],[14992,15002,"src/content/monsters/boss-ogre.js"],[15003,15015,"src/content/monsters/boss-queen.js"],[15016,15029,"src/content/monsters/brood.js"],[15030,15041,"src/content/monsters/brute.js"],[15042,15055,"src/content/monsters/drummer.js"],[15056,15086,"src/content/monsters/gargoyle.js"],[15087,15099,"src/content/monsters/ghoul.js"],[15100,15111,"src/content/monsters/golem.js"],[15112,15123,"src/content/monsters/knight.js"],[15124,15136,"src/content/monsters/mummy.js"],[15137,15149,"src/content/monsters/necro.js"],[15150,15184,"src/content/monsters/rat.js"],[15185,15197,"src/content/monsters/scarab.js"],[15198,15214,"src/content/monsters/skel.js"],[15215,15228,"src/content/monsters/slime.js"],[15229,15241,"src/content/monsters/slimelet.js"],[15242,15254,"src/content/monsters/spider.js"],[15255,15292,"src/content/monsters/toad.js"],[15293,15318,"src/content/monsters/wisp.js"],[15319,15352,"src/content/monsters/wolf.js"],[15353,15385,"src/content/monsters/wraith.js"],[15386,15396,"src/content/equipment/field-kit.js"],[15397,15641,"src/content/maps/01-stonebound-forest.js"],[15642,15672,"src/content/maps/02-crescent-oasis.js"],[15673,15800,"src/content/maps/03-lakevale-pass.js"],[15801,15841,"src/content/maps/04-stonebound-town.js"],[15842,15844,"src/content/stages/00-defaults.js"],[15845,15879,"src/content/stages/01-stonebound-forest.js"],[15880,15886,"src/content/stages/02-crescent-oasis.js"],[15887,15894,"src/content/stages/03-lakevale-pass.js"],[15895,15959,"src/content/showcases/west-bridge.js"],[15960,15984,"src/content/music/01-beacon-vigil.js"],[15985,15999,"tools/benchmark/map.js"],[16000,16238,"tools/benchmark/fixture.js"],[16239,16289,"tools/benchmark/guard-check.js"],[16290,16365,"tools/benchmark/panel.js"],[16366,16832,"src/main.js"]];
   const prefix = 'cinderwatch.diag.v1.' + edition + '.', started = Date.now();
   const nonce = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(performance.now() * 1000);
   const session = started + '-' + nonce.toString(36);
@@ -5542,6 +5542,7 @@ function pushHbar(x, y, z, f, boss, man, name, hero = false, cast = -1, member =
   G.hbars.push(b);
 }
 
+function monsterBarY(m) { return m.y + m.def.top * m.scale / m.def.scale + .22; }
 function drawMonster(m, t, showHbar) {
   const M = drawFocusableModel(m, rigMonster), ey = EYES[m.type], c = m.def.eye, sc = m.scale, tw = .8 + .2 * Math.sin(t * 9 + m.lseed * 7);
   if (ey && c) {
@@ -5551,7 +5552,7 @@ function drawMonster(m, t, showHbar) {
   for (const fn of m.def._hooks.onDraw) fn(m, t, tw, M, CTX);
   if (m.torch && m.flame) { const p = RIGOUT.torch; m.flame.x = p.x; m.flame.y = p.y; m.flame.z = p.z; m.lx = p.x; m.ly = p.y + .2; m.lz = p.z; }
   if (m.slowT > 0) EFFECTS['slow-static'].play(m);
-  if (showHbar && m.vis) pushHbar(m.x, m.y + m.def.top * sc / m.def.scale + .22, m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
+  if (showHbar && m.vis) pushHbar(m.x, monsterBarY(m), m.z, sat(m.hp / m.maxHp), !!m.def.boss, false, m.def.boss ? I18N.mon(m.type).name : null);
 }
 
 function strike(a, b, dmg, byMan) {
@@ -6630,6 +6631,12 @@ function disengageHero(h) {
   if (ranged?.sidearm || ranged?.continuousBow) h.draw = h.release = 0;
   h.target = null; h.scan = 0;
 }
+function setHeroMoveOrder(h, order) {
+  const goal = order.path[order.path.length - 1];
+  disengageHero(h); h.attackOrder = null;
+  h.holdX = goal.x; h.holdZ = goal.z; h.order = order;
+  return goal;
+}
 function heroMoveTo(x, z, maxWalk=Infinity) {
   const h = G.hero;
   if (!h || h.dead || G.phase !== 'play') return null;
@@ -6640,10 +6647,8 @@ function heroMoveTo(x, z, maxWalk=Infinity) {
     let a=h;
     for(const b of path){maxWalk-=Math.hypot(b.x-a.x,b.z-a.z);if(maxWalk<0)return null;a=b;}
   }
-  disengageHero(h); h.attackOrder = null;
-  const goal = path[path.length - 1];
+  const goal = setHeroMoveOrder(h, { path, at: 0 });
   diag?.mark('hero.move',Math.round(goal.x),Math.round(goal.z),path.length,Math.round(performance.now()-start),goal.x!==x || goal.z!==z);
-  h.holdX = goal.x; h.holdZ = goal.z; h.order = { path, at: 0 };
   return { ...goal, y: groundFloor(G.B, goal.x, goal.z, h.rad), adjusted: goal.x !== x || goal.z !== z };
 }
 function heroWalk(h, x, z, dt) {
@@ -6740,12 +6745,23 @@ function heroAttackPath(h, m, distance2, range) {
 // the squad once the hero can engage; the ordinary weapon cycles own all damage.
 function trackHeroAttack(h) {
   const a = h.attackOrder, m = a.target;
+  const weapon = h.def.basicAttack, range = weapon?.kind === 'melee' ? 0 : weapon?.range;
   h.holdX = h.x; h.holdZ = h.z;
   if (!canOrderHeroAttack(h,m)) {
+    const walk = h.order;
     h.attackOrder = h.order = null;
+    // A kill en route leaves a move, not a new click. The final melee approach
+    // walks without an order, so check reach as well as the navigation path.
+    const reach = h.meleeGoal?.reach ?? (range || h.rad + m.rad + h.def.reach);
+    if ((m.dead || m.dying || m.hp <= 0) && (walk || dist2(h.x,h.z,m.x,m.z) > reach * reach)) {
+      // Keep a valid detour and its progress. A moving target or a ranged
+      // firing position may leave the old endpoint short of the death site.
+      const end = walk?.path[walk.path.length - 1];
+      const path = end && dist2(end.x,end.z,m.x,m.z) <= .05 ** 2 ? null : planGroundOrder(G.B,h,m.x,m.z);
+      if (path || walk) setHeroMoveOrder(h, path ? { path, at: 0 } : walk);
+    }
     return; // Normal target loss also handles redirecting a spell in progress.
   }
-  const weapon = h.def.basicAttack, range = weapon?.kind === 'melee' ? 0 : weapon?.range;
   const d2 = dist2(h.x,h.z,m.x,m.z);
   const approach = !range && heroApproach(h,m);
   const stopRange = h.order ? a.stopRange ?? range : range;
@@ -8661,11 +8677,6 @@ const UI = (() => {
       points.push({ x: end.x, y: end.y, z: end.z, t: 1 });
       const seg = { x: start.x, z: start.z, dx, dz, len2, points }; start = end; return seg;
     });
-    if (goal) {
-      const last = mark.route[mark.route.length - 1], len = Math.sqrt(last.len2);
-      mark.dx = len > 1e-4 ? last.dx / len : Math.sin(h.yaw);
-      mark.dz = len > 1e-4 ? last.dz / len : Math.cos(h.yaw);
-    }
   }
   PX.registerIcon('moveTrail', [
     '.oo.',
@@ -8679,45 +8690,51 @@ const UI = (() => {
     'orro',
     '.oo.',
   ]);
+  // Double-resolution pixel art: a half-pixel dark rim around a 1.5-pixel core.
+  const moveBracket = [
+    '.................',
+    '.........ooooooo.',
+    '......oooMMMMMMMo',
+    '....ooMMMMMMMMMMo',
+    '...oMMMMMMMMMMMMo',
+    '..oMMMMMMooooooo.',
+    '.oMMMMMoo........',
+    '.oMMMoo..........',
+    '.oMMMo...........',
+    '.oMMMo...........',
+    '..ooo............',
+  ];
+  PX.registerIcon('moveBracket', moveBracket);
+  PX.registerIcon('attackBracket', moveBracket.map(row => row.replace(/M/g, 'E')));
   PX.registerIcon('attackSword', [
-    '.......oooo',
-    '......oYBRo',
-    '.....oYBRro',
-    '....oYBRro.',
-    '..ooYBRro..',
-    '.oEoBRro...',
-    '..oEoro....',
-    '..oGYoo....',
-    '.ogooEo....',
-    'oGo..o.....',
-    '.o.........',
-  ]);
-  // Two hand-pixelled headings; quarter turns keep the other six on the same grid.
-  PX.registerIcon('moveArrow', [
+    '....ooo....',
+    '...oYGGo...',
+    '....oro....',
+    '.oo.oro.oo.',
+    'oYYoooooYGo',
+    'oGGYYEYYGGo',
+    '.ooorErooo.',
+    '...oYERo...',
+    '...oYERo...',
+    '...oYERo...',
+    '...oREro...',
+    '...oREro...',
+    '....oEo....',
     '.....o.....',
-    '....oMo....',
-    '....oMMo...',
-    '.ooooMMMo..',
-    'oMMMMMMMMo.',
+  ]);
+  // The arrow points down at the destination, independent of the approach direction.
+  PX.registerIcon('moveArrow', [
+    '...ooooo...',
+    '...oMMMo...',
+    '...oMMmo...',
+    '...oMMmo...',
+    'ooooMMmoooo',
     'oMMMMMMMMMo',
-    'ommmmmMMmo.',
-    '.oooomMmo..',
-    '....ommo...',
+    '.oMMMMMmmo.',
+    '..oMMMmmo..',
+    '...oMmmo...',
     '....omo....',
     '.....o.....',
-  ]);
-  PX.registerIcon('moveDiagonal', [
-    '..o........',
-    '.oMo.......',
-    'oMMMo...o..',
-    '.omMMo.oMo.',
-    '..omMMoMMo.',
-    '...omMMMMo.',
-    '....oMMMMo.',
-    '...oMMMMMo.',
-    '..ommmmmmo.',
-    '...oooooo..',
-    '...........',
   ]);
   PX.registerIcon('moveBlocked', [
     '.oo.....oo.',
@@ -8732,10 +8749,38 @@ const UI = (() => {
     'orro...orro',
     '.oo.....oo.',
   ]);
+  function drawOrderSignal(c, pix, mark, groundY, scale, alpha) {
+    // Translate the brackets rather than stretching their pixels on each beat.
+    const target = mark.attack?.target, age = HERO_MARK_TIME - mark.t;
+    const lift = .5 + .5 * Math.cos(TAU * age / .46);
+    const spread = 1.5 * lift + 1.25 * (1 - smooth(0, .24, age));
+    const bracket = target ? 'attackBracket' : 'moveBracket';
+    const x = -(10 + spread) * pix * 2, y = -(7 + .62 * spread) * pix * 2;
+    c.globalAlpha = alpha;
+    c.save();
+    c.scale(.5, .5 * Math.max(.44, Math.sin(CAM.elev)) / .62);
+    PX.icon(c, bracket, x, y, pix);
+    c.scale(-1, 1); PX.icon(c, bracket, x, y, pix);
+    c.scale(1, -1); PX.icon(c, bracket, x, y, pix);
+    c.scale(-1, 1); PX.icon(c, bracket, x, y, pix);
+    c.restore();
+    // Keep the sword clear of the model and its nameplate, even for flyers.
+    const icon = target ? 'attackSword' : 'moveArrow', [w, h] = PX.iconSize(icon);
+    let tip = -(1 + 6 * lift) * pix;
+    if (target) {
+      const bar = proj(target.x, monsterBarY(target), target.z);
+      const top = bar.y - (target.def.boss ? PX.LINE * U.s + 3 * pix : pix);
+      tip += (top - groundY) / scale;
+    }
+    PX.icon(c, icon, -w * pix / 2, tip - h * pix, pix);
+  }
   function drawHeroMark(c, pix) {
     const m = U.heroMark;
     if (!m || m.h !== liveHero()) return;
     const alpha = sat(m.t / .3);
+    // Follow the rendered zoom, not the wheel destination. Keep a readable
+    // minimum at map scale and leave room for the targeted unit up close.
+    const scale = clamp(1 + (CAM.zoom - 1) * .6, .75, 2.2);
     const project = p => proj(p.x, p.y + .05, p.z);
     const target = m.attack?.target, at = target || m.goal || m.at;
     const p = target?.fly ? proj(at.x, visibleGroundHeight(G.B, at.x, at.z) + .05, at.z)
@@ -8747,7 +8792,7 @@ const UI = (() => {
       const trail = target ? 'attackTrail' : 'moveTrail';
       // Measure back from the destination so the dots stay put as the hero walks.
       const feet = project(h), step = 5.5 * pix, pad = 2 * pix;
-      let a = p, next = 14 * pix;
+      let a = p, next = 14 * pix * scale;
       c.globalAlpha = alpha * .66;
       function trailTo(b) {
         const dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy);
@@ -8774,26 +8819,13 @@ const UI = (() => {
       }
       trailTo(feet);
     }
-    const pulse = sat((m.t - (HERO_MARK_TIME - .32)) / .32);
-    const r = (8 + Math.round(3 * pulse * pulse)) * pix;
     c.translate(Math.round(p.x), Math.round(p.y));
-    c.globalAlpha = alpha * .72;
-    c.fillStyle = target ? PX.palette.E : m.goal ? PX.palette.M : PX.palette.r;
-    for (const side of [-1, 1]) {
-      const x = side * r - Math.floor(pix / 2);
-      c.fillRect(x, -2 * pix, pix, 4 * pix);
-      c.fillRect(x - side * pix, -3 * pix, pix, pix);
-      c.fillRect(x - side * pix, 2 * pix, pix, pix);
+    c.scale(scale, scale);
+    if (target || m.goal) drawOrderSignal(c, pix, m, p.y, scale, alpha);
+    else {
+      c.globalAlpha = alpha * .92;
+      PX.icon(c, 'moveBlocked', -5.5 * pix, -5.5 * pix, pix);
     }
-    let icon = target ? 'attackSword' : 'moveBlocked';
-    if (m.goal) {
-      const end = proj(at.x + m.dx, at.y + .05, at.z + m.dz);
-      const heading = Math.round(Math.atan2(end.y - p.y, end.x - p.x) * 4 / Math.PI);
-      icon = heading & 1 ? 'moveDiagonal' : 'moveArrow';
-      c.rotate(Math.floor(heading / 2) * Math.PI / 2);
-    }
-    c.globalAlpha = alpha * .92;
-    PX.icon(c, icon, -5.5 * pix, -5.5 * pix, pix);
     c.restore();
   }
   function callWave() { touchInput(); if (callWaveEarly()) { sfx('uiClick', CAM.x, CAM.z, .8); buzz(10); } else sfx('uiDeny', CAM.x, CAM.z, .5); }
@@ -8923,13 +8955,14 @@ const UI = (() => {
     else U.heroRing.visible = false;
     const u = U.inspected;
     if (u && (hero || G.phase !== 'play' || !inspectable(u))) U.inspected = null;
-    const marked = U.inspected || hero?.attackOrder?.target;
-    if (marked && inspectable(marked)) setRing(U.inspectRing, marked.x, marked.z, Math.max(.37, marked.rad + .12), .07, marked.y);
-    else U.inspectRing.visible = false;
     U.heroDeny = Math.max(0, U.heroDeny - hudDt);
     const mark = U.heroMark;
     if (mark && (mark.h !== liveHero() || (mark.t -= hudDt) <= 0 ||
       (mark.attack && (mark.attack !== mark.h.attackOrder || !canOrderHeroAttack(mark.h, mark.attack.target))))) U.heroMark = null;
+    // The solid lock ring takes over after the four-part signal fades.
+    const marked = U.inspected || (!U.heroMark?.attack && hero?.attackOrder?.target);
+    if (marked && inspectable(marked)) setRing(U.inspectRing, marked.x, marked.z, Math.max(.37, marked.rad + .12), .07, marked.y);
+    else U.inspectRing.visible = false;
   }
 
   function setCursor(name) {

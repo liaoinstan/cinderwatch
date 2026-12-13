@@ -319,11 +319,6 @@ const UI = (() => {
       points.push({ x: end.x, y: end.y, z: end.z, t: 1 });
       const seg = { x: start.x, z: start.z, dx, dz, len2, points }; start = end; return seg;
     });
-    if (goal) {
-      const last = mark.route[mark.route.length - 1], len = Math.sqrt(last.len2);
-      mark.dx = len > 1e-4 ? last.dx / len : Math.sin(h.yaw);
-      mark.dz = len > 1e-4 ? last.dz / len : Math.cos(h.yaw);
-    }
   }
   PX.registerIcon('moveTrail', [
     '.oo.',
@@ -337,45 +332,51 @@ const UI = (() => {
     'orro',
     '.oo.',
   ]);
+  // Double-resolution pixel art: a half-pixel dark rim around a 1.5-pixel core.
+  const moveBracket = [
+    '.................',
+    '.........ooooooo.',
+    '......oooMMMMMMMo',
+    '....ooMMMMMMMMMMo',
+    '...oMMMMMMMMMMMMo',
+    '..oMMMMMMooooooo.',
+    '.oMMMMMoo........',
+    '.oMMMoo..........',
+    '.oMMMo...........',
+    '.oMMMo...........',
+    '..ooo............',
+  ];
+  PX.registerIcon('moveBracket', moveBracket);
+  PX.registerIcon('attackBracket', moveBracket.map(row => row.replace(/M/g, 'E')));
   PX.registerIcon('attackSword', [
-    '.......oooo',
-    '......oYBRo',
-    '.....oYBRro',
-    '....oYBRro.',
-    '..ooYBRro..',
-    '.oEoBRro...',
-    '..oEoro....',
-    '..oGYoo....',
-    '.ogooEo....',
-    'oGo..o.....',
-    '.o.........',
-  ]);
-  // Two hand-pixelled headings; quarter turns keep the other six on the same grid.
-  PX.registerIcon('moveArrow', [
+    '....ooo....',
+    '...oYGGo...',
+    '....oro....',
+    '.oo.oro.oo.',
+    'oYYoooooYGo',
+    'oGGYYEYYGGo',
+    '.ooorErooo.',
+    '...oYERo...',
+    '...oYERo...',
+    '...oYERo...',
+    '...oREro...',
+    '...oREro...',
+    '....oEo....',
     '.....o.....',
-    '....oMo....',
-    '....oMMo...',
-    '.ooooMMMo..',
-    'oMMMMMMMMo.',
+  ]);
+  // The arrow points down at the destination, independent of the approach direction.
+  PX.registerIcon('moveArrow', [
+    '...ooooo...',
+    '...oMMMo...',
+    '...oMMmo...',
+    '...oMMmo...',
+    'ooooMMmoooo',
     'oMMMMMMMMMo',
-    'ommmmmMMmo.',
-    '.oooomMmo..',
-    '....ommo...',
+    '.oMMMMMmmo.',
+    '..oMMMmmo..',
+    '...oMmmo...',
     '....omo....',
     '.....o.....',
-  ]);
-  PX.registerIcon('moveDiagonal', [
-    '..o........',
-    '.oMo.......',
-    'oMMMo...o..',
-    '.omMMo.oMo.',
-    '..omMMoMMo.',
-    '...omMMMMo.',
-    '....oMMMMo.',
-    '...oMMMMMo.',
-    '..ommmmmmo.',
-    '...oooooo..',
-    '...........',
   ]);
   PX.registerIcon('moveBlocked', [
     '.oo.....oo.',
@@ -390,10 +391,38 @@ const UI = (() => {
     'orro...orro',
     '.oo.....oo.',
   ]);
+  function drawOrderSignal(c, pix, mark, groundY, scale, alpha) {
+    // Translate the brackets rather than stretching their pixels on each beat.
+    const target = mark.attack?.target, age = HERO_MARK_TIME - mark.t;
+    const lift = .5 + .5 * Math.cos(TAU * age / .46);
+    const spread = 1.5 * lift + 1.25 * (1 - smooth(0, .24, age));
+    const bracket = target ? 'attackBracket' : 'moveBracket';
+    const x = -(10 + spread) * pix * 2, y = -(7 + .62 * spread) * pix * 2;
+    c.globalAlpha = alpha;
+    c.save();
+    c.scale(.5, .5 * Math.max(.44, Math.sin(CAM.elev)) / .62);
+    PX.icon(c, bracket, x, y, pix);
+    c.scale(-1, 1); PX.icon(c, bracket, x, y, pix);
+    c.scale(1, -1); PX.icon(c, bracket, x, y, pix);
+    c.scale(-1, 1); PX.icon(c, bracket, x, y, pix);
+    c.restore();
+    // Keep the sword clear of the model and its nameplate, even for flyers.
+    const icon = target ? 'attackSword' : 'moveArrow', [w, h] = PX.iconSize(icon);
+    let tip = -(1 + 6 * lift) * pix;
+    if (target) {
+      const bar = proj(target.x, monsterBarY(target), target.z);
+      const top = bar.y - (target.def.boss ? PX.LINE * U.s + 3 * pix : pix);
+      tip += (top - groundY) / scale;
+    }
+    PX.icon(c, icon, -w * pix / 2, tip - h * pix, pix);
+  }
   function drawHeroMark(c, pix) {
     const m = U.heroMark;
     if (!m || m.h !== liveHero()) return;
     const alpha = sat(m.t / .3);
+    // Follow the rendered zoom, not the wheel destination. Keep a readable
+    // minimum at map scale and leave room for the targeted unit up close.
+    const scale = clamp(1 + (CAM.zoom - 1) * .6, .75, 2.2);
     const project = p => proj(p.x, p.y + .05, p.z);
     const target = m.attack?.target, at = target || m.goal || m.at;
     const p = target?.fly ? proj(at.x, visibleGroundHeight(G.B, at.x, at.z) + .05, at.z)
@@ -405,7 +434,7 @@ const UI = (() => {
       const trail = target ? 'attackTrail' : 'moveTrail';
       // Measure back from the destination so the dots stay put as the hero walks.
       const feet = project(h), step = 5.5 * pix, pad = 2 * pix;
-      let a = p, next = 14 * pix;
+      let a = p, next = 14 * pix * scale;
       c.globalAlpha = alpha * .66;
       function trailTo(b) {
         const dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy);
@@ -432,26 +461,13 @@ const UI = (() => {
       }
       trailTo(feet);
     }
-    const pulse = sat((m.t - (HERO_MARK_TIME - .32)) / .32);
-    const r = (8 + Math.round(3 * pulse * pulse)) * pix;
     c.translate(Math.round(p.x), Math.round(p.y));
-    c.globalAlpha = alpha * .72;
-    c.fillStyle = target ? PX.palette.E : m.goal ? PX.palette.M : PX.palette.r;
-    for (const side of [-1, 1]) {
-      const x = side * r - Math.floor(pix / 2);
-      c.fillRect(x, -2 * pix, pix, 4 * pix);
-      c.fillRect(x - side * pix, -3 * pix, pix, pix);
-      c.fillRect(x - side * pix, 2 * pix, pix, pix);
+    c.scale(scale, scale);
+    if (target || m.goal) drawOrderSignal(c, pix, m, p.y, scale, alpha);
+    else {
+      c.globalAlpha = alpha * .92;
+      PX.icon(c, 'moveBlocked', -5.5 * pix, -5.5 * pix, pix);
     }
-    let icon = target ? 'attackSword' : 'moveBlocked';
-    if (m.goal) {
-      const end = proj(at.x + m.dx, at.y + .05, at.z + m.dz);
-      const heading = Math.round(Math.atan2(end.y - p.y, end.x - p.x) * 4 / Math.PI);
-      icon = heading & 1 ? 'moveDiagonal' : 'moveArrow';
-      c.rotate(Math.floor(heading / 2) * Math.PI / 2);
-    }
-    c.globalAlpha = alpha * .92;
-    PX.icon(c, icon, -5.5 * pix, -5.5 * pix, pix);
     c.restore();
   }
   function callWave() { touchInput(); if (callWaveEarly()) { sfx('uiClick', CAM.x, CAM.z, .8); buzz(10); } else sfx('uiDeny', CAM.x, CAM.z, .5); }
@@ -581,13 +597,14 @@ const UI = (() => {
     else U.heroRing.visible = false;
     const u = U.inspected;
     if (u && (hero || G.phase !== 'play' || !inspectable(u))) U.inspected = null;
-    const marked = U.inspected || hero?.attackOrder?.target;
-    if (marked && inspectable(marked)) setRing(U.inspectRing, marked.x, marked.z, Math.max(.37, marked.rad + .12), .07, marked.y);
-    else U.inspectRing.visible = false;
     U.heroDeny = Math.max(0, U.heroDeny - hudDt);
     const mark = U.heroMark;
     if (mark && (mark.h !== liveHero() || (mark.t -= hudDt) <= 0 ||
       (mark.attack && (mark.attack !== mark.h.attackOrder || !canOrderHeroAttack(mark.h, mark.attack.target))))) U.heroMark = null;
+    // The solid lock ring takes over after the four-part signal fades.
+    const marked = U.inspected || (!U.heroMark?.attack && hero?.attackOrder?.target);
+    if (marked && inspectable(marked)) setRing(U.inspectRing, marked.x, marked.z, Math.max(.37, marked.rad + .12), .07, marked.y);
+    else U.inspectRing.visible = false;
   }
 
   function setCursor(name) {

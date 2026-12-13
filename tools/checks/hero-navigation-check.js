@@ -70,6 +70,20 @@ m.z=4;tick(5);assert.equal(h.order,walk);tick(120);
 assert(h.ticks===127 && hits.length>=2 && hits.every(v=>v===m));
 assert(heroContact(h,m,h.rad+m.rad+h.def.reach));
 m.dead=true;const stop=h.x;tick(20);assert(!h.attackOrder && !h.order && h.x===stop);
+// A death before contact keeps the current detour, including its waypoint index.
+h=hero(melee,[[4,0,1]]);m=enemy(14);assert(heroAttackEnemy(m));tick();
+const detour=h.order;assert(detour.path.length>1);
+for(let i=0;i<80 && detour.at===0;i++)tick();
+assert(detour.at>0 && h.order===detour);m.hp=0;m.dying=1.9;tick();
+assert(!h.attackOrder && h.order===detour && !h.target);arrive(h,14,0,.05);
+tick(5);assert(h.holdX===14 && h.x===14 && !hits.length);
+// During the straight melee approach there is no navigation order to retain.
+h=hero(melee);m=enemy(3);assert(heroAttackEnemy(m));tick(3);
+assert(!h.order && h.target===m && h.x>0);m.dead=true;tick();
+assert(h.order && !h.target && !h.attackOrder);arrive(h,3,0,.05);
+// A death before the first tick works too, and another player order still wins.
+h=hero(melee);m=enemy(8);assert(heroAttackEnemy(m));m.dead=true;tick();
+assert(h.order && h.holdX===8);assert(heroMoveTo(-2,0));arrive(h,-2,0,.05);
 // A dual-weapon hero must not let a different ground contact steal the order.
 h=hero(bow);near=enemy(.3);m=enemy(12,{fly:true,y:2});
 assert(heroAttackEnemy(m));tick(60);assert(h.x>=6 && h.x<6.2 && h.weaponMode==='bow');
@@ -82,10 +96,15 @@ const spell={kind:'spell',range:5,castTime:1,cooldown:.5,fire:strike};
 h=hero(spell);near=enemy(1);m=enemy(4);assert(heroAttackEnemy(m));tick(10);
 assert(h.castTarget===m && h.x===0);assert(heroAttackEnemy(m));tick(10);assert.deepEqual(hits,[m]);
 tick(20);m.vis=false;tick(10);assert(!h.attackOrder && hits[1]===near);
-// Movement replaces a chase. Losing the target in transit must also stop the walk.
+// Movement replaces a chase. A death in transit continues past the spell's
+// firing position to the last location, not the initial click or a nearby foe.
 m.vis=true;m.x=15;assert(heroAttackEnemy(m));tick(5);assert(h.order);
 assert(heroMoveTo(-3,0));tick(5);assert(!h.attackOrder && h.order && h.x<.1);
-assert(heroAttackEnemy(m));tick(4);m.dead=true;tick();assert(!h.attackOrder && !h.order);
+assert(heroAttackEnemy(m));tick(4);m.z=2;m.dead=true;tick();
+assert(!h.attackOrder && h.order && !h.target && h.holdX===15 && h.holdZ===2);
+m.z=8;arrive(h,15,2,.05);assert(hits.length===2);
+h=hero(bow);m=enemy(12);assert(heroAttackEnemy(m));tick(3);m.vis=false;tick();
+assert(!h.order && !h.attackOrder);
 // A receding target shouldn't keep a slow cast permanently at the edge of range.
 for(const speed of [.8,1.35,2.1]) {
   h=hero({...spell,castTime:1.6,range:6.4});m=enemy(9,{spdNow:speed});assert(heroAttackEnemy(m));

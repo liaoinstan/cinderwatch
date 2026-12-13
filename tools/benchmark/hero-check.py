@@ -69,14 +69,20 @@ def hud_overlay(c):
     # Observe the real canvas drawing, not just the UI command state.
     return c.evaluate('''(() => {const {UI,PX}=__cw,ctx=UI.ctx,events={arrows:[],trail:[],swords:[],attackTrail:[],blocked:0,bar:null};
       const icon=PX.icon,fill=ctx.fillRect;
+      events.brackets=[];
       try {
         PX.icon=function(c,name,x,y,s){
+          if(name==='moveBracket'||name==='attackBracket'){
+            const t=c.getTransform();
+            events.brackets.push([name,Math.round(x)*t.a,Math.round(y)*t.d]);
+          }
           if(name==='moveTrail')events.trail.push([x+2*s,y+2*s]);
           if(name==='attackTrail')events.attackTrail.push([x+2*s,y+2*s]);
-          if(name==='attackSword'){const t=c.getTransform();events.swords.push([t.e,t.f]);}
           if(name==='moveBlocked')events.blocked++;
-          if(name==='moveArrow'||name==='moveDiagonal'){
-            const t=c.getTransform();events.arrows.push([t.e,t.f]);
+          if(name==='moveArrow'||name==='attackSword'){
+            const t=c.getTransform();events.markPixel=s*Math.hypot(t.a,t.b);
+            events.tipY=(y+PX.iconSize(name)[1]*s)*t.d;
+            (name==='attackSword'?events.swords:events.arrows).push([t.e,t.f]);
           }
           return icon(...arguments);
         };
@@ -85,6 +91,39 @@ def hud_overlay(c):
       } finally {PX.icon=icon;delete ctx.fillRect;}
       return events;
     })()''')
+
+
+def marker_animation(c, icon, trail):
+    # Observe a complete downstroke and rebound without moving the target or camera.
+    remaining = c.evaluate('__cw.UI.heroMark.t')
+    frames = []
+    for elapsed in (0,.23,.46):
+        c.evaluate(f'__cw.UI.heroMark.t={remaining-elapsed}')
+        hud = hud_overlay(c)
+        brackets = hud['brackets']
+        expected = 'moveBracket' if icon == 'arrows' else 'attackBracket'
+        assert len(brackets) == 4 and all(name == expected for name,x,y in brackets)
+        _,x,y = brackets[0]
+        assert {(a,b) for _,a,b in brackets} == {(x,y),(-x,y),(x,-y),(-x,-y)} and x*y != 0
+        frames.append(hud)
+    c.evaluate(f'__cw.UI.heroMark.t={remaining}')
+    high,low,back = frames
+    assert high[icon] == low[icon] == back[icon] and math.isclose(high['tipY'],back['tipY'])
+    assert high['tipY'] < low['tipY'] < 0
+    for axis in (1,2):
+        assert abs(low['brackets'][0][axis]) < min(abs(h['brackets'][0][axis]) for h in (high,back))
+    # Zoom the same live command, measuring its canvas transform and trail clearance.
+    old = c.evaluate('(()=>{const {x,z,zoom}=__cw.CAM;return [x,z,zoom]})()')
+    center = c.evaluate('''(()=>{const m=__cw.UI.heroMark,p=m.attack?.target||m.goal;
+      return [(p.x+m.h.x)/2,(p.z+m.h.z)/2]})()''')
+    pix = c.evaluate('Math.max(1,Math.round(__cw.R.dh/__cw.R.ih))')
+    for zoom, scale in ((.38,.75), (1,1), (1.5,1.3), (2,1.6), (3,2.2)):
+        c.evaluate('__cw.lock=' + json.dumps(center + [zoom]) + ';__cw.tick(0,false)')
+        hud = hud_overlay(c)
+        assert len(hud[icon]) == 1 and math.isclose(hud['markPixel'],pix*scale,abs_tol=1e-5), (zoom,hud)
+        if zoom >= 1:
+            assert abs(math.dist(hud[icon][0],hud[trail][0]) - 14*pix*scale) < .71, (zoom,hud)
+    c.evaluate('__cw.lock=' + json.dumps(old) + ';__cw.tick(0,false);delete __cw.lock')
 
 
 def controls_and_battle(c):
@@ -160,6 +199,7 @@ def controls_and_battle(c):
     assert len(overlay['swords']) == 1 and overlay['attackTrail']
     advance(c, 1)
     assert c.evaluate('__cw.UI.heroMark.path===__cw.G.hero.order.path')
+    marker_animation(c, 'swords', 'attackTrail')
     # Even between path updates the marker and the start of the dotted line track the feet.
     before = hud_overlay(c)
     expected = c.evaluate('foe.x+=1.25;__cw.UI.proj(foe.x,foe.y+.05,foe.z)')
@@ -167,9 +207,9 @@ def controls_and_battle(c):
     c.evaluate('foe.x-=1.25')
     assert moved['swords'] != before['swords'] and moved['attackTrail'] != before['attackTrail']
     assert math.dist(moved['swords'][0], [expected['x'],expected['y']]) < .71
-    assert abs(math.dist(moved['swords'][0], moved['attackTrail'][0]) - 14*pix) < .71
+    assert abs(math.dist(moved['swords'][0], moved['attackTrail'][0]) - 14*moved['markPixel']) < .71
     advance(c, 300)
-    assert c.evaluate('!__cw.UI.heroMark')
+    assert c.evaluate('!__cw.UI.heroMark && __cw.UI.inspectRing.visible')
     assert c.evaluate('''__cw.UI.heroSelected===__cw.G.hero && __cw.G.hero.attackOrder?.target===foe &&
         __cw.G.hero.target===foe && !__cw.G.hero.order && foe.foe===__cw.G.hero''') and 0 < c.evaluate('foe.hp') < hp
     c.evaluate('''(() => {const h=__cw.G.hero;window.fallen=h;Object.assign(h,{x:foe.x,y:foe.y,z:foe.z+.25,hp:1e-3,hitAt:__cw.G.t,scan:0,atk:-1,cd:10});
@@ -292,6 +332,7 @@ def detour(c):
       const a=pts[0],b=pts[pts.length-1];
       return pts.some(p=>Math.abs((b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x))>.18);
     })()''')
+    marker_animation(c, 'arrows', 'trail')
     initial_hud = hud_overlay(c)
     assert len(initial_hud['arrows']) == 1 and initial_hud['trail'] and not initial_hud['blocked']
     # Dots are anchored at the destination. Only the tail near the moving hero disappears.
@@ -310,7 +351,7 @@ def detour(c):
     advance(c, 12)
     assert c.evaluate('Boolean(__cw.G.hero.order && !__cw.UI.heroMark)')
     faded_hud = hud_overlay(c)
-    assert not faded_hud['arrows'] and not faded_hud['trail'] and not faded_hud['blocked']
+    assert not faded_hud['brackets'] and not faded_hud['arrows'] and not faded_hud['trail'] and not faded_hud['blocked']
     advance(c, 400)
     assert math.dist(hero_point(c)[::2], end[::2]) < .15
     # Clicking the solid pad redirects to a nearby legal ground point and shows only its adjusted destination.
@@ -383,7 +424,7 @@ def crossings(c):
     click(c, screen(c, [0,y,0]), 'right')
     assert c.evaluate('__cw.UI.heroDeny > 0 && __cw.UI.heroMark && !__cw.UI.heroMark.goal && __cw.UI.heroMark.at && !__cw.G.hero.order')
     rejected_hud = hud_overlay(c)
-    assert rejected_hud['blocked'] == 1 and not rejected_hud['arrows'] and not rejected_hud['trail']
+    assert rejected_hud['blocked'] == 1 and not rejected_hud['brackets'] and not rejected_hud['arrows'] and not rejected_hud['trail']
 
 
 def settings_and_camera(c):
